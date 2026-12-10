@@ -44,6 +44,13 @@ export const CP_ERROR_CODES = [
   "ai_route_unverified",
   "ai_service_unknown",
   "amount_zero",
+  // The panel's look (adr/0061 Ek 2026-12-10)
+  "appearance_busy",
+  "appearance_color_invalid",
+  "appearance_image_too_large",
+  "appearance_image_type",
+  "appearance_image_unknown",
+  "appearance_images_pending_full",
   "audit_kind_invalid",
   "audit_unavailable",
   "challenge_unknown",

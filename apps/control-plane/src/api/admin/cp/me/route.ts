@@ -2,13 +2,17 @@ import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/frame
 import { Modules } from "@medusajs/framework/utils"
 import { updateUsersWorkflow } from "@medusajs/medusa/core-flows"
 import { cpStaff, hasEnabledFactor, mfaEnforced, mfaPassed, standingOf } from "../../../http/caller"
+import { colorModeOf } from "../../../../workflows/appearance/preferences"
 import type { PostCpMeType } from "../validators"
 
 async function profileOf(req: AuthenticatedMedusaRequest) {
   const { actor_id: userId, auth_identity_id: identity } = req.auth_context
   const [user] = await req.scope
     .resolve(Modules.USER)
-    .listUsers({ id: userId }, { select: ["id", "email", "first_name", "last_name"], take: 1 })
+    .listUsers(
+      { id: userId },
+      { select: ["id", "email", "first_name", "last_name", "metadata"], take: 1 }
+    )
   const member = await cpStaff(req).memberOf(userId)
   const { role, pending } = standingOf(member)
   return {
@@ -16,6 +20,8 @@ async function profileOf(req: AuthenticatedMedusaRequest) {
     email: user?.email ?? null,
     first_name: user?.first_name ?? null,
     last_name: user?.last_name ?? null,
+    // adr/0061 Ek 2026-12-10: their own light or dark; null follows the platform's
+    color_mode: colorModeOf(user?.metadata),
     role,
     // Waiting for the first factor: the role is granted once it is confirmed, by this time
     pending,

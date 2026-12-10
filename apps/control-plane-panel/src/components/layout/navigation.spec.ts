@@ -24,7 +24,7 @@ describe("the control plane's menu", () => {
       ["shops", ["shops", "support"]],
       ["revenue", ["packages", "payments", "aiOrders"]],
       ["release", ["releases"]],
-      ["admin", ["staff", "audit", "keys", "aiSettings"]],
+      ["admin", ["staff", "audit", "keys", "aiSettings", "appearance"]],
     ])
     for (const role of ["operator", "finance", "readonly"] as const) {
       expect(groups(role)).toEqual([
@@ -32,6 +32,7 @@ describe("the control plane's menu", () => {
         ["shops", ["shops", "support"]],
         ["revenue", ["packages", "payments"]],
         ["release", ["releases"]],
+        ["admin", ["appearance"]],
       ])
     }
   })
@@ -58,6 +59,7 @@ describe("the control plane's menu", () => {
     expect(activeKey("/audit-log")).toBe("audit")
     expect(activeKey("/keys")).toBe("keys")
     expect(activeKey("/account")).toBe("account")
+    expect(activeKey("/appearance")).toBe("appearance")
   })
 })
 
@@ -66,6 +68,7 @@ const me = (fields: Partial<Me>): Me => ({
   email: "a@quant.test",
   first_name: null,
   last_name: null,
+  color_mode: null,
   role: "owner",
   pending: false,
   enrol_by: null,

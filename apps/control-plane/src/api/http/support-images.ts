@@ -25,21 +25,31 @@ export function sendSupportImage(res: MedusaResponse, image: AttachmentData): vo
   res.status(200).end(image.data)
 }
 
-const tooLarge = () =>
-  new MedusaError(MedusaError.Types.INVALID_DATA, "support.attachment_too_large")
-
 // Security review L3: a staff upload's body within 30 seconds, or its connection goes
 const UPLOAD_TIMEOUT_MS = 30_000
 const LENGTH = /^\d{1,15}$/
+
+/** A staff member's support image (5 MB). */
+export function readSupportUpload(req: MedusaRequest, res: MedusaResponse): Promise<Buffer> {
+  return readStaffUpload(req, res, {
+    maxBytes: SUPPORT_ATTACHMENT_MAX_BYTES,
+    tooLarge: "support.attachment_too_large",
+  })
+}
 
 /**
  * A staff upload's bytes (the route has no body parser): a declared length
  * required and held to the file limit before a byte is read; read within
  * 30 seconds; cut, its connection closed, past the limit as it comes.
  */
-export async function readSupportUpload(req: MedusaRequest, res: MedusaResponse): Promise<Buffer> {
+export async function readStaffUpload(
+  req: MedusaRequest,
+  res: MedusaResponse,
+  limit: { maxBytes: number; tooLarge: string }
+): Promise<Buffer> {
+  const tooLarge = () => new MedusaError(MedusaError.Types.INVALID_DATA, limit.tooLarge)
   const declared = req.headers["content-length"] ?? ""
-  if (!LENGTH.test(declared) || Number(declared) > SUPPORT_ATTACHMENT_MAX_BYTES) {
+  if (!LENGTH.test(declared) || Number(declared) > limit.maxBytes) {
     res.setHeader("Connection", "close")
     req.resume()
     throw tooLarge()
@@ -53,7 +63,7 @@ export async function readSupportUpload(req: MedusaRequest, res: MedusaResponse)
   try {
     for await (const chunk of req as AsyncIterable<Buffer>) {
       size += chunk.length
-      if (size > SUPPORT_ATTACHMENT_MAX_BYTES) {
+      if (size > limit.maxBytes) {
         res.setHeader("Connection", "close")
         req.resume()
         throw tooLarge()

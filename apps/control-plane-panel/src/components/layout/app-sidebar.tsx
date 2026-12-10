@@ -1,4 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router"
+import { useEffect, useRef } from "react"
 import { useTranslation } from "react-i18next"
 import {
   Sidebar,
@@ -14,6 +15,7 @@ import {
   useSidebar,
 } from "@qticaret/admin-ui/ui/sidebar"
 import { cn } from "@qticaret/admin-ui/lib/utils"
+import { BrandMark } from "@/features/appearance/components/brand-mark"
 import { useMe } from "@/features/auth/api"
 import { SupportUnreadBadge } from "@/features/support/components/unread-badge"
 import { AttentionBadge } from "./attention-badge"
@@ -67,27 +69,60 @@ function NavEntry({ item, active }: { item: NavItem; active: boolean }) {
   )
 }
 
-/** The control plane's menu: the platform's name on top ("Quant Ticaret / Üst panel"), the sections. */
-export function AppSidebar() {
+// A pointer sweeping across the menu does not open it; one stopping on it does (the shop panel's)
+const PEEK_OPEN_MS = 50
+const PEEK_CLOSE_MS = 200
+
+/**
+ * The control plane's menu: the platform's mark on top (its logo or name,
+ * "Üst panel"), the sections. With `onPeek` (the "auto" behaviour) it opens
+ * over the page while the pointer rests on it.
+ */
+export function AppSidebar({
+  peek = false,
+  onPeek,
+}: {
+  peek?: boolean
+  onPeek?: (open: boolean) => void
+}) {
   const { t } = useTranslation()
   const me = useMe()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const active = activeKey(pathname)
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current)
+    },
+    []
+  )
+  const hover = (open: boolean) => {
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(
+      () => {
+        onPeek?.(open)
+      },
+      open ? PEEK_OPEN_MS : PEEK_CLOSE_MS
+    )
+  }
   return (
-    <Sidebar collapsible="icon" className="border-r-0">
+    <Sidebar
+      collapsible="icon"
+      peek={peek}
+      className="border-r-0"
+      {...(onPeek
+        ? {
+            onMouseEnter: () => {
+              hover(true)
+            },
+            onMouseLeave: () => {
+              hover(false)
+            },
+          }
+        : {})}
+    >
       <SidebarHeader className="h-[var(--layout-topbar-height)] justify-center px-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="flex size-8 shrink-0 items-center justify-center rounded-md bg-sidebar-primary text-sm font-semibold text-sidebar-primary-foreground"
-          >
-            {t("app.product").slice(0, 1)}
-          </span>
-          <div className="flex min-w-0 flex-col group-data-[collapsible=icon]:hidden">
-            <span className="truncate text-sm font-semibold">{t("app.product")}</span>
-            <span className="truncate text-xs text-sidebar-muted-foreground">{t("app.name")}</span>
-          </div>
-        </div>
+        <BrandMark />
       </SidebarHeader>
       <SidebarContent className="gap-0 px-1 pt-2">
         <nav aria-label={t("nav.label")} className="contents">

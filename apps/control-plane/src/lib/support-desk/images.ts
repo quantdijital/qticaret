@@ -50,13 +50,38 @@ export interface CleanSupportImage {
   height: number
 }
 
-const busy = () => new MedusaError(MedusaError.Types.NOT_ALLOWED, "support.busy")
+/** What an image's caller allows, and the keys its refusals carry. */
+export interface ImageRules {
+  /** The file as sent. */
+  maxBytes: number
+  /** The file as kept, after it was re-encoded. */
+  storedMaxBytes: number
+  /** The longest side kept. */
+  maxSide: number
+  /** A square of `maxSide`, the picture centred on a transparent ground (a site icon). */
+  square?: true
+  /** Kept as a PNG whatever it came as (a site icon every browser reads). */
+  asPng?: true
+  errors: { type: string; tooLarge: string; busy: string }
+}
 
-const refused = (key: "support.attachment_type" | "support.attachment_too_large") =>
-  new MedusaError(MedusaError.Types.INVALID_DATA, key)
+const SUPPORT_RULES: ImageRules = {
+  maxBytes: SUPPORT_ATTACHMENT_MAX_BYTES,
+  storedMaxBytes: SUPPORT_ATTACHMENT_STORED_MAX_BYTES,
+  maxSide: SUPPORT_ATTACHMENT_MAX_SIDE,
+  errors: {
+    type: "support.attachment_type",
+    tooLarge: "support.attachment_too_large",
+    busy: "support.busy",
+  },
+}
 
 const read = (bytes: Buffer): Sharp =>
-  sharp(bytes, { limitInputPixels: MAX_INPUT_PIXELS, failOn: "error", animated: false })
+  sharp(bytes, {
+    limitInputPixels: MAX_INPUT_PIXELS,
+    failOn: "error",
+    animated: false,
+  })
 
 /**
  * The image re-encoded as it is kept; 400 `support.attachment_type` /
@@ -64,38 +89,53 @@ const read = (bytes: Buffer): Sharp =>
  * being drawn.
  */
 export async function cleanSupportImage(bytes: Buffer): Promise<CleanSupportImage> {
+  return cleanImage(bytes, SUPPORT_RULES)
+}
+
+/**
+ * Any image the control plane keeps (support images, the panel's logos and
+ * site icon, 2026-12-10) by the same checks: its first bytes and its
+ * decoder agree on JPEG, PNG or WebP, then it is drawn again without any
+ * metadata. The two at a time are counted together, whoever asks.
+ */
+export async function cleanImage(bytes: Buffer, rules: ImageRules): Promise<CleanSupportImage> {
   if (running >= MAX_AT_ONCE) {
-    throw busy()
+    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, rules.errors.busy)
   }
   running += 1
   try {
-    return await clean(bytes)
+    return await clean(bytes, rules)
   } finally {
     running -= 1
   }
 }
 
-async function clean(bytes: Buffer): Promise<CleanSupportImage> {
-  if (bytes.length === 0 || bytes.length > SUPPORT_ATTACHMENT_MAX_BYTES) {
-    throw refused(bytes.length === 0 ? "support.attachment_type" : "support.attachment_too_large")
+async function clean(bytes: Buffer, rules: ImageRules): Promise<CleanSupportImage> {
+  const refused = (key: string) => new MedusaError(MedusaError.Types.INVALID_DATA, key)
+  if (bytes.length === 0 || bytes.length > rules.maxBytes) {
+    throw refused(bytes.length === 0 ? rules.errors.type : rules.errors.tooLarge)
   }
   const sniffed = sniffSupportImage(bytes)
   if (sniffed === null) {
-    throw refused("support.attachment_type")
+    throw refused(rules.errors.type)
   }
+  const kept: SupportImageType = rules.asPng ? "image/png" : sniffed
   let clean: { data: Buffer; info: sharp.OutputInfo }
   try {
     const meta = await read(bytes).metadata()
     if (FORMAT[meta.format] !== sniffed) {
-      throw refused("support.attachment_type")
+      throw refused(rules.errors.type)
     }
-    const resized = read(bytes).rotate().resize({
-      width: SUPPORT_ATTACHMENT_MAX_SIDE,
-      height: SUPPORT_ATTACHMENT_MAX_SIDE,
-      fit: "inside",
-      withoutEnlargement: true,
-    })
-    clean = await ENCODERS[sniffed](resized.toColourspace("srgb")).toBuffer({
+    const resized = read(bytes)
+      .rotate()
+      .resize({
+        width: rules.maxSide,
+        height: rules.maxSide,
+        fit: rules.square ? "contain" : "inside",
+        withoutEnlargement: rules.square !== true,
+        background: { r: 0, g: 0, b: 0, alpha: 0 },
+      })
+    clean = await ENCODERS[kept](resized.toColourspace("srgb")).toBuffer({
       resolveWithObject: true,
     })
   } catch (error) {
@@ -103,10 +143,15 @@ async function clean(bytes: Buffer): Promise<CleanSupportImage> {
       throw error
     }
     // A header that passed over pixels the decoder cannot read, or past the pixel bound
-    throw refused("support.attachment_type")
+    throw refused(rules.errors.type)
   }
-  if (clean.data.length > SUPPORT_ATTACHMENT_STORED_MAX_BYTES) {
-    throw refused("support.attachment_too_large")
+  if (clean.data.length > rules.storedMaxBytes) {
+    throw refused(rules.errors.tooLarge)
   }
-  return { data: clean.data, mimeType: sniffed, width: clean.info.width, height: clean.info.height }
+  return {
+    data: clean.data,
+    mimeType: kept,
+    width: clean.info.width,
+    height: clean.info.height,
+  }
 }

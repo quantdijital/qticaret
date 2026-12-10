@@ -9,6 +9,7 @@ export const memberAs = (role: StaffRole, id = "user_me"): Me => ({
   email: "uye@quant.test",
   first_name: "Deniz",
   last_name: "Kaya",
+  color_mode: null,
   role,
   pending: false,
   enrol_by: null,

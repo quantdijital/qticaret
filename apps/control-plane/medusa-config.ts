@@ -89,5 +89,7 @@ module.exports = defineConfig({
     { resolve: "./src/modules/support-desk" },
     // docs/27 M7: mailboxes on the shops' domains (Mailcow), and requests for more
     { resolve: "./src/modules/mailbox" },
+    // adr/0061 Ek 2026-12-10: the panel's look (colours, logos, site icon), the owner's
+    { resolve: "./src/modules/cp-appearance" },
   ],
 })

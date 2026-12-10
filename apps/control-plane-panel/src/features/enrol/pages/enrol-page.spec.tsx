@@ -21,6 +21,7 @@ const member = (fields: Partial<Me> = {}): Me => ({
   email: "yeni@quant.test",
   first_name: "Yeni",
   last_name: "Üye",
+  color_mode: null,
   role: "operator",
   pending: true,
   enrol_by: null,

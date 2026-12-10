@@ -150,7 +150,8 @@
     "aiSettings": "AI",
     "support": "Support requests",
     "attentionCount_one": "{{count}} shop not in good health",
-    "attentionCount_other": "{{count}} shops not in good health"
+    "attentionCount_other": "{{count}} shops not in good health",
+    "appearance": "Appearance"
   },
   "common": {
     "menu": "Menu",
@@ -787,6 +788,12 @@
     },
     "cp": {
       "amount_zero": "The amount must be at least ₺0.01. To clear the debt, waive the charge.",
+      "appearance_busy": "The image cannot be processed right now; try again in a few seconds.",
+      "appearance_color_invalid": "The colour must be #rrggbb, e.g. #5b21b6.",
+      "appearance_image_too_large": "An image can be at most 2 MB.",
+      "appearance_image_type": "Only PNG, JPEG or WebP can be uploaded (SVG and ICO are not accepted).",
+      "appearance_image_unknown": "The chosen image was not found; upload it again.",
+      "appearance_images_pending_full": "Too many unsaved images; save the appearance first or try again in a day.",
       "audit_kind_invalid": "The entry kind is not valid.",
       "audit_unavailable": "The view could not be recorded, so nothing was shown. Try again in a moment.",
       "challenge_unknown": "The sign-in step ran out; sign in again.",
@@ -2479,5 +2486,104 @@
   "signInLockout": {
     "message_one": "Too many failed attempts. Try again in {{count}} minute.",
     "message_other": "Too many failed attempts. Try again in {{count}} minutes."
+  },
+  "appearance": {
+    "title": "Appearance",
+    "text": "The control panel's colours, menu, logos and tab icon. The sign-in page uses them too.",
+    "readOnly": "Only the owner can change the appearance.",
+    "saved": "Appearance saved.",
+    "reset": "Undo changes",
+    "defaults": "Back to defaults",
+    "updated": "Last changed: {{at}}, {{by}}",
+    "colors": "Colours",
+    "colorsHint": "The brand colour paints buttons, links and the selected page in the menu.",
+    "brandColor": "Brand colour",
+    "brandColorPlaceholder": "#5b21b6",
+    "presets": "Ready-made colours",
+    "adjusted": "This colour is used slightly darker so text stays readable.",
+    "layout": "Menu and layout",
+    "layoutHint": "The menu's ground and behaviour, corners and density.",
+    "logos": "Logos and tab icon",
+    "logosHint": "PNG, JPEG or WebP, at most 2 MB. A logo is brought to at most 1024 pixels, the tab icon to a 256 pixel square.",
+    "logo_light": "Logo for light grounds",
+    "logo_lightHint": "Shown on a light menu and in light mode.",
+    "logo_dark": "Logo for dark grounds",
+    "logo_darkHint": "Shown on a dark or brand-coloured menu and in dark mode.",
+    "favicon": "Tab icon",
+    "faviconHint": "Shown in the browser tab.",
+    "upload": "Upload",
+    "replace": "Replace",
+    "remove": "Remove",
+    "uploading": "Uploading",
+    "none": "Not uploaded",
+    "preview": "Preview",
+    "previewHint": "The whole panel is painted with your choices before you save; leaving the page brings the saved look back.",
+    "previewMenu": "Shops",
+    "previewTitle": "Shops",
+    "previewField": "Sample field",
+    "previewValue": "Kuzey Bıçakçılık",
+    "mode": "Default mode",
+    "modeHint": "For staff who have not picked their own. Everyone can pick theirs in My account.",
+    "modeOptions": {
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
+    "surface": "Surface tone",
+    "surfaceHint": "The tone of the page, cards and menus.",
+    "surfaceOptions": {
+      "brand": "Brand",
+      "neutral": "Grey",
+      "warm": "Warm",
+      "cool": "Cool"
+    },
+    "sidebar": "Menu ground",
+    "sidebarHint": "The left menu's colour.",
+    "sidebarOptions": {
+      "dark": "Dark",
+      "light": "Light",
+      "brand": "Brand"
+    },
+    "sidebar_mode": "Menu behaviour",
+    "sidebar_modeHint": "The menu on a wide screen.",
+    "sidebar_modeOptions": {
+      "expanded": "Open",
+      "collapsed": "Icons",
+      "auto": "On hover"
+    },
+    "radius": "Corners",
+    "radiusHint": "The corners of cards, buttons and fields.",
+    "radiusOptions": {
+      "sharp": "Sharp",
+      "soft": "Soft",
+      "round": "Round"
+    },
+    "density": "Density",
+    "densityHint": "Row and field heights.",
+    "densityOptions": {
+      "comfortable": "Comfortable",
+      "compact": "Compact"
+    },
+    "preset": {
+      "ink": "Ink blue",
+      "sea": "Sea green",
+      "olive": "Olive",
+      "brick": "Brick",
+      "saffron": "Saffron",
+      "plum": "Plum",
+      "violet": "Control panel violet"
+    },
+    "personal": {
+      "title": "My appearance",
+      "text": "See the control panel in light or dark mode. Your choice is kept with your account, the same in every browser.",
+      "label": "Mode",
+      "saved": "Your appearance choice was saved.",
+      "options": {
+        "platform": "Default",
+        "light": "Light",
+        "dark": "Dark",
+        "system": "System"
+      }
+    }
   }
 }

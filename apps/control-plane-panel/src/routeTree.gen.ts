@@ -19,6 +19,7 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAccountRouteImport } from './routes/_app/account'
 import { Route as AppAiOrdersRouteImport } from './routes/_app/ai-orders'
 import { Route as AppAiSettingsRouteImport } from './routes/_app/ai-settings'
+import { Route as AppAppearanceRouteImport } from './routes/_app/appearance'
 import { Route as AppAuditLogRouteImport } from './routes/_app/audit-log'
 import { Route as AppKeysRouteImport } from './routes/_app/keys'
 import { Route as AppPackagesRouteImport } from './routes/_app/packages'
@@ -79,6 +80,11 @@ const AppAiOrdersRoute = AppAiOrdersRouteImport.update({
 const AppAiSettingsRoute = AppAiSettingsRouteImport.update({
   id: '/ai-settings',
   path: '/ai-settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAppearanceRoute = AppAppearanceRouteImport.update({
+  id: '/appearance',
+  path: '/appearance',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAuditLogRoute = AppAuditLogRouteImport.update({
@@ -152,6 +158,7 @@ export interface FileRoutesByFullPath {
   '/account': typeof AppAccountRoute
   '/ai-orders': typeof AppAiOrdersRoute
   '/ai-settings': typeof AppAiSettingsRoute
+  '/appearance': typeof AppAppearanceRoute
   '/audit-log': typeof AppAuditLogRoute
   '/keys': typeof AppKeysRoute
   '/packages': typeof AppPackagesRoute
@@ -174,6 +181,7 @@ export interface FileRoutesByTo {
   '/account': typeof AppAccountRoute
   '/ai-orders': typeof AppAiOrdersRoute
   '/ai-settings': typeof AppAiSettingsRoute
+  '/appearance': typeof AppAppearanceRoute
   '/audit-log': typeof AppAuditLogRoute
   '/keys': typeof AppKeysRoute
   '/packages': typeof AppPackagesRoute
@@ -199,6 +207,7 @@ export interface FileRoutesById {
   '/_app/account': typeof AppAccountRoute
   '/_app/ai-orders': typeof AppAiOrdersRoute
   '/_app/ai-settings': typeof AppAiSettingsRoute
+  '/_app/appearance': typeof AppAppearanceRoute
   '/_app/audit-log': typeof AppAuditLogRoute
   '/_app/keys': typeof AppKeysRoute
   '/_app/packages': typeof AppPackagesRoute
@@ -225,6 +234,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/ai-orders'
     | '/ai-settings'
+    | '/appearance'
     | '/audit-log'
     | '/keys'
     | '/packages'
@@ -247,6 +257,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/ai-orders'
     | '/ai-settings'
+    | '/appearance'
     | '/audit-log'
     | '/keys'
     | '/packages'
@@ -271,6 +282,7 @@ export interface FileRouteTypes {
     | '/_app/account'
     | '/_app/ai-orders'
     | '/_app/ai-settings'
+    | '/_app/appearance'
     | '/_app/audit-log'
     | '/_app/keys'
     | '/_app/packages'
@@ -368,6 +380,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAiSettingsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/appearance': {
+      id: '/_app/appearance'
+      path: '/appearance'
+      fullPath: '/appearance'
+      preLoaderRoute: typeof AppAppearanceRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/audit-log': {
       id: '/_app/audit-log'
       path: '/audit-log'
@@ -459,6 +478,7 @@ interface AppRouteChildren {
   AppAccountRoute: typeof AppAccountRoute
   AppAiOrdersRoute: typeof AppAiOrdersRoute
   AppAiSettingsRoute: typeof AppAiSettingsRoute
+  AppAppearanceRoute: typeof AppAppearanceRoute
   AppAuditLogRoute: typeof AppAuditLogRoute
   AppKeysRoute: typeof AppKeysRoute
   AppPackagesRoute: typeof AppPackagesRoute
@@ -477,6 +497,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAccountRoute: AppAccountRoute,
   AppAiOrdersRoute: AppAiOrdersRoute,
   AppAiSettingsRoute: AppAiSettingsRoute,
+  AppAppearanceRoute: AppAppearanceRoute,
   AppAuditLogRoute: AppAuditLogRoute,
   AppKeysRoute: AppKeysRoute,
   AppPackagesRoute: AppPackagesRoute,

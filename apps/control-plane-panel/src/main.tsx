@@ -13,7 +13,7 @@ import { onSessionError } from "./lib/session-events"
 import { paintControlPlaneTheme } from "./lib/theme"
 import { routeTree } from "./routeTree.gen"
 
-// Before the first paint: the control plane's fixed colours
+// Before the first paint: the look last shown here, else the defaults; the API's follows
 paintControlPlaneTheme()
 trackInputMode()
 
