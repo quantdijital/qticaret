@@ -79,6 +79,31 @@ describe("csrfProtection and the staff session cookie (Ek C6)", () => {
     }
   })
 
+  it("takes a logo's bytes on its own upload paths only, from the panel's origin only", () => {
+    const cookie = `${SESSION_COOKIE}=s%3Aabc`
+    const panel = "http://localhost:5174"
+    const image = (url: string, origin = panel, type = "image/png") =>
+      run(request({ cookie, origin, "content-type": type }, url))
+
+    for (const kind of ["logo_light", "logo_dark", "favicon"]) {
+      expect(image(`/admin/cp/appearance/uploads/${kind}`).next).toHaveBeenCalled()
+    }
+    expect(
+      image("/admin/cp/appearance/uploads/favicon", panel, "application/octet-stream").next
+    ).toHaveBeenCalled()
+    // Another place, another route, a form's type or another origin: refused
+    for (const refused of [
+      image("/admin/cp/appearance/uploads/banner"),
+      image("/admin/cp/appearance"),
+      image("/admin/cp/appearance/uploads/logo_light", panel, "text/plain"),
+      image("/admin/cp/appearance/uploads/logo_light", panel, "multipart/form-data"),
+      image("/admin/cp/appearance/uploads/logo_light", "https://evil.test"),
+    ]) {
+      expect(refused.next).not.toHaveBeenCalled()
+      expect(refused.state.status).toBe(403)
+    }
+  })
+
   it("leaves a request with only another app's cookie alone: no session of ours rides on it", () => {
     const result = run(request({ cookie: "connect.sid=s%3Aabc", origin: "https://evil.test" }))
 

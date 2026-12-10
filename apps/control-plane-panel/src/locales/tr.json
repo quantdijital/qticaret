@@ -150,7 +150,8 @@
     "aiSettings": "Yapay zekâ",
     "support": "Destek talepleri",
     "attentionCount_one": "{{count}} mağazanın sağlığı iyi değil",
-    "attentionCount_other": "{{count}} mağazanın sağlığı iyi değil"
+    "attentionCount_other": "{{count}} mağazanın sağlığı iyi değil",
+    "appearance": "Görünüm"
   },
   "common": {
     "menu": "Menü",
@@ -787,6 +788,12 @@
     },
     "cp": {
       "amount_zero": "Tutar en az 0,01 ₺ olmalı. Borcu kaldırmak için Bağışla'yı kullanın.",
+      "appearance_busy": "Görsel şu an işlenemiyor; birkaç saniye sonra yeniden deneyin.",
+      "appearance_color_invalid": "Renk #rrggbb biçiminde olmalı, örn. #5b21b6.",
+      "appearance_image_too_large": "Görsel en çok 2 MB olabilir.",
+      "appearance_image_type": "Yalnız PNG, JPEG ya da WebP yüklenebilir (SVG ve ICO kabul edilmez).",
+      "appearance_image_unknown": "Seçilen görsel bulunamadı; yeniden yükleyin.",
+      "appearance_images_pending_full": "Kaydedilmemiş çok fazla görsel var; önce görünümü kaydedin ya da bir gün sonra yeniden deneyin.",
       "audit_kind_invalid": "Kayıt türü geçerli değil.",
       "audit_unavailable": "Görüntüleme kaydı yazılamadığı için bilgi gösterilmedi. Biraz sonra tekrar deneyin.",
       "challenge_unknown": "Giriş adımının süresi doldu; yeniden giriş yapın.",
@@ -2479,5 +2486,103 @@
   "signInLockout": {
     "message_one": "Çok fazla hatalı deneme. {{count}} dakika sonra yeniden deneyin.",
     "message_other": "Çok fazla hatalı deneme. {{count}} dakika sonra yeniden deneyin."
+  },
+  "appearance": {
+    "title": "Görünüm",
+    "text": "Üst panelin renkleri, menüsü, logoları ve sekme simgesi. Giriş sayfası da bunları kullanır.",
+    "readOnly": "Görünümü yalnız sahip değiştirebilir.",
+    "saved": "Görünüm kaydedildi.",
+    "reset": "Değişiklikleri geri al",
+    "defaults": "Varsayılana dön",
+    "updated": "Son değişiklik: {{at}}, {{by}}",
+    "colors": "Renkler",
+    "colorsHint": "Marka rengi düğmeleri, bağlantıları ve menüdeki seçili sayfayı boyar.",
+    "brandColor": "Marka rengi",
+    "brandColorPlaceholder": "#5b21b6",
+    "presets": "Hazır renkler",
+    "adjusted": "Bu renk okunabilirlik için biraz koyulaştırılarak kullanılıyor.",
+    "layout": "Menü ve yerleşim",
+    "layoutHint": "Menünün zemini ve davranışı, köşeler ve sıklık.",
+    "logos": "Logolar ve sekme simgesi",
+    "logosHint": "PNG, JPEG ya da WebP, en çok 2 MB. Logo en çok 1024 piksele, sekme simgesi 256 piksellik kareye getirilir.",
+    "logo_light": "Açık zemin logosu",
+    "logo_lightHint": "Açık menüde ve açık modda.",
+    "logo_dark": "Koyu zemin logosu",
+    "logo_darkHint": "Koyu menüde ve koyu modda.",
+    "favicon": "Sekme simgesi",
+    "faviconHint": "Tarayıcı sekmesinde.",
+    "upload": "Yükle",
+    "replace": "Değiştir",
+    "remove": "Kaldır",
+    "uploading": "Yükleniyor",
+    "preview": "Önizleme",
+    "previewHint": "Kaydetmeden önce tüm panel seçimlerinizle boyanır; sayfadan çıkınca kayıtlı görünüm geri gelir.",
+    "previewMenu": "Mağazalar",
+    "previewTitle": "Mağazalar",
+    "previewField": "Örnek alan",
+    "previewValue": "Kuzey Bıçakçılık",
+    "mode": "Varsayılan mod",
+    "modeHint": "Kendi tercihini seçmemiş personel için. Herkes Hesabım'dan kendi modunu seçebilir.",
+    "modeOptions": {
+      "light": "Açık",
+      "dark": "Koyu",
+      "system": "Sistem"
+    },
+    "surface": "Yüzey tonu",
+    "surfaceHint": "Sayfa, kart ve menülerin tonu.",
+    "surfaceOptions": {
+      "brand": "Marka",
+      "neutral": "Gri",
+      "warm": "Sıcak",
+      "cool": "Soğuk"
+    },
+    "sidebar": "Menü zemini",
+    "sidebarHint": "Sol menünün rengi.",
+    "sidebarOptions": {
+      "dark": "Koyu",
+      "light": "Açık",
+      "brand": "Marka"
+    },
+    "sidebar_mode": "Menü davranışı",
+    "sidebar_modeHint": "Geniş ekranda menünün durumu.",
+    "sidebar_modeOptions": {
+      "expanded": "Açık",
+      "collapsed": "Simgeler",
+      "auto": "Üzerine gelince"
+    },
+    "radius": "Köşeler",
+    "radiusHint": "Kart, düğme ve alanların köşeleri.",
+    "radiusOptions": {
+      "sharp": "Keskin",
+      "soft": "Yumuşak",
+      "round": "Yuvarlak"
+    },
+    "density": "Sıklık",
+    "densityHint": "Satır ve alan yükseklikleri.",
+    "densityOptions": {
+      "comfortable": "Rahat",
+      "compact": "Sık"
+    },
+    "preset": {
+      "ink": "Mürekkep mavisi",
+      "sea": "Deniz yeşili",
+      "olive": "Zeytin",
+      "brick": "Tuğla",
+      "saffron": "Safran",
+      "plum": "Erik",
+      "violet": "Üst panel moru"
+    },
+    "personal": {
+      "title": "Görünüm tercihim",
+      "text": "Üst paneli açık ya da koyu modda görün. Tercihiniz hesabınızla saklanır, her tarayıcıda aynıdır.",
+      "label": "Mod",
+      "saved": "Görünüm tercihiniz kaydedildi.",
+      "options": {
+        "platform": "Varsayılan",
+        "light": "Açık",
+        "dark": "Koyu",
+        "system": "Sistem"
+      }
+    }
   }
 }

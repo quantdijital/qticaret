@@ -3,6 +3,8 @@ import { AI_CREDITS_MODULE } from "../modules/ai-credits"
 import type AiCreditsModuleService from "../modules/ai-credits/service"
 import { BILLING_MODULE } from "../modules/billing"
 import type BillingModuleService from "../modules/billing/service"
+import { CP_APPEARANCE_MODULE } from "../modules/cp-appearance"
+import type CpAppearanceModuleService from "../modules/cp-appearance/service"
 import { EMAIL_SENDING_MODULE } from "../modules/email-sending"
 import type EmailSendingModuleService from "../modules/email-sending/service"
 import { MAILBOX_MODULE } from "../modules/mailbox"
@@ -47,3 +49,6 @@ export const supportDeskIn = (container: Container) =>
   container.resolve<SupportDeskModuleService>(SUPPORT_DESK_MODULE)
 export const mailboxIn = (container: Container) =>
   container.resolve<MailboxModuleService>(MAILBOX_MODULE)
+
+export const appearanceIn = (container: Container) =>
+  container.resolve<CpAppearanceModuleService>(CP_APPEARANCE_MODULE)

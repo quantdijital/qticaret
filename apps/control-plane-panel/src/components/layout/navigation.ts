@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   LifeBuoy,
   Package,
+  Palette,
   ScrollText,
   Store,
   UserRound,
@@ -33,6 +34,7 @@ export interface NavItem {
     | "/keys"
     | "/account"
     | "/support"
+    | "/appearance"
   /** Who sees it; everyone when not set. The API decides again (route table). */
   roles?: readonly StaffRole[]
   /**
@@ -85,6 +87,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { key: "audit", icon: ScrollText, to: "/audit-log", roles: OWNER },
       { key: "keys", icon: KeyRound, to: "/keys", roles: OWNER },
       { key: "aiSettings", icon: Bot, to: "/ai-settings", roles: OWNER },
+      // adr/0061 Ek 2026-12-10: every member sees the panel's look, the owner changes it
+      { key: "appearance", icon: Palette, to: "/appearance" },
     ],
   },
 ]

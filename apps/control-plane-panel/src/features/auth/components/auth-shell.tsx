@@ -4,6 +4,7 @@ import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { cn } from "@qticaret/admin-ui/lib/utils"
 import { useDocumentTitle } from "@qticaret/admin-ui/hooks/use-document-title"
+import { BrandMark } from "@/features/appearance/components/brand-mark"
 
 // What the control plane is for, one line each (keys under `auth.intro`)
 const POINTS: { key: string; icon: LucideIcon }[] = [
@@ -21,7 +22,6 @@ const POINTS: { key: string; icon: LucideIcon }[] = [
  */
 function AuthIntro({ className }: { className?: string }) {
   const { t } = useTranslation()
-  const product = t("app.product")
   return (
     <aside
       aria-label={t("app.name")}
@@ -32,19 +32,8 @@ function AuthIntro({ className }: { className?: string }) {
     >
       <div aria-hidden="true" className="qt-auth-lines absolute inset-0 -z-10" />
       <div className="flex h-full flex-col gap-12 px-6 py-4 sm:px-10 lg:justify-between lg:p-12 xl:p-16">
-        <div className="flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-base font-semibold text-sidebar-primary-foreground"
-          >
-            {product.slice(0, 1)}
-          </span>
-          <div className="flex min-w-0 flex-col gap-0.5">
-            {/* One order everywhere: "Quant Ticaret / Üst panel" (the menu's too) */}
-            <p className="truncate text-sm font-semibold lg:text-base">{product}</p>
-            <p className="text-[13px] text-sidebar-muted-foreground">{t("app.name")}</p>
-          </div>
-        </div>
+        {/* One order everywhere: the logo or name, then "Üst panel" (the menu's too) */}
+        <BrandMark size="lg" />
         <div className="hidden max-w-lg flex-col gap-10 lg:flex">
           <p className="text-[28px] leading-tight font-semibold tracking-tight text-balance">
             {t("auth.intro.promise")}

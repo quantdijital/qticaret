@@ -10,6 +10,8 @@ export interface Me {
   email: string | null
   first_name: string | null
   last_name: string | null
+  /** Their own light or dark, kept with their account; null follows the platform's. */
+  color_mode: "light" | "dark" | "system" | null
   role: StaffRole | null
   /** Waiting for the first factor: the role is granted once it is confirmed. */
   pending: boolean

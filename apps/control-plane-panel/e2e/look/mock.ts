@@ -1,4 +1,5 @@
 import type { Page, Route } from "@playwright/test"
+import { CP_APPEARANCE_DEFAULTS } from "@qticaret/types/control-plane"
 import { TARGET, iso } from "./fleet"
 import type { Shop } from "./fleet"
 import { operationsOf, provisioningOf } from "./runs"
@@ -17,6 +18,7 @@ const ME = {
   email: "deniz@quantdijital.com",
   first_name: "Deniz",
   last_name: "Kaya",
+  color_mode: null,
   role: "owner",
   pending: false,
   enrol_by: null,
@@ -156,6 +158,10 @@ export async function mockControlPlane(page: Page, scenario: Scenario): Promise<
     const path = url.pathname
     const method = route.request().method()
     if (path === "/admin/cp/me") return json(route, { me: ME })
+    // adr/0061 Ek 2026-12-10: the platform's look, the defaults (nothing saved)
+    if (path === "/admin/cp/appearance/public") {
+      return json(route, { appearance: CP_APPEARANCE_DEFAULTS })
+    }
     if (path === "/admin/cp/dashboard") return json(route, dashboardOf(fleet))
     if (path === "/admin/cp/fleet-overview") return json(route, overviewOf(fleet))
     if (path === "/admin/cp/operations")

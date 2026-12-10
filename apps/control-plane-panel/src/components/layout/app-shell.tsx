@@ -1,6 +1,8 @@
+import { useState } from "react"
 import type { CSSProperties, ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { SidebarInset, SidebarProvider } from "@qticaret/admin-ui/ui/sidebar"
+import { useShownAppearance } from "@/features/appearance/shown"
 import { AppSidebar } from "./app-sidebar"
 import { StepUpHost } from "./step-up-host"
 import { Topbar } from "./topbar"
@@ -12,11 +14,24 @@ const SIDEBAR_STYLE = {
 } as CSSProperties
 
 /**
- * The menu on the left, the top bar and the page beside it (docs/18 §2 "Yerleşim"). The menu is
- * open by default; the toggle folds it to icons until the next visit.
+ * The menu on the left, the top bar and the page beside it (docs/18 §2
+ * "Yerleşim"). The menu behaves as the platform's look says (adr/0061 Ek
+ * 2026-12-10): open, icons only, or icons that open over the page while
+ * pointed at; the toggle opens or folds it until the next visit.
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
+  const mode = useShownAppearance().sidebar_mode
+  const [pinned, setPinned] = useState(mode === "expanded")
+  const [peek, setPeek] = useState(false)
+  // A saved (or previewed) choice applies at once
+  const [applied, setApplied] = useState(mode)
+  if (applied !== mode) {
+    setApplied(mode)
+    setPinned(mode === "expanded")
+    setPeek(false)
+  }
+  const peeking = mode === "auto" && peek && !pinned
   return (
     <div className="flex min-h-svh flex-col">
       <a
@@ -25,8 +40,16 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         {t("app.skipToContent")}
       </a>
-      <SidebarProvider style={SIDEBAR_STYLE} className="min-h-0 flex-1">
-        <AppSidebar />
+      <SidebarProvider
+        style={SIDEBAR_STYLE}
+        className="min-h-0 flex-1"
+        open={pinned || peeking}
+        onOpenChange={(open) => {
+          setPinned(open)
+          setPeek(false)
+        }}
+      >
+        <AppSidebar peek={peeking} {...(mode === "auto" ? { onPeek: setPeek } : {})} />
         <SidebarInset className="min-w-0 bg-background">
           <Topbar />
           {/* SidebarInset is the page's one <main>; this is the skip link's target */}
