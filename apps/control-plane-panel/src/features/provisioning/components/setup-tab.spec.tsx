@@ -151,7 +151,10 @@ describe("SetupTab: the shop's setup (C11, Ek C10)", () => {
     stubApi(controlPlane([state(RUNNING)]))
     renderAs(<SetupTab shop={SHOP} />, "operator")
 
-    await screen.findByText("Bir çalışma sürüyor; bitince işlemler açılır.")
+    // The actions, the upgrade and the backup each say it (stage two puts them on one tab)
+    expect(
+      (await screen.findAllByText("Bir çalışma sürüyor; bitince işlemler açılır.")).length
+    ).toBeGreaterThan(0)
     for (const name of [
       "Yeniden dene",
       "Başlat",

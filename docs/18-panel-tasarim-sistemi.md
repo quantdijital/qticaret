@@ -331,8 +331,63 @@ Testle korunanlar (F12 Y12): sabit renk, hex ve px köşe yasağı, TR/EN anahta
 - "Her şey yolunda" tasarlanmış bir durumdur: sakin tek kutu, neyin denetlendiği ve saati. Boş filo: tek cümle + tek eylem.
 - Dört eş KPI kartı yok: rakamlar kendi bölümlerinin içinde, bağlamıyla durur. Genel bakış iki sütun: solda Filo + Dikkat isteyenler, sağda İşlemler + Gelir + Destek; sütunlar aynı çizgide biter (`PageGrid`).
 - Menü personelin düşündüğü gibi gruplanır (Mağazalar, Gelir, Yayın, Yönetim); canlı sayılar yalnız anlamı olan yerde (okunmamış destek, sağlığı iyi olmayan mağaza). Hesap yalnız üst çubuktaki menüde.
-- Üst çubuk: solda menü düğmesi ve ortam (`VITE_CP_ENVIRONMENT`: `production` "Canlı", `staging` "Hazırlık"; geliştirmede hiçbir şey), ortada aşama 2'nin mağaza araması için yer (`data-slot="search"`), sağda işlemler ve hesap.
+- Üst çubuk: solda menü düğmesi ve ortam (`VITE_CP_ENVIRONMENT`: `production` "Canlı", `staging` "Hazırlık"; geliştirmede hiçbir şey), ortada "Mağaza ara ⌘K" paleti (`data-slot="search"`, §11), sağda işlemler ve hesap.
 - Sözlük: abonelik planı "Plan", sektör paketi "Sektör şablonu", yapay zekâ kredisi paketi "Kredi paketi"; mağazanın altyapı sekmesi "Altyapı" (`?part=setup` korunur), mağazanın kendi listesi "Kurulum durumu"; görünen "imaj" yerine "sürüm paketi", "Commit" yerine "kod kimliği"; ad sırası her yerde "Quant Ticaret / Üst panel". Geri yükleme panelden yapılmaz: panel bunu bir mühendisin işi olarak söyler, dış bağlantı vermez.
 - Her metin alanında örnek (`common.placeholder.*`); `src/theme/house-rules.spec.ts` üst panel için de denetler.
 
 **Görerek çalışmak (fixture düzeneği):** `apps/control-plane-panel/e2e/look/` üst paneli kontrol düzlemi olmadan, örnek bir filoyla çizer (`page.route`; ~40 mağaza, süren yükseltme, yedek ve kurulum, zaman aşımıyla düşen kurulum, geri dönen yükseltme; `busy`, `healthy`, `empty`). Pakete girmez, hiçbir yere yazmaz. `pnpm --filter @qticaret/control-plane-panel look` her ekranı 1440/1280/1024/820/768/390'da ana kopyanın `.playwright-mcp/` klasörüne `ustpanel-<etiket>-<ekran>-<genişlik>.png` olarak çeker; `LOOK_TAG`, `LOOK_ONLY=overview-busy,shops`, `LOOK_WIDTHS=1440,390`, `LOOK_PORT` (varsayılan 5190), `LOOK_OUT`. Yeni bir ekran `screens.look.ts`'teki listeye, yeni bir API yanıtı `mock.ts`'e eklenir.
+
+**Aşama 2 (2026-12-02): mağaza sayfası.**
+
+| Parça | Yer | Ne zaman |
+| --- | --- | --- |
+| `StatusPanel` | `features/tenants/components/status-panel.tsx`, kurallar `standing*.ts` | Bir kaydın "iyi mi?" sorusu. Solda işleyişi (kapatma, sağlık, son işlem, sürüm, yedek, kurulum listesi), sağda hesabı (plan, ödeme, destek, destek erişimi; altta firma ve açılış iki satır). Üstte tek hüküm: "Her şey yolunda · saat itibarıyla" ya da "n konu dikkat istiyor" ve konuların adları, en acili önce. Satır = ad, nokta + söz, altında sessiz satır, satırın tamamı ilgili sekmeye bağlantı. Cevabı gelmemiş satır "Okunuyor…" der, tahmin etmez. Eş KPI kutucuğu değildir |
+| `StandingList` | `standing-list.tsx` | Durum satırları; dar sütunda (`@container`, 23rem altı) ad değerin üstüne çıkar. Durum olmayan bilgi (plan) noktasız |
+| `DangerMenu` | `danger-menu.tsx` | Geri alınması zor her işlem tek yerde: başlıkta "Tehlikeli işlemler" menüsü (askıya al, kapat, kurulumu kaldır, kalıcı sil); öğeler kırmızı; askıya alma başlığın altında şerit (`InlineConfirm`, §11), kapatma adımları `FormDialog destructive`; durumun izin vermediği öğe kapalı ve nedeni menünün altında. "Geri aç" ve "Yeniden aç" riskli değildir: başlıkta düğme |
+| `ShopOperation` | `shop-operation.tsx` | Başlığın altında her sekmede: süren işlem şeridi; "Adımlar" zaman çizgisini yerinde açar (başka sekmeye götürmez). Sayfa açıkken biten işlem sonucunu (tamamlandı / başarısız ve nedeni) kapatılana kadar bir satırda bırakır |
+| `RestoreGuide` | `provisioning/components/restore-guide.tsx` | Geri yükleme: ne yapar, kim yapar (mühendis, sunucuda), ne iletilir. Katlanmış tek satır; dış bağlantı ve düğme yok |
+| `PageGrid from="lg"` | `@qticaret/admin-ui/patterns/page-grid` | Yan sütunu kısa bilgi olan sayfada iki sütun 1024 px'ten (mağaza sayfası, yeni mağaza sihirbazı). Varsayılan `xl`, diğer sayfalar değişmez; yapışkan sütun yine `xl`'den yapışır |
+| `PageTab.aliases` | `@qticaret/admin-ui/patterns/page-tabs` | Sekmeleri birleşen sayfa eski `?part=` adlarını korur; sayfa adresi yeni ada çevirir |
+
+Kurallar: başlıkta durum, Mağaza No, adres, birincil eylemler ve tek "Tehlikeli işlemler" menüsü; sekmeler kullanım sırasıyla altı tane (Genel · Abonelik · Altyapı · Destek · Kişiler ve alan adları · Notlar), rol görünürlüğü sekme değil parça parça korunur (çalışmalar sahip ve operasyon, yapay zekâ kredisi sahip). Bir işlemi başlatan kart ile zaman çizgisi aynı yerde durur (Altyapı'da son çalışma kartı yükseltme ve yedek kartlarının yanında); bildirimler başka sekmeye göndermez. `e2e/look` mağaza sayfasını altı durumda çeker (`shop-healthy`, `shop-upgrade`, `shop-failed-setup`, `shop-bad-day`, `shop-closed`, `shop-readonly`; ayrıca `shop-infra`, `shop-plan`, `shop-danger`), `LOOK_PREFIX=ustpanel2`.
+
+---
+
+## 11. Üst panel: yerinde düzenleme, pencere değil (2026-12-10, TASLAK — sahip onayı bekliyor)
+
+> Sahip, 2026-12-10: "Panelde her şey modal modal çalışma stilini beğenemiyorum. Olabildiğince kullanıcı odaklı olmalı ve modern olmalı, AI slop olmamalı." Bu bölüm üst panel (`apps/control-plane-panel`) için §2'deki "Diyalog ve sheet'ler" ve §7'deki desen tablosunun yerine geçer; mağaza paneli (`apps/panel`) için §2 ve §7 olduğu gibi kalır. İlk uygulama: mağaza sayfasının Abonelik sekmesi, üst çubuktaki arama, "Askıya al" (PR 1, prototip). Kalan ekranlar sahip onayından sonra sırayla.
+
+### 11.1 Görsel dil ve yerleşim (§2'nin üst panel hali)
+
+- Bir kayıt üzerinde çalışılırken kayıt görünür kalır. Değer okunduğu yerde değişir; sayfanın üstüne kapanan pencere istisnadır (11.3).
+- Değişikliğin sonucu, değişikliğin yanında söylenir: kartın altında tek satır (`ResultLine`, `role="status"`), varsa "Geri al" ile. Toast hızlı yoldur, tek yol değildir: satır zaman aşımına uğramaz (WCAG 2.2.1).
+- Metinler işi adıyla söyler: "Plan Profesyonel oldu.", "Aralık 2026 ödemesi ödendi olarak işaretlendi.", "My L'arte askıya alınıyor". "Emin misiniz?", "İşlem başarılı", "Tamam" yok; kaydet düğmesi neyi kaydettiğini söyler ("Planı değiştir", "İstisnayı kaydet", "Ek süreyi kaydet").
+- §3 kara liste aynen: gradyan, emoji, KPI kahramanı, kart içinde kart yok. Satır içi açılan alan kartın içinde ikinci bir kart değildir: kenarlıksız, yalnız `bg-muted/30` zeminli satır.
+- Klavye: ⌘K / Ctrl K palet (her yerden, alan içinden de); `/` listenin aramasına (yazarken, bir pencere ya da menü açıkken hiçbir şey yapmaz); `j` / `k` yerinde açılan satırlarda sonraki ve önceki (yazarken ve değiştirici tuşla hiçbir şey yapmaz); Escape açık düzenlemeyi bırakır. Odak açılan alana girer, kapanınca açan düğmeye döner.
+
+### 11.2 Desenler (§7'nin üst panel hali)
+
+| Parça | Yer | Ne zaman |
+| --- | --- | --- |
+| `InlineField` | `@qticaret/admin-ui/patterns/inline-field` | Bir kaydın tek değeri (plan, ek süre): etiket + değer + "Değiştir"; açılınca alanlar, altında kaydetmenin etkisi (`preview`, ör. değişen limitler önce → sonra), adıyla kaydet düğmesi, "Vazgeç". Okuyan rolde düğme yok |
+| `ReasonedInlineField`, `ReasonFields` | `patterns/reason-fields` | Kayda geçen değişiklik: gerekçe (en az 3 karakter, örneği kutuda, kuralı altında) ve gerekiyorsa bitiş günü (boş: süresiz) |
+| `InlineConfirm` | `patterns/inline-confirm` | Geri alınması zor adım, başlatıldığı yerde bir şerit olarak: ne olacağı, gerekçe, işi adıyla söyleyen (kırmızı) düğme, "Vazgeç". Askıya alma ve geri açma bununla |
+| `DataTable expansion` | `patterns/data-table` (`RowExpansion`, `patterns/row-expansion`) | Kaydı satırın altında açan liste: satır sonunda `aria-expanded` / `aria-controls` düğmesi, satırın tıklanması da açar, aynı anda tek satır, `j`/`k`. Verilmezse tablo eskisi gibi (mağaza paneli etkilenmez) |
+| `useOpenRow(param)` | `@qticaret/admin-ui/hooks/use-open-row` | Açık satır adreste (`?charge=`, `?limit=`, `?flag=`): bağlantı, yenileme ve geri tuşu aynı satırı açar; adres değiştirilir, sayfa kaymaz. Rotanın arama şeması anahtarı geçirmeli |
+| `useResult` + `ResultLine` + `undoToast` | `patterns/result-line` | Son değişikliğin satırı ve toast'ı. Geri alma yalnız sunucu dürüstçe geri alabiliyorsa: plan (önceki plan), ek süre (önceki değer), istisna (önceki istisna ya da kaldırma), askıya alma (geri açma, gerekçesi söyler; plan belgesi gitmiş olabilir, metin bunu söyler). Ödeme işlemlerinin (ödendi, bağışla, düzelt, iptal) geri alması yok: satır yalnız ne yapıldığını söyler |
+| `CardForm` ile bölüm düzenleme | `patterns/card-form` | Çok alanlı bölüm (firma): "Düzenle" kartı yerinde forma çevirir, kartın kendi kaydı, "Düzenlemeden çık" |
+| Komut paleti | `components/layout/shop-search.tsx`, `palette-keys.ts` | Üst çubukta "Mağaza ara ⌘K": mağaza (ad, adres, Mağaza No; listenin kendi araması, ilk sekiz), Son bakılanlar (yalnız bu tarayıcıda, en çok sekiz), Git (menü, role göre), Bu mağaza (açık mağazanın sekmeleri), Yap (yeni mağaza, bakılacak görünümler) |
+
+### 11.3 Pencerede kalanlar (yalnız bunlar)
+
+1. Yeniden doğrulama (step-up): her hassas değişikliğin önünde, kendi akışı.
+2. Komut paleti.
+3. Kalıcı ve geri alınamaz kapatma adımları (mağazayı kapat, kurulumu kaldır, kalıcı sil): adresi yazarak onay.
+4. Kaydedilmemiş değişiklikten çıkış uyarısı (`alertdialog`).
+5. Bir kez gösterilen gizli bilgi (yeni kurtarma kodları, destek erişim bağlantısı, yeni anahtar).
+6. Henüz listede satırı olmayan çok alanlı yeni kayıt (yeni plan, yeni sürüm, yetkili ekle): ileride yerinde "taslak satır"a taşınması değerlendirilir.
+7. Kişi ve alan adı kayıtları (PR 1'de dokunulmadı; sonraki aşamada yerinde satıra).
+8. Ödeme talimatı (Ödemeler sayfası; sonraki aşamada bölüm düzenlemeye).
+9. Telefon boyunda menüler (sheet; §9'daki kural).
+
+7 ve 8 geçicidir; sahip onayından sonra sırayla kalkar. Yeni bir pencere ancak bu listeye girerek ve gerekçesiyle eklenir.

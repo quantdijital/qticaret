@@ -7,6 +7,7 @@ import { STEP_UP_HEADER, forgetStepUp } from "@/lib/step-up"
 import { refusal, stubApi } from "@/test/api"
 import type { Answer, Sent } from "@/test/api"
 import { renderAs } from "@/test/member"
+import { shopPageAnswer } from "@/test/shop-page"
 import { routerState } from "@/test/router-mock"
 import { PRO, SHOP, START } from "@/test/shops"
 import type { TenantDetail } from "@/features/tenants/api"
@@ -71,7 +72,7 @@ function controlPlane(shop: TenantDetail) {
         },
       }
     }
-    return { status: 200, body: {} }
+    return shopPageAnswer(call) ?? { status: 200, body: {} }
   }
 }
 
@@ -96,6 +97,7 @@ describe("TenantPage: one shop (adr/0061 §2, C7)", () => {
   })
 
   it("shows the shop to a reading role, the TCKN masked, nothing to change", async () => {
+    routerState.search = { part: "plan" }
     stubApi(controlPlane(SHOP))
     page("readonly")
 
@@ -105,13 +107,14 @@ describe("TenantPage: one shop (adr/0061 §2, C7)", () => {
     expect(screen.getByText("*******0146")).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Göster" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Düzenle" })).not.toBeInTheDocument()
-    expect(screen.getByText("emre@kahveduragi.com")).toBeInTheDocument()
-    expect(screen.getByText("+90 505 193 74 20")).toBeInTheDocument()
+    // Its people are on their own tab now (stage two)
+    expect(screen.queryByText("emre@kahveduragi.com")).not.toBeInTheDocument()
     // Nothing missing: no warning
     expect(screen.queryByText("Eksik bilgiler")).not.toBeInTheDocument()
   })
 
   it("shows the TCKN to finance after the step-up, never into the cache, and hides it again", async () => {
+    routerState.search = { part: "plan" }
     const sent = stubApi(controlPlane(SHOP))
     const { client } = page("finance")
 
@@ -177,19 +180,21 @@ describe("TenantPage: one shop (adr/0061 §2, C7)", () => {
     })
   })
 
-  it("lets an operator change the company without retyping the TCKN", async () => {
+  it("lets an operator change the company in its card, without retyping the TCKN", async () => {
+    routerState.search = { part: "plan" }
     const sent = stubApi(controlPlane(SHOP))
     page("operator")
 
     await userEvent.click(await screen.findByRole("button", { name: "Düzenle" }))
-    const dialog = await screen.findByRole("dialog", { name: "Firma" })
-    expect(within(dialog).getByLabelText("TC kimlik no")).toHaveAttribute(
+    // The card turns into its form: no dialog
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(screen.getByLabelText("TC kimlik no")).toHaveAttribute(
       "placeholder",
       "Kayıtlı: *******0146 (değiştirmek için yazın)"
     )
-    await userEvent.clear(within(dialog).getByLabelText("Posta kodu"))
-    await userEvent.type(within(dialog).getByLabelText("Posta kodu"), "06100")
-    await userEvent.click(within(dialog).getByRole("button", { name: "Kaydet" }))
+    await userEvent.clear(screen.getByLabelText("Posta kodu"))
+    await userEvent.type(screen.getByLabelText("Posta kodu"), "06100")
+    await userEvent.click(screen.getByRole("button", { name: "Kaydet" }))
 
     await waitFor(() => {
       expect(sent.some((call) => call.path.endsWith("/company"))).toBe(true)
@@ -202,16 +207,16 @@ describe("TenantPage: one shop (adr/0061 §2, C7)", () => {
     expect(company).not.toHaveProperty("tckn")
   })
 
-  it("gives a limit an exception with its reason from the package tab", async () => {
+  it("gives a limit an exception in its row, with its reason and an undo", async () => {
     routerState.search = { part: "plan" }
     const sent = stubApi(controlPlane(SHOP))
     page("operator")
 
     await userEvent.click(await screen.findByText("Personel"))
-    const dialog = await screen.findByRole("dialog", { name: "Personel" })
-    await userEvent.type(within(dialog).getByLabelText("Değer"), "5")
-    await userEvent.type(within(dialog).getByLabelText("Gerekçe"), "Sezon için ek personel")
-    await userEvent.click(within(dialog).getByRole("button", { name: "Kaydet" }))
+    expect(screen.queryByRole("dialog")).toBeNull()
+    await userEvent.type(screen.getByLabelText("Değer"), "5")
+    await userEvent.type(screen.getByLabelText("Gerekçe"), "Sezon için ek personel")
+    await userEvent.click(screen.getByRole("button", { name: "İstisnayı kaydet" }))
 
     await waitFor(() => {
       expect(sent.find((call) => call.path.endsWith("/overrides"))?.body).toEqual({
@@ -221,17 +226,27 @@ describe("TenantPage: one shop (adr/0061 §2, C7)", () => {
         expires_at: null,
       })
     })
+    expect(await screen.findByText("Personel için istisna kaydedildi.")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Geri al" }))
+    // There was none: the undo removes it
+    await waitFor(() => {
+      expect(
+        sent.some((call) => call.method === "DELETE" && call.path.endsWith("/overrides/staff"))
+      ).toBe(true)
+    })
   })
 
-  it("puts the shop on another package after the step-up", async () => {
+  it("puts the shop on another plan in place, showing the limits that change, after the step-up", async () => {
     routerState.search = { part: "plan" }
     const sent = stubApi(controlPlane(SHOP))
     page("operator")
 
-    await userEvent.click(await screen.findByRole("button", { name: "Planı değiştir" }))
-    const dialog = await screen.findByRole("dialog", { name: "Plan" })
-    await userEvent.click(await within(dialog).findByRole("radio", { name: /Profesyonel/ }))
-    await userEvent.click(within(dialog).getByRole("button", { name: "Kaydet" }))
+    await userEvent.click(await screen.findByRole("button", { name: "Plan değiştir" }))
+    expect(screen.queryByRole("dialog")).toBeNull()
+    await userEvent.click(await screen.findByRole("radio", { name: /Profesyonel/ }))
+    const changes = screen.getByRole("list", { name: "Değişen limitler" })
+    expect(within(changes).getByText("Ürün")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Planı değiştir" }))
     await userEvent.type(await screen.findByLabelText("Doğrulama kodu"), "123456")
     await userEvent.click(screen.getByRole("button", { name: "Doğrula" }))
 
@@ -240,18 +255,45 @@ describe("TenantPage: one shop (adr/0061 §2, C7)", () => {
       expect(assigned.map((call) => call.headers[STEP_UP_HEADER])).toEqual([undefined, "proof-1"])
       expect(assigned[1]?.body).toEqual({ package_id: PRO.id })
     })
+    expect(await screen.findByText(/Plan Profesyonel oldu/)).toBeInTheDocument()
   })
 
-  it("offers the AI credits tab to an owner only (adr/0085 §5, route-table-ai.ts)", async () => {
-    stubApi(controlPlane(SHOP))
+  it("reads the AI credit on the plan tab for an owner only (adr/0085 §5, route-table-ai.ts)", async () => {
+    routerState.search = { part: "plan" }
     for (const role of ["readonly", "operator", "finance"] as const) {
+      const sent = stubApi(controlPlane(SHOP))
       const view = page(role)
-      await screen.findByRole("heading", { level: 1, name: "Kahve Durağı" })
-      expect(screen.queryByRole("tab", { name: /Yapay zekâ kredisi/ })).toBeNull()
+      await screen.findByRole("heading", { name: "Plan ve limitler" })
+      expect(sent.some((call) => call.path.includes("/ai-credits"))).toBe(false)
       view.unmount()
+      vi.unstubAllGlobals()
     }
+    const sent = stubApi(controlPlane(SHOP))
     page("owner")
-    expect(await screen.findByRole("tab", { name: /Yapay zekâ kredisi/ })).toBeInTheDocument()
+    await waitFor(() => {
+      expect(sent.some((call) => call.path.includes("/ai-credits"))).toBe(true)
+    })
+  })
+
+  it("opens with the status panel and six tabs, an old tab's link landing where its card is", async () => {
+    routerState.search = { part: "contacts" }
+    stubApi(controlPlane(SHOP))
+    page("readonly")
+
+    expect(await screen.findByText("emre@kahveduragi.com")).toBeInTheDocument()
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent.replace(/\s*\d+$/, ""))).toEqual(
+      ["Genel", "Abonelik", "Altyapı", "Destek", "Kişiler ve alan adları", "Notlar"]
+    )
+    expect(screen.getByRole("tab", { name: "Kişiler ve alan adları" })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    )
+    expect(routerState.navigate).toHaveBeenCalledWith(
+      expect.objectContaining({ search: { part: "people" }, replace: true })
+    )
+    // The panel: its verdict, and no runs' row for a role that does not read runs
+    expect(await screen.findByText("Sağlık")).toBeInTheDocument()
+    expect(screen.queryByText("Son işlem")).not.toBeInTheDocument()
   })
 
   it("reads the activity with who and what moved", async () => {

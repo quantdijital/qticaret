@@ -6,7 +6,7 @@ import { Button } from "@qticaret/admin-ui/ui/button"
 import { useMe } from "@/features/auth/api"
 import type { TenantDetail } from "@/features/tenants/api"
 import { canEditCompany } from "@/features/tenants/permissions"
-import { CompanyDialog } from "./company-dialog"
+import { CompanyForm } from "./company-form"
 import { TcknField } from "./tckn-field"
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -21,7 +21,8 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 /**
  * The shop's company (adr/0061 §2), the invoice's addressee: who it is on
  * paper beside where it is. A sole proprietor's TCKN masked, "Göster"
- * behind a step-up. Owner, operator and finance edit it in one dialog.
+ * behind a step-up. Owner, operator and finance edit it in the card
+ * itself ("Düzenle" turns it into its form, docs/18 §7 "Bölüm düzenleme").
  */
 export function CompanyCard({ shop }: { shop: TenantDetail }) {
   const { t } = useTranslation()
@@ -31,6 +32,17 @@ export function CompanyCard({ shop }: { shop: TenantDetail }) {
   const sole = company?.kind === "sole_proprietor"
   const editable = canEditCompany(me?.role)
   const place = [company?.district, company?.city].filter(Boolean).join(" / ")
+  if (editable && editing) {
+    return (
+      <CompanyForm
+        tenantId={shop.tenant.id}
+        company={company}
+        onClose={() => {
+          setEditing(false)
+        }}
+      />
+    )
+  }
   return (
     <SectionCard
       title={t("company.title")}
@@ -91,14 +103,6 @@ export function CompanyCard({ shop }: { shop: TenantDetail }) {
           </dl>
         </section>
       </div>
-      {editable && editing ? (
-        <CompanyDialog
-          open={editing}
-          onOpenChange={setEditing}
-          tenantId={shop.tenant.id}
-          company={company}
-        />
-      ) : null}
     </SectionCard>
   )
 }

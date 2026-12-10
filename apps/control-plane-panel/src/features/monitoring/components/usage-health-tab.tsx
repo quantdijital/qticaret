@@ -28,7 +28,7 @@ export function UsageHealthTab({ shop }: { shop: TenantDetail }) {
   return (
     <div className="flex flex-col gap-4">
       <SetupCard data={query.data} />
-      <PageGrid>
+      <PageGrid from="lg">
         <PageColumn span={7}>
           <UsageCard shop={shop} data={query.data} />
         </PageColumn>

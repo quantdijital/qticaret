@@ -50,6 +50,8 @@ export function SearchInput({ value, onChange, placeholder, className }: SearchI
       <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input
         type="search"
+        // A page's list search: "/" anywhere on the page puts the cursor here (the control plane)
+        data-list-search=""
         value={text}
         placeholder={placeholder}
         aria-label={placeholder}

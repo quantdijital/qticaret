@@ -5,6 +5,7 @@ import "@/lib/i18n"
 import { stubApi } from "@/test/api"
 import type { Answer, Sent } from "@/test/api"
 import { renderAs } from "@/test/member"
+import { shopPageAnswer } from "@/test/shop-page"
 import { routerState } from "@/test/router-mock"
 import { PRO, SHOP, START } from "@/test/shops"
 import type { TenantDetail } from "@/features/tenants/api"
@@ -21,7 +22,7 @@ const answer =
     if (call.path === "/admin/cp/plans") {
       return { status: 200, body: { plans: [START, PRO], platform_flags: SHOP.platform_flags } }
     }
-    return { status: 200, body: {} }
+    return shopPageAnswer(call) ?? { status: 200, body: {} }
   }
 
 /** The package tab's platform flags and plan document (adr/0061 Ek C9). */
@@ -51,11 +52,17 @@ describe("TenantPage: platform flags and the plan document (C9)", () => {
     const sent = stubApi(answer(SHOP))
     renderAs(<TenantPage />, "operator")
 
+    // The row opens in place, no dialog
     await userEvent.click(await screen.findByText("Örnek platform özelliği"))
-    const dialog = await screen.findByRole("dialog", { name: "Örnek platform özelliği" })
-    expect(within(dialog).getByRole("checkbox", { name: "Açık" })).toBeChecked()
-    await userEvent.type(within(dialog).getByLabelText("Gerekçe"), "Deneme için açıldı")
-    await userEvent.click(within(dialog).getByRole("button", { name: "Kaydet" }))
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(
+      screen.getByRole("button", { name: "Örnek platform özelliği ayrıntısını kapat" })
+    ).toHaveAttribute("aria-expanded", "true")
+    expect(
+      screen.getByRole("checkbox", { name: "Örnek platform özelliği bu mağazada açık" })
+    ).toBeChecked()
+    await userEvent.type(screen.getByLabelText("Gerekçe"), "Deneme için açıldı")
+    await userEvent.click(screen.getByRole("button", { name: "İstisnayı kaydet" }))
 
     await waitFor(() => {
       expect(sent.find((call) => call.path.endsWith("/feature-overrides"))?.body).toEqual({

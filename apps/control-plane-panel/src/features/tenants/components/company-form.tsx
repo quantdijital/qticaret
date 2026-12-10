@@ -1,8 +1,8 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
-import { FormDialog } from "@qticaret/admin-ui/patterns/form-dialog"
-import { DialogBody, DialogSection } from "@qticaret/admin-ui/ui/dialog"
+import { CardForm } from "@qticaret/admin-ui/patterns/card-form"
+import { Button } from "@qticaret/admin-ui/ui/button"
 import { Input } from "@qticaret/admin-ui/ui/input"
 import { Label } from "@qticaret/admin-ui/ui/label"
 import { RadioGroup, RadioGroupItem } from "@qticaret/admin-ui/ui/radio-group"
@@ -14,8 +14,6 @@ import { errorText } from "@/lib/errors"
 import { COMPANY_PLACEHOLDERS } from "@/features/tenants/placeholders"
 
 type Fields = Omit<CompanyInput, "tckn"> & { tckn: string }
-
-const TEXT_FIELDS = ["legal_name", "tax_office", "address_line", "district", "city"] as const
 
 const fieldsOf = (company: Company | null): Fields => ({
   kind: company?.kind ?? "company",
@@ -42,21 +40,20 @@ const LABELS: Record<keyof Fields, string> = {
 }
 
 /**
- * The shop's company in one form (owner, operator, finance): the invoice's
- * addressee and its address. Blank fields are kept blank (the page warns,
- * nothing refuses). A sole proprietor's TCKN is written, never read back:
- * left empty, the stored one stays; a company keeps none.
+ * The shop's company edited in its own card (owner, operator, finance;
+ * docs/18 §7 "Bölüm düzenleme", no dialog): the invoice's addressee and
+ * its address, saved with the card's own save. Blank fields are kept
+ * blank (the page warns, nothing refuses). A sole proprietor's TCKN is
+ * written, never read back: left empty, the stored one stays.
  */
-export function CompanyDialog({
-  open,
-  onOpenChange,
+export function CompanyForm({
   tenantId,
   company,
+  onClose,
 }: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
   tenantId: string
   company: Company | null
+  onClose: () => void
 }) {
   const { t } = useTranslation()
   const save = useSaveCompany(tenantId)
@@ -75,15 +72,8 @@ export function CompanyDialog({
   const set = (key: keyof Fields, value: string) => {
     setFields((current) => ({ ...current, [key]: value }))
   }
-  const close = (next: boolean) => {
-    if (!next) {
-      setFields(fieldsOf(company))
-      setFailure(null)
-    }
-    onOpenChange(next)
-  }
   const field = (key: Exclude<keyof Fields, "kind">, extra: { placeholder?: string } = {}) => (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-1.5">
       <Label htmlFor={`company-${key}`}>{t(LABELS[key])}</Label>
       <Input
         id={`company-${key}`}
@@ -103,6 +93,9 @@ export function CompanyDialog({
     </div>
   )
   const submit = () => {
+    if (invalid) {
+      return
+    }
     setFailure(null)
     const { tckn, ...rest } = fields
     const input: CompanyInput = {
@@ -113,7 +106,7 @@ export function CompanyDialog({
     save.mutate(input, {
       onSuccess: () => {
         toast.success(t("company.saved"))
-        onOpenChange(false)
+        onClose()
       },
       onError: (error) => {
         setFailure(errorText(t, error))
@@ -121,65 +114,76 @@ export function CompanyDialog({
     })
   }
   return (
-    <FormDialog
-      open={open}
-      onOpenChange={close}
+    <CardForm
       title={t("company.title")}
       description={t("company.dialogText")}
-      size="lg"
-      pane
       dirty={dirty}
       saving={save.isPending}
-      canSubmit={!invalid}
       onSubmit={submit}
+      onReset={() => {
+        setFields(fieldsOf(company))
+        setFailure(null)
+      }}
+      action={
+        <Button type="button" size="sm" variant="ghost" onClick={onClose}>
+          {t("company.close")}
+        </Button>
+      }
     >
-      <DialogBody>
-        <DialogSection title={<span id="company-kind-label">{t("company.kind")}</span>}>
-          <RadioGroup
-            aria-labelledby="company-kind-label"
-            value={fields.kind}
-            onValueChange={(next) => {
-              set("kind", next)
-            }}
-            className="flex flex-wrap gap-6"
-          >
-            {(["company", "sole_proprietor"] as const).map((kind) => (
-              <div key={kind} className="flex items-center gap-2">
-                <RadioGroupItem id={`company-kind-${kind}`} value={kind} />
-                <Label htmlFor={`company-kind-${kind}`} className="font-normal">
-                  {t(`company.kinds.${kind}`)}
-                </Label>
-              </div>
-            ))}
-          </RadioGroup>
-        </DialogSection>
-        <DialogSection title={t("company.invoice")}>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">{field(TEXT_FIELDS[0])}</div>
-            {field("tax_office")}
-            {sole
-              ? field("tckn", {
-                  placeholder: company?.tckn_masked
-                    ? t("company.tcknKeep", { masked: company.tckn_masked })
-                    : "",
-                })
-              : field("tax_number")}
-          </div>
-        </DialogSection>
-        <DialogSection title={t("company.address")}>
+      <fieldset className="flex flex-col gap-2">
+        <legend id="company-kind-label" className="mb-2 text-[13px] font-medium">
+          {t("company.kind")}
+        </legend>
+        <RadioGroup
+          aria-labelledby="company-kind-label"
+          value={fields.kind}
+          onValueChange={(next) => {
+            set("kind", next)
+          }}
+          className="flex flex-wrap gap-6"
+        >
+          {(["company", "sole_proprietor"] as const).map((kind) => (
+            <div key={kind} className="flex items-center gap-2">
+              <RadioGroupItem id={`company-kind-${kind}`} value={kind} />
+              <Label htmlFor={`company-kind-${kind}`} className="font-normal">
+                {t(`company.kinds.${kind}`)}
+              </Label>
+            </div>
+          ))}
+        </RadioGroup>
+      </fieldset>
+      <div className="grid gap-x-8 gap-y-6 md:grid-cols-2">
+        <section aria-labelledby="company-invoice-edit" className="flex flex-col gap-4">
+          <h3 id="company-invoice-edit" className="text-[13px] font-medium">
+            {t("company.invoice")}
+          </h3>
+          {field("legal_name")}
+          {field("tax_office")}
+          {sole
+            ? field("tckn", {
+                placeholder: company?.tckn_masked
+                  ? t("company.tcknKeep", { masked: company.tckn_masked })
+                  : t(COMPANY_PLACEHOLDERS.tckn),
+              })
+            : field("tax_number")}
+        </section>
+        <section aria-labelledby="company-address-edit" className="flex flex-col gap-4">
+          <h3 id="company-address-edit" className="text-[13px] font-medium">
+            {t("company.address")}
+          </h3>
+          {field("address_line")}
           <div className="grid gap-4 sm:grid-cols-3">
-            <div className="sm:col-span-3">{field("address_line")}</div>
             {field("district")}
             {field("city")}
             {field("postal_code")}
           </div>
-        </DialogSection>
-        {failure ? (
-          <p role="alert" className="text-sm text-destructive">
-            {failure}
-          </p>
-        ) : null}
-      </DialogBody>
-    </FormDialog>
+        </section>
+      </div>
+      {failure ? (
+        <p role="alert" className="text-sm text-destructive">
+          {failure}
+        </p>
+      ) : null}
+    </CardForm>
   )
 }

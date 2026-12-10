@@ -11,8 +11,15 @@ import { vi } from "vitest"
 export const routerState = {
   search: {} as Record<string, unknown>,
   params: {} as Record<string, string>,
+  pathname: "/",
   navigate: vi.fn(),
 }
+
+export const useRouterState = ({
+  select,
+}: {
+  select: (state: { location: { pathname: string } }) => unknown
+}) => select({ location: { pathname: routerState.pathname } })
 
 export const useNavigate = () => routerState.navigate
 

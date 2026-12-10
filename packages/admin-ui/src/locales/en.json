@@ -90,5 +90,24 @@
     "image": "Image",
     "open": "Enlarge image: {{name}}",
     "dropHere": "Drop images here"
+  },
+  "inline": {
+    "change": "Change",
+    "changeName": "Change {{name}}",
+    "cancel": "Cancel",
+    "reason": "Reason",
+    "reasonHelp": "At least {{count}} characters; it goes on the record.",
+    "until": "Last day",
+    "untilHelp": "Left empty, it has no end.",
+    "untilPlaceholder": "dd.mm.yyyy"
+  },
+  "undo": {
+    "undo": "Undo",
+    "undoing": "Undoing",
+    "dismiss": "Dismiss this line"
+  },
+  "rows": {
+    "open": "Open {{name}}'s details",
+    "close": "Close {{name}}'s details"
   }
 }

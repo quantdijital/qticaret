@@ -16,6 +16,7 @@ import { cn } from "@qticaret/admin-ui/lib/utils"
 import { displayName, useMe, useSignOut } from "@/features/auth/api"
 import { initials } from "@/lib/names"
 import { OperationsMenu } from "./operations-menu"
+import { ShopSearch } from "./shop-search"
 
 function AccountMenu() {
   const { t } = useTranslation()
@@ -101,9 +102,9 @@ function EnvironmentBadge() {
 
 /**
  * The top bar (stage one of the redesign): the menu's toggle and the
- * environment on the left, the place the fleet-wide shop search will take
- * (stage two) in the middle, the operations under way and the account on
- * the right.
+ * environment on the left, the shop search and command palette ("Mağaza
+ * ara ⌘K") in the middle, the operations under way and the account on the
+ * right.
  */
 export function Topbar() {
   const { t } = useTranslation()
@@ -114,8 +115,9 @@ export function Topbar() {
         className="-ml-1 size-9 text-muted-foreground"
       />
       <EnvironmentBadge />
-      {/* Stage two: the global shop search (Mağaza No, name, address) goes here */}
-      <div data-slot="search" className="min-w-0 flex-1" />
+      <div data-slot="search" className="flex min-w-0 flex-1 justify-center">
+        <ShopSearch />
+      </div>
       <div className="flex items-center gap-1">
         <OperationsMenu />
         <AccountMenu />

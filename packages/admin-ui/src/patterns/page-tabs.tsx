@@ -11,6 +11,8 @@ export interface PageTab {
   /** How many records the tab holds (messages, refunds), beside its name. */
   count?: number | undefined
   content: ReactNode
+  /** Old `?part=` names this tab answers to (a page that merged its tabs keeps their links). */
+  aliases?: readonly string[] | undefined
 }
 
 /**
@@ -42,7 +44,11 @@ export function PageTabs({
   const part =
     typeof search === "object" && search !== null && "part" in search ? search.part : null
   const asked = typeof part === "string" ? part : undefined
-  const current = tabs.find((tab) => tab.key === asked)?.key ?? tabs[0]?.key ?? ""
+  const current =
+    tabs.find((tab) => tab.key === asked || (asked !== undefined && tab.aliases?.includes(asked)))
+      ?.key ??
+    tabs[0]?.key ??
+    ""
   return (
     <Tabs
       value={current}
