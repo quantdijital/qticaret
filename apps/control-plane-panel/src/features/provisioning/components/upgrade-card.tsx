@@ -7,11 +7,13 @@ import { formatDateTime, formatRelative } from "@qticaret/admin-ui/lib/format"
 import { ConfirmDialog } from "@qticaret/admin-ui/patterns/confirm-dialog"
 import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
 import { Button } from "@qticaret/admin-ui/ui/button"
+import { useMe } from "@/features/auth/api"
 import { Facts } from "@/features/billing/components/facts"
 import { useRunAction, useShopRuns } from "@/features/provisioning/api"
 import { upgradeRule } from "@/features/provisioning/rules"
 import { codeText } from "@/features/provisioning/words"
 import type { TenantDetail } from "@/features/tenants/api"
+import { canManageShops } from "@/features/tenants/permissions"
 import { errorText } from "@/lib/errors"
 import { isStepUpCancelled } from "@/lib/step-up"
 import { imageRows } from "./image-rows"
@@ -22,13 +24,15 @@ import { RunStatusBadge } from "./run-card"
  * The shop's "Sürüm yükseltme" card (audit 3.1), for who runs shops: its
  * last upgrade (how it went, why it stopped) and "Sürümü yükselt", asked
  * first and behind a step-up. F16, a shop of images: the images it runs
- * and ran before, and "Önceki imaja dön". The run's steps are on the
- * "Kurulum" tab.
+ * and ran before, and "Önceki imaja dön". Its steps follow in the latest
+ * run's card beside it on the "Altyapı" tab (stage two).
  */
 export function UpgradeCard({ shop }: { shop: TenantDetail }) {
   const { t } = useTranslation()
   const id = shop.tenant.id
-  const runs = useShopRuns(id, true)
+  // The runs are who runs shops' (route-table-provisioning.ts): asked only for them, whoever mounts the card
+  const me = useMe()
+  const runs = useShopRuns(id, canManageShops(me?.role))
   const run = useRunAction(id)
   const [asking, setAsking] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)

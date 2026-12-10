@@ -10,6 +10,7 @@ import { STEP_UP_HEADER, forgetStepUp } from "@/lib/step-up"
 import { refusal, stubApi } from "@/test/api"
 import type { Answer, Sent } from "@/test/api"
 import { renderAs } from "@/test/member"
+import { shopPageAnswer } from "@/test/shop-page"
 import { routerState } from "@/test/router-mock"
 import { SHOP } from "@/test/shops"
 
@@ -48,7 +49,7 @@ function controlPlane(status: TenantStatus, issued: Answer | null = null) {
     if (call.path === `${BASE}/provisioning` && call.method === "GET") {
       return { status: 200, body: { provisioner: "local", latest: null, runs: [] } }
     }
-    return { status: 200, body: {} }
+    return shopPageAnswer(call) ?? { status: 200, body: {} }
   }
 }
 

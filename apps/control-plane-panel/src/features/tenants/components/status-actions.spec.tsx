@@ -10,6 +10,7 @@ import { STEP_UP_HEADER, forgetStepUp } from "@/lib/step-up"
 import { refusal, stubApi } from "@/test/api"
 import type { Answer, Sent } from "@/test/api"
 import { renderAs } from "@/test/member"
+import { shopPageAnswer } from "@/test/shop-page"
 import { routerState } from "@/test/router-mock"
 import { SHOP } from "@/test/shops"
 import { moveOf } from "@/features/tenants/status-move"
@@ -64,7 +65,7 @@ function controlPlane(status: TenantStatus, moved: Answer | null = null) {
     if (call.path === `${BASE}/provisioning` && call.method === "GET") {
       return { status: 200, body: { provisioner: "local", latest: null, runs: [] } }
     }
-    return { status: 200, body: {} }
+    return shopPageAnswer(call) ?? { status: 200, body: {} }
   }
 }
 
@@ -105,7 +106,8 @@ describe("a shop's suspension and its end on its page (adr/0061 Ek C15)", () => 
     const sent = stubApi(controlPlane("active"))
     page("operator")
 
-    await userEvent.click(await screen.findByRole("button", { name: "Askıya al" }))
+    await userEvent.click(await screen.findByRole("button", { name: "Tehlikeli işlemler" }))
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Askıya al" }))
     const dialog = await screen.findByRole("dialog", { name: "Mağazayı askıya al" })
     const submit = within(dialog).getByRole("button", { name: "Askıya al" })
     expect(submit).toBeDisabled()
@@ -147,7 +149,8 @@ describe("a shop's suspension and its end on its page (adr/0061 Ek C15)", () => 
     stubApi(controlPlane("active", refusal(409, "cp.status_transition")))
     page("operator")
 
-    await userEvent.click(await screen.findByRole("button", { name: "Askıya al" }))
+    await userEvent.click(await screen.findByRole("button", { name: "Tehlikeli işlemler" }))
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Askıya al" }))
     const dialog = await screen.findByRole("dialog", { name: "Mağazayı askıya al" })
     await userEvent.type(within(dialog).getByLabelText("Gerekçe"), REASON)
     await userEvent.click(within(dialog).getByRole("button", { name: "Askıya al" }))
@@ -156,16 +159,16 @@ describe("a shop's suspension and its end on its page (adr/0061 Ek C15)", () => 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("Mağaza bu duruma geçemez.")
   })
 
-  it("offers neither move to finance and readers, nor to a shop being set up", async () => {
+  it("offers neither move to finance and readers, nor to an operator's shop being set up", async () => {
     for (const [role, status] of [
       ["finance", "active"],
       ["readonly", "suspended"],
-      ["owner", "provisioning"],
+      ["operator", "provisioning"],
     ] as const) {
       stubApi(controlPlane(status))
       const { unmount } = page(role)
       await screen.findByRole("heading", { level: 1, name: "Kahve Durağı" })
-      expect(screen.queryByRole("button", { name: "Askıya al" })).not.toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: "Tehlikeli işlemler" })).not.toBeInTheDocument()
       expect(screen.queryByRole("button", { name: "Geri aç" })).not.toBeInTheDocument()
       unmount()
       vi.unstubAllGlobals()

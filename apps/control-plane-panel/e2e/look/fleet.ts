@@ -138,6 +138,9 @@ function statusAt(index: number): Status {
   return "active"
 }
 
+// Kuzey Bıçakçılık, Mavi Kumaş (unhealthy too: the shop page's bad day), Orman Bal, Fırat Kuruyemiş
+const OVERDUE = [1, 7, 16, 30]
+
 /** The fleet's shops, newest first (the list's default order). */
 export function buildFleet(): Shop[] {
   return NAMES.map((name, index) => {
@@ -185,9 +188,7 @@ export function buildFleet(): Shop[] {
       primary_hostname: live ? `${slugOf(name)}.quantticaret.com` : null,
       package: live ? { id: plan.id, code: plan.code, name: plan.name } : null,
       next_payment_on: setUp
-        ? dayOf(
-            index === 1 || index === 16 || index === 30 ? -(index % 9) - 3 : ((index * 3) % 29) + 1
-          )
+        ? dayOf(OVERDUE.includes(index) ? -(index % 9) - 3 : ((index * 3) % 29) + 1)
         : null,
       health: { backend: health, storefront: health === "failing" ? "healthy" : health },
       version: {
@@ -208,7 +209,7 @@ export function buildFleet(): Shop[] {
               run_id: `prun_bak_${String(index)}`,
             },
       operation: null,
-      overdue: index === 1 || index === 16 || index === 30,
+      overdue: OVERDUE.includes(index),
       price: plan.price,
     }
   })
