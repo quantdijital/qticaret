@@ -51,74 +51,85 @@ export function ImageField({
     }
   }
 
+  // One row shape for all three (owner, 2026-12-10: "düzensizlik"): the same tile, the
+  // text in the middle, the actions in a fixed slot on the right; on a phone the actions
+  // go under the text, still in its column. "Kaldır" keeps its place when there is nothing
+  // to remove, so no row changes width
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-col gap-0.5">
-        <span id={`${kind}-label`} className="text-sm font-medium">
+    <div className="grid flex-1 grid-cols-[auto_minmax(0,1fr)] content-center items-center gap-x-4 gap-y-3 py-4 @xl:grid-cols-[auto_minmax(0,1fr)_auto]">
+      <div
+        className={cn(
+          "flex h-14 w-28 shrink-0 items-center justify-center overflow-hidden rounded-md border px-2",
+          kind === "logo_dark" ? "bg-sidebar" : "bg-muted/40"
+        )}
+      >
+        {value ? (
+          <img
+            src={cpAppearanceImageUrl(value)}
+            alt={t(`appearance.${kind}`)}
+            className={cn("object-contain", kind === "favicon" ? "size-8" : "h-9 max-w-full")}
+          />
+        ) : (
+          <ImageIcon
+            className={cn(
+              "size-5",
+              kind === "logo_dark" ? "text-sidebar-muted-foreground" : "text-muted-foreground"
+            )}
+            aria-hidden="true"
+          />
+        )}
+      </div>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <span id={`${kind}-label`} className="truncate text-sm font-medium">
           {t(`appearance.${kind}`)}
         </span>
-        <span className="text-xs text-muted-foreground">{t(`appearance.${kind}Hint`)}</span>
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <div
-          className={cn(
-            "flex h-14 shrink-0 items-center justify-center rounded-md border px-3",
-            kind === "favicon" ? "w-14" : "w-40",
-            kind === "logo_dark" ? "bg-sidebar" : "bg-muted/40"
-          )}
+        <span
+          className="truncate text-xs text-muted-foreground"
+          title={t(`appearance.${kind}Hint`)}
         >
-          {value ? (
-            <img
-              src={cpAppearanceImageUrl(value)}
-              alt={t(`appearance.${kind}`)}
-              className={cn("object-contain", kind === "favicon" ? "size-8" : "h-9 max-w-full")}
-            />
-          ) : (
-            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <ImageIcon className="size-4" aria-hidden="true" />
-              {kind === "favicon" ? null : t("appearance.none")}
-            </span>
-          )}
-        </div>
-        <div className="flex gap-2">
-          <input
-            ref={input}
-            type="file"
-            accept={ACCEPT}
-            className="sr-only"
-            tabIndex={-1}
-            aria-labelledby={`${kind}-label`}
-            onChange={(event) => {
-              void pick(event.target.files?.[0])
-            }}
-          />
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={disabled || busy}
-            onClick={() => input.current?.click()}
-          >
-            {busy
-              ? t("appearance.uploading")
-              : value
-                ? t("appearance.replace")
-                : t("appearance.upload")}
-          </Button>
-          {value ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={disabled || busy}
-              onClick={() => {
-                onChange(null)
-              }}
-            >
-              {t("appearance.remove")}
-            </Button>
-          ) : null}
-        </div>
+          {t(`appearance.${kind}Hint`)}
+        </span>
+      </div>
+      <div className="col-start-2 flex gap-2 @xl:col-start-3 @xl:justify-end">
+        <input
+          ref={input}
+          type="file"
+          accept={ACCEPT}
+          className="sr-only"
+          tabIndex={-1}
+          aria-labelledby={`${kind}-label`}
+          onChange={(event) => {
+            void pick(event.target.files?.[0])
+          }}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="min-w-24"
+          disabled={disabled || busy}
+          onClick={() => input.current?.click()}
+        >
+          {busy
+            ? t("appearance.uploading")
+            : value
+              ? t("appearance.replace")
+              : t("appearance.upload")}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className={cn("min-w-20", value ? null : "invisible")}
+          aria-hidden={value ? undefined : true}
+          tabIndex={value ? undefined : -1}
+          disabled={disabled || busy || !value}
+          onClick={() => {
+            onChange(null)
+          }}
+        >
+          {t("appearance.remove")}
+        </Button>
       </div>
     </div>
   )

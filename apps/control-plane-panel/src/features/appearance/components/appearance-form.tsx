@@ -206,7 +206,8 @@ export function AppearanceForm({
           description={t("appearance.logosHint")}
           className={spanOf(5)}
         >
-          <div className="flex flex-1 flex-col justify-between gap-6">
+          {/* One list, three equal rows sharing the card's height (as tall as the preview beside it) */}
+          <div className="@container -my-4 flex flex-1 flex-col divide-y">
             {IMAGES.map(({ kind, field }) => (
               <Controller
                 key={kind}
