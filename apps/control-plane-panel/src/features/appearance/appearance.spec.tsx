@@ -165,6 +165,24 @@ describe("the sign-in pages and the tab", () => {
     )
   })
 
+  it("paints nothing from an answer that does not parse (an outside address, a bad colour)", async () => {
+    const sent = stubApi(() => ({
+      status: 200,
+      body: {
+        appearance: {
+          ...CP_APPEARANCE_DEFAULTS,
+          brand_color: "red;}",
+          favicon_id: "https://elsewhere.example/icon.png",
+        },
+      },
+    }))
+    renderAs(<AppearanceSync />, "owner")
+    await waitFor(() => {
+      expect(sent.length).toBeGreaterThan(0)
+    })
+    expect(document.getElementById("cp-favicon")).toBeNull()
+  })
+
   it("chooses the logo for the menu's ground, either standing in for the other", () => {
     const look = { ...CP_APPEARANCE_DEFAULTS, mode: "light" as const }
     const urls = (fields: Partial<typeof CP_APPEARANCE_DEFAULTS>) => {

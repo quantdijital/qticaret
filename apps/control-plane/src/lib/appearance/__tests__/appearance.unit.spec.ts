@@ -54,6 +54,15 @@ describe("the panel's logos and site icon as kept (adr/0061 Ek 2026-12-10)", () 
     }
   })
 
+  it("refuses more decoded pixels than its place needs (16 MP a logo, 4 MP the icon)", async () => {
+    const fiveMegapixels = await picture("png", 2500, 2000)
+    expect(await refusal("favicon", fiveMegapixels)).toBe("cp.appearance_image_type")
+    expect(await refusal("logo_light", fiveMegapixels)).toBe("kept")
+    expect(await refusal("logo_light", await picture("png", 5000, 3400))).toBe(
+      "cp.appearance_image_type"
+    )
+  })
+
   it("refuses a file past 2 MB", async () => {
     expect(await refusal("logo_light", Buffer.alloc(CP_APPEARANCE_IMAGE_MAX_BYTES + 1, 0xff))).toBe(
       "cp.appearance_image_too_large"

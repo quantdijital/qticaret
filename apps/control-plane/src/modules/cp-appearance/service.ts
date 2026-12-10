@@ -23,6 +23,10 @@ interface Executor {
 const rowsOf = async <T>(db: Executor, sql: string, params: unknown[]): Promise<T[]> =>
   (await db.execute(sql, params)) as T[]
 
+/** Every write to the look and its images, one at a time (released with the transaction). */
+const lockAppearance = (db: Executor) =>
+  db.execute("SELECT pg_advisory_xact_lock(hashtext(?))", ["cp_appearance"])
+
 const reader = (context: Context) => context.manager as Executor
 const writer = (context: Context) => context.transactionManager as Executor
 
@@ -119,7 +123,7 @@ class CpAppearanceModuleService extends MedusaService({ CpAppearance, CpAppearan
     @MedusaContext() sharedContext: Context = {}
   ): Promise<AppearanceRow | null> {
     const db = writer(sharedContext)
-    await db.execute("SELECT pg_advisory_xact_lock(hashtext(?))", ["cp_appearance"])
+    await lockAppearance(db)
     const named = Object.entries(SLOTS).flatMap(([slot, kind]) => {
       const id = settings[slot as keyof typeof SLOTS]
       return id ? [{ id, kind }] : []
@@ -158,8 +162,11 @@ class CpAppearanceModuleService extends MedusaService({ CpAppearance, CpAppearan
     if (ids.length === 0) {
       return 0
     }
+    const db = writer(sharedContext)
+    // Security review L3: never beside a save that is about to name one of them
+    await lockAppearance(db)
     const rows = await rowsOf<{ id: string }>(
-      writer(sharedContext),
+      db,
       `DELETE FROM cp_appearance_image i
         WHERE i.id IN (${ids.map(() => "?").join(", ")}) AND ${UNUSED} RETURNING i.id`,
       ids
@@ -178,7 +185,7 @@ class CpAppearanceModuleService extends MedusaService({ CpAppearance, CpAppearan
     @MedusaContext() sharedContext: Context = {}
   ): Promise<ImageRow> {
     const db = writer(sharedContext)
-    await db.execute("SELECT pg_advisory_xact_lock(hashtext(?))", ["cp_appearance"])
+    await lockAppearance(db)
     await db.execute(`DELETE FROM cp_appearance_image i WHERE i.created_at < ? AND ${UNUSED}`, [
       new Date(input.now.getTime() - PENDING_TTL_MS),
     ])
@@ -218,10 +225,9 @@ class CpAppearanceModuleService extends MedusaService({ CpAppearance, CpAppearan
   /** Undo of an upload: the image taken back unless a saved look names it. */
   @InjectTransactionManager()
   async dropImage(id: string, @MedusaContext() sharedContext: Context = {}) {
-    await writer(sharedContext).execute(
-      `DELETE FROM cp_appearance_image i WHERE i.id = ? AND ${UNUSED}`,
-      [id]
-    )
+    const db = writer(sharedContext)
+    await lockAppearance(db)
+    await db.execute(`DELETE FROM cp_appearance_image i WHERE i.id = ? AND ${UNUSED}`, [id])
   }
 
   /** An image with its bytes; null for an unknown id. */

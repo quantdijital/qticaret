@@ -58,6 +58,8 @@ export interface ImageRules {
   storedMaxBytes: number
   /** The longest side kept. */
   maxSide: number
+  /** Decoded pixels at most (a small file declaring more is a bomb). */
+  maxInputPixels: number
   /** A square of `maxSide`, the picture centred on a transparent ground (a site icon). */
   square?: true
   /** Kept as a PNG whatever it came as (a site icon every browser reads). */
@@ -69,6 +71,7 @@ const SUPPORT_RULES: ImageRules = {
   maxBytes: SUPPORT_ATTACHMENT_MAX_BYTES,
   storedMaxBytes: SUPPORT_ATTACHMENT_STORED_MAX_BYTES,
   maxSide: SUPPORT_ATTACHMENT_MAX_SIDE,
+  maxInputPixels: MAX_INPUT_PIXELS,
   errors: {
     type: "support.attachment_type",
     tooLarge: "support.attachment_too_large",
@@ -76,9 +79,9 @@ const SUPPORT_RULES: ImageRules = {
   },
 }
 
-const read = (bytes: Buffer): Sharp =>
+const read = (bytes: Buffer, maxInputPixels: number): Sharp =>
   sharp(bytes, {
-    limitInputPixels: MAX_INPUT_PIXELS,
+    limitInputPixels: maxInputPixels,
     failOn: "error",
     animated: false,
   })
@@ -122,11 +125,11 @@ async function clean(bytes: Buffer, rules: ImageRules): Promise<CleanSupportImag
   const kept: SupportImageType = rules.asPng ? "image/png" : sniffed
   let clean: { data: Buffer; info: sharp.OutputInfo }
   try {
-    const meta = await read(bytes).metadata()
+    const meta = await read(bytes, rules.maxInputPixels).metadata()
     if (FORMAT[meta.format] !== sniffed) {
       throw refused(rules.errors.type)
     }
-    const resized = read(bytes)
+    const resized = read(bytes, rules.maxInputPixels)
       .rotate()
       .resize({
         width: rules.maxSide,

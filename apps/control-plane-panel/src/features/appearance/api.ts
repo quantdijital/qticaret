@@ -1,5 +1,10 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query"
-import { CP_APPEARANCE_PATHS } from "@qticaret/types/control-plane"
+import {
+  CP_APPEARANCE_PATHS,
+  cpAppearancePublicResponseSchema,
+  cpAppearanceResponseSchema,
+  cpAppearanceUploadResponseSchema,
+} from "@qticaret/types/control-plane"
 import type {
   CpAppearanceImage,
   CpAppearanceImageKind,
@@ -18,8 +23,10 @@ export const APPEARANCE_KEY = ["appearance", "settings"] as const
 export const publicAppearanceQuery = () =>
   queryOptions({
     queryKey: PUBLIC_APPEARANCE_KEY,
+    // Security review L1: painted only once it parses (a colour, the choices, image ids)
     queryFn: async () =>
-      (await api<{ appearance: CpAppearanceSettings }>(CP_APPEARANCE_PATHS.public)).appearance,
+      cpAppearancePublicResponseSchema.parse(await api<unknown>(CP_APPEARANCE_PATHS.public))
+        .appearance,
     staleTime: 5 * 60_000,
     retry: false,
   })
@@ -28,15 +35,18 @@ export const publicAppearanceQuery = () =>
 export const appearanceQuery = () =>
   queryOptions({
     queryKey: APPEARANCE_KEY,
-    queryFn: () => api<CpAppearanceResponse>(CP_APPEARANCE_PATHS.settings),
+    queryFn: async (): Promise<CpAppearanceResponse> =>
+      cpAppearanceResponseSchema.parse(await api<unknown>(CP_APPEARANCE_PATHS.settings)),
   })
 
 /** The owner saves the look; every page repaints in it at once. */
 export function useSaveAppearance() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (settings: CpAppearanceSettings) =>
-      api<CpAppearanceResponse>(CP_APPEARANCE_PATHS.settings, { method: "POST", body: settings }),
+    mutationFn: async (settings: CpAppearanceSettings): Promise<CpAppearanceResponse> =>
+      cpAppearanceResponseSchema.parse(
+        await api<unknown>(CP_APPEARANCE_PATHS.settings, { method: "POST", body: settings })
+      ),
     onSuccess: (answer) => {
       client.setQueryData(APPEARANCE_KEY, answer)
       client.setQueryData(PUBLIC_APPEARANCE_KEY, answer.appearance)
@@ -59,17 +69,20 @@ export async function uploadAppearanceImage(
     credentials: "same-origin",
     headers: {
       accept: "application/json",
-      "content-type": file.type || "application/octet-stream",
+      // Always bytes: the control plane decides the type by them (an SVG picked anyway is
+      // refused there with its own message, not by the CSRF check's type rule)
+      "content-type": "application/octet-stream",
     },
     body: file,
   })
   const body = (await response.json().catch(() => null)) as Record<string, unknown> | null
-  if (!response.ok || !body?.["image"]) {
+  const parsed = cpAppearanceUploadResponseSchema.safeParse(body)
+  if (!response.ok || !parsed.success) {
     const message = typeof body?.["message"] === "string" ? body["message"] : ""
     const type = typeof body?.["type"] === "string" ? body["type"] : null
     throw new ApiError(response.status, message, type)
   }
-  return body["image"] as CpAppearanceImage
+  return parsed.data.image
 }
 
 /** One's own light, dark or system; null follows the platform's. */

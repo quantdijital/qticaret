@@ -10,6 +10,15 @@ export class Migration20261210153000 extends Migration {
     this.addSql(
       `create table if not exists "cp_appearance" ("id" text not null, "key" text check ("key" in ('platform')) not null, "brand_color" text not null, "radius" text check ("radius" in ('sharp', 'soft', 'round')) not null, "density" text check ("density" in ('comfortable', 'compact')) not null, "mode" text check ("mode" in ('light', 'dark', 'system')) not null, "sidebar" text check ("sidebar" in ('dark', 'light', 'brand')) not null, "sidebar_mode" text check ("sidebar_mode" in ('expanded', 'collapsed', 'auto')) not null, "surface" text check ("surface" in ('brand', 'neutral', 'warm', 'cool')) not null, "logo_light_id" text null, "logo_dark_id" text null, "favicon_id" text null, "updated_by" text null, "created_at" timestamptz not null default now(), "updated_at" timestamptz not null default now(), "deleted_at" timestamptz null, constraint "cp_appearance_pkey" primary key ("id"));`
     )
+    // Security review L1: the database holds the look to its shape too (a colour, image ids only)
+    this.addSql(
+      `alter table "cp_appearance" add constraint "cp_appearance_brand_color_check" check ("brand_color" ~ '^#[0-9a-f]{6}$');`
+    )
+    for (const column of ["logo_light_id", "logo_dark_id", "favicon_id"]) {
+      this.addSql(
+        `alter table "cp_appearance" add constraint "cp_appearance_${column}_check" check ("${column}" is null or "${column}" ~ '^cpimg_[A-Za-z0-9]{1,60}$');`
+      )
+    }
     this.addSql(
       `CREATE INDEX IF NOT EXISTS "IDX_cp_appearance_deleted_at" ON "cp_appearance" ("deleted_at") WHERE deleted_at IS NULL;`
     )

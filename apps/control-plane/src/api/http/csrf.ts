@@ -11,7 +11,7 @@ import { rejectRequest, routePath } from "./request"
  * that carries the session cookie must come from an origin in its area's
  * CORS list (`/admin` ADMIN_CORS, `/auth` AUTH_CORS), and an `/admin` body
  * must be JSON (a cross-site form cannot send that), except a support
- * image's upload, which is its bytes typed as an image or as bytes (none
+ * image's upload and a logo's or site icon's (the owner's appearance), which is its bytes typed as an image or as bytes (none
  * of them a type a cross-site form can send either). Bearer requests carry
  * no ambient credential and are not checked.
  */
@@ -19,6 +19,8 @@ import { rejectRequest, routePath } from "./request"
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"])
 // adr/0061 Ek "Destek talepleri" (2026-12-01): a support image's bytes, on its own path only
 const SUPPORT_IMAGE_PATH = /^\/admin\/cp\/support-requests\/[^/]+\/attachments$/
+// adr/0061 Ek 2026-12-10: a logo's or the site icon's bytes, on its own three paths only
+const APPEARANCE_IMAGE_PATH = /^\/admin\/cp\/appearance\/uploads\/(logo_light|logo_dark|favicon)$/
 const SUPPORT_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "application/octet-stream"]
 // The name medusa-config gives the session cookie (`__Host-` once deployed)
 const hasSessionCookie = (req: MedusaRequest): boolean =>
@@ -71,7 +73,8 @@ export function csrfProtection(req: MedusaRequest, res: MedusaResponse, next: Me
   }
   const type = (req.headers["content-type"] ?? "").toLowerCase()
   const image =
-    SUPPORT_IMAGE_PATH.test(path) && SUPPORT_IMAGE_TYPES.some((one) => type.startsWith(one))
+    (SUPPORT_IMAGE_PATH.test(path) || APPEARANCE_IMAGE_PATH.test(path)) &&
+    SUPPORT_IMAGE_TYPES.some((one) => type.startsWith(one))
   if (
     path.startsWith("/admin/") &&
     hasBody(req) &&

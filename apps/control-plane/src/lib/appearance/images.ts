@@ -8,6 +8,9 @@ import type { CpAppearanceImageKind } from "@qticaret/types/control-plane"
 import { cleanImage } from "../support-desk/images"
 import type { CleanSupportImage, ImageRules } from "../support-desk/images"
 
+export const LOGO_MAX_INPUT_PIXELS = 16_000_000
+export const FAVICON_MAX_INPUT_PIXELS = 4_000_000
+
 const ERRORS = {
   type: "cp.appearance_image_type",
   tooLarge: "cp.appearance_image_too_large",
@@ -18,12 +21,15 @@ const LOGO: ImageRules = {
   maxBytes: CP_APPEARANCE_IMAGE_MAX_BYTES,
   storedMaxBytes: CP_APPEARANCE_IMAGE_STORED_MAX_BYTES,
   maxSide: CP_APPEARANCE_LOGO_MAX_SIDE,
+  // Security review L2: a 1024 px logo needs no more decoded pixels than this
+  maxInputPixels: LOGO_MAX_INPUT_PIXELS,
   errors: ERRORS,
 }
 
 const FAVICON: ImageRules = {
   ...LOGO,
   maxSide: CP_APPEARANCE_FAVICON_SIDE,
+  maxInputPixels: FAVICON_MAX_INPUT_PIXELS,
   square: true,
   asPng: true,
 }

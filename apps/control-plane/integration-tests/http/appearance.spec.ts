@@ -9,7 +9,7 @@ import {
 } from "@qticaret/types/control-plane"
 import type { CpAppearanceImageKind } from "@qticaret/types/control-plane"
 import sharp from "sharp"
-import { anyStatus, makeMember } from "../helpers/staff"
+import { anyStatus, makeMember, openSession } from "../helpers/staff"
 import type { Answer, HttpClient, Member } from "../helpers/staff"
 import { auditRows, client } from "../helpers/tenants"
 
@@ -38,7 +38,9 @@ medusaIntegrationTestRunner({
     let readonly: Member
 
     beforeAll(async () => {
-      owner = await makeMember(http, getContainer(), "owner")
+      const member = await makeMember(http, getContainer(), "owner")
+      // Security review M: the owner as the panel calls, a cookie session from its origin (CSRF)
+      owner = { ...member, headers: await openSession(http, member) }
       operator = await makeMember(http, getContainer(), "operator")
       readonly = await makeMember(http, getContainer(), "readonly")
     })
@@ -46,12 +48,33 @@ medusaIntegrationTestRunner({
     const upload = (
       member: Member,
       kind: CpAppearanceImageKind | "banner",
-      bytes: Buffer
+      bytes: Buffer,
+      headers: Record<string, string> = {}
     ): Promise<Answer> =>
       http.post(`${A.uploads}/${kind}`, bytes, {
         ...anyStatus,
-        headers: { ...member.headers, "content-type": "application/octet-stream" },
+        headers: { ...member.headers, "content-type": "application/octet-stream", ...headers },
       })
+
+    it("takes the panel's cookie upload from its origin, typed as the file, and refuses another origin", async () => {
+      expect(owner.headers["cookie"]).toBeTruthy()
+      const typed = await upload(owner, "favicon", await picture("png"), {
+        "content-type": "image/png",
+      })
+      expect(typed.status).toBe(201)
+
+      const foreign = await upload(owner, "logo_light", await picture("png"), {
+        origin: "https://evil.example",
+      })
+      expect(foreign.status).toBe(403)
+      expect(foreign.data).toMatchObject({ message: "errors.csrf_rejected" })
+
+      // A form's type is still refused on the upload path, from the panel's own origin too
+      const form = await upload(owner, "logo_light", await picture("png"), {
+        "content-type": "text/plain",
+      })
+      expect(form.status).toBe(403)
+    })
 
     async function uploaded(kind: CpAppearanceImageKind, bytes: Buffer) {
       const answer = await upload(owner, kind, bytes)
