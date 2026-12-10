@@ -151,7 +151,7 @@ export function InlineField({
               {saving ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
               {saveLabel}
             </Button>
-            <Button type="button" size="sm" variant="ghost" disabled={saving} onClick={cancel}>
+            <Button type="button" size="sm" variant="cancel" disabled={saving} onClick={cancel}>
               {t("inline.cancel")}
             </Button>
           </div>

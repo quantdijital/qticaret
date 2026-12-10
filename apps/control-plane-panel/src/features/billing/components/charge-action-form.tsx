@@ -209,7 +209,7 @@ export function ChargeActionForm({
         <Button
           type="button"
           size="sm"
-          variant="ghost"
+          variant="cancel"
           disabled={change.isPending}
           onClick={onClose}
         >

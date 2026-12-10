@@ -113,7 +113,7 @@ export function InlineConfirm({
           {pending ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
           {confirmLabel}
         </Button>
-        <Button type="button" variant="ghost" disabled={pending} onClick={onCancel}>
+        <Button type="button" variant="cancel" disabled={pending} onClick={onCancel}>
           {t("inline.cancel")}
         </Button>
       </div>

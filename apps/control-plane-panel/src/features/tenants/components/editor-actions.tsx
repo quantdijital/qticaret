@@ -43,7 +43,7 @@ export function EditorActions({
           {saving ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
           {saveLabel}
         </Button>
-        <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onCancel}>
+        <Button type="button" size="sm" variant="cancel" disabled={busy} onClick={onCancel}>
           {t("common.cancel")}
         </Button>
         {removeLabel && onRemove ? (
