@@ -99,3 +99,4 @@ Yeni ADR açmadan önce numarasını burada **ayır**: `dev`'i çek, tablonun so
 | 0091 | [Canlı mimari, Mağaza No ve panel girişi](0091-canli-mimari-ve-panel-girisi.md) | Deniz (kabul, 2026-11-29) |
 | 0092 | [Pazaryeri entegrasyonu: ortak çekirdek, sipariş açma yolu ve tutar istisnası, stok tek kaynak, webhook güvenliği](0092-pazaryeri-entegrasyonu.md) | Oğuzhan (önerildi, 2026-12-01) |
 | 0093 | [Yapay zekâ sohbet sayfası: mağaza verisini okuyan araçlar, yapılı bloklar, kayıtlı konuşmalar](0093-yapay-zeka-sohbet-sayfasi.md) | Oğuzhan (önerildi, 2026-12-02) |
+| 0094 | [Mobil yönetim: panel PWA, personel push bildirimi, uygulama kabuğu](0094-mobil-yonetim.md) | Oğuzhan (ayrıldı, 2026-12-11) |
