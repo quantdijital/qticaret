@@ -53,7 +53,7 @@ export interface AddImageInput {
   height: number
   data: Buffer
   uploadedBy: string
-  now: Date
+  now: Date | string
 }
 
 const SETTINGS = `brand_color, radius, density, mode, sidebar, sidebar_mode, surface,
@@ -185,9 +185,11 @@ class CpAppearanceModuleService extends MedusaService({ CpAppearance, CpAppearan
     @MedusaContext() sharedContext: Context = {}
   ): Promise<ImageRow> {
     const db = writer(sharedContext)
+    // A workflow's input arrives serialized: `now` may come as its ISO string
+    const now = new Date(input.now)
     await lockAppearance(db)
     await db.execute(`DELETE FROM cp_appearance_image i WHERE i.created_at < ? AND ${UNUSED}`, [
-      new Date(input.now.getTime() - PENDING_TTL_MS),
+      new Date(now.getTime() - PENDING_TTL_MS),
     ])
     const [pending] = await rowsOf<{ count: number }>(
       db,
@@ -212,8 +214,8 @@ class CpAppearanceModuleService extends MedusaService({ CpAppearance, CpAppearan
         input.height,
         input.uploadedBy,
         input.data,
-        input.now,
-        input.now,
+        now,
+        now,
       ]
     )
     if (!row) {

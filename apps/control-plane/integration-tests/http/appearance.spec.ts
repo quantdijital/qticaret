@@ -184,7 +184,9 @@ medusaIntegrationTestRunner({
       expect(large.status).toBe(400)
       expect(large.data).toMatchObject({ message: "cp.appearance_image_too_large" })
 
-      expect((await upload(owner, "banner", await picture("png"))).status).toBe(404)
+      // Strict CSRF (security review): a file body goes to the three image paths only,
+      // so another slot is refused before any route (the route's own check is a second net)
+      expect((await upload(owner, "banner", await picture("png"))).status).toBe(403)
 
       const logo = await uploaded("logo_light", await picture("png"))
       const misplaced = await call.post(
