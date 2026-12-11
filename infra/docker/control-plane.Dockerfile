@@ -112,6 +112,11 @@ RUN ln -s ../../node_modules apps/control-plane/.medusa/server/node_modules \
 
 ARG QT_VERSION=0.0.0
 ARG QT_COMMIT=
+# Its own release (lib/fleet/control-plane-release.ts reads the compiled
+# server's package.json): a shop's upgrade is refused unless its target is
+# not newer than this (adr/0061 Ek C21, `release_ahead_of_control_plane`),
+# and an unstamped 0.0.0 refuses every real release.
+RUN node -e 'const f="apps/control-plane/.medusa/server/package.json";const fs=require("fs");const p=JSON.parse(fs.readFileSync(f,"utf8"));p.version=process.argv[1];fs.writeFileSync(f,JSON.stringify(p,null,2)+"\n")' "${QT_VERSION}"
 LABEL org.opencontainers.image.title="qticaret-control-plane" \
       org.opencontainers.image.description="Quant Ticaret control plane (Medusa v2): shops, plans, provisioning" \
       org.opencontainers.image.source="https://github.com/quantdijital/qticaret" \

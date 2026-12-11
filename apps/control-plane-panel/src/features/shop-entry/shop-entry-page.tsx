@@ -110,6 +110,11 @@ export function ShopEntryPage({
             {t(`${S}.submit`)}
           </Button>
         </form>
+        <p className="text-center text-xs">
+          <a className="text-muted-foreground underline underline-offset-2" href="/gizlilik">
+            {t(`${S}.privacy_link`)}
+          </a>
+        </p>
       </div>
     </main>
   )

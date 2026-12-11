@@ -2388,7 +2388,79 @@
     "reserved": "This cannot be a shop code. Check the address in your set-up e-mail.",
     "not_found": "No open shop has this code. Check the code.",
     "busy": "Too many tries. Try again in a few minutes.",
-    "failed": "Cannot connect right now. Try again shortly."
+    "failed": "Cannot connect right now. Try again shortly.",
+    "privacy_link": "Privacy and KVKK"
+  },
+  "privacyPage": {
+    "title": "Privacy and KVKK",
+    "subtitle": "Personal data notice for the Quant Ticaret Panel app and panel.qticaret.net",
+    "updated": "Last updated: 11 December 2026",
+    "toc": "Contents",
+    "back": "Shop panel sign-in",
+    "controller": {
+      "title": "Data controller",
+      "name": "Quant Dijital",
+      "address": "Doğanbey Mah. 1. Doğanbey Sk. Berk İş Hanı No: 1 İç Kapı No: 801, Osmangazi / Bursa, Türkiye",
+      "email_label": "E-mail",
+      "phone_label": "Phone"
+    },
+    "scope": {
+      "title": "1. Scope",
+      "p1": "This notice covers the Quant Ticaret Panel shop management app for iOS and Android and the panel.qticaret.net sign-in page. The app is only for the managers and staff of shops running on the Quant Ticaret platform; it is not meant for the shops' customers.",
+      "p2": "For the data of a shop's own customers (orders, addresses, contact details) the shop is the data controller. For that data we act as the shop's service provider (data processor); requests about it go to the shop."
+    },
+    "data": {
+      "title": "2. Data we process and why",
+      "account_title": "Staff account",
+      "account_text": "E-mail address, name, role and session details (when a session was opened and last used, the name given to the device). Purpose: sign-in and authorisation. Legal basis: performance of a contract (KVKK art. 5/2-c).",
+      "push_title": "Notifications",
+      "push_text": "The device's notification token (Google Firebase Cloud Messaging; delivered through Apple Push Notification service on iPhone), phone type, device label and the notification groups you chose. Purpose: sending order and stock notifications. Legal basis: performance of a contract (KVKK art. 5/2-c). Notifications carry no customer personal data; only the order number, amount and group.",
+      "security_title": "Security records",
+      "security_text": "IP address, browser or app details and time of the action. Purpose: account security, preventing abuse and rate limiting. Legal basis: legitimate interest (KVKK art. 5/2-f).",
+      "entry_text": "The panel.qticaret.net sign-in page remembers the shop code you typed only in your own browser; it uses no cookies."
+    },
+    "notCollected": {
+      "title": "3. What we do not collect",
+      "tracking": "We collect no advertising identifier, do not track you across apps and sites, and use no third-party analytics or ads.",
+      "camera": "The camera is used only to scan barcodes, when you open it. The image is processed on your device, never sent to a server and never stored.",
+      "biometric": "Face ID, Touch ID or fingerprint checks happen entirely on your device; we never access or receive biometric data.",
+      "sdk": "The barcode (Google ML Kit) and notification (Firebase) components may send Google technical details such as device model, operating system and app version to work; these are not used for ads or tracking."
+    },
+    "transfer": {
+      "title": "4. Transfers",
+      "hosting": "To our hosting and infrastructure providers, as far as running the service requires.",
+      "push": "To Google (Firebase Cloud Messaging) and Apple (Apple Push Notification service) to deliver notifications. Their servers are abroad; the transfer follows KVKK art. 9.",
+      "authorities": "To competent public authorities, when the law requires it."
+    },
+    "retention": {
+      "title": "5. Retention",
+      "account": "The staff account is kept while the account is open.",
+      "session": "An app session closes after 30 days unused; an ended session's record is deleted 30 days later.",
+      "push": "The notification token is deleted when you sign out, remove the device in settings or are removed from the team. A token not renewed for 90 days is deleted on its own.",
+      "security": "IP address and browser/app details in security records are deleted after 2 years."
+    },
+    "rights": {
+      "title": "6. Your rights and how to apply",
+      "intro": "Under KVKK art. 11 you have the right to:",
+      "a": "Learn whether your personal data is processed and, if so, request information about it",
+      "b": "Learn the purpose of processing and whether it is used accordingly",
+      "c": "Know the third parties it is transferred to in Türkiye or abroad",
+      "d": "Ask for incomplete or wrong data to be corrected",
+      "e": "Ask for it to be erased or destroyed under the conditions of KVKK art. 7",
+      "f": "Ask for corrections and erasures to be notified to the third parties it was transferred to",
+      "g": "Object to an outcome against you arising solely from automated analysis",
+      "h": "Claim compensation for damage caused by unlawful processing",
+      "apply": "Send your request by e-mail to info@quantdijital.com or in writing to the address above. It is answered free of charge within 30 days at the latest."
+    },
+    "deletion": {
+      "title": "7. Account deletion",
+      "staff": "The shop owner deletes a staff account from the panel's Team screen; its app sessions and notification tokens are deleted with it.",
+      "owner": "A shop owner can write to info@quantdijital.com to have their own account deleted."
+    },
+    "changes": {
+      "title": "8. Changes",
+      "text": "We may update this notice as the service changes. The current notice is always on this page, dated at the top."
+    }
   },
   "overview": {
     "title": "Overview",

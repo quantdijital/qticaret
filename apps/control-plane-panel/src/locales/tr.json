@@ -2388,7 +2388,79 @@
     "reserved": "Bu bir mağaza kodu olamaz. Kurulum e-postanızdaki adresi kontrol edin.",
     "not_found": "Bu kodla açık bir mağaza bulunamadı. Kodu kontrol edin.",
     "busy": "Çok fazla deneme yapıldı. Birkaç dakika sonra yeniden deneyin.",
-    "failed": "Şu an bağlanılamıyor. Biraz sonra yeniden deneyin."
+    "failed": "Şu an bağlanılamıyor. Biraz sonra yeniden deneyin.",
+    "privacy_link": "Gizlilik ve KVKK"
+  },
+  "privacyPage": {
+    "title": "Gizlilik ve KVKK",
+    "subtitle": "Quant Ticaret Panel uygulaması ve panel.qticaret.net için kişisel verilerin korunması aydınlatma metni",
+    "updated": "Son güncelleme: 11 Aralık 2026",
+    "toc": "İçindekiler",
+    "back": "Mağaza paneline giriş",
+    "controller": {
+      "title": "Veri sorumlusu",
+      "name": "Quant Dijital",
+      "address": "Doğanbey Mah. 1. Doğanbey Sk. Berk İş Hanı No: 1 İç Kapı No: 801, Osmangazi / Bursa",
+      "email_label": "E-posta",
+      "phone_label": "Telefon"
+    },
+    "scope": {
+      "title": "1. Kapsam",
+      "p1": "Bu metin, iOS ve Android için Quant Ticaret Panel mağaza yönetim uygulamasını ve panel.qticaret.net giriş sayfasını kapsar. Uygulama yalnız Quant Ticaret altyapısını kullanan mağazaların yöneticileri ve çalışanları içindir; mağazaların müşterilerine yönelik değildir.",
+      "p2": "Mağazanın kendi müşterilerine ait veriler (siparişler, adresler, iletişim bilgileri) için veri sorumlusu ilgili mağazadır. Bu veriler için biz, mağazaya hizmet veren veri işleyen olarak çalışırız; bu verilerle ilgili başvurularınızı ilgili mağazaya yapabilirsiniz."
+    },
+    "data": {
+      "title": "2. İşlediğimiz veriler ve amaçları",
+      "account_title": "Personel hesabı",
+      "account_text": "E-posta adresi, ad, rol ve oturum bilgileri (oturumun açıldığı ve son kullanıldığı zaman, cihaza verilen ad). Amaç: giriş ve yetkilendirme. Hukuki sebep: sözleşmenin kurulması ve ifası (KVKK m.5/2-c).",
+      "push_title": "Bildirimler",
+      "push_text": "Cihazın bildirim jetonu (Google Firebase Cloud Messaging; iPhone'da Apple Push Notification service üzerinden iletilir), telefon türü, cihaz etiketi ve seçtiğiniz bildirim grupları. Amaç: sipariş ve stok bildirimlerini göndermek. Hukuki sebep: sözleşmenin ifası (KVKK m.5/2-c). Bildirim metninde müşteri kişisel verisi yer almaz; yalnız sipariş numarası, tutar ve bildirim grubu gösterilir.",
+      "security_title": "Güvenlik kayıtları",
+      "security_text": "IP adresi, tarayıcı ya da uygulama bilgisi ve işlem zamanı. Amaç: hesap güvenliği, kötüye kullanımın önlenmesi ve istek sınırlaması. Hukuki sebep: meşru menfaat (KVKK m.5/2-f).",
+      "entry_text": "panel.qticaret.net giriş sayfası yazdığınız mağaza kodunu yalnız kendi tarayıcınızda hatırlar; çerez kullanmaz."
+    },
+    "notCollected": {
+      "title": "3. Toplamadıklarımız",
+      "tracking": "Reklam kimliği toplamayız, sizi uygulamalar ve siteler arasında izlemeyiz, üçüncü taraf analitik aracı ve reklam kullanmayız.",
+      "camera": "Kamera yalnız barkod okutmak için ve siz açtığınızda kullanılır. Görüntü cihazınızda işlenir, sunucuya gönderilmez ve saklanmaz.",
+      "biometric": "Face ID, Touch ID ya da parmak izi doğrulaması tamamen cihazınızda yapılır; biyometrik verinize erişmeyiz, onu almayız.",
+      "sdk": "Barkod okuma (Google ML Kit) ve bildirim (Firebase) bileşenleri çalışabilmek için Google'a cihaz modeli, işletim sistemi ve uygulama sürümü gibi teknik bilgiler iletebilir; bunlar reklam ya da izleme için kullanılmaz."
+    },
+    "transfer": {
+      "title": "4. Aktarım",
+      "hosting": "Hizmetin çalışması için barındırma ve altyapı tedarikçilerimize, hizmetin gerektirdiği ölçüde.",
+      "push": "Bildirimlerin iletilmesi için Google (Firebase Cloud Messaging) ve Apple'a (Apple Push Notification service). Bu sağlayıcıların sunucuları yurt dışındadır; aktarım KVKK m.9'a uygun yapılır.",
+      "authorities": "Yasal bir zorunluluk olduğunda, yetkili kamu kurum ve kuruluşlarına."
+    },
+    "retention": {
+      "title": "5. Saklama süreleri",
+      "account": "Personel hesabı, hesap açık kaldığı sürece saklanır.",
+      "session": "Uygulama oturumu 30 gün kullanılmazsa kapanır; biten oturumun kaydı 30 gün sonra silinir.",
+      "push": "Bildirim jetonu, çıkış yaptığınızda, cihazı ayarlardan kaldırdığınızda ya da ekipten çıkarıldığınızda silinir. 90 gün yenilenmeyen jeton da kendiliğinden silinir.",
+      "security": "Güvenlik kayıtlarındaki IP adresi ve tarayıcı/uygulama bilgisi 2 yıl sonra silinir."
+    },
+    "rights": {
+      "title": "6. Haklarınız ve başvuru",
+      "intro": "KVKK m.11 uyarınca şu haklara sahipsiniz:",
+      "a": "Kişisel verinizin işlenip işlenmediğini öğrenme ve işlenmişse buna ilişkin bilgi isteme",
+      "b": "İşlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme",
+      "c": "Yurt içinde ya da yurt dışında aktarıldığı üçüncü kişileri bilme",
+      "d": "Eksik ya da yanlış işlenmişse düzeltilmesini isteme",
+      "e": "KVKK m.7'deki şartlar çerçevesinde silinmesini ya da yok edilmesini isteme",
+      "f": "Düzeltme ve silme işlemlerinin aktarıldığı üçüncü kişilere bildirilmesini isteme",
+      "g": "Yalnız otomatik sistemlerle analiz edilmesi sonucu aleyhinize bir sonuç çıkmasına itiraz etme",
+      "h": "Kanuna aykırı işleme nedeniyle zarara uğramışsanız zararın giderilmesini isteme",
+      "apply": "Başvurunuzu info@quantdijital.com adresine e-postayla ya da yukarıdaki adrese yazılı olarak iletebilirsiniz. Başvurunuz en geç 30 gün içinde ücretsiz sonuçlandırılır."
+    },
+    "deletion": {
+      "title": "7. Hesap silme",
+      "staff": "Çalışan hesabını mağaza sahibi panelin Ekip ekranından siler; hesap silinince uygulama oturumları ve bildirim jetonları da silinir.",
+      "owner": "Mağaza sahibi kendi hesabının silinmesi için info@quantdijital.com adresine yazabilir."
+    },
+    "changes": {
+      "title": "8. Değişiklikler",
+      "text": "Bu metni hizmetteki değişikliklere göre güncelleyebiliriz. Güncel metin her zaman bu sayfadadır; tarih en üstte yazar."
+    }
   },
   "overview": {
     "title": "Genel bakış",
