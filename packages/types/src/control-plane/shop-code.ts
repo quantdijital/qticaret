@@ -48,7 +48,6 @@ export const RESERVED_SHOP_CODES: ReadonlySet<string> = new Set([
   "cp",
   "cpanel",
   "dashboard",
-  "demo",
   "destek",
   "dev",
   "direct",
