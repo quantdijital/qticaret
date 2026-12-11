@@ -30,7 +30,8 @@ export const securitySection = defineSection<SecuritySettings>(
     support_access_enabled: z.boolean(),
   },
   {
-    staff_mfa_required: true,
+    // Off until the owner turns it on (owners' decision 2026-12-11, adr/0040)
+    staff_mfa_required: false,
     fraud_review_score: 50,
     fraud_high_amount: 500_000,
     support_access_enabled: true,

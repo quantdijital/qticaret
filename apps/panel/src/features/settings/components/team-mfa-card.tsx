@@ -25,7 +25,7 @@ export function TeamMfaCard() {
   const settings = useQuery(sectionQuery<SecuritySettings>("security"))
   const save = useSaveSection<SecuritySettings>("security")
   const [next, setNext] = useState<boolean | null>(null)
-  const required = settings.data?.values.staff_mfa_required ?? true
+  const required = settings.data?.values.staff_mfa_required ?? false
   const available = staff?.mfa.available === true
 
   return (
