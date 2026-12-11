@@ -17,6 +17,10 @@ export const AUTHENTICATE = false
  * (and when anything fails); only for one that is, a six-digit code is
  * mailed to it (ten minutes, five tries). The mail is not waited for.
  * A malformed body is 400. Counted per address and per e-mail (api/http/app-entry.ts).
+ *
+ * The work is not waited for either (PR #736 review D1): the answer goes
+ * at the fixed time, never later, so a lookup and a code kept for a known
+ * address that ran past it cannot tell that address from an unknown one.
  */
 export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<void> {
   const startedAt = Date.now()
@@ -27,25 +31,30 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     res.status(400).json({ type: "invalid_data", message: "errors.invalid_request" })
     return
   }
+  void codeFor(req, parsed.data.email)
+  await holdUntil(startedAt, APP_ENTRY_MIN_MS)
+  res.status(202).json({ sent: true })
+}
+
+/** The code asked for, kept and mailed, then logged by key; never throws. */
+async function codeFor(req: MedusaRequest, email: string): Promise<void> {
   const logger = loggerOf(req)
   try {
-    const result = await requestEntryCode(entryDeps(req), parsed.data.email)
-    if (result.outcome === "sent") {
-      const emailHash = directoryEmailHash(parsed.data.email)
-      auditEntry(req, "cp.app_entry.code_sent", emailHash, result.shops)
-      void result.delivery.then((sent) => {
-        const data = JSON.stringify({ key: auditKeyOf(emailHash) })
-        if (sent) {
-          logger?.info(`cp.app_entry_code_sent ${data}`)
-        } else {
-          logger?.warn(`cp.app_entry_code_send_failed ${data}`)
-        }
-      })
+    const result = await requestEntryCode(entryDeps(req), email)
+    if (result.outcome !== "sent") {
+      return
+    }
+    const emailHash = directoryEmailHash(email)
+    auditEntry(req, "cp.app_entry.code_sent", emailHash, result.shops)
+    const sent = await result.delivery
+    const data = JSON.stringify({ key: auditKeyOf(emailHash) })
+    if (sent) {
+      logger?.info(`cp.app_entry_code_sent ${data}`)
+    } else {
+      logger?.warn(`cp.app_entry_code_send_failed ${data}`)
     }
   } catch (error) {
     // The same answer all the same: a failure here tells nothing about the address
     logger?.error(`cp.app_entry_code_failed ${JSON.stringify({ err: codeSummary(error) })}`)
   }
-  await holdUntil(startedAt, APP_ENTRY_MIN_MS)
-  res.status(202).json({ sent: true })
 }
