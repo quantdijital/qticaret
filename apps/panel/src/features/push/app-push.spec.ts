@@ -21,6 +21,7 @@ const plugin = vi.hoisted(() => ({
   getToken: vi.fn(),
   deleteToken: vi.fn(),
   subscribeToTopic: vi.fn(),
+  removeAllDeliveredNotifications: vi.fn(),
 }))
 
 vi.mock("@/lib/sdk", () => ({ sdk: { client: { fetch: fetchMock } } }))
@@ -204,11 +205,54 @@ describe("store app push (adr/0094 §9)", () => {
     await expect(readAppDevice()).resolves.toBeNull()
   })
 
-  it("never fails signing out, the server away or Firebase missing", async () => {
+  it("clears the member's shown notifications as they sign out", async () => {
+    await writeAppDevice({ user_id: "user_1", device_id: "spd_1", token: TOKEN })
+    await forgetAppDevice()
+    expect(plugin.removeAllDeliveredNotifications).toHaveBeenCalled()
+  })
+
+  // Security review O1 (PR #750): only a dropped token stops the pushes
+  it("keeps the record, marked, when the token could not be dropped", async () => {
     await writeAppDevice({ user_id: "user_1", device_id: "spd_1", token: TOKEN })
     fetchMock.mockRejectedValue(new Error("offline"))
-    plugin.deleteToken.mockRejectedValue(new Error("Default FirebaseApp is not initialized"))
+    plugin.deleteToken.mockRejectedValue(new Error("offline"))
     await expect(forgetThisDevice()).resolves.toBeUndefined()
+    await expect(readAppDevice()).resolves.toEqual({
+      user_id: "user_1",
+      device_id: "spd_1",
+      token: TOKEN,
+      forgotten: true,
+    })
+  })
+
+  it("drops the left token at the next member's opening, clearing the record then", async () => {
+    await writeAppDevice({ user_id: "user_1", device_id: "spd_1", token: TOKEN, forgotten: true })
+    await expect(renewAppDevice("user_2")).resolves.toBe(false)
+    expect(plugin.deleteToken).toHaveBeenCalledTimes(1)
+    expect(plugin.removeAllDeliveredNotifications).toHaveBeenCalled()
+    expect(plugin.getToken).not.toHaveBeenCalled()
+    expect(fetchMock).not.toHaveBeenCalled()
+    await expect(readAppDevice()).resolves.toBeNull()
+  })
+
+  it("keeps another member's record while their token still cannot be dropped", async () => {
+    await writeAppDevice({ user_id: "user_1", device_id: "spd_1", token: TOKEN })
+    plugin.deleteToken.mockRejectedValueOnce(new Error("offline"))
+    await expect(renewAppDevice("user_2")).resolves.toBe(false)
+    await expect(readAppDevice()).resolves.toMatchObject({ user_id: "user_1", forgotten: true })
+
+    // The next opening tries again
+    await expect(renewAppDevice("user_2")).resolves.toBe(false)
+    expect(plugin.deleteToken).toHaveBeenCalledTimes(2)
+    await expect(readAppDevice()).resolves.toBeNull()
+  })
+
+  it("never turns push back on for a member who signed out of it", async () => {
+    await writeAppDevice({ user_id: "user_1", device_id: "spd_1", token: TOKEN, forgotten: true })
+    await expect(refreshAppToken("user_1", NEW_TOKEN)).resolves.toBe(false)
+    await expect(renewAppDevice("user_1")).resolves.toBe(false)
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(plugin.deleteToken).toHaveBeenCalledTimes(1)
     await expect(readAppDevice()).resolves.toBeNull()
   })
 

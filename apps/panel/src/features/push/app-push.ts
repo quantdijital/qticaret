@@ -102,12 +102,43 @@ export async function appPushToken(wait = TOKEN_RETRY_MS): Promise<string> {
   throw new AppPushError("failed")
 }
 
-/** The token dropped at FCM: the server's next send to it fails and removes its record. */
-async function dropToken(): Promise<void> {
+/**
+ * The token dropped at FCM: nothing reaches it any more, and the server's
+ * next send to it fails and removes its record. False when it could not be
+ * (offline, not configured): the token may still get pushes.
+ */
+async function dropToken(): Promise<boolean> {
   try {
     await (await messaging()).deleteToken()
+    return true
   } catch {
-    // Not configured, or offline: the server's record was removed already, or goes later
+    return false
+  }
+}
+
+/** The notifications already shown, gone from the notification centre (best effort). */
+async function clearDelivered(): Promise<void> {
+  try {
+    await (await messaging()).removeAllDeliveredNotifications()
+  } catch {
+    // Nothing shown, or not configured
+  }
+}
+
+/**
+ * The phone's record once its member has left (signed out, or another
+ * member's found): cleared only when the token was dropped, which is what
+ * stops any further push. Otherwise kept and marked, so the next opening
+ * drops the token again before anyone's push can reach the next member
+ * (security review, PR #750).
+ */
+async function settleLeftRecord(held: AppDevice | null): Promise<void> {
+  if (await dropToken()) {
+    await clearAppDevice()
+    return
+  }
+  if (held && !held.forgotten) {
+    await writeAppDevice({ ...held, forgotten: true })
   }
 }
 
@@ -154,9 +185,10 @@ export function enableAppPush(userId: string): Promise<PushDevice> {
  * Saved again as the app opens (the server drops a member's devices when
  * their password, 2FA, sessions or role change, and counts a device's age
  * from its last registration). Another member's record left on the phone
- * is dropped with its token, never taken over; none, and nothing happens
- * (this member never turned push on here). Quiet: the caller ignores a
- * refusal.
+ * is dropped with its token (and their shown notifications), never taken
+ * over; so is this member's own, left by a sign-out that could not drop
+ * the token. None, and nothing happens (this member never turned push on
+ * here). Quiet: the caller ignores a refusal.
  */
 export function renewAppDevice(userId: string): Promise<boolean> {
   return serial(async () => {
@@ -164,9 +196,11 @@ export function renewAppDevice(userId: string): Promise<boolean> {
     if (!held) {
       return false
     }
-    if (held.user_id !== userId) {
-      await dropToken()
-      await clearAppDevice()
+    if (held.user_id !== userId || held.forgotten) {
+      if (held.user_id !== userId) {
+        await clearDelivered()
+      }
+      await settleLeftRecord(held)
       return false
     }
     if ((await appPushPermission()) !== "granted") {
@@ -181,7 +215,7 @@ export function renewAppDevice(userId: string): Promise<boolean> {
 export function refreshAppToken(userId: string, token: string): Promise<boolean> {
   return serial(async () => {
     const held = await readAppDevice()
-    if (held?.user_id !== userId || held.token === token || !token) {
+    if (held?.user_id !== userId || held.forgotten || held.token === token || !token) {
       return false
     }
     await saveToken(userId, token, held)
@@ -200,8 +234,11 @@ export function disableAppDevice(deviceId: string): Promise<void> {
 
 /**
  * As the member signs out (adr/0094 §4): this phone's record removed on
- * the server while the session holds, and its token dropped at FCM, so a
- * phone left signed out gets no more pushes. Never throws.
+ * the server while the session holds, its token dropped at FCM and its
+ * shown notifications cleared, so a phone left signed out gets no more
+ * pushes and shows the next member nothing of this one's. A token that
+ * could not be dropped keeps the record for the next opening to retry
+ * (`settleLeftRecord`). Never throws.
  */
 export function forgetAppDevice(): Promise<void> {
   return serial(async () => {
@@ -209,7 +246,7 @@ export function forgetAppDevice(): Promise<void> {
     if (held) {
       await removePushDevice(held.device_id).catch(() => undefined)
     }
-    await dropToken()
-    await clearAppDevice()
+    await clearDelivered()
+    await settleLeftRecord(held)
   }).catch(() => undefined)
 }

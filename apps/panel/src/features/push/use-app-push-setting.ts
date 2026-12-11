@@ -54,7 +54,8 @@ export function useAppPushSetting() {
   const data = server.data
   const record = phone.data?.record
   const current: PushDevice | null =
-    data && user && record?.user_id === user.id
+    // A record its member signed out of is no one's device (push off here)
+    data && user && record?.user_id === user.id && !record.forgotten
       ? (data.devices.find((device) => device.id === record.device_id) ?? null)
       : null
 

@@ -13,6 +13,11 @@ export interface AppDevice {
   user_id: string
   device_id: string
   token: string
+  /**
+   * Its member signed out but the token could not be dropped at FCM: push
+   * is off here, and the next opening drops the token before anything else.
+   */
+  forgotten?: boolean
 }
 
 const isRecord = (value: unknown): value is AppDevice => {
@@ -20,7 +25,8 @@ const isRecord = (value: unknown): value is AppDevice => {
   return (
     typeof record?.user_id === "string" &&
     typeof record.device_id === "string" &&
-    typeof record.token === "string"
+    typeof record.token === "string" &&
+    (record.forgotten === undefined || typeof record.forgotten === "boolean")
   )
 }
 
