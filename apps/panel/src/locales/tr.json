@@ -509,6 +509,12 @@
         "neutral": "Nötr",
         "warm": "Sıcak",
         "cool": "Soğuk"
+      },
+      "button": "Buton rengi",
+      "buttonHint": "Ana düğmelerin dolgusu. Marka rengi bağlantılarda, sayılarda ve grafiklerde her durumda kalır.",
+      "buttonOptions": {
+        "ink": "Mürekkep",
+        "brand": "Marka"
       }
     },
     "saved": "Ayarlar kaydedildi.",
