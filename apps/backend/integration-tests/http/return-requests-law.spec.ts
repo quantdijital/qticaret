@@ -244,7 +244,8 @@ medusaIntegrationTestRunner({
       const bells = await getContainer()
         .resolve(Modules.NOTIFICATION)
         .listNotifications(
-          { channel: "feed", resource_id: id },
+          // The request itself rings the bell too (returns.requested, adr/0094 §7); this test is about the deadline alert.
+          { channel: "feed", resource_id: id, trigger_type: REFUND_DEADLINE_NEAR },
           { select: ["trigger_type", "data"] }
         )
 
