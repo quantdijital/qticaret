@@ -4392,7 +4392,7 @@
       "label": "Yeni",
       "open": "Yeni oluştur",
       "product": "Ürün",
-      "order": "Sipariş",
+      "paymentLink": "Ödeme bağlantısı",
       "customer": "Müşteri",
       "campaign": "Kampanya"
     }

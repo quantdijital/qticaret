@@ -28,10 +28,10 @@ describe("the top bar's '+ Yeni'", () => {
     nav.denied.clear()
   })
 
-  it("offers a product, an order, a customer and a campaign", async () => {
+  it("offers a product, a payment link, a customer and a campaign", async () => {
     await openMenu()
     const items = screen.getAllByRole("menuitem").map((item) => item.textContent)
-    expect(items).toEqual(["Ürün", "Sipariş", "Müşteri", "Kampanya"])
+    expect(items).toEqual(["Ürün", "Ödeme bağlantısı", "Müşteri", "Kampanya"])
   })
 
   it("opens the page a list's own button opens", async () => {
@@ -52,7 +52,7 @@ describe("the top bar's '+ Yeni'", () => {
     await openMenu()
     const items = screen.getAllByRole("menuitem").map((item) => item.textContent)
     expect(items).not.toContain("Müşteri")
-    expect(items).not.toContain("Sipariş")
+    expect(items).not.toContain("Ödeme bağlantısı")
   })
 
   it("is gone when nothing of it may be opened", () => {

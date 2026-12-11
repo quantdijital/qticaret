@@ -4392,7 +4392,7 @@
       "label": "New",
       "open": "Create new",
       "product": "Product",
-      "order": "Order",
+      "paymentLink": "Payment link",
       "customer": "Customer",
       "campaign": "Campaign"
     }

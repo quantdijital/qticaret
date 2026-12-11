@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router"
-import { BadgePercent, PackagePlus, Plus, ReceiptText, UserPlus } from "lucide-react"
+import { BadgePercent, Link2, PackagePlus, Plus, UserPlus } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -23,8 +23,7 @@ type Entry = { key: string; icon: LucideIcon } & (
 
 const ENTRIES: Entry[] = [
   { key: "product", screen: panelScreen("products.new"), icon: PackagePlus },
-  // A payment link is the panel's new order: the customer pays it, the order follows
-  { key: "order", screen: panelScreen("paymentLinks.new"), icon: ReceiptText },
+  { key: "paymentLink", screen: panelScreen("paymentLinks.new"), icon: Link2 },
   { key: "customer", dialog: true, needs: "customers", icon: UserPlus },
   { key: "campaign", screen: panelScreen("promotions.new"), icon: BadgePercent },
 ]
