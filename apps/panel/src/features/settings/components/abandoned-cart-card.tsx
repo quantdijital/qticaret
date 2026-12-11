@@ -128,18 +128,21 @@ export function AbandonedCartCard() {
               icon={MailCheck}
               label={t(`${C}.stats.sent`)}
               value={formatCount(counts.sent)}
+              wash={false}
               className="justify-between px-0"
             />
             <KpiTile
               icon={ShoppingCart}
               label={t(`${C}.stats.returned`)}
               value={formatCount(counts.returned)}
+              wash={false}
               className="justify-between px-0"
             />
             <KpiTile
               icon={ShoppingBag}
               label={t(`${C}.stats.ordered`)}
               value={formatCount(counts.ordered)}
+              wash={false}
               className="justify-between px-0"
             />
           </div>

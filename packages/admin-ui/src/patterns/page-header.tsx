@@ -154,7 +154,7 @@ export function PageHeader({
           <h1
             title={sticky ? title : undefined}
             className={cn(
-              "min-w-0 text-2xl leading-8 font-semibold tracking-[-0.015em]",
+              "min-w-0 text-[22px] leading-8 font-semibold tracking-[-0.025em]",
               sticky ? "truncate" : "wrap-anywhere"
             )}
           >

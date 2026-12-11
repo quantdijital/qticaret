@@ -13,7 +13,7 @@ const TABS = [
 ] as const
 
 /**
- * A list's quick views (docs/18 §7): an underlined tab row; a list without
+ * A list's quick views (docs/18 §7): segmented tabs; a list without
  * a search puts its "Filtrele" button at the row's end (the owner,
  * 2026-11-26: the button stood alone on a row under the tabs).
  */

@@ -491,6 +491,12 @@
         "neutral": "Neutral",
         "warm": "Warm",
         "cool": "Cool"
+      },
+      "button": "Button colour",
+      "buttonHint": "The fill of the main buttons. The brand colour stays on links, counts and charts either way.",
+      "buttonOptions": {
+        "ink": "Ink",
+        "brand": "Brand"
       }
     },
     "saved": "Settings saved.",

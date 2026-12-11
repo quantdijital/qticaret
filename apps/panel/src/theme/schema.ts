@@ -1,6 +1,7 @@
 import {
   BRAND_COLOR_PATTERN,
   SIDEBAR_MODES,
+  THEME_BUTTONS,
   THEME_DENSITIES,
   THEME_MODES,
   THEME_RADII,
@@ -22,6 +23,7 @@ export const appearanceSchema = z.object({
   sidebar: z.enum(THEME_SIDEBARS),
   sidebar_mode: z.enum(SIDEBAR_MODES),
   surface: z.enum(THEME_SURFACES),
+  button: z.enum(THEME_BUTTONS),
 })
 
 export type AppearanceForm = z.infer<typeof appearanceSchema>

@@ -193,6 +193,7 @@ describe("the sign-in pages and the tab", () => {
         logo_light_url: all.logo_light_id ? `L:${all.logo_light_id}` : null,
         logo_dark_url: all.logo_dark_id ? `D:${all.logo_dark_id}` : null,
         favicon_url: null,
+        button: "ink",
       })
     }
     expect(urls({ sidebar: "dark", logo_light_id: "a", logo_dark_id: "b" })).toBe("D:b")

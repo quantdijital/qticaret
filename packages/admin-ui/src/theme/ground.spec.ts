@@ -36,6 +36,7 @@ const PAIRS: [Var, Var][] = [
   ["--primary-text", "--card"],
   ["--primary-text", "--muted"],
   ["--primary-foreground", "--primary"],
+  ["--brand-foreground", "--brand"],
 ]
 const SIDEBAR_PAIRS: [Var, Var][] = [
   ["--sidebar-foreground", "--sidebar"],
@@ -84,8 +85,8 @@ describe("the surfaces' tone (Zemin rengi)", () => {
     for (const name of ["--background", "--card", "--muted", "--border", "--accent", "--sidebar"]) {
       expect({ name, c: color(vars, name as Var).c }).toEqual({ name, c: 0 })
     }
-    // The brand stays on the button
-    expect(color(vars, "--primary").c).toBeGreaterThan(0.1)
+    // The brand stays on its accents (and on the buttons when chosen)
+    expect(color(vars, "--brand").c).toBeGreaterThan(0.1)
   })
 
   it.each(["warm", "cool"] as const)("keeps the %s grey whatever the brand colour", (surface) => {
@@ -94,7 +95,7 @@ describe("the surfaces' tone (Zemin rengi)", () => {
     for (const name of ["--background", "--card", "--border", "--accent", "--sidebar"]) {
       expect({ name, value: red[name as Var] }).toEqual({ name, value: blue[name as Var] })
     }
-    expect(red["--primary"]).not.toBe(blue["--primary"])
+    expect(red["--brand"]).not.toBe(blue["--brand"])
   })
 
   it("tints the hover ground less than the brand tone does for a strong colour", () => {
