@@ -49,6 +49,10 @@ const DECISIONS: Record<string, Decision> = {
   "POST /auth/app-session": "open",
   "POST /auth/app-refresh": "open",
   "DELETE /auth/app-session": "open",
+  // The one-step sign-in (adr/0094 Ek 2026-12-11b): the control plane's signed ask and the
+  // app's handoff, a sign-in as the two above; once in, the app meets the plan guard on /admin
+  "POST /internal/control-plane/app-sign-in": "open",
+  "POST /auth/app-handoff": "open",
   // Payment, shipping and mail providers' callbacks settle what already started (§5.5)
   "POST /hooks/iyzico/callback": "open",
   "POST /hooks/paytr": "open",

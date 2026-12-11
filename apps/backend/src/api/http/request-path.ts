@@ -19,8 +19,8 @@ export function requestPath(req: MedusaRequest): string {
   return targetPath(requestTarget(req))
 }
 
-// Typed as strings, but absent on hand-built requests
-function requestTarget(req: MedusaRequest): string {
+/** The request line's target as sent (path and query); typed as strings, but absent on hand-built requests. */
+export function requestTarget(req: MedusaRequest): string {
   const fields = req as { originalUrl?: string; url?: string; path?: string }
   return fields.originalUrl ?? fields.url ?? fields.path ?? "/"
 }

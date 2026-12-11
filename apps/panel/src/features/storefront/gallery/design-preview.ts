@@ -4,6 +4,7 @@ import { toast } from "sonner"
 import type { LayoutPreview } from "@/features/storefront/api/layout"
 import { previewAddress } from "@/features/storefront/layout/preview-url"
 import { errorText } from "@/lib/errors"
+import { prepareOutsideTab, showOutside } from "@/lib/open-tab"
 import { sdk } from "@/lib/sdk"
 import type { DesignCard } from "./api"
 
@@ -56,7 +57,7 @@ export function useDesignPreview() {
   return {
     opening: preview.isPending,
     open: async (id: string) => {
-      const tab = window.open("about:blank", "_blank")
+      const tab = prepareOutsideTab()
       try {
         const address = previewAddress(await preview.mutateAsync(id))
         if (!address) {
@@ -64,10 +65,7 @@ export function useDesignPreview() {
           toast.error(t("storefront.editor.preview.noHost"))
           return
         }
-        if (tab) {
-          tab.opener = null
-          tab.location.href = address
-        }
+        showOutside(tab, address)
       } catch (failure) {
         tab?.close()
         toast.error(errorText(t, failure))

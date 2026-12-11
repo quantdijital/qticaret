@@ -1,5 +1,9 @@
+import type { MedusaContainer } from "@medusajs/framework/types"
 import type { Env } from "../env"
 import { parseEnv, storefrontOrigin } from "../env"
+import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
+import type { SeoSettings } from "../../modules/platform-settings/sections"
+import type PlatformSettingsModuleService from "../../modules/platform-settings/service"
 
 const HTTP = new Set(["http:", "https:"])
 
@@ -32,4 +36,32 @@ export function storefrontHome(
   }
   const origin = storefrontOrigin(env)
   return origin ? httpOrigin(origin) : null
+}
+
+/**
+ * Where a signed link staff open (a draft's or a look's preview, the theme
+ * editor's frame, the maintenance bypass) points: the same address as
+ * "Mağazayı görüntüle" (`storefrontHome`), so a shop with no domain bound
+ * yet still previews on its platform storefront; with one bound, that
+ * domain as before. Message links keep their own rule (`storefrontUrlOf`),
+ * and the canonical address the storefront declares is not touched.
+ */
+export async function previewOrigin(
+  container: Pick<MedusaContainer, "resolve">,
+  env: Pick<Env, "STOREFRONT_ORIGIN" | "NODE_ENV"> = parseEnv()
+): Promise<string | null> {
+  const seo = (await container
+    .resolve<PlatformSettingsModuleService>(PLATFORM_SETTINGS_MODULE)
+    .getSection("seo")) as unknown as SeoSettings
+  return storefrontHome(seo.canonical_host, env)
+}
+
+/** A signed path and the address it opens: absolute when the storefront's origin is known. */
+export async function previewLink(
+  container: Pick<MedusaContainer, "resolve">,
+  path: string,
+  env: Pick<Env, "STOREFRONT_ORIGIN" | "NODE_ENV"> = parseEnv()
+): Promise<{ url: string; path: string }> {
+  const origin = await previewOrigin(container, env)
+  return { url: origin ? `${origin}${path}` : path, path }
 }

@@ -1,0 +1,187 @@
+#!/usr/bin/env bash
+# Release from the owner's Mac (owners' decision 2026-12-11): the three images
+# and the two panels are built here from a clean origin/main checkout, pushed
+# to the live server's local registry (127.0.0.1:5000, reached through an ssh
+# tunnel) and uploaded; the server then only pulls, migrates and restarts
+# (qt-guncelle --images). When the Mac is off, `qt-guncelle <version>` on the
+# server still builds everything there (fallback).
+#
+#   infra/deploy/qt-yayinla <YIL.AYGÜN.SIRA> [--images-only|--no-deploy] [--server-web]
+#     --images-only  build and push the images only: no panels, no deploy
+#     --no-deploy    build and push the images, upload the panels; do not run
+#                    qt-guncelle (prints the command to run on the server)
+#     --server-web   do not build the panels here; the server builds them
+#
+# Push path: Docker Desktop's daemon runs in a VM, so its "localhost" is not
+# the Mac. The tunnel listens on the Mac's 127.0.0.1:$QT_REG_PORT, which the
+# VM reaches as host.docker.internal; BuildKit pushes there itself over plain
+# http (registry.insecure=true), so no Docker Desktop setting is needed.
+#
+# Never touches the caller's working tree: builds run in two detached
+# worktrees under $QT_YAYIN_DIR (kept between runs for the pnpm store and
+# node_modules; the Docker build cache lives in Docker Desktop).
+# Needs: Docker Desktop (amd64 emulation: Rosetta, infra/deploy/README.md),
+# ssh access to the server as a sudoer, rsync; node 24 + pnpm for the panels
+# (fnm is used when the default node is not 24).
+# Env: QT_SSH_HOST (etic), QT_REG_PORT (5055: macOS AirPlay holds 5000),
+#      QT_YAYIN_DIR (~/Library/Caches/qticaret-yayin)
+set -euo pipefail
+
+usage() { echo "usage: qt-yayinla <YIL.AYGÜN.SIRA> [--images-only|--no-deploy] [--server-web]"; exit 1; }
+v="" images_only=0 no_deploy=0 server_web=0
+for a in "$@"; do
+  case "$a" in
+    --images-only) images_only=1 no_deploy=1 ;;
+    --no-deploy) no_deploy=1 ;;
+    --server-web) server_web=1 ;;
+    -*) usage ;;
+    *) [ -z "$v" ] || usage; v=$a ;;
+  esac
+done
+[ -n "$v" ] || usage
+echo "$v" | grep -Eq '^20[0-9]{2}\.[1-9][0-9]{0,3}\.[0-9]+(-[a-z0-9]+)?$' ||
+  { echo "version must look like 2026.1211.0"; exit 1; }
+
+host=${QT_SSH_HOST:-etic}
+port=${QT_REG_PORT:-5055}
+dir=${QT_YAYIN_DIR:-$HOME/Library/Caches/qticaret-yayin}
+repo=$(git -C "$(dirname "$0")" rev-parse --path-format=absolute --git-common-dir)
+repo=$(dirname "$repo")
+reg=host.docker.internal:$port
+upload=/var/tmp/qt-web-$v
+mkdir -p "$dir/logs"
+log=$dir/logs/$v.log
+exec > >(tee -a "$log") 2>&1
+
+t0=$(date +%s)
+times=""
+step() { echo "== $(date '+%F %T') $*"; }
+took() { times="$times$(printf '%-28s %5ss' "$1" "$2")\n"; echo "   ${2}s"; }
+die() { echo "!! $*"; exit 1; }
+
+step "preflight"
+docker info > /dev/null 2>&1 || die "Docker Desktop is not running (open -a Docker)"
+ssh -o BatchMode=yes "$host" true || die "ssh $host failed"
+if lsof -nP -iTCP:"$port" -sTCP:LISTEN > /dev/null 2>&1; then
+  die "local port $port is busy (QT_REG_PORT=<free port>)"
+fi
+
+step "git: origin/main"
+git -C "$repo" fetch -q origin "+refs/heads/main:refs/remotes/origin/main"
+commit=$(git -C "$repo" rev-parse origin/main)
+echo "commit $(git -C "$repo" log --oneline -1 "$commit")"
+
+# A detached worktree at $commit, cleaned of everything but node_modules
+checkout() {
+  local wt=$1
+  if ! git -C "$wt" rev-parse --git-dir > /dev/null 2>&1; then
+    git -C "$repo" worktree prune
+    git -C "$repo" -c core.hooksPath=/dev/null worktree add -q --detach "$wt" "$commit"
+  fi
+  git -C "$wt" -c core.hooksPath=/dev/null checkout -q -f --detach "$commit"
+  git -C "$wt" clean -q -ffdx -e node_modules
+}
+
+node24() {
+  if node -v 2>/dev/null | grep -q '^v24\.'; then "$@"
+  elif command -v fnm > /dev/null; then fnm exec --using=24 -- "$@"
+  else die "node 24 is needed for the panels"; fi
+}
+
+# Same steps and VITE_* values as qt-web-derle on the server
+build_panels() {
+  local domain=$1
+  cd "$dir/wt-web"
+  export HUSKY=0 NODE_OPTIONS="--max-old-space-size=4096"
+  node24 pnpm install --frozen-lockfile
+  node24 pnpm turbo run build \
+    --filter='@qticaret/panel^...' --filter='@qticaret/control-plane-panel^...'
+  node24 pnpm --filter @qticaret/panel build
+  VITE_SHOP_PANEL_URL_TEMPLATE="https://{code}.${domain}" \
+  VITE_CP_ENVIRONMENT=production \
+    node24 pnpm --filter @qticaret/control-plane-panel build
+}
+
+web_pid="" sock=$dir/ssh-$$.sock
+cleanup() {
+  [ -z "$web_pid" ] || kill "$web_pid" 2> /dev/null || true
+  [ ! -S "$sock" ] || ssh -o ControlPath="$sock" -O exit "$host" 2> /dev/null || true
+}
+trap cleanup EXIT
+
+step "checkout: $dir/wt-img"
+checkout "$dir/wt-img"
+if [ "$images_only" = 0 ] && [ "$server_web" = 0 ]; then
+  step "checkout: $dir/wt-web"
+  checkout "$dir/wt-web"
+  domain=$(ssh "$host" "sudo grep -E '^QT_DOMAIN=' /etc/qticaret/compose.env" | cut -d= -f2-)
+  case "$domain" in ""|*.invalid|*.example) die "QT_DOMAIN on the server is not set ($domain)" ;; esac
+  step "panels: building in the background (domain=$domain, log $dir/logs/$v-web.log)"
+  ( s=$(date +%s); build_panels "$domain"; echo "panels built in $(( $(date +%s) - s ))s" ) \
+    > "$dir/logs/$v-web.log" 2>&1 &
+  web_pid=$!
+fi
+
+# Same arguments for the build and the push: the push run is all cache hits
+build() {
+  local name=$1; shift
+  docker buildx build --platform linux/amd64 --provenance=false --sbom=false \
+    -f "$dir/wt-img/infra/docker/$name.Dockerfile" \
+    --build-arg "QT_VERSION=$v" --build-arg "QT_COMMIT=$commit" \
+    --progress=plain "$@" "$dir/wt-img" >> "$dir/logs/$v-$name.log" 2>&1
+}
+
+for name in backend storefront control-plane; do
+  step "build qticaret-$name:$v (linux/amd64, log $dir/logs/$v-$name.log)"
+  s=$(date +%s)
+  build "$name" --load -t "qticaret-$name:$v" || die "build $name failed: tail $dir/logs/$v-$name.log"
+  took "build $name" $(( $(date +%s) - s ))
+done
+
+step "push through ssh tunnel ($reg -> $host:127.0.0.1:5000)"
+ssh -f -N -o ExitOnForwardFailure=yes -o ControlMaster=yes -o ControlPath="$sock" \
+  -L "127.0.0.1:$port:127.0.0.1:5000" "$host"
+for name in backend storefront control-plane; do
+  s=$(date +%s)
+  build "$name" --output "type=image,name=$reg/qticaret-$name:$v,push=true,registry.insecure=true" ||
+    die "push $name failed: tail $dir/logs/$v-$name.log"
+  took "push $name" $(( $(date +%s) - s ))
+done
+ssh -o ControlPath="$sock" -O exit "$host" 2> /dev/null || true
+for name in backend storefront control-plane; do
+  ssh "$host" "curl -fsS 127.0.0.1:5000/v2/qticaret-$name/tags/list" | grep -q "\"$v\"" ||
+    die "qticaret-$name:$v is not in the server registry"
+done
+echo "   registry has $v for all three images"
+
+web_arg=""
+if [ -n "$web_pid" ]; then
+  step "panels: waiting for the build"
+  rc=0; wait "$web_pid" || rc=$?
+  web_pid=""
+  [ "$rc" = 0 ] || die "panel build failed: tail $dir/logs/$v-web.log"
+  tail -1 "$dir/logs/$v-web.log"
+  step "panels: upload to $host:$upload"
+  s=$(date +%s)
+  ssh "$host" "rm -rf '$upload' && mkdir -p '$upload'"
+  rsync -a --delete "$dir/wt-web/apps/panel/dist/" "$host:$upload/panel/"
+  rsync -a --delete "$dir/wt-web/apps/control-plane-panel/dist/" "$host:$upload/cp-panel/"
+  printf 'version %s\ncommit %s\nbuilt on %s at %s\n' "$v" "$commit" "$(scutil --get LocalHostName 2> /dev/null || hostname -s)" "$(date '+%F %T')" |
+    ssh "$host" "cat > '$upload/BUILD-INFO'"
+  took "panels upload" $(( $(date +%s) - s ))
+  web_arg="--web-from $upload"
+fi
+
+if [ "$no_deploy" = 1 ]; then
+  step "no deploy: the live services were not touched; to release run on $host:"
+  echo "   qt-guncelle --images $v --commit $commit $web_arg"
+else
+  step "server: qt-guncelle --images $v --commit $commit $web_arg"
+  s=$(date +%s)
+  # shellcheck disable=SC2086 # web_arg is two words or empty
+  ssh "$host" qt-guncelle --images "$v" --commit "$commit" $web_arg
+  took "server qt-guncelle" $(( $(date +%s) - s ))
+fi
+
+step "DONE $v ($commit) in $(( $(date +%s) - t0 ))s"
+printf '%b' "$times"

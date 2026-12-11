@@ -140,8 +140,8 @@ medusaIntegrationTestRunner({
       // A link to look, as a draft's preview: the admin's too, not operations'
       expect(made.status).toBe(200)
       expect(made.data.path).toMatch(/^\/bakim\/gir\?t=mnb_[\w-]{16}\.[0-9a-z]+\.[\w-]{43}$/)
-      // No canonical host yet: the path alone
-      expect(made.data.url).toBe(made.data.path)
+      // No canonical host yet: on the platform storefront (localhost:8000 under test)
+      expect(made.data.url).toBe(`http://localhost:8000${made.data.path}`)
       const days = (Date.parse(made.data.expires_at) - Date.now()) / 86_400_000
       expect(days).toBeGreaterThan(6.9)
       expect(days).toBeLessThanOrEqual(7)

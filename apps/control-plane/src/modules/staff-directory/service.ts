@@ -25,8 +25,30 @@ export interface DirectorySet {
 }
 
 export type ReplaceResult =
-  | { replaced: true; previous: DirectorySet | null; added: number; removed: number }
+  | {
+      replaced: true
+      previous: DirectorySet | null
+      added: number
+      removed: number
+      /** Of the added, how many another shop's set already names (adr/0094 Ek 2026-12-11b §2). */
+      shared: number
+    }
   | { replaced: false }
+
+/** Of these hashes, how many another shop's set names. */
+async function sharedElsewhere(db: Executor, tenantId: string, hashes: string[]): Promise<number> {
+  if (hashes.length === 0) {
+    return 0
+  }
+  const rows = await rowsOf<{ shared: number | string }>(
+    db,
+    `SELECT count(DISTINCT email_hash) AS shared FROM cp_staff_directory
+      WHERE email_hash IN (${hashes.map(() => "?").join(", ")})
+        AND tenant_id <> ? AND deleted_at IS NULL`,
+    [...hashes, tenantId]
+  )
+  return Number(rows[0]?.shared ?? 0)
+}
 
 /** One shop's writes, one at a time (released with the transaction). */
 const lockTenant = (db: Executor, tenantId: string) =>
@@ -95,11 +117,13 @@ class StaffDirectoryModuleService extends MedusaService({ CpStaffDirectory }) {
     const after = new Set(set.email_hashes)
     await db.execute(`DELETE FROM cp_staff_directory WHERE tenant_id = ?`, [tenantId])
     await insertSet(db, tenantId, set)
+    const added = [...after].filter((hash) => !before.has(hash))
     return {
       replaced: true,
       previous,
-      added: [...after].filter((hash) => !before.has(hash)).length,
+      added: added.length,
       removed: [...before].filter((hash) => !after.has(hash)).length,
+      shared: await sharedElsewhere(db, tenantId, added),
     }
   }
 

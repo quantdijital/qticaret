@@ -2,7 +2,7 @@ import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/frame
 import { ValidationError } from "../../../../lib/errors"
 import { orderAccessKey } from "../../../../lib/orders/access-token"
 import { BYPASS_PATH, bypassToken } from "../../../../lib/storefront/maintenance"
-import { brandOf } from "../../../../workflows/messaging/brand"
+import { previewLink } from "../../../../lib/storefront/home"
 import { maintenanceState } from "../../../../workflows/storefront/maintenance"
 
 /**
@@ -18,8 +18,7 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
     throw new ValidationError("maintenance.not_enabled", { field: "enabled" })
   }
   const { token, expires_at } = bypassToken(orderAccessKey(), version)
-  const { storefrontUrl } = await brandOf(req.scope)
-  const path = `${BYPASS_PATH}?t=${token}`
+  const link = await previewLink(req.scope, `${BYPASS_PATH}?t=${token}`)
   res.setHeader("Cache-Control", "private, no-store")
-  res.json({ url: storefrontUrl ? `${storefrontUrl}${path}` : path, path, expires_at })
+  res.json({ ...link, expires_at })
 }

@@ -16,6 +16,8 @@ export interface ReplaceDirectoryOutput {
   replaced: boolean
   added: number
   removed: number
+  /** Of the added, how many another shop's set already names. */
+  shared: number
 }
 
 interface Undo {
@@ -34,10 +36,15 @@ const replaceStep = undoableStep(
       reported_at: input.reported_at,
     })
     if (!result.replaced) {
-      return { output: { replaced: false, added: 0, removed: 0 }, undo: null }
+      return { output: { replaced: false, added: 0, removed: 0, shared: 0 }, undo: null }
     }
     return {
-      output: { replaced: true, added: result.added, removed: result.removed },
+      output: {
+        replaced: true,
+        added: result.added,
+        removed: result.removed,
+        shared: result.shared,
+      },
       undo: { tenant_id: input.tenant_id, previous: result.previous },
     }
   },
