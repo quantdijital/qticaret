@@ -120,7 +120,9 @@ medusaIntegrationTestRunner({
 
       await refreshed()
       const syncs = (await status())["syncs"] as Record<string, unknown>[]
-      expect(syncs).toEqual([
+      // The catalogue's refresh is this case's; a minute job (the stock sync) may run
+      // against the fake meanwhile and note its own row, which is not under test here
+      expect(syncs.filter((sync) => sync["kind"] === "catalog")).toEqual([
         expect.objectContaining({
           kind: "catalog",
           last_error: null,
