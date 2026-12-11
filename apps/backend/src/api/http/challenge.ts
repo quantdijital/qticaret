@@ -29,13 +29,15 @@ export async function challengePassed(
   scope: AnyChallengeScope,
   minBits?: number,
   // Turnstile's fallback answers in its own header (api/http/turnstile.ts)
-  name: "x-challenge" | "x-turnstile-fallback" = "x-challenge"
+  name: "x-challenge" | "x-turnstile-fallback" = "x-challenge",
+  // The client the challenge was bound to when issued (`demandChallenge`'s `bind`)
+  bind?: string
 ): Promise<boolean> {
   const header = req.headers[name]
   if (typeof header !== "string") {
     return false
   }
-  const check = checkChallenge(header, scope, keyOf(), Date.now(), minBits)
+  const check = checkChallenge(header, scope, keyOf(), Date.now(), minBits, bind)
   if (!check.ok) {
     return false
   }
@@ -54,7 +56,9 @@ export function demandChallenge(
   scope: AnyChallengeScope,
   bits: number = BASE_BITS,
   // Said beside it: why it is asked (`fallback: "turnstile_unavailable"`)
-  extra: Record<string, string> = {}
+  extra: Record<string, string> = {},
+  // Signed in: only this client's answer counts (`challengePassed`'s `bind`)
+  bind?: string
 ): void {
   rejectRequest(
     req,
@@ -63,7 +67,7 @@ export function demandChallenge(
     {
       type: "not_allowed",
       message: "fraud.challenge_required",
-      challenge: issueChallenge(scope, keyOf(), bits),
+      challenge: issueChallenge(scope, keyOf(), bits, Date.now(), bind),
       ...extra,
     },
     "challenge_required"

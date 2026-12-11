@@ -12,6 +12,7 @@ import {
   turnstileOver,
 } from "../turnstile"
 import { parseEnv } from "../../../lib/env"
+import { APP_FALLBACK_BITS } from "../staff-app-fallback"
 import { fakeResponse } from "./fakes"
 
 let now = 0
@@ -164,9 +165,9 @@ describe("requireTurnstile (adr/0044 Ek 2026-11-24)", () => {
     if (!challenge) {
       throw new Error("no challenge")
     }
-    // The same proof as Cloudflare's stand-in: this gate's scope, the base difficulty
+    // Cloudflare's stand-in's scope, a harder start (staff-app-fallback.unit.spec.ts)
     expect(challenge.token.startsWith("ts_staff_login.")).toBe(true)
-    expect(challenge.bits).toBe(fallbackBits(1))
+    expect(challenge.bits).toBe(APP_FALLBACK_BITS)
     const answer = `${challenge.token}.${solveChallenge(challenge.salt, challenge.bits)}`
     expect((await run(gate, { "x-turnstile-fallback": answer })).status).toBe(0)
     expect((await run(gate, { origin: "https://localhost" })).body.challenge).toBeDefined()
