@@ -11,7 +11,6 @@ import { useRecordWalk } from "@qticaret/admin-ui/hooks/use-record-walk"
 import { ABANDONED_PAGE_SIZE, abandonedCartsQuery } from "@/features/customers/api/abandoned-carts"
 import type { AbandonedCart } from "@/features/customers/api/abandoned-carts"
 import { AbandonedCartDialog } from "@/features/customers/components/abandoned-cart-dialog"
-import { CustomersNav } from "@/features/customers/components/customers-nav"
 import { ReminderBadge } from "@/features/customers/components/reminder-badge"
 import { errorText } from "@/lib/errors"
 import { formatMoney, formatRelative } from "@qticaret/admin-ui/lib/format"
@@ -139,7 +138,6 @@ export function AbandonedCartsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t(`${C}.title`)} description={t(`${C}.description`)} />
-      <CustomersNav />
       <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         {list.isError ? (
           <div className="p-5">

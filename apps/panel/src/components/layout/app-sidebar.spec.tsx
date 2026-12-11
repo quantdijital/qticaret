@@ -12,10 +12,13 @@ import { countBelow } from "./nav-below"
 import { NavMorePill } from "./nav-more-pill"
 import { navItem } from "./navigation"
 
+const router = vi.hoisted(() => ({ pathname: "/" }))
+
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ to, ...rest }: ComponentProps<"a"> & { to: string }) => (
+  Link: ({ to, search, ...rest }: ComponentProps<"a"> & { to: string; search?: true }) => (
     <a
       href={to}
+      data-keeps-search={search === true ? "true" : undefined}
       {...rest}
       onClick={(event) => {
         // A test's DOM does not navigate; the menu's own handler runs
@@ -24,7 +27,10 @@ vi.mock("@tanstack/react-router", () => ({
       }}
     />
   ),
-  useRouterState: () => "/",
+  useRouterState: ({
+    select,
+  }: { select?: (state: { location: { pathname: string } }) => unknown } = {}) =>
+    select ? select({ location: { pathname: router.pathname } }) : router.pathname,
 }))
 
 /** The drawer's state, and a way to open it as the top bar's button does on a phone. */
@@ -199,5 +205,55 @@ describe("the pill under the menu: no scrollbar, a count of what is below", () =
       expect(screen.queryByRole("button", { name: /aşağıda/ })).toBeNull()
     })
     box.remove()
+  })
+})
+
+describe("the reports under Raporlar keep the chosen period (as their tabs did)", () => {
+  const reports = navItem("reports")
+  const kinds = reports.children ?? []
+
+  function renderReports({ at, folded = false }: { at: string; folded?: boolean }) {
+    router.pathname = at
+    render(
+      <SidebarProvider open={!folded}>
+        <SidebarMenu>
+          <NavParent
+            item={reports}
+            pages={kinds}
+            active={at.startsWith("/reports")}
+            activeChild={undefined}
+            open
+            onOpenChange={vi.fn()}
+          />
+        </SidebarMenu>
+      </SidebarProvider>
+    )
+  }
+
+  it("carries the period from one report to another", () => {
+    renderReports({ at: "/reports/finance" })
+    expect(screen.getByRole("link", { name: "Stok" })).toHaveAttribute("data-keeps-search", "true")
+    expect(screen.getByRole("link", { name: "Özet" })).toHaveAttribute("data-keeps-search", "true")
+  })
+
+  it("carries it from the folded menu's card too", async () => {
+    renderReports({ at: "/reports", folded: true })
+    await userEvent.hover(screen.getByRole("link", { name: "Raporlar" }))
+    expect(await screen.findByRole("link", { name: "Finans" })).toHaveAttribute(
+      "data-keeps-search",
+      "true"
+    )
+  })
+
+  it("carries nothing in from another section", () => {
+    renderReports({ at: "/orders" })
+    expect(screen.getByRole("link", { name: "Stok" })).not.toHaveAttribute("data-keeps-search")
+  })
+
+  it("is the reports' alone: an order's pages start afresh", () => {
+    router.pathname = "/orders/review"
+    Orders({ open: true })
+    expect(screen.getByRole("link", { name: "Faturalar" })).not.toHaveAttribute("data-keeps-search")
+    router.pathname = "/"
   })
 })

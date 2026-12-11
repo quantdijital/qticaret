@@ -21,7 +21,6 @@ import { useAccountColumns } from "@/features/wholesale/components/account-colum
 import { DeleteAccountDialog } from "@/features/wholesale/components/delete-account"
 import { NewWholesalerDialog } from "@/features/wholesale/components/new-wholesaler-dialog"
 import { WholesaleGate } from "@/features/wholesale/components/wholesale-gate"
-import { WholesaleNav } from "@/features/wholesale/components/wholesale-nav"
 import { errorText } from "@/lib/errors"
 
 const route = getRouteApi("/_auth/wholesale/")
@@ -161,7 +160,6 @@ export function WholesalersPage() {
           ) : undefined
         }
       />
-      <WholesaleNav />
       <WholesaleGate>
         <WholesalersList onAdd={open} />
         <NewWholesalerDialog open={adding} onOpenChange={setAdding} />

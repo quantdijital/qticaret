@@ -31,6 +31,7 @@ export function NavFlyout({
   item,
   pages,
   activeChild,
+  keepsSearch = () => false,
   onPick,
   trigger,
 }: {
@@ -38,6 +39,8 @@ export function NavFlyout({
   /** Its pages the person may open. */
   pages: NavItem[]
   activeChild: string | undefined
+  /** Whether a page's link keeps the address's search (a report's period). */
+  keepsSearch?: (page: NavItem) => boolean
   onPick: () => void
   /** The icon's link, one element: the card's pointer and key handlers are put on it. */
   trigger: ReactNode
@@ -143,6 +146,7 @@ export function NavFlyout({
             <li key={child.key}>
               <Link
                 to={child.to}
+                {...(keepsSearch(child) ? { search: true } : {})}
                 data-active={child.key === activeChild}
                 onClick={() => {
                   setOpen(false)

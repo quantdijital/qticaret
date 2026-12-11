@@ -2,7 +2,6 @@ import { Outlet, useRouterState } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 import { useDocumentTitle } from "@qticaret/admin-ui/hooks/use-document-title"
 import { PageHeader } from "@qticaret/admin-ui/patterns/page-header"
-import { SectionNav } from "@qticaret/admin-ui/patterns/section-nav"
 import { ReportExportButton } from "@/features/reports/components/report-export"
 import { ReportRangePicker } from "@/features/reports/components/report-range-picker"
 import { useReport } from "@/features/reports/use-report"
@@ -23,10 +22,10 @@ const REPORT_TABS = [
 
 /**
  * Reports (docs/06 §4, F11.1–F11.4): a preset period or a range of days,
- * reports as tabs (summary, products, categories, brands, customers,
+ * each report a page of its own under Raporlar in the menu (summary, products, categories, brands, customers,
  * promotions and traffic sources, day by day, finance, stock); every
  * table as one Excel file, or a table as CSV, made on the server. The
- * range stays in the address as the tabs change. No personal data but the
+ * range stays in the address. No personal data but the
  * customers tab's top spenders (a recorded read).
  */
 export function ReportsLayout() {
@@ -53,7 +52,8 @@ export function ReportsLayout() {
   return (
     <div className="flex flex-col gap-[var(--grid-gap)]">
       <PageHeader
-        title={t("nav.reports")}
+        // The open report names the page; the kinds are under Raporlar in the menu (the owner, 2026-12-11)
+        title={open && open.to !== "/reports" ? open.label : t("nav.reports")}
         description={t("reports.description")}
         action={
           <div className="flex flex-wrap items-center gap-2">
@@ -65,7 +65,6 @@ export function ReportsLayout() {
           </div>
         }
       />
-      <SectionNav label={t("reports.sections")} keepSearch items={tabs} />
       <Outlet />
       {report.data?.capped ? (
         <p className="text-xs text-muted-foreground">

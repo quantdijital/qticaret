@@ -11,7 +11,6 @@ import { cleanSearch, filtersOf } from "@/features/orders/search"
 import { useWholesaleOpen } from "@/features/wholesale/api/access"
 import { accountOptionsQuery } from "@/features/wholesale/api/accounts"
 import { WholesaleGate } from "@/features/wholesale/components/wholesale-gate"
-import { WholesaleNav } from "@/features/wholesale/components/wholesale-nav"
 import { accountTitle } from "@/features/wholesale/format"
 import type { WholesaleOrderSearch } from "@/features/wholesale/search"
 
@@ -119,7 +118,7 @@ export function WholesaleOrdersPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title={t("wholesale.list.title")}
+        title={t("wholesale.nav.orders")}
         description={t(`${O}.description`)}
         action={
           ready ? (
@@ -133,7 +132,6 @@ export function WholesaleOrdersPage() {
           ) : undefined
         }
       />
-      <WholesaleNav />
       <WholesaleGate>
         <WholesaleOrders />
       </WholesaleGate>

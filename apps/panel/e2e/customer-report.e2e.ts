@@ -9,8 +9,8 @@ import { expect, pageHeading, test } from "./support/guard"
 test.describe("customers report and export", () => {
   test("shows the customers tab of the reports", async ({ page, guard }) => {
     await page.goto("/reports/customers?period=30d")
-    await expect(pageHeading(page)).toBeVisible()
-    await expect(page.getByRole("link", { name: "Müşteriler", exact: true }).first()).toBeVisible()
+    // The open report names the page (its kinds are under Raporlar in the menu)
+    await expect(pageHeading(page)).toHaveText("Müşteriler")
     await expect(page.getByText("Yeni müşteri", { exact: true })).toBeVisible()
     await expect(page.getByText("Tekrar gelen", { exact: true })).toBeVisible()
     await expect(page.getByRole("heading", { name: "En çok harcayan müşteriler" })).toBeVisible()

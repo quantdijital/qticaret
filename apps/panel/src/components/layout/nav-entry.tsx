@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router"
+import { Link, useRouterState } from "@tanstack/react-router"
 import { ChevronRight } from "lucide-react"
 import { useId } from "react"
 import { useTranslation } from "react-i18next"
@@ -16,13 +16,17 @@ import { cn } from "@qticaret/admin-ui/lib/utils"
 import type { NavItem } from "./nav-item"
 import { NavFlyout } from "./nav-flyout"
 
-// The active line: a raised surface, a brand-coloured icon and a marker bar
+// The active line, an item or a page under one: a raised surface, full text and a
+// brand-coloured icon; no bar on its left (the owner, 2026-12-11)
 const ITEM_CLASS = cn(
   "relative h-8 gap-2.5 px-2.5 text-sidebar-foreground/90 [&>svg]:text-sidebar-muted-foreground",
-  "data-[active=true]:[&>svg]:text-sidebar-primary",
-  "before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-r-full before:bg-sidebar-primary before:opacity-0",
-  "data-[active=true]:before:opacity-100 group-data-[collapsible=icon]:before:hidden"
+  "data-[active=true]:text-sidebar-accent-foreground data-[active=true]:[&>svg]:text-sidebar-primary"
 )
+
+/** Whether a page under this item keeps the address's search: a report keeps its period. */
+function keepsSearch(item: NavItem, page: NavItem, pathname: string): boolean {
+  return page.keepSearch === true && (pathname === item.to || pathname.startsWith(`${item.to}/`))
+}
 
 const BADGE_CLASS =
   "rounded-full bg-sidebar-primary px-1.5 text-[11px] text-sidebar-primary-foreground tabular-nums"
@@ -93,6 +97,8 @@ export function NavParent({
   const { t } = useTranslation()
   const { state, isMobile, setOpenMobile } = useSidebar()
   const id = useId()
+  const pathname = useRouterState({ select: (router) => router.location.pathname })
+  const keeps = (page: NavItem) => keepsSearch(item, page, pathname)
   const label = t(item.label)
   const closeDrawer = () => {
     setOpenMobile(false)
@@ -105,6 +111,7 @@ export function NavParent({
           item={item}
           pages={pages}
           activeChild={activeChild}
+          keepsSearch={keeps}
           onPick={closeDrawer}
           trigger={
             <SidebarMenuButton asChild isActive={active} className={ITEM_CLASS}>
@@ -145,9 +152,9 @@ export function NavParent({
               <SidebarMenuSubButton
                 asChild
                 isActive={page.key === activeChild}
-                className="h-8 gap-2.5 text-sidebar-foreground/85 [&>svg]:text-sidebar-muted-foreground data-[active=true]:font-medium data-[active=true]:[&>svg]:text-sidebar-primary"
+                className="h-8 gap-2.5 text-sidebar-foreground/85 [&>svg]:text-sidebar-muted-foreground data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[active=true]:[&>svg]:text-sidebar-primary"
               >
-                <Link to={page.to} onClick={closeDrawer}>
+                <Link to={page.to} {...(keeps(page) ? { search: true } : {})} onClick={closeDrawer}>
                   <page.icon />
                   <span>{t(page.label)}</span>
                 </Link>
