@@ -257,3 +257,23 @@ export function forgetAppDevice(): Promise<void> {
     await settleLeftRecord(held)
   }).catch(() => undefined)
 }
+
+/**
+ * The session ended without a sign-out (it ran out, was ended elsewhere,
+ * or 2FA asked for a new sign-in; `forgetSession`): no session is left to
+ * remove the server's record with, so the token is dropped at FCM (the
+ * server's next send to it fails and removes the record) and its shown
+ * notifications cleared; a token that could not be dropped leaves the
+ * record marked for the next opening (`settleLeftRecord`; security review
+ * D2, PR #750). No record here, and nothing is touched. Never throws.
+ */
+export function forgetEndedAppSession(): Promise<void> {
+  return serial(async () => {
+    const held = await readAppDevice()
+    if (!held) {
+      return
+    }
+    await clearDelivered()
+    await settleLeftRecord(held)
+  }).catch(() => undefined)
+}
