@@ -33,14 +33,22 @@ export type Open = {
   request: ReturnRequest
 } | null
 
-/** A request's actions by where it stands (adr/0032): decide, receive, refund again, label. */
-export function ReturnActions({
-  request,
-  onOpen,
-}: {
-  request: ReturnRequest
+/** One of a request's actions: its words and what it does. */
+export interface ReturnActionItem {
+  key: "approve" | "reject" | "receive" | "cancel" | "refund" | "label"
+  label: string
+  run: () => void
+}
+
+/**
+ * A request's actions by where it stands (adr/0032): decide, receive,
+ * refund again, label; `busy` while one is under way. The queue's menu and
+ * the phone's bar draw the same list.
+ */
+export function useReturnActionItems(
+  request: ReturnRequest,
   onOpen: (open: Open) => void
-}) {
+): { items: ReturnActionItem[]; busy: boolean } {
   const { t } = useTranslation()
   const approve = useApproveReturn()
   const retry = useRetryRefund()
@@ -68,7 +76,7 @@ export function ReturnActions({
       setChecking(false)
     }
   }
-  const items: { key: string; label: string; run: () => void }[] = []
+  const items: ReturnActionItem[] = []
   if (request.status === "requested") {
     items.push(
       {
@@ -157,6 +165,19 @@ export function ReturnActions({
       },
     })
   }
+  return { items, busy: approve.isPending || retry.isPending || checking }
+}
+
+/** A request's actions in a menu (the queue's row, its window on a wide screen). */
+export function ReturnActions({
+  request,
+  onOpen,
+}: {
+  request: ReturnRequest
+  onOpen: (open: Open) => void
+}) {
+  const { t } = useTranslation()
+  const { items, busy } = useReturnActionItems(request, onOpen)
   if (items.length === 0) {
     return null
   }
@@ -164,12 +185,7 @@ export function ReturnActions({
     <span className="flex justify-end">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button
-            size="icon-sm"
-            variant="outline"
-            aria-label={t(`${R}.actions`)}
-            disabled={approve.isPending || retry.isPending || checking}
-          >
+          <Button size="icon-sm" variant="outline" aria-label={t(`${R}.actions`)} disabled={busy}>
             <EllipsisVertical />
           </Button>
         </DropdownMenuTrigger>
