@@ -37,7 +37,7 @@ import type { NavItem } from "./nav-item"
  * item's own list comes first, so the folded menu's card holds it too.
  */
 
-/** Reports: each kind (reports-layout.tsx's tabs). */
+/** Reports: each kind (reports-layout.tsx REPORT_TABS). */
 export const REPORTS_CHILDREN: NavItem[] = [
   page("reports.summary", "/reports", "reports.tabs.summary", ChartPie),
   fromMap("reports.products", Package),
@@ -60,7 +60,7 @@ export const ORDERS_CHILDREN: NavItem[] = [
   fromMap("orders.invoices", ReceiptText),
 ]
 
-/** Customers: customers-nav.tsx's screens, with the same gates. */
+/** Customers: its screens, with the gates their pages have. */
 export const CUSTOMERS_CHILDREN: NavItem[] = [
   page("customers.all", "/customers", "nav.sub.allCustomers", UsersRound),
   fromMap("customers.groups", Shapes),
@@ -77,14 +77,14 @@ export const CUSTOMERS_CHILDREN: NavItem[] = [
   ),
 ]
 
-/** Wholesale (ADR-0068): wholesale-nav.tsx's screens. */
+/** Wholesale (ADR-0068): its screens. */
 export const WHOLESALE_CHILDREN: NavItem[] = [
   page("wholesale.all", "/wholesale", "nav.sub.allWholesalers", Store),
   fromMap("wholesale.tiers", Award),
   fromMap("wholesale.orders", ClipboardList),
 ]
 
-/** Promotions: promotions-nav.tsx's screens; gift cards while the shop has them on. */
+/** Promotions: its screens; gift cards while the shop has them on. */
 export const PROMOTIONS_CHILDREN: NavItem[] = [
   page("promotions.all", "/promotions", "nav.sub.allPromotions", BadgePercent),
   fromMap("promotions.priceLists", Tags),

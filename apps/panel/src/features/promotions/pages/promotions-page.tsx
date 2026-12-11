@@ -13,7 +13,6 @@ import { promotionsQuery } from "@/features/promotions/api/promotions"
 import type { Promotion } from "@/features/promotions/api/promotions"
 import { OfferText, ScheduleBadge } from "@/features/promotions/components/offer-text"
 import { PromotionSettingsCard } from "@/features/promotions/components/promotion-settings-card"
-import { PromotionsNav } from "@/features/promotions/components/promotions-nav"
 import { scheduleOf } from "@/features/promotions/offer"
 import { errorText } from "@/lib/errors"
 import { formatCount, formatDate } from "@qticaret/admin-ui/lib/format"
@@ -130,7 +129,6 @@ export function PromotionsPage() {
         description={t("promotions.description")}
         action={add}
       />
-      <PromotionsNav />
       <section className="overflow-hidden rounded-lg border bg-card shadow-card">
         <FilterTabs
           label={t("promotions.views")}

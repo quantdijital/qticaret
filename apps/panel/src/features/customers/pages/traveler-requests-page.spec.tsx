@@ -86,12 +86,11 @@ describe("TravelerRequestsPage (adr/0076 Ek D6b)", () => {
       await screen.findByText("Bu ekranı yalnız mağaza sahibi ve yöneticiler kullanabilir.")
     ).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Ara" })).toBeNull()
-    expect(screen.queryByRole("link", { name: "Katılımcı başvuruları" })).toBeNull()
   })
 
   it("stays open while dated sales are off: the rows outlive the flag (review O2)", async () => {
     setup({ flag: false })
-    expect(await screen.findByRole("link", { name: "Katılımcı başvuruları" })).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument()
     await search({ Ad: "Ayşe", Soyad: "Yılmaz" })
     expect(await screen.findByText("1 kayıt bulundu.")).toBeInTheDocument()
     expect(screen.queryByText(/Tarihli satış kapalı/)).toBeNull()

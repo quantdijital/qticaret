@@ -16669,7 +16669,7 @@
       "label": "Toptancılar bölümleri",
       "accounts": "Toptancılar",
       "tiers": "Toptan seviyeleri",
-      "orders": "Siparişler"
+      "orders": "Toptan siparişler"
     },
     "orders": {
       "description": "Toptancıların verdiği siparişler; perakende siparişlerden ayrı tutulur. Kargo, fatura ve iade işlemleri her siparişte aynıdır.",

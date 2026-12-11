@@ -9,7 +9,6 @@ import { Input } from "@qticaret/admin-ui/ui/input"
 import { useCan } from "@/features/auth/api/staff"
 import { buyerSearchOf, useFindMarketplaceBuyer } from "@/features/customers/api/marketplace-buyers"
 import type { BuyerSearch } from "@/features/customers/api/marketplace-buyers"
-import { CustomersNav } from "@/features/customers/components/customers-nav"
 import { MarketplaceBuyerResults } from "@/features/customers/components/marketplace-buyer-results"
 import { errorText } from "@/lib/errors"
 
@@ -49,7 +48,6 @@ export function MarketplaceBuyersPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t(`${R}.title`)} description={t(`${R}.description`)} />
-      <CustomersNav />
       {!allowed ? (
         <EmptyState text={t(`${R}.notAllowed`)} />
       ) : (

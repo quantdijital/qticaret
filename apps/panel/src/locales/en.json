@@ -16669,7 +16669,7 @@
       "label": "Wholesale sections",
       "accounts": "Wholesalers",
       "tiers": "Wholesale levels",
-      "orders": "Orders"
+      "orders": "Wholesale orders"
     },
     "orders": {
       "description": "Orders placed by wholesalers, kept apart from retail orders. Shipping, invoices and returns work the same for every order.",

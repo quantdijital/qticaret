@@ -22,7 +22,6 @@ import type { ReviewStatus } from "@/features/reviews/api/reviews"
 import { AiButton } from "@/features/ai/components/ai-button"
 import { useCan } from "@/features/auth/api/staff"
 import { QuestionDialog } from "@/features/reviews/components/question-dialog"
-import { ReviewsNav } from "@/features/reviews/components/reviews-nav"
 import { errorText } from "@/lib/errors"
 import { formatDate } from "@qticaret/admin-ui/lib/format"
 
@@ -245,8 +244,7 @@ export function QuestionsPage() {
   const shown = opened ? (rows.find((row) => row.id === opened.id) ?? opened) : null
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("reviews.title")} description={t(`${Q}.description`)} />
-      <ReviewsNav />
+      <PageHeader title={t("reviews.sectionQuestions")} description={t(`${Q}.description`)} />
       <section className="overflow-hidden rounded-lg border bg-card shadow-card">
         <FilterTabs
           label={t(`${Q}.views`)}
