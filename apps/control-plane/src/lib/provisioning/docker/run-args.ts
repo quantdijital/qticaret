@@ -138,6 +138,15 @@ export interface BackendRun {
 }
 
 /**
+ * The HTTP process's name on the storefront's network alone (`<container>-api`).
+ * Its container name resolves on every network the two share, the platform's
+ * included, and Docker 29 may answer with that address, where the firewall keeps
+ * shops from each other (infra/docker/firewall): an alias given on one network
+ * resolves there only.
+ */
+export const webBackendAlias = (name: string): string => `${name}-api`
+
+/**
  * A backend process on both networks (Docker 25+'s `--network
  * name=…,alias=…`), restarted by Docker unless stopped, its log bounded,
  * 30 s for Medusa's graceful shutdown. The image's own command (`medusa start`).
@@ -160,7 +169,9 @@ export function backendRunArgs(run: BackendRun): string[] {
     [`name=${run.network}`, ...run.aliases.map((alias) => `alias=${alias}`)].join(","),
     "--network",
     `name=${run.shopNetwork}`,
-    ...(run.webNetwork ? ["--network", `name=${run.webNetwork}`] : []),
+    ...(run.webNetwork
+      ? ["--network", `name=${run.webNetwork},alias=${webBackendAlias(run.name)}`]
+      : []),
     "--log-driver",
     "json-file",
     "--log-opt",

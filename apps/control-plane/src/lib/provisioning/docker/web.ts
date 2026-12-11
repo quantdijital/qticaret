@@ -7,7 +7,7 @@ import { cliRunEnv, docker } from "./docker-cli"
 import { webNodeOptions } from "./limits"
 import { containerName, labelsOf, webNetworkOf } from "./names"
 import type { DockerShop } from "./names"
-import { backendRunArgs, rolesOf } from "./run-args"
+import { backendRunArgs, rolesOf, webBackendAlias } from "./run-args"
 import type { ShopLayout } from "./run-args"
 import { ensureEventsRedis, eventsRedisUrl, rollBack } from "./runtime"
 import type { Runtime } from "./runtime"
@@ -20,7 +20,7 @@ import { panelOrigin, storefrontOrigin } from "./shop-env"
  * (the names nginx asks Docker's DNS for: a bound own domain's, its
  * fallback storefront host's; names.ts) and on its own internal
  * network `qt-s<no>-web` with the backend's HTTP process, which it
- * reaches by container name there: the platform network keeps shops from
+ * reaches there by its alias `<container>-api` (`webBackendAlias`): the platform network keeps shops from
  * each other, the shop's own one included, and the shop's network (its
  * events Redis, no password) is never the storefront's.
  *
@@ -130,7 +130,8 @@ export function webEnv(
   const backend = rolesOf(layout)[0] ?? "shared"
   return {
     NODE_ENV: "production",
-    MEDUSA_BACKEND_URL: `http://${containerName(shop, backend)}:${String(BACKEND_PORT)}`,
+    // By its alias on the storefront's network, never the container name (run-args.ts)
+    MEDUSA_BACKEND_URL: `http://${webBackendAlias(containerName(shop, backend))}:${String(BACKEND_PORT)}`,
     // The backend's STORE_CORS (composeDockerStore): the same domain, the same rule
     STOREFRONT_ORIGIN: storefrontOrigin(shop, settings.publicDomain, settings.storefrontDomain),
     STOREFRONT_PUBLISHABLE_KEY: settings.key,
