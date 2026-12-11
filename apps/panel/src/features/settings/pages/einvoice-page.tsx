@@ -28,7 +28,7 @@ export function EinvoicePage() {
   const { t } = useTranslation()
   const query = useQuery(sectionQuery<InvoicingSettings>("invoicing"))
   const saved = query.data?.values
-  const loading = <Skeleton className="h-72 rounded-lg" />
+  const loading = <Skeleton className="h-72 rounded-xl" />
   return (
     <div className="flex flex-col gap-[var(--grid-gap)]">
       <PageHeader title={t(`${E}.title`)} description={t(`${E}.subtitle`)} />

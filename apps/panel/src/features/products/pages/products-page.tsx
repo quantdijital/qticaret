@@ -164,7 +164,7 @@ export function ProductsPage() {
           setSelected(new Set())
         }}
       />
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         <FilterTabs
           label={t("products.views")}
           value={status}

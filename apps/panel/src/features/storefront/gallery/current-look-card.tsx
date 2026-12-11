@@ -76,7 +76,7 @@ export function CurrentLookCard({ gallery, presets, savedFull }: CurrentLookCard
   return (
     <section
       aria-labelledby={titleId}
-      className="@container flex min-w-0 flex-col rounded-lg border bg-card p-3 text-card-foreground shadow-card"
+      className="@container flex min-w-0 flex-col rounded-xl border bg-card p-3 text-card-foreground shadow-card"
     >
       <div className="flex flex-col gap-3 @xl:flex-row @xl:items-center">
         {/* The picture small beside the words, a phone too: the bar stays one glance */}

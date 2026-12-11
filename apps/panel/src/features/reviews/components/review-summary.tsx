@@ -55,7 +55,7 @@ export function ReviewSummaryCard({
   return (
     <section
       aria-label={title}
-      className="flex flex-col gap-2 rounded-lg border bg-card px-5 py-4 shadow-card"
+      className="flex flex-col gap-2 rounded-xl border bg-card px-5 py-4 shadow-card"
     >
       <div className="flex items-start justify-between gap-3">
         <h2 className="text-sm font-medium">{title}</h2>

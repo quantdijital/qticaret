@@ -247,7 +247,7 @@ export function QuestionsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title={t("reviews.title")} description={t(`${Q}.description`)} />
       <ReviewsNav />
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         <FilterTabs
           label={t(`${Q}.views`)}
           value={status}

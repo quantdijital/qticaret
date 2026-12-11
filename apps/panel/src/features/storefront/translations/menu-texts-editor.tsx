@@ -37,7 +37,7 @@ export function MenuTextsEditor({ locale, menuId }: { locale: string; menuId: st
     return <ErrorState text={errorText(t, query.error)} onRetry={() => void query.refetch()} />
   }
   if (query.isPending) {
-    return <Skeleton className="h-96 rounded-lg" />
+    return <Skeleton className="h-96 rounded-xl" />
   }
   return menu ? <MenuWordsForm key={`${menu.id}-${locale}`} locale={locale} menu={menu} /> : null
 }

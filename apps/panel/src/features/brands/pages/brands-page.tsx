@@ -107,7 +107,7 @@ export function BrandsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("nav.brands")} description={t("brands.description")} action={add} />
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         <div className="flex flex-wrap items-center gap-3 border-b px-5 py-3">
           <SearchInput
             value={q}

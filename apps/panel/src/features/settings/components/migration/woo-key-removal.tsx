@@ -39,7 +39,7 @@ export function WooKeyRemoval({ actions, variant = "button" }: WooKeyRemovalProp
     <>
       {variant === "offer" ? (
         <section
-          className="flex flex-col gap-2 rounded-lg border bg-card px-4 py-3 shadow-card"
+          className="flex flex-col gap-2 rounded-xl border bg-card px-4 py-3 shadow-card"
           data-testid="woo-key-offer"
         >
           <h3 className="text-sm font-medium">{t(`${W}.removeTitle`)}</h3>

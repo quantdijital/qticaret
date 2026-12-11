@@ -131,7 +131,7 @@ export function SearchReportPage() {
     <>
       <ReportTiles label={t(`${S}.tiles.label`)} tiles={tiles} />
       {!data ? (
-        <Skeleton className="h-96 rounded-lg" />
+        <Skeleton className="h-96 rounded-xl" />
       ) : (
         <div className="grid gap-[var(--grid-gap)] lg:grid-cols-2 lg:items-stretch">
           <TermTable

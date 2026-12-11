@@ -140,7 +140,7 @@ export function AbandonedCartsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title={t(`${C}.title`)} description={t(`${C}.description`)} />
       <CustomersNav />
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         {list.isError ? (
           <div className="p-5">
             <ErrorState text={errorText(t, list.error)} onRetry={() => void list.refetch()} />

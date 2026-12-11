@@ -84,7 +84,7 @@ function PopupDetailView({ id }: { id: string }) {
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("common.loading")} back={back} />
-        <Skeleton className="h-96 rounded-lg" />
+        <Skeleton className="h-96 rounded-xl" />
       </div>
     )
   }

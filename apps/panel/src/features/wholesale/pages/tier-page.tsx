@@ -103,7 +103,7 @@ function TierBody({ id }: { id: string }) {
     return (
       <>
         <PageHeader title={t("common.loading")} back={back} />
-        <Skeleton className="h-96 rounded-lg" />
+        <Skeleton className="h-96 rounded-xl" />
       </>
     )
   }

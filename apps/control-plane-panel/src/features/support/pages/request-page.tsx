@@ -110,13 +110,13 @@ export function RequestPage() {
         }
       />
       {thread.isError ? (
-        <section className="rounded-lg border bg-card p-5 shadow-card">
+        <section className="rounded-xl border bg-card p-5 shadow-card">
           <ErrorState text={errorText(t, thread.error)} onRetry={() => void thread.refetch()} />
         </section>
       ) : (
         <section
           aria-label={t("support.thread.conversation")}
-          className="flex min-w-0 flex-col overflow-hidden rounded-lg border bg-card shadow-card"
+          className="flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card shadow-card"
         >
           {request ? (
             <div className="flex flex-col gap-2 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
@@ -147,8 +147,8 @@ export function RequestPage() {
               <ThreadMessages requestId={id} messages={thread.data.messages} />
             ) : (
               <div className="flex flex-col gap-3">
-                <Skeleton className="h-24 rounded-lg" />
-                <Skeleton className="h-24 rounded-lg" />
+                <Skeleton className="h-24 rounded-xl" />
+                <Skeleton className="h-24 rounded-xl" />
               </div>
             )}
           </div>

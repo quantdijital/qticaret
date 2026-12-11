@@ -26,7 +26,7 @@ export function SeoHomeSummary() {
     <Link
       to="/settings/seo"
       search={{ part: "advisor" }}
-      className="flex items-center gap-3 rounded-lg border bg-card py-2 pr-4 pl-2 transition-colors hover:bg-muted/50"
+      className="flex items-center gap-3 rounded-xl border bg-card py-2 pr-4 pl-2 transition-colors hover:bg-muted/50"
     >
       <ScoreRing
         score={data.average}

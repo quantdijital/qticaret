@@ -52,7 +52,7 @@ export function WooResult({ job, summary, report, onRestarted }: WooResultProps)
         {tiles.map(([tile, value]) => (
           <li
             key={tile}
-            className="flex h-full flex-col gap-0.5 rounded-lg border bg-card px-4 py-3 shadow-card"
+            className="flex h-full flex-col gap-0.5 rounded-xl border bg-card px-4 py-3 shadow-card"
           >
             <span
               className={cn(

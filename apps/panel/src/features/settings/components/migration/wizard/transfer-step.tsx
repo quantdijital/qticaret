@@ -54,7 +54,7 @@ export function TransferStep({ job, kinds }: TransferStepProps) {
   }
   return (
     <ul
-      className="flex max-w-3xl flex-col divide-y rounded-lg border bg-card shadow-card"
+      className="flex max-w-3xl flex-col divide-y rounded-xl border bg-card shadow-card"
       data-testid="migration-transfer"
     >
       {taken.map((kind) => {

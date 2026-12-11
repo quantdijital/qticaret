@@ -123,13 +123,13 @@ export function SupportRequestPage() {
         }
       />
       {thread.isError ? (
-        <section className="rounded-lg border bg-card p-5 shadow-card">
+        <section className="rounded-xl border bg-card p-5 shadow-card">
           <ErrorState text={errorText(t, thread.error)} onRetry={() => void thread.refetch()} />
         </section>
       ) : (
         <section
           aria-label={t(`${S}.thread.conversation`)}
-          className="flex min-w-0 flex-col overflow-hidden rounded-lg border bg-card shadow-card"
+          className="flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card shadow-card"
         >
           <div
             ref={box}

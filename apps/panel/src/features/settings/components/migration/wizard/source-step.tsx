@@ -39,7 +39,7 @@ export function SourceStep({ value, withBundle, onChange }: SourceStepProps) {
             aria-checked={checked}
             data-testid={`migration-source-${source}`}
             className={cn(
-              "flex h-full flex-col gap-1 rounded-lg border bg-card px-4 py-3.5 text-left shadow-card transition-colors",
+              "flex h-full flex-col gap-1 rounded-xl border bg-card px-4 py-3.5 text-left shadow-card transition-colors",
               sourceSpan(index, sources.length),
               "outline-none focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ring",
               checked ? "border-primary bg-primary/5" : "hover:bg-muted/50"

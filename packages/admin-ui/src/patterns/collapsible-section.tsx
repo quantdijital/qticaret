@@ -78,7 +78,7 @@ export function CollapsibleSection({
       id={id}
       data-open={open ? "" : undefined}
       className={cn(
-        "flex min-w-0 scroll-mt-20 flex-col rounded-lg border bg-card text-card-foreground shadow-card",
+        "flex min-w-0 scroll-mt-20 flex-col rounded-xl border bg-card text-card-foreground shadow-card",
         className
       )}
     >

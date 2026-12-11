@@ -69,7 +69,7 @@ function TiersList({ onAdd }: { onAdd: () => void }) {
     return <ErrorState text={errorText(t, list.error)} onRetry={() => void list.refetch()} />
   }
   return (
-    <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+    <section className="overflow-hidden rounded-xl border bg-card shadow-card">
       <DataTable
         columns={columns}
         rows={list.data?.tiers}

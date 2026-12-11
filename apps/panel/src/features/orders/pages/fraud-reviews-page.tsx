@@ -237,7 +237,7 @@ export function FraudReviewsPage() {
         title={t(`${F}.queue`)}
         description={t(`${F}.queueDescription`)}
       />
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         <FilterTabs
           label={t(`${F}.queue`)}
           value={view}

@@ -102,7 +102,7 @@ export function ReviewsPage() {
           }}
         />
       ) : null}
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         <FilterTabs
           label={t(`${R}.views`)}
           value={tab}

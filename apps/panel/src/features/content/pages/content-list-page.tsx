@@ -80,7 +80,7 @@ function ContentTabs({ tab }: { tab: ContentTab }) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("nav.content")} description={t("content.description")} action={add} />
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         <FilterTabs
           label={t("content.kinds")}
           value={tab}

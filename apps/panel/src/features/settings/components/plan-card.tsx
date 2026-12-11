@@ -128,7 +128,7 @@ export function PlanCard({
     <section
       aria-label={t("plan.package.label")}
       className={cn(
-        "relative flex min-w-0 flex-col overflow-hidden rounded-lg border bg-card text-card-foreground shadow-card",
+        "relative flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card text-card-foreground shadow-card",
         accent && "before:absolute before:inset-y-0 before:left-0 before:w-1 before:content-['']",
         accent
       )}

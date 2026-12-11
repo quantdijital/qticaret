@@ -88,7 +88,7 @@ function EntryState({ channel }: { channel: MarketplaceChannel }) {
   if (!current.isPending && listed.data?.count === 0) {
     return (
       <section
-        className="flex flex-col items-center gap-3 rounded-lg border border-dashed bg-card p-8 text-center"
+        className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card p-8 text-center"
         data-testid="import-entry-invite"
       >
         <Download className="size-8 text-muted-foreground" aria-hidden="true" />
@@ -104,7 +104,7 @@ function EntryState({ channel }: { channel: MarketplaceChannel }) {
     )
   }
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
       <p className="text-sm text-muted-foreground">{t(`${M}.hint`, { name })}</p>
       {go(t(`${M}.action`))}
     </div>

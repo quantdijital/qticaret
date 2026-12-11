@@ -172,6 +172,6 @@ export function ProductBadgesCard() {
   return typeof saved?.manual_enabled === "boolean" ? (
     <Form saved={saved as ProductBadgeSettings} />
   ) : (
-    <Skeleton className="h-48 rounded-lg" />
+    <Skeleton className="h-48 rounded-xl" />
   )
 }

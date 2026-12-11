@@ -29,8 +29,39 @@
   /* A list's card: the table grows (DataTable's root), the pager stays at the foot */
   [data-page-fill]
     :where(.flex-col:has(> [data-slot="page-header"]))
-    > section:last-child:has(> [data-slot="data-table"]) {
+    > section:last-child:has([data-slot="data-table"]) {
     display: flex;
     flex-direction: column;
+  }
+
+  /*
+   * The boxes between that card and its table (a loading/error switch, a
+   * tab's panel) pass the height on: a plain box becomes a column, a column
+   * grows. A row or a grid on the way (filters beside the table) keeps its
+   * own layout, and nothing inside it is touched: the chain ends there.
+   */
+  [data-page-fill]
+    :where(.flex-col:has(> [data-slot="page-header"]))
+    > section:last-child
+    :where(div:has([data-slot="data-table"])):not(
+      .flex,
+      .inline-flex,
+      .grid,
+      .contents,
+      [hidden],
+      section :is(.flex:not(.flex-col), .inline-flex, .grid) *
+    ) {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+  }
+
+  [data-page-fill]
+    :where(.flex-col:has(> [data-slot="page-header"]))
+    > section:last-child
+    :where(div.flex.flex-col:has([data-slot="data-table"])):not(
+      section :is(.flex:not(.flex-col), .inline-flex, .grid) *
+    ) {
+    flex-grow: 1;
   }
 }

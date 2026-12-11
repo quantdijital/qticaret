@@ -108,7 +108,7 @@ export function AddonTemplatesSection() {
   return (
     <section
       aria-labelledby="addon-templates-title"
-      className="overflow-hidden rounded-lg border bg-card shadow-card"
+      className="overflow-hidden rounded-xl border bg-card shadow-card"
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b px-5 py-4">
         <div className="flex min-w-0 flex-col gap-1">

@@ -83,7 +83,7 @@ export function FinanceReportPage() {
       <ReportTiles label={t(`${F}.tiles.label`)} tiles={tiles} />
       <OtherCurrencies rows={data ? financeCurrencyRows(data.other_currencies) : undefined} />
       {!data ? (
-        <Skeleton className="h-96 rounded-lg" />
+        <Skeleton className="h-96 rounded-xl" />
       ) : (
         <>
           <div className="grid gap-[var(--grid-gap)] lg:grid-cols-2 lg:items-stretch">

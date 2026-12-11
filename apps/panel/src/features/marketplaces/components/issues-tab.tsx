@@ -277,7 +277,7 @@ export function IssuesTab({
           </Button>
         }
       />
-      <div className="overflow-hidden rounded-lg border bg-card">
+      <div className="overflow-hidden rounded-xl border bg-card">
         <FilterTabs
           label={t(`${I}.stateLabel`)}
           value={status}

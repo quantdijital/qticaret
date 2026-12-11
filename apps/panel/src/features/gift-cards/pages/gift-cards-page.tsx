@@ -208,7 +208,7 @@ export function GiftCardsPage() {
         action={off ? null : add}
       />
       <PromotionsNav />
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         {off ? <GiftCardsOff /> : list}
       </section>
       <NewGiftCardDialog open={open} onOpenChange={setOpen} />

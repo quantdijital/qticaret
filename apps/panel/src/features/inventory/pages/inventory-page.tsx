@@ -119,7 +119,7 @@ export function InventoryPage() {
       <LeaveGuard when={changed.length > 0 && !save.isPending} />
       <PageHeader title={t("nav.inventory")} description={t("inventory.description")} />
       {defaults.isSuccess && !locationId ? <NoLocationNotice /> : null}
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         <FilterTabs
           label={t("inventory.views")}
           value={view}

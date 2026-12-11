@@ -79,7 +79,7 @@ export function CustomersPage() {
       />
       {mayAdd ? <NewCustomerDialog open={adding} onOpenChange={setAdding} /> : null}
       <CustomersNav />
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         <FilterTabs
           label={t("customers.views")}
           value={kind}
