@@ -1,5 +1,4 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { Modules } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 import { ConflictError } from "../../lib/errors"
 import { errorSummary, logger } from "../../lib/logging"
@@ -11,6 +10,7 @@ import type AuditLogModuleService from "../../modules/audit-log/service"
 import { STAFF_ROLES_MODULE } from "../../modules/staff-roles"
 import type StaffRolesModuleService from "../../modules/staff-roles/service"
 import { sendMessageWorkflow } from "../messaging/send-message"
+import { createFeedAlerts } from "../../lib/notifications/feed-alerts"
 
 /**
  * The steps of a support session (adr/0061 Ek "Destek erişimi", Karar
@@ -156,10 +156,7 @@ export async function notifyOwners(container: Container, session: SupportSession
     ends_at: shopTime(session.expires_at),
   }
   try {
-    await container.resolve(Modules.NOTIFICATION).createNotifications({
-      to: "",
-      channel: "feed",
-      template: "admin-ui",
+    await createFeedAlerts(container, {
       trigger_type: "support_access.started",
       resource_id: session.grant_id,
       idempotency_key: `support_access.started:${session.grant_id}`,

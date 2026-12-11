@@ -53,7 +53,10 @@ function clip(name: string, args: string[]): Buffer {
 const lavfi = (spec: string) => ["-f", "lavfi", "-i", spec]
 
 // Upload directories this process leaves in the temp folder (lib/media/video/receive.ts)
-// An upload's own: a directory holding its `source` (not the start's self-test, nor this file's clips)
+// An upload's own: a directory holding its `source` (not the start's self-test, nor this file's clips).
+// The temp folder is this file's own while its tests run (`privateTemp` below): CI runs other
+// workers beside it on the same machine, and their video jobs (product-video-transcode.spec.ts)
+// make `qt-video-*` directories in the shared one meanwhile
 const leftovers = () =>
   readdirSync(tmpdir()).filter(
     (name) =>
@@ -61,6 +64,30 @@ const leftovers = () =>
       !name.startsWith("qt-video-clips-") &&
       existsSync(join(tmpdir(), name, "source"))
   )
+
+/**
+ * Points `os.tmpdir()` (read from TMPDIR on every call) at a fresh folder for this
+ * file's tests, so the app under test makes its upload directories there and only
+ * there; puts the system's back after. A worker runs one file at a time, so nothing
+ * else in this process writes into it.
+ */
+function privateTemp() {
+  let before: string | undefined
+  let root = ""
+  beforeAll(() => {
+    before = process.env["TMPDIR"]
+    root = mkdtempSync(join(tmpdir(), "qt-videos-it-"))
+    process.env["TMPDIR"] = root
+  })
+  afterAll(() => {
+    if (before === undefined) {
+      delete process.env["TMPDIR"]
+    } else {
+      process.env["TMPDIR"] = before
+    }
+    rmSync(root, { recursive: true, force: true })
+  })
+}
 
 interface VideoBody {
   video?: { id: string; status: string; kind: string; title: string | null; width: number }
@@ -94,6 +121,7 @@ medusaIntegrationTestRunner({
     let productId: string
 
     managedForThisFile()
+    privateTemp()
 
     const url = () => `/admin/products/${productId}/videos`
     const upload = (data: FormData, headers = owner.headers) =>

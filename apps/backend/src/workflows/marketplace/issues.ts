@@ -1,5 +1,4 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { Modules } from "@medusajs/framework/utils"
 import { errorSummary, logger } from "../../lib/logging"
 import { issueEmailTiming, issueGroupKey } from "../../lib/marketplaces/issues"
 import type { IssueTrigger } from "../../lib/marketplaces/issues"
@@ -13,6 +12,7 @@ import type PlatformSettingsModuleService from "../../modules/platform-settings/
 import { alertStaff } from "../messaging/staff"
 import { MARKETPLACE_MODULE } from "../../modules/marketplace"
 import type MarketplaceModuleService from "../../modules/marketplace/service"
+import { createFeedAlerts } from "../../lib/notifications/feed-alerts"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -117,10 +117,7 @@ async function tell(
 ): Promise<void> {
   const name = CHANNEL_NAMES[input.channel]
   try {
-    await container.resolve(Modules.NOTIFICATION).createNotifications({
-      to: "",
-      channel: "feed",
-      template: "admin-ui",
+    await createFeedAlerts(container, {
       trigger_type: `marketplaces.${input.trigger}`,
       resource_id: input.channel,
       resource_type: "marketplace_channel",

@@ -1,5 +1,5 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import {
   StepResponse,
   WorkflowResponse,
@@ -12,6 +12,7 @@ import { EINVOICE_MODULE } from "../../modules/einvoice"
 import type EinvoiceModuleService from "../../modules/einvoice/service"
 import { TENANT_WEBHOOKS_MODULE } from "../../modules/tenant-webhooks"
 import type TenantWebhooksModuleService from "../../modules/tenant-webhooks/service"
+import { createFeedAlerts } from "../../lib/notifications/feed-alerts"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -27,24 +28,18 @@ export async function alertReturnNeeded(container: Container, invoiceId: string,
     filters: { id: orderId },
   })
   const order = String((data[0] as { display_id?: number } | undefined)?.display_id ?? "")
-  await container
-    .resolve(Modules.NOTIFICATION)
-    .createNotifications({
-      to: "",
-      channel: "feed",
-      template: "admin-ui",
-      trigger_type: "einvoice.return_needed",
-      resource_id: invoiceId,
-      data: {
-        kind: "einvoice_return_needed",
-        order_id: orderId,
-        display_id: order,
-        ...notificationText("einvoice.return_needed", { order }),
-      },
-    })
-    .catch((error: unknown) => {
-      logger.warn({ event: "einvoice.alert_failed", err: errorSummary(error) })
-    })
+  await createFeedAlerts(container, {
+    trigger_type: "einvoice.return_needed",
+    resource_id: invoiceId,
+    data: {
+      kind: "einvoice_return_needed",
+      order_id: orderId,
+      display_id: order,
+      ...notificationText("einvoice.return_needed", { order }),
+    },
+  }).catch((error: unknown) => {
+    logger.warn({ event: "einvoice.alert_failed", err: errorSummary(error) })
+  })
 }
 
 /**

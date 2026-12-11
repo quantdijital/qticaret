@@ -153,6 +153,14 @@
   },
   "dashboard": {
     "title": "Genel bakış",
+    "install": {
+      "title": "Paneli telefona kur",
+      "text": "Ana ekrandaki simgeden tek dokunuşla açılır; anlık bildirimleri de telefonunuza alırsınız.",
+      "action": "Kur",
+      "android": "Chrome menüsünden (⋮) Uygulamayı yükle ya da Ana ekrana ekle seçeneğine dokunun.",
+      "ios": "Safari'de Paylaş › Ana Ekrana Ekle seçeneğine dokunun, sonra paneli oradaki simgeden açın.",
+      "close": "Kapat"
+    },
     "greeting": "Merhaba {{name}}",
     "greetingNoName": "Merhaba",
     "today": {
@@ -2283,6 +2291,35 @@
         "locales": {
           "tr": "Türkçe",
           "en": "English"
+        }
+      },
+      "push": {
+        "title": "Anlık bildirimler",
+        "description": "Yeni sipariş, iptal, iade ve stok uyarıları bu cihaza bildirim olarak gelsin. Bildirimde müşteri bilgisi yer almaz.",
+        "switch": "Bu cihazda bildirim al",
+        "switchHint": "Açınca tarayıcı izin ister.",
+        "thisDevice": "Bu cihaz: {{label}}",
+        "groups": "Hangi bildirimler gelsin",
+        "test": "Deneme bildirimi gönder",
+        "testSent": "Deneme bildirimi gönderildi.",
+        "testGone": "Bu cihazın kaydı geçersiz olmuş; bildirimi yeniden açın.",
+        "testFailed": "Deneme bildirimi gönderilemedi; biraz sonra yeniden deneyin.",
+        "enabled": "Bu cihazda bildirimler açıldı.",
+        "noStorage": "Bu tarayıcı site verisi saklamıyor (gizli pencere olabilir), bu yüzden bildirimler açılamadı. Normal bir pencerede yeniden deneyin.",
+        "disabled": "Bu cihazda bildirimler kapatıldı.",
+        "groupsSaved": "Bildirim türleri kaydedildi.",
+        "devices": "Bildirim alan cihazlarım",
+        "noDevices": "Henüz bildirim alan cihazınız yok.",
+        "current": "Bu cihaz",
+        "lastSeen": "Son görülme: {{date}}",
+        "remove": "Kaldır",
+        "removeLabel": "{{label}} cihazını kaldır",
+        "removed": "Cihaz kaldırıldı.",
+        "states": {
+          "iosInstall": "iPhone'da bildirim için önce paneli ana ekrana ekleyin: Paylaş › Ana Ekrana Ekle, sonra paneli oradaki simgeden açın.",
+          "unsupported": "Bu tarayıcı anlık bildirimi desteklemiyor. Telefonda Chrome ya da Safari, bilgisayarda Chrome, Edge ya da Firefox kullanın.",
+          "serverOff": "Bu sunucuda anlık bildirim kapalı.",
+          "denied": "Bu sitenin bildirim izni engellenmiş. Tarayıcının site ayarlarından (adres çubuğundaki kilit simgesi) izin verip sayfayı yenileyin."
         }
       },
       "templates": {
@@ -9874,6 +9911,16 @@
     "newOrder": {
       "title": "Yeni sipariş #{{number}}",
       "description": "{{total}}"
+    },
+    "orderCanceled": {
+      "title": "Sipariş iptal edildi: #{{number}}",
+      "total": "{{total}} tutarında.",
+      "description": "Kargolamayın; ödeme alındıysa iadesini kontrol edin."
+    },
+    "returnRequested": {
+      "return": "Yeni iade talebi: #{{number}}",
+      "exchange": "Yeni değişim talebi: #{{number}}",
+      "description": "Siparişler › İadeler'de inceleyip onaylayın ya da reddedin."
     },
     "bankTransfer": {
       "title": "Havale bekleniyor: #{{number}}",

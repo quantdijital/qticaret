@@ -1,11 +1,11 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { Modules } from "@medusajs/framework/utils"
 import { emailCreditsRemaining } from "@qticaret/types/control-plane"
 import type { EmailCreditsStatus } from "@qticaret/types/control-plane"
 import { creditLevel, pastFairUse } from "../lib/campaigns/email-credits"
 import { emailCreditsStatus } from "../lib/control-plane/email-credits"
 import { errorSummary, logger } from "../lib/logging"
 import { notificationText } from "../lib/notifications/messages"
+import { createFeedAlerts } from "../lib/notifications/feed-alerts"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -16,10 +16,7 @@ async function tell(
   period: string,
   values: Record<string, number>
 ): Promise<void> {
-  await container.resolve(Modules.NOTIFICATION).createNotifications({
-    to: "",
-    channel: "feed",
-    template: "admin-ui",
+  await createFeedAlerts(container, {
     trigger_type: `messaging.${kind}`,
     resource_id: period,
     idempotency_key: `messaging.${kind}:${period}`,

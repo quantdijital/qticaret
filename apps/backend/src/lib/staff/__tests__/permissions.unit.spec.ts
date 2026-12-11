@@ -355,9 +355,15 @@ describe("staff roles", () => {
         "/admin/staff/me/sessions/end-others",
         "/admin/staff/me/summary-email",
         "/admin/staff/me/summary-email/test",
+        "/admin/staff/me/push-devices",
+        "/admin/staff/me/push-devices/x1/test",
       ]) {
         expect(allowed(role, "POST", path)).toBe(true)
       }
+      // One's own push devices (adr/0094 §4): the handlers keep another's out
+      expect(allowed(role, "GET", "/admin/staff/me/push-devices")).toBe(true)
+      expect(allowed(role, "PATCH", "/admin/staff/me/push-devices/x1")).toBe(true)
+      expect(allowed(role, "DELETE", "/admin/staff/me/push-devices/x1")).toBe(true)
       // Its own list, not a way round the team's rules
       expect(allowed(role, "DELETE", "/admin/staff/me/profile")).toBe(role === "owner")
       expect(allowed(role, "POST", "/admin/staff/members/user_1")).toBe(role === "owner")
@@ -982,6 +988,11 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   // One's own summary e-mail and a sample of it to oneself
   "POST /admin/staff/me/summary-email": true,
   "POST /admin/staff/me/summary-email/test": true,
+  // One's own push devices and a test push to one of them (adr/0094 §4)
+  "POST /admin/staff/me/push-devices": true,
+  "PATCH /admin/staff/me/push-devices/:id": true,
+  "DELETE /admin/staff/me/push-devices/:id": true,
+  "POST /admin/staff/me/push-devices/:id/test": true,
   "POST /admin/stock-items/:id/watch": true,
   "POST /admin/warehouses/:id/default": false,
   "POST /admin/warehouses/:id": false,

@@ -31,6 +31,7 @@ vi.mock("@/features/settings/components/my-mfa-card", () => ({ MyMfaCard: () => 
 vi.mock("@/features/settings/components/my-summary-email-card", () => ({
   MySummaryEmailCard: () => <p>my summary email</p>,
 }))
+vi.mock("@/features/settings/components/my-push-card", () => ({ MyPushCard: () => null }))
 vi.mock("@/features/settings/components/fraud-rules-card", () => ({ FraudRulesCard: () => null }))
 vi.mock("@/features/settings/components/fraud-blocks-card", () => ({
   FraudBlocksCard: () => null,

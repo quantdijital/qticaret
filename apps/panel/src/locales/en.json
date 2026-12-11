@@ -153,6 +153,14 @@
   },
   "dashboard": {
     "title": "Overview",
+    "install": {
+      "title": "Install the panel on your phone",
+      "text": "It opens in one tap from its home screen icon, and you get instant alerts on your phone.",
+      "action": "Install",
+      "android": "In the Chrome menu (⋮), tap Install app or Add to Home screen.",
+      "ios": "In Safari, tap Share › Add to Home Screen, then open the panel from its icon.",
+      "close": "Close"
+    },
     "greeting": "Hello {{name}}",
     "greetingNoName": "Hello",
     "today": {
@@ -2283,6 +2291,35 @@
         "locales": {
           "tr": "Türkçe",
           "en": "English"
+        }
+      },
+      "push": {
+        "title": "Push notifications",
+        "description": "New orders, cancellations, returns and stock alerts as notifications on this device. They carry no customer details.",
+        "switch": "Get notifications on this device",
+        "switchHint": "Your browser asks for permission when you turn it on.",
+        "thisDevice": "This device: {{label}}",
+        "groups": "Which notifications",
+        "test": "Send a test notification",
+        "testSent": "Test notification sent.",
+        "testGone": "This device's registration has expired; turn notifications on again.",
+        "testFailed": "The test notification could not be sent; try again shortly.",
+        "enabled": "Notifications turned on for this device.",
+        "noStorage": "This browser keeps no site data (it may be a private window), so notifications could not be turned on. Try again in a normal window.",
+        "disabled": "Notifications turned off for this device.",
+        "groupsSaved": "Notification types saved.",
+        "devices": "My devices that get notifications",
+        "noDevices": "None of your devices gets notifications yet.",
+        "current": "This device",
+        "lastSeen": "Last seen: {{date}}",
+        "remove": "Remove",
+        "removeLabel": "Remove {{label}}",
+        "removed": "Device removed.",
+        "states": {
+          "iosInstall": "On iPhone, add the panel to your home screen first: Share › Add to Home Screen, then open the panel from its icon.",
+          "unsupported": "This browser does not support push notifications. Use Chrome or Safari on a phone, or Chrome, Edge or Firefox on a computer.",
+          "serverOff": "Push notifications are off on this server.",
+          "denied": "Notifications are blocked for this site. Allow them in your browser's site settings (the lock icon in the address bar), then reload the page."
         }
       },
       "templates": {
@@ -9874,6 +9911,16 @@
     "newOrder": {
       "title": "New order #{{number}}",
       "description": "{{total}}"
+    },
+    "orderCanceled": {
+      "title": "Order cancelled: #{{number}}",
+      "total": "For {{total}}.",
+      "description": "Do not ship it; if it was paid, check its refund."
+    },
+    "returnRequested": {
+      "return": "New return request: #{{number}}",
+      "exchange": "New exchange request: #{{number}}",
+      "description": "Review it under Orders › Returns, then approve or refuse it."
     },
     "bankTransfer": {
       "title": "Bank transfer awaited: #{{number}}",
