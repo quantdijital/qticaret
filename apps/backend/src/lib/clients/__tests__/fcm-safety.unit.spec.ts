@@ -72,6 +72,23 @@ describe("sendFcm reads a bounded answer (I2)", () => {
   })
 })
 
+describe("sendFcm lets go of a sent message's answer (L3, PR #745)", () => {
+  it("cancels the unread body so the connection is freed", async () => {
+    const cancel = jest.fn()
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        controller.enqueue(new TextEncoder().encode('{"name":"projects/x/messages/1"}'))
+      },
+      cancel,
+    })
+    fetchMock
+      .mockResolvedValueOnce(minted())
+      .mockResolvedValueOnce(new Response(body, { status: 200 }))
+    await expect(sendFcm(ACCOUNT, FCM_TOKEN, PAYLOAD)).resolves.toEqual(SENT)
+    expect(cancel).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe("sendFcm refuses redirects (I1)", () => {
   it("asks fetch to fail on a redirect, at the token endpoint and at FCM", async () => {
     fetchMock
