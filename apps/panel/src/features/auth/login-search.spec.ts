@@ -24,8 +24,17 @@ describe("loginSearchSchema", () => {
     "/ /evil.example",
     `/${"a".repeat(2048)}`,
     "",
+    "/.//evil.example",
+    "/a/..//evil.example",
+    "/%2e//evil.example",
+    "/%2e%2e//evil.example",
+    "/%2F%2Fevil.example",
   ])("drops %j", (value) => {
     expect(redirectOf(value)).toBeUndefined()
+  })
+
+  it("keeps the resolved path, never the value as written", () => {
+    expect(redirectOf("/a/../orders")).toBe("/orders")
   })
 
   it("drops a non-string and takes no redirect at all", () => {

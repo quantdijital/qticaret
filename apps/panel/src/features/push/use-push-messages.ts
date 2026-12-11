@@ -4,7 +4,7 @@ import { useEffect } from "react"
 import { isNativeApp } from "@/features/native/platform"
 import { ALERTS_KEY } from "@/features/notifications/api"
 import { listenAppPush } from "./app-push-listeners"
-import { isAppPanelPath } from "./panel-path"
+import { normalPanelPath } from "./panel-path"
 
 /** What the panel's service worker tells an open panel (public/sw.js). */
 export const PUSH_ALERT = "qt-push:alert"
@@ -47,8 +47,9 @@ export function usePushMessages() {
       }
       void client.invalidateQueries({ queryKey: ALERTS_KEY })
       // A page of this panel only, as the app's taps (panel-path.ts)
-      if (data.type === PUSH_OPEN && isAppPanelPath(data.url)) {
-        void router.navigate({ href: data.url })
+      const path = data.type === PUSH_OPEN ? normalPanelPath(data.url) : null
+      if (path) {
+        void router.navigate({ href: path })
       }
     }
     worker.addEventListener("message", onMessage)
