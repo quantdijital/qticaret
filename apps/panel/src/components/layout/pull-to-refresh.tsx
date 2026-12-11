@@ -4,6 +4,7 @@ import { RefreshCw } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
+import { hapticLight } from "@/lib/app/haptics"
 import { cn } from "@qticaret/admin-ui/lib/utils"
 import { PULL_MAX, PULL_TRIGGER, depthOf, pullReach } from "./phone-transitions"
 
@@ -43,6 +44,10 @@ export function PullToRefresh() {
         return
       }
       const next = pullReach((event.touches[0]?.clientY ?? start.current) - start.current)
+      // Felt once as the pull reaches its mark (spec §6)
+      if (reachRef.current < PULL_TRIGGER && next >= PULL_TRIGGER) {
+        hapticLight()
+      }
       reachRef.current = next
       setReach(next)
     }

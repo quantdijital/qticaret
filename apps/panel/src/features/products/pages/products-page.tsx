@@ -9,6 +9,7 @@ import { FilterTabs } from "@qticaret/admin-ui/patterns/filter-tabs"
 import { PageHeader } from "@qticaret/admin-ui/patterns/page-header"
 import { Pagination } from "@qticaret/admin-ui/patterns/pagination"
 import { SearchInput } from "@qticaret/admin-ui/patterns/search-input"
+import { SelectionDock } from "@qticaret/admin-ui/patterns/selection-dock"
 import { ErrorState } from "@qticaret/admin-ui/patterns/states"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { SearchWithScan } from "@/features/native/search-with-scan"
@@ -26,6 +27,7 @@ import { ProductMobileRow } from "@/features/products/components/product-mobile-
 import { useRecordWalk } from "@qticaret/admin-ui/hooks/use-record-walk"
 import type { ProductFilters } from "@/features/products/api/products"
 import { BulkBar } from "@/features/products/bulk/bulk-bar"
+import { useProductSwipe } from "@/features/products/components/product-swipe"
 import { BulkEditDialog } from "@/features/products/bulk/bulk-edit-dialog"
 import { FactsDialog } from "@/features/attributes/facts/facts-dialog"
 import { useProductColumns } from "@/features/products/components/product-columns"
@@ -73,6 +75,7 @@ export function ProductsPage() {
   // on a phone a tap on a product opens them in a window instead (adr/0094 §8)
   const quick = useQuickEdit()
   const phone = useIsMobile()
+  const swipe = useProductSwipe()
   const quickWindow = useRecordWalk(list.data?.products, (product) => product.id)
   const columns = useProductColumns(
     new Map((scores.data ?? []).map((score) => [score.entity_id, score])),
@@ -243,16 +246,18 @@ export function ProductsPage() {
           }
         />
         {selected.size > 0 ? (
-          <BulkBar
-            selected={selected}
-            onSelect={setSelected}
-            filters={filters}
-            total={list.data?.count ?? 0}
-            onAction={setBulkAction}
-            onFacts={() => {
-              setFactsFor([...selected])
-            }}
-          />
+          <SelectionDock>
+            <BulkBar
+              selected={selected}
+              onSelect={setSelected}
+              filters={filters}
+              total={list.data?.count ?? 0}
+              onAction={setBulkAction}
+              onFacts={() => {
+                setFactsFor([...selected])
+              }}
+            />
+          </SelectionDock>
         ) : null}
         {list.isError ? (
           <div className="px-5 pb-5">
@@ -269,6 +274,7 @@ export function ProductsPage() {
               )}
               mobileInset
               more={phoneList.more}
+              swipe={swipe}
               loading={list.isPending}
               stale={list.isPlaceholderData}
               selection={{

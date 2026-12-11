@@ -6,6 +6,7 @@ import { useActionBarShown } from "@qticaret/admin-ui/hooks/use-action-bar"
 import { TabBar } from "@qticaret/admin-ui/patterns/tab-bar"
 import type { TabBarItem } from "@qticaret/admin-ui/patterns/tab-bar"
 import { useKeyboardOpen } from "@qticaret/admin-ui/hooks/use-keyboard-open"
+import { useSelectMode } from "@qticaret/admin-ui/hooks/use-select-mode"
 import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
 import { tasksQuery } from "@/features/dashboard/api/tasks"
 import { returnRequestsQuery } from "@/features/orders/api/returns"
@@ -54,6 +55,7 @@ export function PanelTabBar() {
   const allowed = useNavAccess()
   const actionBar = useActionBarShown()
   const keyboard = useKeyboardOpen()
+  const picking = useSelectMode().active
   const ordersOpen = allowed(navItem("orders"))
   const returnsOpen = allowed(navItem("orders.returns"))
   const tasks = useQuery({ ...tasksQuery(), enabled: mobile && ordersOpen })
@@ -86,7 +88,7 @@ export function PanelTabBar() {
     <TabBar
       items={items}
       current={current}
-      hidden={actionBar || keyboard || bare}
+      hidden={actionBar || keyboard || bare || picking}
       onSelect={(item, event) => {
         // A new tab or window opens the link as it is
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) {

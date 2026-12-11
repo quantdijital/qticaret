@@ -19096,28 +19096,6 @@
       "title": "More",
       "search": "Search or jump to a page"
     },
-    "orderViews": {
-      "all": "All",
-      "open": "Open",
-      "shipped": "Shipped",
-      "done": "Done"
-    },
-    "overview": {
-      "title": "Summary",
-      "account": "My account",
-      "period": "Period",
-      "average": "avg. basket {{amount}}",
-      "all": "All",
-      "noOrders": "No orders yet"
-    },
-    "refreshing": "Refreshing",
-    "tabs": {
-      "overview": "Summary",
-      "orders": "Orders",
-      "products": "Products",
-      "customers": "Customers",
-      "more": "More"
-    },
     "order": {
       "stepsLabel": "Steps",
       "steps": {
@@ -19137,6 +19115,21 @@
       "track": "Track",
       "address": "Address"
     },
+    "orderViews": {
+      "all": "All",
+      "open": "Open",
+      "shipped": "Shipped",
+      "done": "Done"
+    },
+    "overview": {
+      "title": "Summary",
+      "account": "My account",
+      "period": "Period",
+      "average": "avg. basket {{amount}}",
+      "all": "All",
+      "noOrders": "No orders yet"
+    },
+    "refreshing": "Refreshing",
     "returns": {
       "steps": {
         "requested": "Request",
@@ -19144,6 +19137,18 @@
         "received": "Received",
         "refunded": "Refunded"
       }
+    },
+    "swipe": {
+      "ship": "Ship",
+      "slip": "Slip",
+      "undo": "Undo"
+    },
+    "tabs": {
+      "overview": "Summary",
+      "orders": "Orders",
+      "products": "Products",
+      "customers": "Customers",
+      "more": "More"
     }
   },
   "extensions": {

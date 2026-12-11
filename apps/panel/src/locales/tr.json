@@ -19096,28 +19096,6 @@
       "title": "Daha fazla",
       "search": "Ara ya da bir sayfaya git"
     },
-    "orderViews": {
-      "all": "Tümü",
-      "open": "Açık",
-      "shipped": "Kargoda",
-      "done": "Biten"
-    },
-    "overview": {
-      "title": "Özet",
-      "account": "Hesabım",
-      "period": "Dönem",
-      "average": "ort. sepet {{amount}}",
-      "all": "Tümü",
-      "noOrders": "Henüz sipariş yok"
-    },
-    "refreshing": "Yenileniyor",
-    "tabs": {
-      "overview": "Özet",
-      "orders": "Siparişler",
-      "products": "Ürünler",
-      "customers": "Müşteriler",
-      "more": "Daha fazla"
-    },
     "order": {
       "stepsLabel": "Adımlar",
       "steps": {
@@ -19137,6 +19115,21 @@
       "track": "Takip et",
       "address": "Adres"
     },
+    "orderViews": {
+      "all": "Tümü",
+      "open": "Açık",
+      "shipped": "Kargoda",
+      "done": "Biten"
+    },
+    "overview": {
+      "title": "Özet",
+      "account": "Hesabım",
+      "period": "Dönem",
+      "average": "ort. sepet {{amount}}",
+      "all": "Tümü",
+      "noOrders": "Henüz sipariş yok"
+    },
+    "refreshing": "Yenileniyor",
     "returns": {
       "steps": {
         "requested": "Talep",
@@ -19144,6 +19137,18 @@
         "received": "Teslim",
         "refunded": "İade"
       }
+    },
+    "swipe": {
+      "ship": "Kargola",
+      "slip": "Fiş",
+      "undo": "Geri al"
+    },
+    "tabs": {
+      "overview": "Özet",
+      "orders": "Siparişler",
+      "products": "Ürünler",
+      "customers": "Müşteriler",
+      "more": "Daha fazla"
     }
   },
   "extensions": {

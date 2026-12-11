@@ -8,6 +8,7 @@ import type { ShipResult } from "@/features/orders/api/shipping"
 import { MAX_PRINT_ORDERS } from "@/features/orders/api/packing"
 import { PrintAllButton } from "@/features/orders/components/ship-results-dialog"
 import { openPrint } from "@/features/orders/print/open-print"
+import { hapticSuccess } from "@/lib/app/haptics"
 import { errorText } from "@/lib/errors"
 
 /**
@@ -92,7 +93,14 @@ export function BulkBar({
         </span>
       ) : null}
       <span className="ml-auto flex w-full flex-wrap justify-end gap-2 sm:w-auto">
-        <Button variant="ghost" size="sm" disabled={busy} onClick={onClear}>
+        <Button
+          variant="ghost"
+          size="sm"
+          // A phone lets go with "Bitti" in the top bar
+          className="max-md:hidden"
+          disabled={busy}
+          onClick={onClear}
+        >
           {t("orders.bulkShip.clear")}
         </Button>
         {labelled.length > 0 ? <PrintAllButton fulfillmentIds={labelled} size="sm" /> : null}
@@ -131,7 +139,15 @@ export function BulkBar({
             onClick={() => {
               ship.mutate(
                 { orderIds: toShip.map((order) => order.id), notify: true },
-                { onSuccess: onShipped, onError: (failure) => toast.error(errorText(t, failure)) }
+                {
+                  onSuccess: (results) => {
+                    if (results.some((result) => result.ok)) {
+                      hapticSuccess()
+                    }
+                    onShipped(results)
+                  },
+                  onError: (failure) => toast.error(errorText(t, failure)),
+                }
               )
             }}
           >

@@ -9,6 +9,7 @@ import { DataTable } from "@qticaret/admin-ui/patterns/data-table"
 import type { Column } from "@qticaret/admin-ui/patterns/data-table"
 import { FilterBar } from "@qticaret/admin-ui/patterns/filter-bar"
 import { FilterTabs } from "@qticaret/admin-ui/patterns/filter-tabs"
+import { SelectionDock } from "@qticaret/admin-ui/patterns/selection-dock"
 import { Pagination } from "@qticaret/admin-ui/patterns/pagination"
 import { SearchInput } from "@qticaret/admin-ui/patterns/search-input"
 import { ErrorState } from "@qticaret/admin-ui/patterns/states"
@@ -19,6 +20,7 @@ import { BulkBar } from "@/features/orders/components/bulk-bar"
 import { useColumns } from "@/features/orders/components/order-columns"
 import { useOrderFilters } from "@/features/orders/components/order-filters"
 import { OrderMobileRow } from "@/features/orders/components/order-mobile-row"
+import { useOrderSwipe } from "@/features/orders/components/order-swipe"
 import { usePhoneStages } from "@/features/orders/components/phone-stages"
 import type {
   ExtraOrderFilters,
@@ -71,6 +73,10 @@ export function OrderBoardCard({
     list: ShipResult[]
     orders: Map<string, BoardOrder>
   } | null>(null)
+  // A phone: "Kargola" and "Fiş" behind a row; one order's results in the same window
+  const swipe = useOrderSwipe((list, order) => {
+    setResults({ list, orders: new Map([[order.id, order]]) })
+  })
   const refilter = (next: OrderFilterChange) => {
     setPicked(new Map())
     onRefilter(next)
@@ -133,16 +139,18 @@ export function OrderBoardCard({
         />
         {board.data && notice ? notice(board.data) : null}
         {picked.size > 0 ? (
-          <BulkBar
-            picked={picked}
-            onClear={() => {
-              setPicked(new Map())
-            }}
-            onShipped={(list) => {
-              setResults({ list, orders: picked })
-              setPicked(new Map())
-            }}
-          />
+          <SelectionDock>
+            <BulkBar
+              picked={picked}
+              onClear={() => {
+                setPicked(new Map())
+              }}
+              onShipped={(list) => {
+                setResults({ list, orders: picked })
+                setPicked(new Map())
+              }}
+            />
+          </SelectionDock>
         ) : null}
         {board.isError ? (
           <div className="px-5 pb-5">
@@ -157,6 +165,7 @@ export function OrderBoardCard({
               mobileRow={(order) => <OrderMobileRow order={order} />}
               mobileInset
               more={phoneList.more}
+              swipe={swipe}
               loading={board.isPending}
               stale={board.isPlaceholderData}
               onRowClick={(order) => {
