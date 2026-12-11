@@ -2305,6 +2305,7 @@
         "testGone": "This device's registration has expired; turn notifications on again.",
         "testFailed": "The test notification could not be sent; try again shortly.",
         "enabled": "Notifications turned on for this device.",
+        "noStorage": "This browser keeps no site data (it may be a private window), so notifications could not be turned on. Try again in a normal window.",
         "disabled": "Notifications turned off for this device.",
         "groupsSaved": "Notification types saved.",
         "devices": "My devices that get notifications",

@@ -41,13 +41,13 @@ const server = (over: Partial<MyPushDevices> = {}): MyPushDevices => ({
   ...over,
 })
 
-function answer(stored: MyPushDevices) {
+function answer(stored: MyPushDevices, refused?: Error) {
   fetchMock.mockImplementation((url: string, init?: { method?: string }) => {
     if (url === BASE && !init?.method) {
       return Promise.resolve(stored)
     }
     if (url === BASE && init?.method === "POST") {
-      return Promise.resolve({ device: device() })
+      return refused ? Promise.reject(refused) : Promise.resolve({ device: device() })
     }
     if (url.endsWith("/test")) {
       return Promise.resolve({ sent: true, outcome: "sent" })
@@ -180,6 +180,46 @@ describe("MyPushCard (adr/0094 §2, §4)", () => {
       },
     })
     expect(readThisDevice()).toEqual({ user_id: "user_1", device_id: "spd_1", endpoint: ENDPOINT })
+  })
+
+  // Security review (PR #734): no subscription is left behind without a record of whose it is
+  it("drops the new subscription when the server does not save it", async () => {
+    const user = userEvent.setup()
+    answer(server(), Object.assign(new Error("Reddedildi."), { status: 400 }))
+    const { pushManager, subscription } = stubBrowser({})
+    renderCard()
+    await user.click(await screen.findByRole("switch", { name: "Bu cihazda bildirim al" }))
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith("Reddedildi.")
+    })
+    expect(pushManager.subscribe).toHaveBeenCalled()
+    expect(subscription.unsubscribe).toHaveBeenCalled()
+    expect(readThisDevice()).toBeNull()
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+
+  it("undoes the registration when this browser cannot keep whose device it is", async () => {
+    const user = userEvent.setup()
+    answer(server())
+    const { subscription } = stubBrowser({})
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("QuotaExceededError")
+    })
+    try {
+      renderCard()
+      await user.click(await screen.findByRole("switch", { name: "Bu cihazda bildirim al" }))
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith(
+          expect.stringContaining("Bu tarayıcı site verisi saklamıyor")
+        )
+      })
+    } finally {
+      setItem.mockRestore()
+    }
+    expect(fetchMock).toHaveBeenCalledWith(BASE, expect.objectContaining({ method: "POST" }))
+    expect(fetchMock).toHaveBeenCalledWith(`${BASE}/spd_1`, { method: "DELETE" })
+    expect(subscription.unsubscribe).toHaveBeenCalled()
+    expect(toast.success).not.toHaveBeenCalled()
   })
 
   it("subscribes nothing when the permission is refused", async () => {

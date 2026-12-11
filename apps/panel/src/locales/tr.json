@@ -2305,6 +2305,7 @@
         "testGone": "Bu cihazın kaydı geçersiz olmuş; bildirimi yeniden açın.",
         "testFailed": "Deneme bildirimi gönderilemedi; biraz sonra yeniden deneyin.",
         "enabled": "Bu cihazda bildirimler açıldı.",
+        "noStorage": "Bu tarayıcı site verisi saklamıyor (gizli pencere olabilir), bu yüzden bildirimler açılamadı. Normal bir pencerede yeniden deneyin.",
         "disabled": "Bu cihazda bildirimler kapatıldı.",
         "groupsSaved": "Bildirim türleri kaydedildi.",
         "devices": "Bildirim alan cihazlarım",

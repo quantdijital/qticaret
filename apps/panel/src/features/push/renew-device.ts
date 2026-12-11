@@ -17,9 +17,10 @@ import { clearThisDevice, readThisDevice, writeThisDevice } from "./this-device"
  * §4): the server drops a member's devices when their password, 2FA,
  * sessions or role change and counts a device's age from its last
  * registration, so a device still subscribed comes back and stays. A
- * subscription another member left here (a shared computer) is dropped
- * instead: their alerts are not this member's to see, and this member
- * never turned push on. Decided for a shared computer's privacy: never
+ * subscription another member left here (a shared computer), or one with
+ * no record of whose it is (site data cleared), is dropped instead: their
+ * alerts are not this member's to see, and this member never turned push
+ * on. Decided for a shared computer's privacy: never
  * take another member's subscription over; this member turns push on
  * from the setting, by hand (covered in renew-device.spec.ts). Quiet: a
  * refusal (push off on the server, no session) changes nothing.
@@ -33,7 +34,9 @@ export async function renewThisDevice(userId: string): Promise<boolean> {
     return false
   }
   const record = readThisDevice()
-  if (record && record.user_id !== userId) {
+  // Another member's, or no one's known (the record lost): never saved for this
+  // member, who did not turn it on here (security review, PR #734)
+  if (record?.user_id !== userId) {
     await unsubscribeBrowser()
     clearThisDevice()
     return false

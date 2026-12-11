@@ -55,10 +55,13 @@ describe("renewThisDevice (adr/0094 §4)", () => {
     expect(readThisDevice()).toEqual({ user_id: "user_1", device_id: "spd_2", endpoint: ENDPOINT })
   })
 
-  it("renews a subscription whose record the browser lost", async () => {
-    stubBrowser("granted", true)
-    await expect(renewThisDevice("user_1")).resolves.toBe(true)
-    expect(readThisDevice()?.user_id).toBe("user_1")
+  // Security review (PR #734): no record says whose it is, so it is no one's to take
+  it("drops a subscription with no record instead of saving it for whoever is signed in", async () => {
+    const { unsubscribe } = stubBrowser("granted", true)
+    await expect(renewThisDevice("user_1")).resolves.toBe(false)
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(unsubscribe).toHaveBeenCalled()
+    expect(readThisDevice()).toBeNull()
   })
 
   it("asks nothing without a permission or a subscription", async () => {

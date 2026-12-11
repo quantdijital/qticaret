@@ -32,11 +32,13 @@ export function readThisDevice(): ThisDevice | null {
   }
 }
 
-export function writeThisDevice(record: ThisDevice): void {
+/** Kept, or not (a browser that keeps nothing): without it, this device is no one's here. */
+export function writeThisDevice(record: ThisDevice): boolean {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(record))
+    return true
   } catch {
-    // A browser that keeps nothing: the setting finds this device off next time
+    return false
   }
 }
 

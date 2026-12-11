@@ -87,11 +87,30 @@ export function usePushSetting() {
         return
       }
       const subscription = await subscribeBrowser(key)
-      const { device } = await register.mutateAsync({
-        subscription: subscriptionBody(subscription),
-        label: deviceLabel(navigator.userAgent, navigator.maxTouchPoints),
+      // Not saved, or not known here as this member's: the subscription goes
+      // too, never left for the next start to give to whoever signs in
+      // (security review, PR #734)
+      const saved = await register
+        .mutateAsync({
+          subscription: subscriptionBody(subscription),
+          label: deviceLabel(navigator.userAgent, navigator.maxTouchPoints),
+        })
+        .catch(async (failure: unknown) => {
+          await unsubscribeBrowser()
+          throw failure
+        })
+      const kept = writeThisDevice({
+        user_id: user.id,
+        device_id: saved.device.id,
+        endpoint: subscription.endpoint,
       })
-      writeThisDevice({ user_id: user.id, device_id: device.id, endpoint: subscription.endpoint })
+      if (!kept) {
+        await remove.mutateAsync(saved.device.id).catch(() => undefined)
+        await unsubscribeBrowser()
+        await refreshBrowser()
+        toast.error(t(`${P}.noStorage`))
+        return
+      }
       await refreshBrowser()
       toast.success(t(`${P}.enabled`))
     } catch (failure) {
