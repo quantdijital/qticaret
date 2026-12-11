@@ -143,6 +143,66 @@ medusaIntegrationTestRunner({
         expect(mine.data.devices[0]?.groups).toEqual(created.data.device.groups)
       })
 
+      // Security review (PR #734): the service worker's renewal posts with whatever session is here
+      it("renews a subscription only in the place of the caller's own device", async () => {
+        const owner = await createAdminUser(http, getContainer(), "owner")
+        const other = await createAdminUser(http, getContainer(), "operations")
+        const mine = caller(http, owner.plain)
+        const theirs = caller(http, other.plain)
+        const old = subscription()
+        const created = await mine.post<{ device: Device }>(PATH, {
+          subscription: old,
+          label: "iPhone",
+        })
+        await patch(owner.plain, created.data.device.id, { groups: ["orders"] })
+
+        // Another member's session: refused as not found, the owner's device untouched
+        const stolen = await theirs.post(PATH, {
+          subscription: subscription(),
+          old_endpoint: old.endpoint,
+          label: "iPhone",
+        })
+        expect(stolen.status).toBe(404)
+        expect((await theirs.get<Mine>(PATH)).data.devices).toEqual([])
+
+        // An old address no one has: taken only when the new one is the caller's already
+        const unknown = await mine.post(PATH, {
+          subscription: subscription(),
+          old_endpoint: subscription().endpoint,
+          label: "iPhone",
+        })
+        expect(unknown.status).toBe(404)
+
+        // The owner's own: the same device takes the new subscription, its groups kept
+        const fresh = subscription()
+        const renewed = await mine.post<{ device: Device }>(PATH, {
+          subscription: fresh,
+          old_endpoint: old.endpoint,
+          label: "iPhone",
+        })
+        expect(renewed.status).toBe(200)
+        expect(renewed.data.device.id).toBe(created.data.device.id)
+        expect(renewed.data.device.groups).toEqual(["orders"])
+        expect(JSON.stringify(renewed.data)).not.toContain(fresh.endpoint)
+        const listed = await mine.get<Mine>(PATH)
+        expect(listed.data.devices.map((device) => device.id)).toEqual([created.data.device.id])
+
+        // The old address is gone now: naming it again with a new one is refused
+        const replay = await theirs.post(PATH, {
+          subscription: subscription(),
+          old_endpoint: old.endpoint,
+          label: "iPhone",
+        })
+        expect(replay.status).toBe(404)
+
+        const bad = await mine.post(PATH, {
+          subscription: subscription(),
+          old_endpoint: "https://example.com/push",
+          label: "iPhone",
+        })
+        expect(bad.status).toBe(400)
+      })
+
       it("takes only a push service's https address, and well-formed keys and groups", async () => {
         const owner = await createAdminUser(http, getContainer(), "owner")
         const me = caller(http, owner.plain)

@@ -37,6 +37,9 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse):
  * POST /admin/staff/me/push-devices: this browser's subscription saved for
  * the caller (registered again, it is renewed; their groups kept). A new
  * device gets every group the role sees. Refused while push is off here.
+ * With `old_endpoint` (the service worker renewing a subscription) it
+ * replaces that device only when it is the caller's; anything else reads
+ * as not found.
  */
 export async function POST(
   req: AuthenticatedMedusaRequest<AdminPostMyPushDeviceType>,
@@ -46,11 +49,12 @@ export async function POST(
   if (!vapidOf()) {
     throw new ValidationError("staff_push.disabled")
   }
-  const { subscription, label, groups } = req.validatedBody
+  const { subscription, old_endpoint, label, groups } = req.validatedBody
   const { result } = await registerPushDeviceWorkflow(req.scope).run({
     input: {
       user_id: req.auth_context.actor_id,
       subscription: { endpoint: subscription.endpoint, keys: subscription.keys },
+      old_endpoint,
       label,
       groups,
       default_groups: visibleGroups(role),

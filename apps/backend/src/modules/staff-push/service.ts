@@ -1,5 +1,6 @@
 import { MedusaService } from "@medusajs/framework/utils"
 import { decryptPii, encryptPii, hashPii, parseKey } from "@qticaret/server-kit"
+import { renewalOf } from "../../lib/staff-push/renewal"
 import { StaffPushDevice } from "./models/staff-push-device"
 
 export interface StaffPushOptions {
@@ -36,6 +37,13 @@ export interface RegisterDeviceInput {
   groups?: string[] | undefined
   /** What a new device gets: every group the member's role sees. */
   default_groups: string[]
+}
+
+/** A device saved: the row now, the row it changed (null: made new), a row it dropped. */
+export interface RegisterResult {
+  device: StaffPushDeviceRow
+  before: StaffPushDeviceRow | null
+  dropped: StaffPushDeviceRow | null
 }
 
 const SEAL = "staff-push.subscription"
@@ -86,15 +94,67 @@ class StaffPushModuleService extends MedusaService({ StaffPushDevice }) {
    * browser) it is taken over, its failures forgotten. Gives the row before,
    * for the workflow's compensation.
    */
-  async register(
-    input: RegisterDeviceInput
-  ): Promise<{ device: StaffPushDeviceRow; before: StaffPushDeviceRow | null }> {
+  async register(input: RegisterDeviceInput): Promise<RegisterResult> {
     const endpoint_hash = this.endpointHashOf(input.subscription.endpoint)
+    const before = await this.rowOf(input.subscription.endpoint)
+    const device = before
+      ? await this.updateStaffPushDevices({ id: before.id, ...this.valuesOf(input, before) })
+      : await this.createStaffPushDevices({
+          kind: "web",
+          endpoint_hash,
+          ...this.valuesOf(input, null),
+        })
+    return { device: device as unknown as StaffPushDeviceRow, before, dropped: null }
+  }
+
+  /**
+   * A subscription the push service renewed, saved in the old one's place
+   * (security review, PR #734; lib/staff-push/renewal.ts): only for the
+   * member the old one was saved for, never for whoever's session sent it.
+   * Null when refused. Gives the rows changed and dropped, for the
+   * workflow's compensation.
+   */
+  async renew(input: RegisterDeviceInput, oldEndpoint: string): Promise<RegisterResult | null> {
+    const [old, fresh] = await Promise.all([
+      this.rowOf(oldEndpoint),
+      this.rowOf(input.subscription.endpoint),
+    ])
+    const way = renewalOf(input.user_id, old, fresh)
+    if (way === "refuse") {
+      return null
+    }
+    if (way === "renew") {
+      const saved = await this.register(input)
+      const dropped = old && old.id !== saved.device.id ? old : null
+      if (dropped) {
+        await this.deleteStaffPushDevices([dropped.id])
+      }
+      return { ...saved, dropped }
+    }
+    // `replace`: the member's old row takes the new subscription, its groups kept
+    if (!old) {
+      return null
+    }
+    const before = old
+    const device = await this.updateStaffPushDevices({
+      id: before.id,
+      endpoint_hash: this.endpointHashOf(input.subscription.endpoint),
+      ...this.valuesOf(input, before),
+    })
+    return { device: device as unknown as StaffPushDeviceRow, before, dropped: null }
+  }
+
+  private async rowOf(endpoint: string): Promise<StaffPushDeviceRow | null> {
+    const endpoint_hash = this.endpointHashOf(endpoint)
     const rows = await this.listStaffPushDevices({ endpoint_hash }, { take: 1 })
-    const before = (rows[0] as StaffPushDeviceRow | undefined) ?? null
+    return (rows[0] as StaffPushDeviceRow | undefined) ?? null
+  }
+
+  /** A registration's values; the groups kept from the member's own row. */
+  private valuesOf(input: RegisterDeviceInput, before: StaffPushDeviceRow | null) {
     const now = new Date()
     const groups = input.groups ?? (before?.user_id === input.user_id ? groupsOf(before) : null)
-    const values = {
+    return {
       user_id: input.user_id,
       sealed: encryptPii(JSON.stringify(input.subscription), this.encryptionKey, SEAL),
       label: input.label,
@@ -105,10 +165,6 @@ class StaffPushModuleService extends MedusaService({ StaffPushDevice }) {
       registered_at: now,
       failure_count: 0,
     }
-    const device = before
-      ? await this.updateStaffPushDevices({ id: before.id, ...values })
-      : await this.createStaffPushDevices({ kind: "web", endpoint_hash, ...values })
-    return { device: device as unknown as StaffPushDeviceRow, before }
   }
 }
 

@@ -34,6 +34,8 @@ medusaIntegrationTestRunner({
 
       expect(answer.status).toBe(200)
       expect(String(answer.headers["content-type"])).toContain("application/manifest+json")
+      // Kept a few minutes: a page without a session cannot make the server read each time
+      expect(answer.headers["cache-control"]).toBe("public, max-age=300")
       expect(answer.data).toMatchObject({
         name: first ? "Deneme Dükkanı" : "Quant Ticaret Panel",
         start_url: "/",

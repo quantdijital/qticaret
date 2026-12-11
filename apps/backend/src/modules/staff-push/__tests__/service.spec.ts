@@ -77,6 +77,79 @@ moduleIntegrationTestRunner<StaffPushModuleService>({
       expect(await service.listStaffPushDevices({ user_id: "user_1" })).toEqual([])
     })
 
+    // Security review (PR #734): the service worker's renewal, naming the old subscription
+    describe("renew", () => {
+      const input = (user_id: string, endpoint: string) => ({
+        user_id,
+        subscription: subscription(endpoint),
+        label: "Telefon",
+        default_groups: ["orders", "stock"],
+      })
+
+      it("puts the new subscription in the place of the member's own old one", async () => {
+        const old = "https://fcm.googleapis.com/fcm/send/renew-old-1"
+        const fresh = "https://fcm.googleapis.com/fcm/send/renew-new-1"
+        const first = await service.register({ ...input("user_1", old), groups: ["orders"] })
+
+        const renewed = await service.renew(input("user_1", fresh), old)
+        if (!renewed) {
+          throw new Error("refused")
+        }
+
+        expect(renewed.device.id).toBe(first.device.id)
+        expect(renewed.before?.endpoint_hash).toBe(service.endpointHashOf(old))
+        expect(renewed.device.endpoint_hash).toBe(service.endpointHashOf(fresh))
+        expect(service.subscriptionOf(renewed.device)).toEqual(subscription(fresh))
+        expect(groupsOf(renewed.device)).toEqual(["orders"])
+        expect(
+          await service.listStaffPushDevices({ endpoint_hash: service.endpointHashOf(old) })
+        ).toEqual([])
+      })
+
+      it("refuses another member's old subscription, and leaves both as they were", async () => {
+        const old = "https://fcm.googleapis.com/fcm/send/renew-old-2"
+        const fresh = "https://fcm.googleapis.com/fcm/send/renew-new-2"
+        await service.register(input("user_1", old))
+
+        expect(await service.renew(input("user_2", fresh), old)).toBeNull()
+        const [row] = await service.listStaffPushDevices({
+          endpoint_hash: service.endpointHashOf(old),
+        })
+        expect(row?.user_id).toBe("user_1")
+        expect(
+          await service.listStaffPushDevices({ endpoint_hash: service.endpointHashOf(fresh) })
+        ).toEqual([])
+      })
+
+      it("takes an unknown old subscription only when the new one is the caller's already", async () => {
+        const gone = "https://fcm.googleapis.com/fcm/send/renew-gone-3"
+        const fresh = "https://fcm.googleapis.com/fcm/send/renew-new-3"
+
+        expect(await service.renew(input("user_1", fresh), gone)).toBeNull()
+        expect(
+          await service.listStaffPushDevices({ endpoint_hash: service.endpointHashOf(fresh) })
+        ).toEqual([])
+
+        const own = await service.register(input("user_1", fresh))
+        const renewed = await service.renew(input("user_1", fresh), gone)
+        expect(renewed?.device.id).toBe(own.device.id)
+        expect(renewed?.dropped).toBeNull()
+      })
+
+      it("drops the member's old row when the new subscription is theirs too", async () => {
+        const old = "https://fcm.googleapis.com/fcm/send/renew-old-4"
+        const fresh = "https://fcm.googleapis.com/fcm/send/renew-new-4"
+        const first = await service.register(input("user_1", old))
+        const second = await service.register(input("user_1", fresh))
+
+        const renewed = await service.renew(input("user_1", fresh), old)
+
+        expect(renewed?.device.id).toBe(second.device.id)
+        expect(renewed?.dropped?.id).toBe(first.device.id)
+        expect(await service.listStaffPushDevices({ id: first.device.id })).toEqual([])
+      })
+    })
+
     it("reads a seal it cannot open as no subscription", () => {
       expect(service.subscriptionOf({ sealed: "bm90IGEgc2VhbA==" })).toBeNull()
     })

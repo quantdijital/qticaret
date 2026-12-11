@@ -15,23 +15,28 @@ const groups = z
 const P256DH = /^[A-Za-z0-9_-]{86,88}={0,2}$/
 const AUTH = /^[A-Za-z0-9_-]{21,24}={0,2}$/
 
+// Its canonical WHATWG form goes on (security review B1): the one sealed and sent to
+const pushEndpoint = z.string().transform((value, ctx) => {
+  const endpoint = pushEndpointOf(value)
+  if (endpoint === null) {
+    ctx.addIssue({ code: "custom", message: "staff_push.endpoint_invalid" })
+    return z.NEVER
+  }
+  return endpoint
+})
+
 /**
  * A browser's subscription, as `PushSubscription.toJSON()` gives it: only a
  * push service's https address (lib/staff-push/endpoint.ts), never another.
+ * `old_endpoint`: the subscription it replaces (the service worker's
+ * `pushsubscriptionchange`), saved in its place only for the member it was
+ * saved for (security review, PR #734; workflows/staff-push/devices.ts).
  */
 export const AdminPostMyPushDevice = z
   .object({
     subscription: z
       .object({
-        // Its canonical WHATWG form goes on (security review B1): the one sealed and sent to
-        endpoint: z.string().transform((value, ctx) => {
-          const endpoint = pushEndpointOf(value)
-          if (endpoint === null) {
-            ctx.addIssue({ code: "custom", message: "staff_push.endpoint_invalid" })
-            return z.NEVER
-          }
-          return endpoint
-        }),
+        endpoint: pushEndpoint,
         expirationTime: z.number().nullable().optional(),
         keys: z
           .object({
@@ -41,6 +46,7 @@ export const AdminPostMyPushDevice = z
           .strict(),
       })
       .strict(),
+    old_endpoint: pushEndpoint.optional(),
     label: z
       .string()
       .trim()

@@ -84,25 +84,43 @@ const recreate = (row: StaffPushDeviceRow) => ({
   failure_count: row.failure_count,
 })
 
-interface RegisterInput {
+export interface RegisterInput {
   user_id: string
   subscription: PushSubscriptionValue
+  /** The subscription this one renews (the service worker's `pushsubscriptionchange`). */
+  old_endpoint?: string | undefined
   label: string
   groups?: string[] | undefined
   default_groups: string[]
 }
 
+interface RegisterUndo {
+  id: string
+  before: StaffPushDeviceRow | null
+  dropped: StaffPushDeviceRow | null
+}
+
 /**
  * The browser's subscription saved for the member (taken over if another
  * had it), then the member's oldest devices past `MAX_DEVICES_PER_MEMBER`
- * dropped. Undone: the row as it was, or none. A device dropped for room
- * is not brought back: it was the one least used, and registers again.
+ * dropped. A renewal (`old_endpoint`) is saved only in the place of the
+ * member's own device (security review, PR #734; lib/staff-push/renewal.ts):
+ * anything else reads as not found, as another's device does. Undone: the
+ * rows as they were, or none. A device dropped for room is not brought
+ * back: it was the one least used, and registers again.
  */
 const registerDeviceStep = createStep(
   "staff-push-register",
   async (input: RegisterInput, { container }) => {
     const service = container.resolve<StaffPushModuleService>(STAFF_PUSH_MODULE)
-    const { device, before } = await service.register(input)
+    const saved =
+      input.old_endpoint === undefined
+        ? await service.register(input)
+        : await service.renew(input, input.old_endpoint)
+    if (!saved) {
+      throw new MedusaError(MedusaError.Types.NOT_FOUND, "staff_push.renew_unknown")
+    }
+    const { device, before, dropped } = saved
     const mine = (await service.listStaffPushDevices(
       { user_id: input.user_id },
       { select: ["id"], order: { last_seen_at: "DESC" }, take: MAX_DEVICES_PER_MEMBER * 2 }
@@ -111,9 +129,10 @@ const registerDeviceStep = createStep(
     if (extra.length > 0) {
       await service.deleteStaffPushDevices(extra.filter((id) => id !== device.id))
     }
-    return new StepResponse(deviceView(device), { id: device.id, before })
+    const undo: RegisterUndo = { id: device.id, before, dropped }
+    return new StepResponse(deviceView(device), undo)
   },
-  async (undo: { id: string; before: StaffPushDeviceRow | null } | undefined, { container }) => {
+  async (undo: RegisterUndo | undefined, { container }) => {
     if (!undo) {
       return
     }
@@ -123,6 +142,9 @@ const registerDeviceStep = createStep(
       await service.updateStaffPushDevices({ id, ...values })
     } else {
       await service.deleteStaffPushDevices([undo.id])
+    }
+    if (undo.dropped) {
+      await service.createStaffPushDevices(recreate(undo.dropped))
     }
   }
 )
