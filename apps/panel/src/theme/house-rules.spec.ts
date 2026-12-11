@@ -161,8 +161,9 @@ describe("the panel's house rules (docs/18 §9)", () => {
     expect(fieldsWithoutExample()).toEqual([])
   })
 
-  it("opens a record in the standard dialog, never in a side sheet", () => {
-    // The owner, 2026-11-06: a row opens one dialog on the size scale. The phone's menu
+  it("opens a record in the standard window, never in a sheet of its own", () => {
+    // The owner, 2026-11-06: a row opens one window on the size scale; 2026-12-11: that window is
+    // admin-ui's side panel (`DialogContent`), a bottom sheet on a phone. The phone's menu
     // (admin-ui's sidebar) and the full-screen theme editor's own drawers stay sheets. The
     // assistant opens no record: it is a side panel by the owner's wish (adr/0079, "like VS
     // Code's side bar"), on the phone a sheet. "Sayfayı düzenle" opens no record either: it
@@ -178,6 +179,14 @@ describe("the panel's house rules (docs/18 §9)", () => {
     expect(breaches(/from "@qticaret\/admin-ui\/ui\/sheet"/g, (file) => drawers.has(file))).toEqual(
       []
     )
+  })
+
+  it("opens no window in the middle of the screen", () => {
+    // The owner, 2026-12-11: "ortada 'laps' diye görünmesi hoşuma gitmiyor". A record's window is
+    // the side panel, a question opens beside its button. A centred box is left only where the
+    // whole screen is the thing: the bulk e-mail's full-screen editor.
+    const centred = new Set(["features/bulk-messages/design/full-screen-editor.tsx"])
+    expect(breaches(/placement="center"/g, (file) => centred.has(file))).toEqual([])
   })
 
   it("puts a notice's buttons in AlertAction and its icon level with the first line", () => {

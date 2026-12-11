@@ -17,7 +17,8 @@
 3. **Toplu işlem.** Etiket basma, durum güncelleme, fatura yeniden deneme toplu yapılabilir.
 4. **Hata eyleme dönüşür.** "Fatura kesilemedi" yerine: neden + "yeniden dene" butonu + ilgili ayara link.
 5. **Üç durum zorunlu.** Her ekranda yükleniyor (skeleton), boş durum (yönlendirici metin), hata durumu.
-6. **Geri alınamaz işlemlerde onay.** İade, iptal, fatura iptali → onay diyaloğu + özet.
+6. **Geri alınamaz işlemlerde onay.** İade, iptal, fatura iptali → onay diyaloğu + özet. Onay, basılan düğmenin yanında küçük kutu olarak açılır (düğme yoksa yan panel; yazarak onay hep yan panelde).
+6a. **Satıra tıkla → tek standart yan panel** (sahip 2026-12-11: ortada açılan kutu yok). Kaydın penceresi sağ kenardan kayan yan paneldir (telefonda tutamaçlı alt sheet); başlık ve eylemler yapışkan, ‹ n / m › ve kaydedilmemiş değişiklik sorusu panelin içinde. Ayrıntı: docs/18 §2 "Pencereler yan paneldir".
 7. **Klavye ve erişilebilirlik.** Odak sırası, ESC ile kapanan diyaloglar, kontrast.
 8. **Tutarlı dil.** Terim sözlüğü aşağıda; aynı kavram için tek kelime.
 9. **Sektör nötr.** Admin metinlerinde sektör kelimesi yok; attribute şablonları dinamik etiket üretir.

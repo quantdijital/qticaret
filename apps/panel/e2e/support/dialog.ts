@@ -1,15 +1,17 @@
 import type { Page } from "@playwright/test"
 
-/** The width under which the panel's dialogs are sheets along the screen's edge (Tailwind's `sm`). */
-export const SHEET_BELOW = 640
+/** The width under which the panel's windows are sheets along the bottom edge (Tailwind's `md`). */
+export const SHEET_BELOW = 768
 
 /**
  * The open dialog measured as drawn (the owner, 2026-11-03: the refund
  * dialog spilled out of its box). Reported: a box off the screen, anything
  * wider than the box (a row pushed out by a long name), a footer that
- * cannot be reached, footer buttons of different heights, a box taller than
- * 85% of the screen from `sm` up, and on a phone a box that is not a
- * full-width sheet along the screen's bottom (or top) edge.
+ * cannot be reached, footer buttons of different heights, a side panel
+ * that is not along the right edge from `md` up (a centred box taller than
+ * 85% of the screen), and on a phone a box that is not a full-width sheet
+ * along the screen's bottom (or top) edge. A question beside its button
+ * (`data-anchored`) is a small box anywhere on the screen.
  */
 export async function dialogIssues(page: Page): Promise<string[]> {
   return page.evaluate((sheetBelow) => {
@@ -38,10 +40,13 @@ export async function dialogIssues(page: Page): Promise<string[]> {
         continue
       }
       let scroller = element.parentElement
-      while (scroller && scroller !== box && getComputedStyle(scroller).overflowX === "visible") {
+      // The panel's own scroller (`dialog-scroll`) is the box's inside, not a sideways strip
+      const inner = (node: Element) =>
+        node === box || node.getAttribute("data-slot") === "dialog-scroll"
+      while (scroller && !inner(scroller) && getComputedStyle(scroller).overflowX === "visible") {
         scroller = scroller.parentElement
       }
-      if (scroller === box) {
+      if (scroller && inner(scroller)) {
         issues.push(
           `${element.tagName.toLowerCase()} runs ${String(Math.round(own.right - rect.right))}px past the box`
         )
@@ -66,9 +71,16 @@ export async function dialogIssues(page: Page): Promise<string[]> {
       }
     }
     const sheet = box.getAttribute("data-slot") === "sheet-content"
-    // From `sm` up a dialog is at most `--dialog-max-height` (85% of the screen) tall and
-    // scrolls inside (the owner, 2026-11-05: "o modal niye bu kadar yüksek?")
-    if (!sheet && width >= sheetBelow && rect.height > height * 0.85 + 1) {
+    const anchored = box.hasAttribute("data-anchored")
+    const panel = box.getAttribute("data-placement") === "panel" && !anchored
+    // From `md` up a window is a side panel along the right edge, 8 px in (the owner,
+    // 2026-12-11: nothing in the middle of the screen)
+    if (panel && width >= sheetBelow && Math.abs(width - 8 - rect.right) > 2) {
+      issues.push(`side panel ends ${String(Math.round(width - rect.right))}px from the right edge`)
+    }
+    // A centred box is at most `--dialog-max-height` (85% of the screen) tall and scrolls
+    // inside (the owner, 2026-11-05: "o modal niye bu kadar yüksek?")
+    if (!sheet && !panel && !anchored && width >= sheetBelow && rect.height > height * 0.85 + 1) {
       issues.push(`box ${String(Math.round(rect.height))}px tall, past 85% of the screen`)
     }
     // A sheet along the bottom edge (the command menu hangs from the top, clear of the keyboard)

@@ -85,6 +85,13 @@ describe("the shared admin UI's house rules (docs/18 §9)", () => {
     expect(breaches(/from "\.\.?\/(?:ui\/)?sheet"/g, (file) => menus.has(file))).toEqual([])
   })
 
+  it("opens a window as the side panel, centred only where nothing else fits", () => {
+    // The owner, 2026-12-11: no box in the middle of the screen. The command palette is a search
+    // over the whole panel and a picture viewer shows one picture large: neither is a window
+    const centred = new Set(["ui/command.tsx", "patterns/image-gallery.tsx", "ui/dialog.tsx"])
+    expect(breaches(/placement="center"/g, (file) => centred.has(file))).toEqual([])
+  })
+
   it("puts a notice's buttons in AlertAction and its icon level with the first line", () => {
     // The owner, 2026-11-09: "ikon ile metin yatayda hizalanmamış"
     expect(breaches(/<AlertDescription\b[^>]*className="[^"]*items-center/g)).toEqual([])
