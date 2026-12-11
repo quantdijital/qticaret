@@ -1,5 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { here, openPage, prepareTab, safeBack, showFile } from "./open-tab"
+import {
+  here,
+  openPage,
+  prepareOutsideTab,
+  prepareTab,
+  safeBack,
+  showFile,
+  showOutside,
+} from "./open-tab"
+
+const native = vi.hoisted(() => ({ on: false }))
+
+vi.mock("@/features/native/platform", () => ({ isNativeApp: () => native.on }))
 
 const setStandalone = (value: boolean | undefined) => {
   Object.defineProperty(navigator, "standalone", { value, configurable: true })
@@ -16,6 +28,7 @@ describe("open-tab", () => {
   afterEach(() => {
     vi.restoreAllMocks()
     setStandalone(undefined)
+    native.on = false
   })
 
   it("opens a page in a new tab and leaves the panel where it was", () => {
@@ -90,5 +103,60 @@ describe("open-tab", () => {
     showFile(null, "https://files.example.com/label.pdf", "label.pdf")
 
     expect(go).toHaveBeenCalledWith("https://files.example.com/label.pdf")
+  })
+
+  describe("in the store app", () => {
+    beforeEach(() => {
+      native.on = true
+    })
+
+    it("opens a panel page in the app itself, with its way back, trying no tab", () => {
+      const open = vi.spyOn(window, "open")
+
+      openPage("/print/orders?kind=slip&ids=order_1")
+
+      expect(open).not.toHaveBeenCalled()
+      expect(go).toHaveBeenCalledWith(
+        "/print/orders?kind=slip&ids=order_1&back=%2Forders%2Forder_1%3Ftab%3Dnotes"
+      )
+    })
+
+    it("hands the storefront's preview to the phone's browser, never a tab", () => {
+      const open = vi.spyOn(window, "open")
+
+      const tab = prepareOutsideTab()
+      showOutside(tab, "https://shop.example.com/?preview=signed")
+
+      expect(open).not.toHaveBeenCalled()
+      expect(go).toHaveBeenCalledWith("https://shop.example.com/?preview=signed")
+    })
+
+    it("sends nothing but a web address out of the app", () => {
+      showOutside(null, "javascript:alert(1)")
+
+      expect(go).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("the storefront's preview in a browser", () => {
+    it("fills the tab opened at the click", () => {
+      const tab = { opener: {} as unknown, location: { href: "" } }
+      const open = vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window)
+
+      showOutside(prepareOutsideTab(), "https://shop.example.com/?preview=signed")
+
+      expect(open).toHaveBeenCalledWith("about:blank", "_blank")
+      expect(tab.location.href).toBe("https://shop.example.com/?preview=signed")
+      expect(tab.opener).toBeNull()
+      expect(go).not.toHaveBeenCalled()
+    })
+
+    it("leaves the panel where it was when the pop-up was blocked", () => {
+      vi.spyOn(window, "open").mockReturnValue(null)
+
+      showOutside(prepareOutsideTab(), "https://shop.example.com/?preview=signed")
+
+      expect(go).not.toHaveBeenCalled()
+    })
   })
 })

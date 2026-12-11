@@ -14,7 +14,13 @@
  *   the panel stranded.
  * - A blocked pop-up (`null`): a page opens in this tab with a way back
  *   (`back`); a file is saved, the panel staying where it was.
+ * - The store app (Capacitor, adr/0094): no tabs at all. A panel page opens
+ *   in the app with its way back; an address elsewhere (the storefront's
+ *   preview) goes to the phone's browser, the app staying where it was:
+ *   Capacitor hands a top-level navigation off its own origin to the
+ *   system (iOS `UIApplication.open`, Android an `ACTION_VIEW` intent).
  */
+import { isNativeApp } from "@/features/native/platform"
 
 /** The query parameter a page opened in the panel's own tab reads to show its way back. */
 export const BACK_PARAM = "back"
@@ -52,7 +58,7 @@ export function safeBack(text: string | undefined): string | null {
  */
 export function openPage(path: string): void {
   // Not `noopener` in the features: with it the browser returns null whether it opened or not
-  const tab = window.open(path, "_blank")
+  const tab = isNativeApp() ? null : window.open(path, "_blank")
   if (tab) {
     tab.opener = null
     return
@@ -60,6 +66,32 @@ export function openPage(path: string): void {
   const url = new URL(path, window.location.origin)
   url.searchParams.set(BACK_PARAM, `${window.location.pathname}${window.location.search}`)
   here.go(`${url.pathname}${url.search}`)
+}
+
+/**
+ * At the click, so the browser lets it: an empty tab for an address
+ * elsewhere that a request is still to give (the storefront's preview
+ * link). None in the store app, which has no tabs: `showOutside` hands
+ * the address to the phone's browser there.
+ */
+export function prepareOutsideTab(): Window | null {
+  return isNativeApp() ? null : window.open("about:blank", "_blank")
+}
+
+/**
+ * Shows an address elsewhere in the tab prepared for it; in the store app,
+ * in the phone's browser, never in the app's own view (no way back there).
+ * In a browser whose pop-up was blocked, nothing opens, as before.
+ */
+export function showOutside(tab: Window | null, url: string): void {
+  if (tab) {
+    tab.opener = null
+    tab.location.href = url
+    return
+  }
+  if (isNativeApp() && /^https?:\/\//i.test(url)) {
+    here.go(url)
+  }
 }
 
 /**

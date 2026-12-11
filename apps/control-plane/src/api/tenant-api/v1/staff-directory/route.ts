@@ -45,6 +45,17 @@ export async function PUT(req: MedusaRequest, res: MedusaResponse): Promise<void
     res.status(409).json({ type: "conflict", message: "staff_directory.out_of_order" })
     return
   }
+  if (result.shared > 0) {
+    // A shop naming addresses already another shop's staff: the one-step sign-in
+    // sends such an address's password here too (adr/0094 Ek 2026-12-11b §2)
+    loggerOf(req)?.warn(
+      `cp.staff_directory.shared_addresses ${JSON.stringify({
+        tenant_id: caller.tenantId,
+        shared: result.shared,
+        added: result.added,
+      })}`
+    )
+  }
   if (result.added > 0 || result.removed > 0) {
     await req.scope
       .resolve<CpAuditModuleService>(CP_AUDIT_MODULE)
@@ -58,6 +69,7 @@ export async function PUT(req: MedusaRequest, res: MedusaResponse): Promise<void
         changes: {
           added: result.added,
           removed: result.removed,
+          shared: result.shared,
           total: checked.emailHashes.length,
         },
       })

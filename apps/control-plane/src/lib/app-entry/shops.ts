@@ -62,30 +62,48 @@ function provisionerKind(): TenantProvisioner["kind"] {
   }
 }
 
+/**
+ * A candidate shop of the one-step sign-in (adr/0094 Ek 2026-12-11b): how
+ * the app lists it, and where the control plane asks it (its internal base
+ * URL, `api_base_url`; null when none is recorded: it cannot be asked).
+ */
+export interface EntryTarget {
+  tenantId: string
+  apiBase: string | null
+  shop: AppEntryShop
+}
+
+/** At most this many shops are asked for one address: a directory error cannot fan a sign-in out. */
+export const ENTRY_TARGETS_MAX = 20
+
 /** The open shops whose last staff report named this address's hash, by name. */
-export async function entryShopsOf(
+export async function entryTargetsOf(
   container: Container,
   emailHash: string
-): Promise<AppEntryShop[]> {
+): Promise<EntryTarget[]> {
   const ids = await staffDirectoryIn(container).tenantIdsFor(emailHash)
   if (ids.length === 0) {
     return []
   }
   const tenants = (await tenantsIn(container).listTenants(
     { id: ids, status: [...ENTRY_STATUSES] },
-    { select: ["id", "slug", "shop_no", "name", "status"], take: ids.length }
-  )) as EntryTenant[]
+    {
+      select: ["id", "slug", "shop_no", "name", "status", "api_base_url"],
+      take: Math.min(ids.length, ENTRY_TARGETS_MAX),
+    }
+  )) as (EntryTenant & { api_base_url: string | null })[]
   const kind = provisionerKind()
-  const shops = await Promise.all(
-    tenants.map(async (tenant) => {
+  const targets = await Promise.all(
+    tenants.map(async (tenant): Promise<EntryTarget | null> => {
       const port =
         kind === "local" || kind === "fake"
           ? await provisioningIn(container).portOf(tenant.id)
           : null
-      return entryShopOf(tenant, kind, port, () => parseEnv().PLATFORM_DOMAIN)
+      const shop = entryShopOf(tenant, kind, port, () => parseEnv().PLATFORM_DOMAIN)
+      return shop ? { tenantId: tenant.id, apiBase: tenant.api_base_url, shop } : null
     })
   )
-  return shops
-    .filter((shop): shop is AppEntryShop => shop !== null)
-    .sort((a, b) => a.name.localeCompare(b.name, "tr"))
+  return targets
+    .filter((target): target is EntryTarget => target !== null)
+    .sort((a, b) => a.shop.name.localeCompare(b.shop.name, "tr"))
 }

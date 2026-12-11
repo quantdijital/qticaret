@@ -6,7 +6,7 @@ import { productPath } from "../../../../../lib/seo"
 import { PLATFORM_SETTINGS_MODULE } from "../../../../../modules/platform-settings"
 import type { SeoSettings } from "../../../../../modules/platform-settings/sections"
 import type PlatformSettingsModuleService from "../../../../../modules/platform-settings/service"
-import { brandOf } from "../../../../../workflows/messaging/brand"
+import { previewOrigin } from "../../../../../lib/storefront/home"
 
 interface ProductRow {
   id: string
@@ -20,7 +20,8 @@ interface ProductRow {
  * A published product's own address on the storefront (`live`); any other
  * a signed link to its page as last saved, for a day and until the next
  * save, never indexed (`/onizleme/<token>`, as a content draft's). The
- * address is the shop's own once its canonical host is set, else the path.
+ * address is the shop's own once its canonical host is set, else its
+ * platform storefront's (`previewOrigin`), else the path.
  */
 export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse): Promise<void> {
   const { data } = await req.scope.resolve(ContainerRegistrationKeys.QUERY).graph({
@@ -32,8 +33,8 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
   if (!product) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "catalog.product_unknown")
   }
-  const { storefrontUrl } = await brandOf(req.scope)
-  const at = (path: string) => (storefrontUrl ? `${storefrontUrl}${path}` : path)
+  const origin = await previewOrigin(req.scope)
+  const at = (path: string) => (origin ? `${origin}${path}` : path)
   if (product.status === "published") {
     const seo = (await req.scope
       .resolve<PlatformSettingsModuleService>(PLATFORM_SETTINGS_MODULE)

@@ -1,7 +1,7 @@
 import { MedusaError } from "@medusajs/framework/utils"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { parseSigningKey, signDocument } from "@qticaret/server-kit"
-import type { DocumentSignature } from "@qticaret/server-kit"
+import type { DocumentSignature, Ed25519Signer } from "@qticaret/server-kit"
 import type { SigningKeyView } from "../../modules/vault/service"
 import { vaultIn } from "../../workflows/modules"
 import { PLATFORM_OWNER } from "./secret-names"
@@ -52,6 +52,32 @@ export async function signWithActiveKey(
       throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "cp.signing_key_mismatch")
     }
     return signDocument(purpose, document, signer)
+  } finally {
+    seed.fill(0)
+  }
+}
+
+/**
+ * `use` given the control plane's `active` signer (adr/0094 Ek 2026-12-11b:
+ * the app sign-in's signed requests to the shops). The seed is opened in
+ * memory for this call only and wiped after; nothing of it leaves `use`.
+ */
+export async function withActiveSigner<T>(
+  container: Container,
+  use: (signer: Ed25519Signer) => Promise<T>
+): Promise<T> {
+  const vault = vaultIn(container)
+  const active = await vault.signingKeyIn("active")
+  if (!active) {
+    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "cp.signing_no_key")
+  }
+  const seed = await vault.openSecret(PLATFORM_OWNER, active.secret_name)
+  try {
+    const signer = parseSigningKey(seed.toString("utf8"), "cp_signing_key")
+    if (signer.kid !== active.kid) {
+      throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "cp.signing_key_mismatch")
+    }
+    return await use(signer)
   } finally {
     seed.fill(0)
   }

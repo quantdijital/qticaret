@@ -3,31 +3,13 @@
 > App Store Connect → sürüm sayfası → **App Review Information** (oturum açma bilgisi + Notes + ek dosya) ve Play Console → **Uygulama içeriği → Giriş bilgileri (Sign-in details, eski adı "Uygulama erişimi")** alanlarına girilecek metinler. Bu dosyada **gerçek kimlik bilgisi yoktur**; köşeli parantezli yerler gönderim günü App Store Connect / Play Console alanlarına doğrudan yazılır, depoya yazılmaz.
 > İnceleyiciler İngilizce okur: notlar İngilizcedir, açıklamaları Türkçe.
 
-## 1. İnceleyicinin girişi: e-posta kodu sorunu
+## 1. İnceleyicinin girişi
 
-Giriş akışı: **e-posta → tek kullanımlık kod (e-postaya) → mağaza seç → şifre → (varsa) 2FA**. Apple 2.1 "hesap gerektiren uygulama için etkin bir demo hesabı ya da tam işlevli demo modu" ister; inceleyici bizim posta kutumuza erişemez. Arka uçta bu iş için değişiklik yapılmadı; seçenekler:
+Giriş tek ekrandır (adr/0094 Ek 2026-12-11b): **e-posta + şifre**. Şifre yalnız bir mağazada tutuyorsa uygulama hiçbir şey sormadan o mağazaya girer; birden çok mağazada tutuyorsa hangisi diye sorar; o mağazada 2FA açıksa kodu sorar. E-posta kodu adımı ve onun için kurulan sabit inceleme kodu düzeneği (`APP_REVIEW_*`) kaldırıldı: inceleyici her kullanıcı gibi e-posta ve şifreyle girer.
 
-### Seçenek A (önerilen): inceleme e-postasına sabit kod, yalnız demo mağaza
-
-Küçük bir giriş kapısı değişikliği (ayrı PR, `security-reviewer` şart; auth alanı):
-
-- Üst panelde (`cp`) iki ortam değişkeni: inceleme e-postasının anahtarlı özeti (`CP_HASH_KEY` ile) ve sabit kodun özeti. İkisi de yoksa özellik kapalıdır (varsayılan).
-- Yalnız o tek e-posta özeti için `POST /public/app-entry/code` e-posta göndermez, `POST /public/app-entry/shops` sabit kodu kabul eder ve **yalnız demo mağazayı** döndürür (dizinde başka mağaza olsa bile). Sabit zamanlı karşılaştırma, aynı yanıt süresi, mevcut hız sınırları (IP başına 15 dakikada 30 deneme) aynen geçerli.
-- Her başarılı kullanım denetim kaydına (`system`) düşer; özellik inceleme pencereleri dışında kapatılabilir (değişkeni silmek yeter).
-- Demo mağazada gerçek kişi verisi yoktur; kod sızsa bile erişilen tek şey sahte verili demo mağazadır ve oradan da şifre gerekir.
-- Neden güvenli: oracle yok (başka e-postalar için davranış değişmez), kapsam tek mağaza, şifre ve oturum kuralları aynı, iz bırakır.
-
-### Seçenek B (arka uç değişikliği gerektirmez; ilk gönderimde yedek)
-
-- İnceleme için ayrı bir posta kutusu açılır: `appreview@[ALAN ADI]`. Yalnız bu iş için kullanılır, içinde başka posta yoktur, yönlendirme yoktur.
-- Webmail adresi ve posta kutusu şifresi App Review Information **Notes** alanına (yalnız Apple görür) yazılır. Posta sağlayıcısı yeni konumdan girişte ek doğrulama (SMS, captcha) istememeli; yoksa inceleyici takılır.
-- Sakıncası: inceleyici için ek adım; "giriş yapamadık" reddi riski A'dan yüksek. Posta kutusu şifresi inceleme sonrası değiştirilir. **Google için zayıf:** Play'in şartı, iki adımlı doğrulama ya da tek kullanımlık kod isteyen uygulamada "bu adımları atlayan, tekrar kullanılabilir giriş bilgisi" verilmesidir; posta kutusu bunu dolaylı karşılar, ret riski taşır.
-
-### Seçenek C (elendi): yerleşik demo modu
-
-Apple yalnız ön onayla kabul eder ve demo modu tüm özellikleri göstermelidir; panelin sahte veri katmanını kurmak bu iş için orantısız.
-
-**Öneri (karar sahibin):** A, Google'ın "kodu atlayan tekrar kullanılabilir giriş bilgisi" şartını doğrudan karşıladığı için iki mağaza için de birincil yoldur ve ilk gönderimden önce yapılmalıdır. A yetişmezse App Store TestFlight/inceleme B ile denenebilir; Play üretim başvurusu A ile yapılır. A birleşince notlardaki 2. madde değişir (aşağıda hazır).
+- İnceleme hesabı (`appreview@[ALAN ADI]`) **yalnız demo mağazanın** personelidir; böylece şifre tek mağazada tutar, uygulama doğrudan demo mağazaya girer.
+- Hesapta 2FA kurulu değildir ve demo mağazada ekip 2FA zorunluluğu kapalıdır (aşağıdaki tablo). Google'ın "2FA ya da tek kullanımlık kodu atlayan, tekrar kullanılabilir giriş bilgisi" şartı böylece doğrudan karşılanır; ayrı posta kutusu gerekmez.
+- Hız sınırları ve mağazanın kilitleme kuralları herkesle aynıdır; inceleyici yanlış şifreyi art arda denerse hesap kısa süre kilitlenebilir (Notes'ta şifre tam yazılır).
 
 ## 2. Demo mağaza ve inceleme hesabı hazırlığı
 
@@ -50,16 +32,13 @@ Apple yalnız ön onayla kabul eder ve demo modu tüm özellikleri göstermelidi
 **Contact:** `[AD SOYAD]`, `[TELEFON]`, `[E-POSTA]`
 **Attachment:** demo ürün barkodu (PNG)
 
-**Notes** (İngilizce; Seçenek B'ye göre yazıldı, A'da 2. madde değişir):
+**Notes** (İngilizce):
 
 ```text
 Quant Ticaret Panel is the admin app for merchants whose online shop runs on our Quant Ticaret e-commerce platform. Shop owners and their staff use it to process orders, edit products, stock and prices, and get order alerts. It is not a consumer shopping app.
 
 HOW TO SIGN IN (demo shop with fictional data)
-1. Enter the email: appreview@[DOMAIN]
-2. A 6-digit code is emailed to that address. Open the reviewer mailbox at [WEBMAIL URL] with the password given in the sign-in fields above / below: [MAILBOX PASSWORD]. The code is valid for 10 minutes.
-3. Pick the shop "[DEMO SHOP NAME]".
-4. Enter the password from the sign-in fields. Two-step verification is turned off for this demo account.
+Enter the email and password from the sign-in fields on the first screen. This account works only for the demo shop "[DEMO SHOP NAME]", so the app opens it directly. Two-step verification is turned off for this demo account.
 
 WHAT TO TRY
 - Orders: open a "new" order, tap the next step at the bottom to pack and ship it (enter any tracking number). Approve the pending return request; cancel an order.
@@ -72,7 +51,7 @@ NATIVE FEATURES (Guideline 4.2)
 The app ships the panel's code inside the binary (it does not load a remote website) and adds native capabilities: push notifications via APNs for new orders, cancellations, return requests and low stock, with per-device alert groups and deep links to the right screen; camera barcode scanning for products; Face ID app lock with session keys stored in the Keychain.
 
 ONE APP FOR ALL MERCHANTS (Guideline 4.2.6)
-This is a single app published by the platform provider. Merchants do not get their own branded copies; each user finds their shops by email and picks one, as in the "picker" model the guideline allows.
+This is a single app published by the platform provider. Merchants do not get their own branded copies; each user signs in with their email and password and the app opens the shop (or lets them pick among the shops) that account works for, as in the "picker" model the guideline allows.
 
 NO PURCHASES (Guideline 3.1)
 The app contains no purchases, subscriptions or links to buy anything. Merchants' platform plans are contracted directly with businesses outside the app (3.1.3(c)). Customers' purchases of physical goods happen on each merchant's own web storefront, not in this app (3.1.3(e)).
@@ -81,13 +60,7 @@ ACCOUNTS
 Accounts are not created in the app; the shop owner invites staff from the web panel. Account deletion requests: [SUPPORT URL]#hesap-silme.
 ```
 
-> Notes metni 2.445 karakterdir. Gönderim günü köşeli parantezler doldurulur; şifreler yalnız App Store Connect alanlarına yazılır.
-
-**Seçenek A'da 2. madde şöyle olur:**
-
-```text
-2. Enter the code [REVIEW CODE]. (This fixed code works only for this review address and only opens the demo shop; no email is sent.)
-```
+> Gönderim günü köşeli parantezler doldurulur; şifreler yalnız App Store Connect alanlarına yazılır.
 
 ## 4. Yönerge gerekçeleri (Türkçe özet; ret gelirse yanıtın temeli)
 
@@ -110,11 +83,11 @@ Accounts are not created in the app; the shop owner invites staff from the web p
 | Başka bilgi gerekiyor mu | Evet (aşağıdaki metin) |
 
 ```text
-Sign-in has an email code step. 1) Enter appreview@[DOMAIN]. 2) Get the 6-digit code from the reviewer mailbox at [WEBMAIL URL] (password: [MAILBOX PASSWORD]); valid 10 minutes. 3) Pick the shop "[DEMO SHOP NAME]". 4) Enter the password above; two-step verification is off for this demo account. All data in the demo shop is fictional. Test notification: Settings > Security > Notifications > Send test notification. Barcode sample: [BARCODE IMAGE URL]. The app has no purchases.
+Enter the email and password above on the first screen; the app opens the demo shop "[DEMO SHOP NAME]" directly. Two-step verification is off for this demo account. All data in the demo shop is fictional. Test notification: Settings > Security > Notifications > Send test notification. Barcode sample: [BARCODE IMAGE URL]. The app has no purchases.
 ```
 
-> Play Console bu alanda karakter sınırı gösterir; metin 500 karakterin altındadır. Seçenek A'da 2. adım "Enter the code [REVIEW CODE]" olur.
-> Kapalı test ve üretim erişimi başvurusunda Google aynı hesabı kullanır; test boyunca hesap ve posta kutusu açık kalır.
+> Play Console bu alanda karakter sınırı gösterir; metin 500 karakterin altındadır.
+> Kapalı test ve üretim erişimi başvurusunda Google aynı hesabı kullanır; test boyunca hesap açık kalır.
 
 ## Kaynaklar
 

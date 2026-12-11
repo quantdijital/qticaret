@@ -2,7 +2,7 @@ import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/frame
 import { MedusaError } from "@medusajs/framework/utils"
 import { PREVIEW_PATH, designPreview } from "../../../../../lib/content/preview-token"
 import { orderAccessKey } from "../../../../../lib/orders/access-token"
-import { brandOf } from "../../../../../workflows/messaging/brand"
+import { previewLink } from "../../../../../lib/storefront/home"
 import { layouts } from "../../../../../workflows/storefront/layout-row"
 import { designIdOf } from "../../validators"
 
@@ -28,7 +28,5 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse):
     id: row.id,
     updated_at: row.updated_at,
   })
-  const { storefrontUrl } = await brandOf(req.scope)
-  const path = `${PREVIEW_PATH}/${token}`
-  res.json({ url: storefrontUrl ? `${storefrontUrl}${path}` : path, path, expires_at })
+  res.json({ ...(await previewLink(req.scope, `${PREVIEW_PATH}/${token}`)), expires_at })
 }

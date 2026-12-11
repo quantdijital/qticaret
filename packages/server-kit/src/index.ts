@@ -87,6 +87,16 @@ export {
 } from "./security/proofs"
 export { STEP_UP_TTL_MS, checkStepUpProof, issueStepUpProof, stepUpKey } from "./security/step-up"
 export {
+  BASE_BITS,
+  CHALLENGE_TTL_MS,
+  MAX_BITS,
+  checkChallenge,
+  issueChallenge,
+  solveChallenge,
+  solves,
+} from "./security/proof-of-work"
+export type { Challenge, ChallengeCheck } from "./security/proof-of-work"
+export {
   SIGN_IN_LOCK_POLICY,
   applyAttempt,
   createMemorySignInLockStore,

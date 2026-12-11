@@ -10,6 +10,7 @@ import { findSection } from "@/features/storefront/layout/sections"
 import { useAutosave } from "@/features/storefront/layout/use-autosave"
 import { sayDroppedPages } from "./dropped-pages"
 import {
+  EDITOR_SCREEN,
   EditorChromeContext,
   OpenedSectionContext,
   SectionHoverContext,
@@ -253,7 +254,7 @@ export function ThemeEditor({
     // Flagged sections offered and marked by the shop's flags (adr/0077 §8)
     <SectionFlagsProvider>
       <GoneRecordsContext.Provider value={gone}>
-        <div className="relative flex h-dvh flex-col overflow-hidden bg-background">
+        <div className={EDITOR_SCREEN}>
           <ThemeEditorBar
             layout={shape}
             onExit={() => void exit()}
