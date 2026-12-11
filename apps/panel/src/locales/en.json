@@ -9848,6 +9848,16 @@
       "title": "New order #{{number}}",
       "description": "{{total}}"
     },
+    "orderCanceled": {
+      "title": "Order cancelled: #{{number}}",
+      "total": "For {{total}}.",
+      "description": "Do not ship it; if it was paid, check its refund."
+    },
+    "returnRequested": {
+      "return": "New return request: #{{number}}",
+      "exchange": "New exchange request: #{{number}}",
+      "description": "Review it under Orders › Returns, then approve or refuse it."
+    },
     "bankTransfer": {
       "title": "Bank transfer awaited: #{{number}}",
       "description": "Confirm the order once the {{total}} payment arrives."

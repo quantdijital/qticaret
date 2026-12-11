@@ -9848,6 +9848,16 @@
       "title": "Yeni sipariş #{{number}}",
       "description": "{{total}}"
     },
+    "orderCanceled": {
+      "title": "Sipariş iptal edildi: #{{number}}",
+      "total": "{{total}} tutarında.",
+      "description": "Kargolamayın; ödeme alındıysa iadesini kontrol edin."
+    },
+    "returnRequested": {
+      "return": "Yeni iade talebi: #{{number}}",
+      "exchange": "Yeni değişim talebi: #{{number}}",
+      "description": "Siparişler › İadeler'de inceleyip onaylayın ya da reddedin."
+    },
     "bankTransfer": {
       "title": "Havale bekleniyor: #{{number}}",
       "description": "{{total}} tutarındaki ödeme gelince siparişi onaylayın."
