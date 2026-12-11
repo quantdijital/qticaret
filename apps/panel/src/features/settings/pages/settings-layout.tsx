@@ -158,7 +158,8 @@ export function SettingsLayout() {
           <GroupedMenu pathname={pathname} />
         </div>
       </nav>
-      <div className="min-w-0 flex-1">
+      {/* The section grows to the window's foot (admin-ui theme/page-fill.css) */}
+      <div className="flex min-w-0 flex-1 flex-col *:grow">
         <Outlet />
       </div>
     </div>

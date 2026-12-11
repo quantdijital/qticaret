@@ -1,0 +1,36 @@
+/*
+ * The page fills the window (the owner, 2026-12-11: a page must not look
+ * "half"): the shell's content area (`data-page-fill`, a flex column as
+ * tall as the window under the top bar) grows the page to the window's
+ * foot, and in a page drawn as one column under its PageHeader the last
+ * card takes what is left. A list's card so stretched lets its table take
+ * the room and keeps its pager at the card's foot. Growing only shares out
+ * room left over: a page taller than the window is drawn as before.
+ * Explicit utilities on a box (`grow-0`) win: they sit in a later layer.
+ */
+@layer components {
+  [data-page-fill] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* The page, or a layout around it, grows to the window's foot */
+  [data-page-fill] > * {
+    flex-grow: 1;
+  }
+
+  /* The page's last card: a titled section, a card grid or a card */
+  [data-page-fill]
+    :where(.flex-col:has(> [data-slot="page-header"]))
+    > :is(section, [data-slot="page-grid"], [data-slot="card"]):last-child {
+    flex-grow: 1;
+  }
+
+  /* A list's card: the table grows (DataTable's root), the pager stays at the foot */
+  [data-page-fill]
+    :where(.flex-col:has(> [data-slot="page-header"]))
+    > section:last-child:has(> [data-slot="data-table"]) {
+    display: flex;
+    flex-direction: column;
+  }
+}
