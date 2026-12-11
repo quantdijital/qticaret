@@ -5697,7 +5697,17 @@
       "statusOf": "{{title}} durumu",
       "inVariants": "Varyantlarda düzenle",
       "untracked": "Takip yok",
-      "untrackedHint": "Stok sayılmıyor: bu ürün her zaman satılır."
+      "untrackedHint": "Stok sayılmıyor: bu ürün her zaman satılır.",
+      "price": "Fiyat",
+      "stock": "Stok",
+      "published": "Yayında",
+      "publishedOn": "Vitrinde görünür ve satılır.",
+      "publishedOff": "Taslak: vitrinde görünmez.",
+      "noLocation": "Mağazanın stok konumu seçilmemiş; stok ürün sayfasından düzenlenir.",
+      "variants": "Varyantlar",
+      "openDetail": "Ürünün tüm ayrıntıları",
+      "previous": "Önceki ürün",
+      "next": "Sonraki ürün"
     },
     "duplicate": {
       "action": "Kopyala",
@@ -7838,6 +7848,11 @@
     "note": "\"Rafta\" mağazanın varsayılan depo adresindeki adettir; satılabilir stok tüm depolardan siparişe ayrılanlar düşülerek hesaplanır.",
     "noLocation": "Mağazanın varsayılan deposu yok; stok girmek için bir depo gerekli.",
     "addLocation": "Depo ekle",
+    "quick": {
+      "title": "Stoku düzenle",
+      "shelfHint": "Mağazanın varsayılan deposundaki adet. Kaydedince hemen geçerli olur.",
+      "openProduct": "Ürünün sayfasını aç"
+    },
     "history": {
       "open": "{{name}} stok geçmişi",
       "title": "Stok geçmişi",

@@ -5697,7 +5697,17 @@
       "statusOf": "Status of {{title}}",
       "inVariants": "Edit in variants",
       "untracked": "Not tracked",
-      "untrackedHint": "Stock is not counted: this product always sells."
+      "untrackedHint": "Stock is not counted: this product always sells.",
+      "price": "Price",
+      "stock": "Stock",
+      "published": "Published",
+      "publishedOn": "Shown and sold on the storefront.",
+      "publishedOff": "Draft: hidden from the storefront.",
+      "noLocation": "The shop has no stock location yet; edit stock on the product's page.",
+      "variants": "Variants",
+      "openDetail": "All of the product's details",
+      "previous": "Previous product",
+      "next": "Next product"
     },
     "duplicate": {
       "action": "Duplicate",
@@ -7838,6 +7848,11 @@
     "note": "\"On shelf\" is the quantity at the shop's default location; sellable stock spans all locations, less what is reserved for orders.",
     "noLocation": "The shop has no default location; stock needs one.",
     "addLocation": "Add a location",
+    "quick": {
+      "title": "Edit stock",
+      "shelfHint": "The count at the shop's default location. It applies as soon as it is saved.",
+      "openProduct": "Open the product's page"
+    },
     "history": {
       "open": "Stock history of {{name}}",
       "title": "Stock history",
