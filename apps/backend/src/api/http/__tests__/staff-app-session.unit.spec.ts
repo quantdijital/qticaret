@@ -3,16 +3,29 @@ import { logger } from "../../../lib/logging"
 import {
   endAppSessions,
   endOtherAppSessions,
+  endOtherAppSessionsBefore,
   guardAppSession,
+  keepRequestingAppSession,
   openAppSessionCount,
   requireAppToken,
   requireSignInToken,
 } from "../staff-app-session"
 import { fakeRequest, fakeResponse } from "./fakes"
 
+// Security headers read the environment; they are not what is tested here
+jest.mock("../security-headers", () => ({ applySecurityHeaders: () => undefined }))
 const runWorkflow = jest.fn<Promise<unknown>, [{ input: Record<string, unknown> }]>()
+const runReopen = jest.fn<Promise<unknown>, [{ input: Record<string, unknown> }]>()
 jest.mock("../../../workflows/staff-app-session", () => ({
   endStaffAppSessionsWorkflow: () => ({ run: runWorkflow }),
+  reopenStaffAppSessionWorkflow: () => ({ run: runReopen }),
+}))
+// Its own reads are its own spec's (staff-app-standing.unit.spec.ts)
+const standing = jest.fn<Promise<string>, [unknown, Record<string, unknown>]>()
+jest.mock("../staff-app-standing", () => ({
+  credentialsStanding: (container: unknown, input: Record<string, unknown>) =>
+    standing(container, input),
+  secondsAt: (at: Date | string) => Math.floor(new Date(at).getTime() / 1000),
 }))
 jest.mock("../audit/context", () => ({
   auditContext: () => ({ request_id: "req_1", ip: "203.0.113.9", user_agent: "QT Panel" }),
@@ -30,7 +43,7 @@ interface Fake {
   claims?: Record<string, unknown> | null
   /** Medusa's verified auth context, once `authenticate` ran. */
   auth?: Record<string, unknown>
-  session?: { id: string; user_id: string } | null
+  session?: { id: string; user_id: string; auth_identity_id?: string; opened_at?: Date } | null
   openSession?: jest.Mock
 }
 
@@ -73,6 +86,8 @@ beforeEach(() => {
   jest.spyOn(logger, "info").mockImplementation(() => undefined)
   jest.spyOn(logger, "warn").mockImplementation(() => undefined)
   runWorkflow.mockReset()
+  runReopen.mockReset()
+  standing.mockReset().mockResolvedValue("ok")
 })
 
 afterEach(() => {
@@ -154,6 +169,47 @@ describe("guardAppSession: every app request reads its session (adr/0094 Ek 2026
       expect(sessions.openSession).not.toHaveBeenCalled()
     }
   )
+
+  it.each([
+    ["opened before the password last changed", "password_changed"],
+    ["whose login is gone", "identity_missing"],
+  ])(
+    "refuses a session %s even though it was never ended (PR #735 review O2)",
+    async (_label, verdict) => {
+      standing.mockResolvedValue(verdict)
+      const opened = new Date("2026-12-11T10:00:00.000Z")
+      const { req } = request({
+        claims: appClaims(),
+        session: {
+          id: SESSION,
+          user_id: "user_1",
+          auth_identity_id: "authid_1",
+          opened_at: opened,
+        },
+      })
+
+      expect(await run(guardAppSession, req)).toMatchObject({
+        passed: false,
+        status: 401,
+        message: "staff_app.session_ended",
+      })
+      expect(standing).toHaveBeenCalledWith(expect.anything(), {
+        identityId: "authid_1",
+        provedAt: Math.floor(opened.getTime() / 1000),
+      })
+    }
+  )
+
+  it("hands a failure to read the password's change to the error handler (fails closed)", async () => {
+    const failure = new Error("database down")
+    standing.mockRejectedValue(failure)
+    const { req } = request({ claims: appClaims(), session: { id: SESSION, user_id: "user_1" } })
+
+    const result = await run(guardAppSession, req)
+
+    expect(result.passed).toBe(false)
+    expect(result.next).toHaveBeenCalledWith(failure)
+  })
 
   it("hands a failure to read the session to the error handler", async () => {
     const failure = new Error("database down")
@@ -244,11 +300,83 @@ describe("ending app sessions", () => {
     )
   })
 
+  it("throws a failure when strict: the change waiting on it does not happen", async () => {
+    const failure = new Error("database down")
+    runWorkflow.mockRejectedValue(failure)
+    const { req } = request({})
+
+    await expect(
+      endAppSessions(req.scope, { userId: "user_2", reason: "mfa_reset", strict: true })
+    ).rejects.toBe(failure)
+  })
+
   it("counts open sessions, null when they cannot be read", async () => {
     const { req, sessions } = request({})
     await expect(openAppSessionCount(req.scope, "user_1")).resolves.toBe(2)
 
     sessions.openCount.mockRejectedValue(new Error("database down"))
     await expect(openAppSessionCount(req.scope, "user_1")).resolves.toBeNull()
+  })
+})
+
+describe("endOtherAppSessionsBefore: one's own 2FA off (PR #735 review O1)", () => {
+  it("ends the member's other app sessions before the change, strict, keeping the asking one", async () => {
+    runWorkflow.mockResolvedValue({ result: ["appses_2"] })
+    const { req } = request({ auth: appClaims() })
+
+    const result = await run(
+      endOtherAppSessionsBefore("mfa_disabled", () => true),
+      req
+    )
+
+    expect(result.passed).toBe(true)
+    expect(runWorkflow.mock.calls[0]?.[0]).toMatchObject({
+      input: { user_id: "user_1", reason: "mfa_disabled", except: SESSION, only: null },
+    })
+  })
+
+  it("ends nothing for a setup left half-way (no enabled factor)", async () => {
+    const { req } = request({ auth: appClaims() })
+
+    expect(
+      (
+        await run(
+          endOtherAppSessionsBefore("mfa_disabled", () => false),
+          req
+        )
+      ).passed
+    ).toBe(true)
+    expect(runWorkflow).not.toHaveBeenCalled()
+  })
+
+  it("stops the change when the sessions cannot be ended", async () => {
+    const failure = new Error("database down")
+    runWorkflow.mockRejectedValue(failure)
+    const { req } = request({ auth: { actor_type: "user", actor_id: "user_1" } })
+
+    const result = await run(
+      endOtherAppSessionsBefore("mfa_disabled", () => true),
+      req
+    )
+
+    expect(result.passed).toBe(false)
+    expect(result.next).toHaveBeenCalledWith(failure)
+  })
+})
+
+describe("keepRequestingAppSession: a password changed from the app (PR #735 review O2)", () => {
+  it("moves the asking app session's opened_at, so the password check keeps it", async () => {
+    runReopen.mockResolvedValue({ result: true })
+    const { req } = request({ auth: appClaims() })
+
+    await expect(keepRequestingAppSession(req, "user_1")).resolves.toBe(true)
+    expect(runReopen).toHaveBeenCalledWith({ input: { id: SESSION, user_id: "user_1" } })
+  })
+
+  it("keeps nothing for a request from the panel", async () => {
+    const { req } = request({ auth: { actor_type: "user", actor_id: "user_1" } })
+
+    await expect(keepRequestingAppSession(req, "user_1")).resolves.toBe(false)
+    expect(runReopen).not.toHaveBeenCalled()
   })
 })

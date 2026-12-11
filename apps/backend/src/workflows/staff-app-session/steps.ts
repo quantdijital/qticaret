@@ -5,6 +5,8 @@ import type AuditLogModuleService from "../../modules/audit-log/service"
 import { STAFF_APP_SESSION_MODULE } from "../../modules/staff-app-session"
 import type StaffAppSessionModuleService from "../../modules/staff-app-session/service"
 import type { AppSessionEndReason, RotateOutcome } from "../../modules/staff-app-session/service"
+import { secondsAt, staffStanding } from "../../api/http/staff-app-standing"
+import type { Standing } from "../../api/http/staff-app-standing"
 
 /**
  * The staff app's session steps (adr/0094 Ek 2026-12-11). No step ever
@@ -76,6 +78,7 @@ export const openAppSessionStep = createStep(
       device_label: input.device_label,
       mfa_enabled: input.mfa_enabled,
       mfa_completed_at: input.mfa_completed_at ? new Date(input.mfa_completed_at) : null,
+      opened_at: now,
       last_used_at: now,
       expires_at: new Date(input.expires_at),
     })
@@ -112,15 +115,63 @@ export interface RotateInput {
   facts: RequestFacts | null
 }
 
+const END_FOR: Record<Exclude<Standing, "ok">, AppSessionEndReason> = {
+  password_changed: "password_change",
+  identity_missing: "staff_removed",
+  not_staff: "staff_removed",
+}
+
 /**
- * One rotation (the module's conditional update). A reuse ends the
- * session in the same statement and is recorded here. Not undone: a
- * rotated hash cannot be put back without the old one, and nothing
- * follows it.
+ * An open session whose login is gone, whose password changed after it
+ * opened, or whose member has no role any more (security review of PR
+ * #735, O2 and D2) ends here, before any rotation: it mints nothing. True
+ * when it ended. Read before rotating, so a failing read leaves the
+ * presented token current (a retry is not taken for a reuse).
+ */
+async function endOutlived(container: Container, input: RotateInput): Promise<boolean> {
+  const open = await sessions(container).openSession(input.id)
+  if (!open) {
+    return false
+  }
+  const standing = await staffStanding(container, {
+    userId: open.user_id,
+    identityId: open.auth_identity_id,
+    provedAt: secondsAt(open.opened_at),
+  })
+  if (standing === "ok") {
+    return false
+  }
+  const reason = END_FOR[standing]
+  const ended = await sessions(container).endSessions({
+    user_id: open.user_id,
+    reason,
+    only: input.id,
+  })
+  if (ended.length > 0) {
+    await record(container, {
+      action: "staff_app.session_ended",
+      user_id: open.user_id,
+      session_id: input.id,
+      outcome: 401,
+      changes: { reason, standing },
+      facts: input.facts,
+    })
+  }
+  return true
+}
+
+/**
+ * One rotation (the module's conditional update), after the session's
+ * standing (`endOutlived`). A reuse ends the session in the same
+ * statement and is recorded here. Not undone: a rotated hash cannot be
+ * put back without the old one, and nothing follows it.
  */
 export const rotateAppSessionStep = createStep(
   "staff-app-session-rotate",
   async (input: RotateInput, { container }) => {
+    if (await endOutlived(container, input)) {
+      return new StepResponse<RotateOutcome>({ outcome: "invalid" })
+    }
     const outcome: RotateOutcome = await sessions(container).rotate({
       id: input.id,
       presented: input.presented_hash,
@@ -171,5 +222,18 @@ export const endAppSessionsStep = createStep(
       })
     }
     return new StepResponse(ended)
+  }
+)
+
+/**
+ * The member changed their password from this app session: it proved the
+ * new one, so its `opened_at` moves to now and the password-change check
+ * keeps it. Nothing follows it in its workflow: not undone.
+ */
+export const reopenAppSessionStep = createStep(
+  "staff-app-session-reopen",
+  async (input: { id: string; user_id: string }, { container }) => {
+    const moved = await sessions(container).reopen({ ...input, at: new Date() })
+    return new StepResponse(moved)
   }
 )

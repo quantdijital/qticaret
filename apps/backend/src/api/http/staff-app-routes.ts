@@ -3,15 +3,17 @@ import type { AuthenticatedMedusaRequest, MedusaRequest } from "@medusajs/framew
 import { sessionOfRefreshToken } from "../../lib/staff/app-session/tokens"
 import { RATE_LIMIT_PROFILES } from "../../lib/security/rate-limit"
 import { AuthPostAppRefresh, AuthPostAppSession } from "../auth/app-session/validators"
-import { tokenAfterPasswordChange } from "./password-change"
 import { rateLimit } from "./rate-limit"
+import { exchangeOnce, requireStaffStanding } from "./staff-app-exchange"
 import { guardAppSession, requireAppToken, requireSignInToken } from "./staff-app-session"
 
 const memberOf = (req: MedusaRequest) =>
   (req as Partial<AuthenticatedMedusaRequest>).auth_context?.actor_id
 
-// Counted per session the token names, from any address (a malformed token counts nowhere:
-// the area-wide `/auth/*` limit per address still does)
+// Counted per session the token names and per address (security review of PR #735, D3): a
+// session id is no secret (it is in the token), so a count of its own from any address would
+// let anyone who saw it lock the app out of refreshing. A malformed token counts nowhere:
+// the area-wide `/auth/*` limit per address still does
 const sessionOfBody = (req: MedusaRequest) => {
   const token = (req.body as { refresh_token?: unknown } | undefined)?.refresh_token
   return typeof token === "string" ? (sessionOfRefreshToken(token) ?? undefined) : undefined
@@ -37,9 +39,12 @@ export const STAFF_APP_ROUTES = [
       // Medusa's own check: a valid user token, with its 2FA code when the member has 2FA
       authenticate("user", ["bearer"]),
       requireSignInToken,
-      tokenAfterPasswordChange,
+      // Its login still there, signed in after the last password change, still on the team
+      requireStaffStanding,
       rateLimit(() => RATE_LIMIT_PROFILES.staff_app_session, { identity: memberOf }),
       validateAndTransformBody(AuthPostAppSession),
+      // Last: a request refused above does not use the sign-in token up
+      exchangeOnce(),
     ],
   },
   {

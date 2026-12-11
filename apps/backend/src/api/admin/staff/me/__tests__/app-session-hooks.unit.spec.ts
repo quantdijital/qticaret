@@ -16,7 +16,9 @@ import { GET as countSessions } from "../sessions/route"
 const endOtherAppSessions = jest.fn()
 const endAppSessions = jest.fn()
 const openAppSessionCount = jest.fn()
+const keepRequestingAppSession = jest.fn()
 jest.mock("../../../../http/staff-app-session", () => ({
+  keepRequestingAppSession: (...args: unknown[]) => keepRequestingAppSession(...args) as unknown,
   endOtherAppSessions: (...args: unknown[]) => endOtherAppSessions(...args) as unknown,
   endAppSessions: (...args: unknown[]) => endAppSessions(...args) as unknown,
   openAppSessionCount: (...args: unknown[]) => openAppSessionCount(...args) as unknown,
@@ -69,6 +71,7 @@ function response() {
 beforeEach(() => {
   jest.resetAllMocks()
   endOtherAppSessions.mockResolvedValue(1)
+  keepRequestingAppSession.mockResolvedValue(true)
   endAppSessions.mockResolvedValue(2)
   endOtherSessions.mockResolvedValue(2)
   passwordRun.mockResolvedValue({ result: undefined })
@@ -99,12 +102,39 @@ describe("the member's own changes", () => {
     expect(body()).toEqual({ changed: true, sessions_ended: 3 })
   })
 
+  it("keeps the asking app session, then ends the other app sessions before the web steps (PR #735 review O2)", async () => {
+    const order: string[] = []
+    keepRequestingAppSession.mockImplementation(() => {
+      order.push("keep")
+      return Promise.resolve(true)
+    })
+    endOtherAppSessions.mockImplementation(() => {
+      order.push("end_app")
+      return Promise.resolve(1)
+    })
+    endReauthWindows.mockImplementation(() => {
+      order.push("windows")
+      return Promise.resolve()
+    })
+    endOtherSessions.mockImplementation(() => {
+      order.push("web")
+      return Promise.resolve(2)
+    })
+    const req = request()
+
+    await changePassword(req as never, response().res)
+
+    expect(keepRequestingAppSession).toHaveBeenCalledWith(req, "user_1")
+    expect(order).toEqual(["keep", "end_app", "windows", "web"])
+  })
+
   it("does not end app sessions when the password change fails", async () => {
     passwordRun.mockRejectedValue(new Error("weak password"))
     const { res } = response()
 
     await expect(changePassword(request() as never, res)).rejects.toThrow("weak password")
     expect(endOtherAppSessions).not.toHaveBeenCalled()
+    expect(keepRequestingAppSession).not.toHaveBeenCalled()
   })
 
   it("counts app sessions among the open ones, and on their own", async () => {

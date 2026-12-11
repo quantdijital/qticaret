@@ -7,6 +7,9 @@ import { registerProcessCache } from "../../lib/cache/process-caches"
  * forgets its entry at once (`forgetPasswordChange`).
  */
 
+/** Where the identity keeps when its password last changed (app_metadata). */
+export const PASSWORD_CHANGED_AT = "password_changed_at"
+
 const CACHE_MS = 5_000
 const CACHE_ENTRIES = 5_000
 

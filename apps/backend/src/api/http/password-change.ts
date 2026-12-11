@@ -9,7 +9,7 @@ import { errorSummary, logger } from "../../lib/logging"
 import { clearUnconfirmedDetailsWorkflow } from "../../workflows/account/clear-unconfirmed-details"
 import { bearerTokenOf, claimsOf } from "./bearer"
 import { rejectRequest } from "./reject"
-import { forgetPasswordChange } from "./password-epoch-cache"
+import { PASSWORD_CHANGED_AT, forgetPasswordChange } from "./password-epoch-cache"
 import { reauthWindowStore } from "../../lib/staff/reauth-window"
 import { endAppSessions } from "./staff-app-session"
 
@@ -24,8 +24,7 @@ import { endAppSessions } from "./staff-app-session"
  * refreshes, opens a session nor opens a customer account.
  */
 
-/** Where the identity keeps when its password last changed (app_metadata). */
-export const PASSWORD_CHANGED_AT = "password_changed_at"
+export { PASSWORD_CHANGED_AT }
 const KEY = PASSWORD_CHANGED_AT
 
 /** The bearer token's identity and when it was given (seconds). */

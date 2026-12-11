@@ -329,10 +329,12 @@ export const RATE_LIMIT_PROFILES = {
     perIdentityAnyIp: { max: 10, windowMs: 15 * MINUTE },
   },
   // adr/0094 Ek 2026-12-11 §3: the staff app's refreshes per session (one each quarter
-  // hour, a few retries), and its sign-ins per member, from any address
+  // hour, a few retries) and address: the session id is no secret, and a count of its own
+  // from any address would let whoever saw it lock the app out (PR #735 review D3). Its
+  // sign-ins per member, from any address
   staff_app_refresh: {
     name: "staff_app_refresh",
-    perIdentityAnyIp: { max: 20, windowMs: 15 * MINUTE },
+    perIdentity: { max: 20, windowMs: 15 * MINUTE },
   },
   staff_app_session: {
     name: "staff_app_session",

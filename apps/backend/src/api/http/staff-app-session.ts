@@ -10,12 +10,16 @@ import { SIGN_IN_TOKEN_MAX_AGE_SECONDS, appSessionOf } from "../../lib/staff/app
 import { STAFF_APP_SESSION_MODULE } from "../../modules/staff-app-session"
 import type StaffAppSessionModuleService from "../../modules/staff-app-session/service"
 import type { AppSessionEndReason } from "../../modules/staff-app-session/service"
-import { endStaffAppSessionsWorkflow } from "../../workflows/staff-app-session"
+import {
+  endStaffAppSessionsWorkflow,
+  reopenStaffAppSessionWorkflow,
+} from "../../workflows/staff-app-session"
 import type { RequestFacts } from "../../workflows/staff-app-session"
 import { auditContext } from "./audit/context"
 import { claimsOf } from "./bearer"
 import { rejectRequest } from "./reject"
 import { routePath } from "./request-path"
+import { credentialsStanding, secondsAt } from "./staff-app-standing"
 
 /**
  * The staff app's sessions as a request meets them (adr/0094 Ek
@@ -83,6 +87,16 @@ export async function guardAppSession(
       ended(req, res, "app_session_ended")
       return
     }
+    // Opened before the password last changed, or its login gone: refused even when ending it
+    // failed (security review of PR #735, O2)
+    const standing = await credentialsStanding(req.scope, {
+      identityId: session.auth_identity_id,
+      provedAt: secondsAt(session.opened_at),
+    })
+    if (standing !== "ok") {
+      ended(req, res, `app_session_${standing}`)
+      return
+    }
     next()
   } catch (error) {
     next(error)
@@ -92,7 +106,8 @@ export async function guardAppSession(
 /**
  * `POST /auth/app-session`: only Medusa's own sign-in token, fresh (ten
  * minutes) and made for a user, opens an app session. An app access token
- * cannot open another: a stolen one must not start a family of its own.
+ * cannot open another. A plain Medusa token can (it is what a sign-in
+ * gives), and Medusa's own refresh renews one: adr/0094 Ek §7.1.
  */
 export function requireSignInToken(
   req: MedusaRequest,
@@ -126,11 +141,14 @@ export function requireAppToken(req: MedusaRequest, res: MedusaResponse, next: M
 }
 
 /**
- * Ends the member's app sessions; with `keepRequesting`, all but the one
- * making the request (a password change or "end others" from the app
- * keeps the app signed in, as the web keeps its own session). Returns how
- * many ended; a failure is logged, never thrown, as the change itself has
- * been made.
+ * Ends the member's app sessions; with `except`, all but that one (a
+ * password change or "end others" from the app keeps the app signed in,
+ * as the web keeps its own session). Returns how many ended. A failure is
+ * logged and 0 returned, as the change itself has been made; with
+ * `strict` it is thrown, for an end that runs before its change (a 2FA
+ * reset, turning one's 2FA off), so the change waits for it. A password
+ * change need not be strict: a session opened before it is refused anyway
+ * (`credentialsStanding`).
  */
 export async function endAppSessions(
   container: MedusaContainer,
@@ -140,6 +158,7 @@ export async function endAppSessions(
     except?: string | null
     only?: string | null
     facts?: RequestFacts | null
+    strict?: boolean
   }
 ): Promise<number> {
   try {
@@ -155,22 +174,73 @@ export async function endAppSessions(
     return result.length
   } catch (error) {
     logger.warn({ event: "staff_app.session_end_failed", err: errorSummary(error) })
+    if (input.strict) {
+      throw error
+    }
     return 0
   }
 }
 
-/** The request's own member: their other app sessions end (password change, "end others"). */
+/**
+ * The request's own member: their other app sessions end (password
+ * change, "end others", their 2FA turned off).
+ */
 export function endOtherAppSessions(
   req: MedusaRequest,
   userId: string,
-  reason: Extract<AppSessionEndReason, "password_change" | "end_others">
+  reason: Extract<AppSessionEndReason, "password_change" | "end_others" | "mfa_disabled">,
+  options: { strict?: boolean } = {}
 ): Promise<number> {
   return endAppSessions(req.scope, {
     userId,
     reason,
     except: verifiedAppSessionOf(req),
     facts: requestFactsOf(req),
+    ...(options.strict ? { strict: true } : {}),
   })
+}
+
+/**
+ * `DELETE /auth/mfa/factors/:id` (one's own 2FA off): the member's other
+ * app sessions end before the change, as their step-up windows do
+ * (`endOwnWindows`), the asking one kept. Only when `when` holds (an
+ * enabled factor; a setup left half-way ends nothing). A failure stops
+ * the change (strict).
+ */
+export function endOtherAppSessionsBefore(
+  reason: Extract<AppSessionEndReason, "mfa_disabled">,
+  when: (req: MedusaRequest) => boolean | Promise<boolean>
+) {
+  return async (req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction) => {
+    try {
+      const actor = authOf(req)
+      if (actor?.actor_type === "user" && actor.actor_id && (await when(req))) {
+        await endOtherAppSessions(req, actor.actor_id, reason, { strict: true })
+      }
+      next()
+    } catch (error) {
+      next(error)
+    }
+  }
+}
+
+/**
+ * The member changed their password from this request: if it is an app
+ * session of theirs, it proved the new password and is kept (its
+ * `opened_at` moves to now). False when there is none or it did not move.
+ */
+export async function keepRequestingAppSession(
+  req: MedusaRequest,
+  userId: string
+): Promise<boolean> {
+  const id = verifiedAppSessionOf(req)
+  if (!id) {
+    return false
+  }
+  const { result } = await reopenStaffAppSessionWorkflow(req.scope).run({
+    input: { id, user_id: userId },
+  })
+  return result
 }
 
 /** How many app sessions the member has open; null when it cannot be read. */

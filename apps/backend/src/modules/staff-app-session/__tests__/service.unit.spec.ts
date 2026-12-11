@@ -18,6 +18,7 @@ interface Row {
   previous_hash: string | null
   mfa_enabled: boolean
   mfa_completed_at: Date | null
+  opened_at: Date
   last_used_at: Date
   expires_at: Date
   revoked_at: Date | null
@@ -32,6 +33,7 @@ const facts = (row: Row) => ({
   auth_identity_id: row.auth_identity_id,
   mfa_enabled: row.mfa_enabled,
   mfa_completed_at: row.mfa_completed_at,
+  opened_at: row.opened_at,
 })
 
 /** The service's three conditional statements, applied to `rows`. */
@@ -86,6 +88,17 @@ function execute(sql: string, params: unknown[]): Promise<unknown[]> {
     }
     return Promise.resolve(ended.map((row) => ({ id: row.id })))
   }
+  if (sql.includes("SET opened_at = ?")) {
+    const [when, , id, userId, now] = params as [Date, Date, string, string, Date]
+    const row = rows.find(
+      (r) => r.id === id && r.user_id === userId && r.revoked_at === null && r.expires_at > now
+    )
+    if (!row) {
+      return Promise.resolve([])
+    }
+    row.opened_at = when
+    return Promise.resolve([{ id: row.id }])
+  }
   throw new Error(`unexpected statement: ${sql}`)
 }
 
@@ -104,6 +117,7 @@ function open(fields: Partial<Row> = {}): Row {
     previous_hash: null,
     mfa_enabled: true,
     mfa_completed_at: T0,
+    opened_at: T0,
     last_used_at: T0,
     expires_at: at(LIFETIME),
     revoked_at: null,
@@ -142,6 +156,7 @@ describe("rotate: the refresh chain", () => {
         auth_identity_id: "authid_1",
         mfa_enabled: true,
         mfa_completed_at: T0,
+        opened_at: T0,
       },
     })
     expect(row).toMatchObject({ refresh_hash: "hash-b", previous_hash: "hash-a" })
@@ -255,6 +270,29 @@ describe("endSessions", () => {
       "appses_2",
     ])
     expect(rows[0]?.revoked_reason).toBe("logout")
+  })
+})
+
+describe("reopen: a password changed from the session keeps it (PR #735 review O2)", () => {
+  const reopen = (input: Parameters<StaffAppSessionModuleService["reopen"]>[0]) =>
+    StaffAppSessionModuleService.prototype.reopen.call(service, input, context)
+
+  it("moves the member's own open session's opened_at", async () => {
+    const row = open()
+
+    await expect(reopen({ id: "appses_1", user_id: "user_1", at: at(DAY) })).resolves.toBe(true)
+    expect(row.opened_at).toEqual(at(DAY))
+  })
+
+  it.each([
+    ["another member's session", {}, "user_2"],
+    ["an ended session", { revoked_at: T0, revoked_reason: "logout" }, "user_1"],
+    ["an expired session", { expires_at: at(DAY / 2) }, "user_1"],
+  ])("moves nothing for %s", async (_label, fields, userId) => {
+    const row = open(fields)
+
+    await expect(reopen({ id: "appses_1", user_id: userId, at: at(DAY) })).resolves.toBe(false)
+    expect(row.opened_at).toEqual(T0)
   })
 })
 

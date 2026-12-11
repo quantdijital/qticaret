@@ -7,7 +7,6 @@ import {
   deviceLabelOf,
   newRefreshToken,
   refreshHash,
-  sameHash,
   sessionOfRefreshToken,
   signAccessToken,
 } from "../tokens"
@@ -139,14 +138,6 @@ describe("the refresh token", () => {
     expect(refreshHash(newRefreshToken(SESSION), KEY)).not.toBe(hash)
   })
 
-  it("compares hashes in constant time, unequal lengths included", () => {
-    const hash = refreshHash(newRefreshToken(SESSION), KEY)
-
-    expect(sameHash(hash, hash)).toBe(true)
-    expect(sameHash(hash, refreshHash(newRefreshToken(SESSION), KEY))).toBe(false)
-    expect(sameHash(hash, hash.slice(1))).toBe(false)
-  })
-
   it("keeps the session thirty days", () => {
     expect(SESSION_LIFETIME_MS).toBe(30 * 24 * 60 * 60 * 1000)
   })
@@ -159,6 +150,15 @@ describe("deviceLabelOf", () => {
     ["  iPhone 15  ", "iPhone 15"],
     ["Pixel\n8\u0000", "Pixel 8"],
     ["x".repeat(80), "x".repeat(60)],
+    // C1 controls, bidi overrides and isolates, zero-width characters (PR #735 review I3)
+    ["Pixel\u0085 8", "Pixel  8"],
+    ["\u202eiPhone\u202c", "iPhone"],
+    ["\u2066Tab\u2069let", "Tab let"],
+    ["i\u200bPad\ufeff", "i Pad"],
+    ["line\u2028break", "line break"],
+    ["\u200b\u200d", null],
+    // Cut in code points: an emoji at the edge is kept whole or dropped, never halved
+    ["x".repeat(59) + "\u{1F600}y", "x".repeat(59) + "\u{1F600}"],
   ])("makes %j into %j", (given, expected) => {
     expect(deviceLabelOf(given)).toBe(expected)
   })

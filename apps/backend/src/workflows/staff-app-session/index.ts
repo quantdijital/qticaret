@@ -4,6 +4,7 @@ import {
   endAppSessionsStep,
   openAppSessionStep,
   recordAppSessionOpenedStep,
+  reopenAppSessionStep,
   rotateAppSessionStep,
 } from "./steps"
 import type { EndSessionsInput, OpenSessionInput, RequestFacts, RotateInput } from "./steps"
@@ -35,4 +36,11 @@ export const refreshStaffAppSessionWorkflow = createWorkflow(
 export const endStaffAppSessionsWorkflow = createWorkflow(
   "staff-app-session-end",
   (input: WorkflowData<EndSessionsInput>) => new WorkflowResponse(endAppSessionsStep(input))
+)
+
+/** The member's own app session after a password change made from it: kept (`opened_at` now). */
+export const reopenStaffAppSessionWorkflow = createWorkflow(
+  "staff-app-session-reopen",
+  (input: WorkflowData<{ id: string; user_id: string }>) =>
+    new WorkflowResponse(reopenAppSessionStep(input))
 )

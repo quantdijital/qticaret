@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto"
+import { randomBytes, randomUUID } from "node:crypto"
 import { generateJwtToken } from "@medusajs/framework/utils"
 import { hashPii, parseKey } from "@qticaret/server-kit"
 import { parseEnv } from "../../env"
@@ -9,7 +9,9 @@ import { parseEnv } from "../../env"
  * `authenticate("user", ["bearer"])` route takes it as it is; it lives a
  * quarter of an hour (Medusa verifies `exp`, ignoreExpiration off) and
  * names its session in `qt_app_session`. The refresh token is
- * `qta1.<session>.<256 random bits>`; only its keyed hash is ever stored.
+ * `qta1.<session>.<256 random bits>`; only its keyed hash is ever stored,
+ * and a refresh finds it by that hash with SQL equality (no constant-time
+ * compare: a keyed hash of 256 random bits leaves timing nothing to learn).
  */
 
 /** The claim naming an access token's app session (signed: it is part of `auth_context`). */
@@ -47,13 +49,6 @@ export function sessionOfRefreshToken(token: string): string | null {
 /** The keyed hash a refresh token is stored and found by. */
 export function refreshHash(token: string, key: Buffer = keyOf()): string {
   return hashPii(token, key, "staff-app-refresh")
-}
-
-/** Two hashes compared in constant time. */
-export function sameHash(a: string, b: string): boolean {
-  const left = Buffer.from(a)
-  const right = Buffer.from(b)
-  return left.length === right.length && timingSafeEqual(left, right)
 }
 
 export interface AccessClaims {
@@ -102,9 +97,13 @@ export function appSessionOf(claims: Record<string, unknown> | null | undefined)
   return typeof value === "string" && SESSION_ID.test(value) ? value : null
 }
 
-/** A device label as the app sends it: trimmed, control characters out, 60 at most. */
+// Control characters (C0, DEL, C1), format characters (bidi overrides and isolates, zero-width
+// ones: security review of PR #735, I3) and line or paragraph separators
+const UNPRINTABLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu
+
+/** A device label as the app sends it: unprintable characters out, trimmed, 60 at most. */
 export function deviceLabelOf(value: string | undefined): string | null {
-  // eslint-disable-next-line no-control-regex -- control characters are what is removed
-  const label = (value ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim()
-  return label === "" ? null : label.slice(0, 60)
+  const label = (value ?? "").replace(UNPRINTABLE, " ").trim()
+  // Counted in code points: a cut never leaves half of a character
+  return label === "" ? null : Array.from(label).slice(0, 60).join("")
 }

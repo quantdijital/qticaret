@@ -7,6 +7,10 @@ export const APP_SESSION_END_REASONS = [
   "end_others",
   "staff_removed",
   "reuse",
+  /** The owner reset the member's 2FA (their phone lost): every session ends. */
+  "mfa_reset",
+  /** The member turned their own 2FA off: their other sessions end. */
+  "mfa_disabled",
 ] as const
 
 /**
@@ -26,6 +30,12 @@ export const StaffAppSession = model
     device_label: model.text().nullable(),
     mfa_enabled: model.boolean().default(false),
     mfa_completed_at: model.dateTime().nullable(),
+    /**
+     * When its credentials were last proved: the sign-in, or a password
+     * change made from this very session. A session opened before the
+     * identity's password changed is refused even if ending it failed.
+     */
+    opened_at: model.dateTime(),
     last_used_at: model.dateTime(),
     /** Slides with every refresh: 30 days from the last one. */
     expires_at: model.dateTime(),

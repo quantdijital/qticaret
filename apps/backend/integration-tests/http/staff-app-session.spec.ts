@@ -1,5 +1,8 @@
 import { randomUUID } from "node:crypto"
+import { Modules } from "@medusajs/framework/utils"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
+import { STAFF_APP_SESSION_MODULE } from "../../src/modules/staff-app-session"
+import type StaffAppSessionModuleService from "../../src/modules/staff-app-session/service"
 import { createAdminUser } from "../helpers/admin"
 import type { HttpClient } from "../helpers/http"
 import { settle } from "../helpers/http"
@@ -45,6 +48,28 @@ medusaIntegrationTestRunner({
 
     const refresh = (token: string) =>
       post<AppTokens>("/auth/app-refresh", { refresh_token: token })
+
+    /** The member signs in again: a sign-in token opens one app session only (PR #735 review D1). */
+    async function signInAgain(member: { email: string; password: string }) {
+      // Medusa's sign-in token has no random part: one of another second
+      await new Promise((resolve) => setTimeout(resolve, 1100))
+      const login = await http.post<{ token: string }>("/auth/user/emailpass", {
+        email: member.email,
+        password: member.password,
+      })
+      return bearer(login.data.token)
+    }
+
+    const sessions = () =>
+      getContainer().resolve<StaffAppSessionModuleService>(STAFF_APP_SESSION_MODULE)
+
+    const endReasonOf = async (id: string) => {
+      const [row] = await sessions().listStaffAppSessions(
+        { id },
+        { select: ["revoked_reason"], take: 1 }
+      )
+      return row?.revoked_reason ?? null
+    }
 
     it("opens a session whose access token works on the admin API and rotates on refresh", async () => {
       const { app } = await signedIn()
@@ -113,7 +138,7 @@ medusaIntegrationTestRunner({
 
     it("keeps the app session asking and ends the others with a password change", async () => {
       const { member, app } = await signedIn("operations")
-      const other = await post<AppTokens>("/auth/app-session", {}, member.plain)
+      const other = await post<AppTokens>("/auth/app-session", {}, await signInAgain(member))
 
       const counted = await get("/admin/staff/me/sessions", bearer(app.access_token))
       const changed = await post(
@@ -132,9 +157,49 @@ medusaIntegrationTestRunner({
       expect(thereRefresh.status).toBe(401)
     })
 
+    it("refuses a session opened before the password changed even if ending it failed (PR #735 review O2)", async () => {
+      const { app } = await signedIn("operations")
+      const open = await sessions().openSession(app.session_id)
+      const auth = getContainer().resolve(Modules.AUTH)
+      const identity = await auth.retrieveAuthIdentity(open?.auth_identity_id ?? "")
+      // The password changed after the session opened, and its end never happened
+      await auth.updateAuthIdentities({
+        id: identity.id,
+        app_metadata: {
+          ...(identity.app_metadata ?? {}),
+          password_changed_at: new Date(Date.now() + 5000).toISOString(),
+        },
+      })
+
+      const refreshed = await refresh(app.refresh_token)
+      const request = await get("/admin/staff/me", bearer(app.access_token))
+
+      expect([refreshed.status, keyOf(refreshed.data)]).toEqual([401, "staff_app.refresh_invalid"])
+      expect([request.status, keyOf(request.data)]).toEqual([401, "staff_app.session_ended"])
+      // The refresh ended it, as the password change should have
+      expect(await endReasonOf(app.session_id)).toBe("password_change")
+    })
+
+    it("ends every app session of a member whose 2FA the owner resets (PR #735 review O1)", async () => {
+      const owner = await createAdminUser(http, getContainer())
+      const { member, app } = await signedIn("operations")
+      const other = await post<AppTokens>("/auth/app-session", {}, await signInAgain(member))
+
+      const reset = await post(`/admin/staff/members/${member.userId}/reset-mfa`, {}, owner.headers)
+      const request = await get("/admin/staff/me", bearer(app.access_token))
+      const refreshed = await refresh(app.refresh_token)
+      const otherRefreshed = await refresh(other.data.refresh_token)
+
+      expect(reset.status).toBe(200)
+      expect(request.status).toBe(401)
+      expect(refreshed.status).toBe(401)
+      expect(otherRefreshed.status).toBe(401)
+      expect(await endReasonOf(app.session_id)).toBe("mfa_reset")
+    })
+
     it('keeps the app session asking and ends the others with "end other sessions"', async () => {
       const { member, app } = await signedIn()
-      const other = await post<AppTokens>("/auth/app-session", {}, member.plain)
+      const other = await post<AppTokens>("/auth/app-session", {}, await signInAgain(member))
       // A strict change: the password every time (no 2FA here)
       const proof = { "x-reauth-method": "password", "x-reauth-secret": member.password }
 

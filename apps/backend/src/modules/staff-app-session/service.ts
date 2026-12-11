@@ -17,6 +17,8 @@ export interface AppSessionFacts {
   auth_identity_id: string
   mfa_enabled: boolean
   mfa_completed_at: Date | null
+  /** When its credentials were last proved (the sign-in, or a password change from it). */
+  opened_at: Date
 }
 
 export type RotateOutcome =
@@ -30,9 +32,11 @@ interface SessionRow {
   auth_identity_id: string
   mfa_enabled: boolean
   mfa_completed_at: Date | string | null
+  opened_at: Date | string
 }
 
-const RETURNING = "RETURNING id, user_id, auth_identity_id, mfa_enabled, mfa_completed_at"
+const RETURNING =
+  "RETURNING id, user_id, auth_identity_id, mfa_enabled, mfa_completed_at, opened_at"
 
 const factsOf = (row: SessionRow): AppSessionFacts => ({
   id: row.id,
@@ -40,6 +44,7 @@ const factsOf = (row: SessionRow): AppSessionFacts => ({
   auth_identity_id: row.auth_identity_id,
   mfa_enabled: row.mfa_enabled,
   mfa_completed_at: row.mfa_completed_at === null ? null : new Date(row.mfa_completed_at),
+  opened_at: new Date(row.opened_at),
 })
 
 function managerOf(sharedContext: Context): EntityManager {
@@ -129,6 +134,26 @@ class StaffAppSessionModuleService extends MedusaService({ StaffAppSession }) {
     return ended.map((row) => row.id)
   }
 
+  /**
+   * The member's own session proved their credentials again (their
+   * password changed from it): its `opened_at` moves to `at`, so the
+   * password-change check keeps it. True when an open session of theirs moved.
+   */
+  @InjectTransactionManager()
+  async reopen(
+    input: { id: string; user_id: string; at: Date },
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<boolean> {
+    const moved: { id: string }[] = await managerOf(sharedContext).execute(
+      `UPDATE staff_app_session
+       SET opened_at = ?, updated_at = ?
+       WHERE id = ? AND user_id = ? AND revoked_at IS NULL AND expires_at > ? AND deleted_at IS NULL
+       RETURNING id`,
+      [input.at, input.at, input.id, input.user_id, input.at]
+    )
+    return moved.length > 0
+  }
+
   /** The session while it is open (not ended, not expired), else null. */
   @InjectManager()
   async openSession(
@@ -146,6 +171,7 @@ class StaffAppSessionModuleService extends MedusaService({ StaffAppSession }) {
           "auth_identity_id",
           "mfa_enabled",
           "mfa_completed_at",
+          "opened_at",
           "expires_at",
           "revoked_at",
         ],
