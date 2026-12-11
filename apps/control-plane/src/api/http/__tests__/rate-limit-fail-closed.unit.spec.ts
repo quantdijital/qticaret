@@ -1,7 +1,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import type { RateLimitStore } from "@qticaret/server-kit"
 import { CP_RATE_LIMIT_PROFILES } from "../../../lib/rate-limit-profiles"
-import { APP_ENTRY_ROUTE_MIDDLEWARES } from "../app-entry"
+import { APP_ENTRY_ROUTE_MIDDLEWARES, appEntryProof } from "../app-entry"
 import { rateLimit } from "../rate-limit"
 
 /**
@@ -41,7 +41,7 @@ function request(path: string) {
   return {
     originalUrl: path,
     method: "POST",
-    body: { email: "sahip@atolye.test", code: "123456" },
+    body: { email: "sahip@atolye.test", password: "x" },
     ip: "203.0.113.7",
     socket: {},
     headers: {},
@@ -73,12 +73,17 @@ async function run(
 }
 
 describe("a rate-limit store that fails outright", () => {
+  // The proof of work is no limit: with no proof it asks one before counting anything
   const limiters = APP_ENTRY_ROUTE_MIDDLEWARES.filter((route) => "methods" in route).flatMap(
-    (route) => route.middlewares.map((middleware) => ({ path: route.matcher, middleware }))
+    (route) =>
+      route.middlewares
+        .filter((middleware) => middleware !== appEntryProof)
+        .map((middleware) => ({ path: route.matcher, middleware }))
   )
 
   it("closes every limit of the staff app's entry gate (503)", async () => {
-    expect(limiters).toHaveLength(5)
+    // Per address, per e-mail an hour, per e-mail a day (adr/0094 Ek 2026-12-11b)
+    expect(limiters).toHaveLength(3)
     for (const { path, middleware } of limiters) {
       const out = await run(middleware, path)
       expect(out.next).not.toHaveBeenCalled()

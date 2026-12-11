@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+# Takes the live server to origin/main: three images under one release version
+# (YIL.AYGÜN.SIRA, e.g. 2026.1211.0; owners' decision 2026-12-11), in the local
+# registry and pinned by digest; the control plane's migrations with the new
+# image while it is stopped; the control plane and nginx restarted; the panels
+# swapped in (qt-web-derle). Shops are NOT upgraded here: each shop's upgrade
+# run (backup -> migrate -> start, rolls back by itself) is separate.
+#
+#   qt-guncelle <version>
+#       builds the three images here (fallback when the Mac is off; ~12 min)
+#   qt-guncelle --images <version> [--commit <sha>] [--web-from <dir>]
+#       no build: the images were pushed to 127.0.0.1:5000 by qt-yayinla on
+#       the Mac; --commit pins the checkout (compose file, nginx templates) to
+#       the commit the images were built from; --web-from swaps in panels
+#       built on the Mac instead of building them here
+#
+# Installed copy: /usr/local/bin/qt-guncelle (infra/deploy/README.md).
+# Log: /var/log/qticaret/guncelle.log. Run as oguzhan or deniz.
+set -euo pipefail
+
+usage() {
+  echo "usage: qt-guncelle <YIL.AYGÜN.SIRA>"
+  echo "       qt-guncelle --images <YIL.AYGÜN.SIRA> [--commit <sha>] [--web-from <dir>]"
+  exit 1
+}
+
+mode=build v="" want_commit="" web_from=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --images) mode=images; v=${2:-}; shift 2 || usage ;;
+    --commit) want_commit=${2:-}; shift 2 || usage ;;
+    --web-from) web_from=${2:-}; shift 2 || usage ;;
+    -h|--help) usage ;;
+    -*) usage ;;
+    *) [ -z "$v" ] || usage; v=$1; shift ;;
+  esac
+done
+[ -n "$v" ] || usage
+[[ $v =~ ^20[0-9]{2}\.[1-9][0-9]{0,3}\.[0-9]+(-[a-z0-9]+)?$ ]] || { echo "version must look like 2026.1211.0"; exit 1; }
+[ -z "$want_commit" ] || [[ $want_commit =~ ^[0-9a-f]{40}$ ]] || { echo "--commit needs a full sha"; exit 1; }
+[ -z "$web_from" ] || [ "$mode" = images ] || { echo "--web-from only with --images"; exit 1; }
+if [ -n "$web_from" ]; then
+  for p in panel cp-panel; do
+    [ -f "$web_from/$p/index.html" ] || { echo "missing $web_from/$p/index.html"; exit 1; }
+  done
+fi
+exec > >(tee -a /var/log/qticaret/guncelle.log) 2>&1
+
+repo=/opt/qticaret
+reg=127.0.0.1:5000
+cfg=/etc/qticaret
+C="sudo docker compose --env-file $cfg/compose.env -f $repo/infra/docker/compose.prod.yml"
+step() { echo "== $(date '+%F %T') $*"; }
+
+cd "$repo"
+step "git: main ($mode)"
+git checkout -q -- apps/panel/src/routeTree.gen.ts 2>/dev/null || true
+git fetch -q origin "+refs/heads/main:refs/remotes/origin/main"
+git switch -q main
+git merge -q --ff-only "${want_commit:-origin/main}"
+commit=$(git rev-parse HEAD)
+echo "commit $(git log --oneline -1)"
+if [ -n "$want_commit" ] && [ "$commit" != "$want_commit" ]; then
+  echo "main is at $commit, not $want_commit (main moved past it?): stopping here"
+  exit 1
+fi
+
+declare -A digest
+accept="application/vnd.oci.image.index.v1+json,application/vnd.oci.image.manifest.v1+json"
+accept="$accept,application/vnd.docker.distribution.manifest.list.v2+json,application/vnd.docker.distribution.manifest.v2+json"
+for name in backend storefront control-plane; do
+  start=$(date +%s)
+  if [ "$mode" = build ]; then
+    step "build qticaret-$name:$v"
+    DOCKER_BUILDKIT=1 docker build -f "infra/docker/$name.Dockerfile" \
+      --build-arg "QT_VERSION=$v" --build-arg "QT_COMMIT=$commit" \
+      -t "qticaret-$name:$v" -t "$reg/qticaret-$name:$v" --progress=plain . \
+      >> /var/log/qticaret/imaj-derle.log 2>&1
+    docker push -q "$reg/qticaret-$name:$v" > /dev/null
+    digest[$name]=$(docker inspect --format '{{index .RepoDigests 0}}' "$reg/qticaret-$name:$v")
+  else
+    step "pull qticaret-$name:$v"
+    d=$(curl -fsSI -H "Accept: $accept" "http://$reg/v2/qticaret-$name/manifests/$v" |
+      tr -d '\r' | awk 'tolower($1) == "docker-content-digest:" { print $2 }')
+    [ -n "$d" ] || { echo "qticaret-$name:$v is not in the registry (qt-yayinla pushed it?)"; exit 1; }
+    digest[$name]="$reg/qticaret-$name@$d"
+    docker pull -q "${digest[$name]}" > /dev/null
+    labels=$(docker inspect --format \
+      '{{index .Config.Labels "org.opencontainers.image.version"}} {{index .Config.Labels "org.opencontainers.image.revision"}}' \
+      "${digest[$name]}")
+    [ "$labels" = "$v $commit" ] || { echo "image labels '$labels' != '$v $commit': stopping here"; exit 1; }
+  fi
+  echo "   ${digest[$name]} ($(( $(date +%s) - start ))s)"
+  free -m | sed -n 2p
+done
+
+step "env: image digests"
+stamp=$(date +%Y%m%d-%H%M%S)
+sudo cp -p "$cfg/compose.env" "$cfg/compose.env.yedek-$stamp"
+sudo cp -p "$cfg/control-plane.env" "$cfg/control-plane.env.yedek-$stamp"
+sudo sed -i "s#^CONTROL_PLANE_IMAGE=.*#CONTROL_PLANE_IMAGE=${digest[control-plane]}#" "$cfg/compose.env"
+sudo sed -i "s#^CP_DOCKER_IMAGE=.*#CP_DOCKER_IMAGE=${digest[backend]}#; s#^CP_DOCKER_STOREFRONT_IMAGE=.*#CP_DOCKER_STOREFRONT_IMAGE=${digest[storefront]}#" "$cfg/control-plane.env"
+sudo grep -E '^CONTROL_PLANE_IMAGE=' "$cfg/compose.env"
+sudo grep -E '^CP_DOCKER_(IMAGE|STOREFRONT_IMAGE)=' "$cfg/control-plane.env"
+
+step "control plane: stop, migrate, start"
+$C stop control-plane
+# infra/docker/README.md: Medusa's own data scripts target commerce tables the control plane lacks
+$C run --rm --no-deps control-plane medusa db:migrate --skip-scripts --execute-safe-links 2>&1 |
+  grep -v -E "No (link|workflow|subscriber|job) to load" | tail -15
+$C up -d --no-deps control-plane
+s=""
+for _ in $(seq 1 40); do
+  s=$(docker inspect -f '{{.State.Health.Status}}' qticaret-control-plane-1 2>/dev/null || true)
+  [ "$s" = healthy ] && break
+  sleep 5
+done
+echo "control-plane: $s"
+[ "$s" = healthy ] || { echo "control plane NOT healthy: stopping here"; exit 1; }
+
+step "nginx: new templates"
+$C up -d --no-deps --force-recreate nginx
+sleep 10
+docker inspect -f '{{.State.Health.Status}}' qticaret-nginx-1
+
+step "panels"
+if [ -n "$web_from" ]; then
+  qt-web-derle --web-from "$web_from" | grep -E '^==|error' || true
+else
+  qt-web-derle | grep -E '^==|error' || true
+fi
+
+step "DONE $v ($commit)"

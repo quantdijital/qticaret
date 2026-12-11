@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { appSignIn, appSignOut, appVerifyChallenge, deviceLabel } from "./app-login"
+import {
+  appRedeemHandoff,
+  appSignIn,
+  appSignOut,
+  appVerifyChallenge,
+  deviceLabel,
+} from "./app-login"
 
 const tokens = vi.hoisted(() => ({
   open: vi.fn((token: string, label: string | null) =>
@@ -64,6 +70,50 @@ describe("app sign-in", () => {
       vi.fn(() => answer(401, { message: "Invalid email or password" }))
     )
     await expect(appSignIn(credentials)).rejects.toMatchObject({ status: 401 })
+    expect(tokens.open).not.toHaveBeenCalled()
+  })
+
+  it("redeems the entry gate's handoff for the app session", async () => {
+    const fetch = vi.fn().mockReturnValueOnce(answer(200, { token: "medusa" }))
+    vi.stubGlobal("fetch", fetch)
+    await expect(appRedeemHandoff("qth1.h")).resolves.toBeNull()
+    const [url, init] = fetch.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe("/auth/app-handoff")
+    expect(init.method).toBe("POST")
+    expect(JSON.parse(init.body as string)).toEqual({ handoff: "qth1.h" })
+    expect(tokens.open.mock.calls[0]?.[0]).toBe("medusa")
+  })
+
+  it("keeps the handoff's token for the 2FA code when the shop asks one", async () => {
+    const fetch = vi
+      .fn()
+      .mockReturnValueOnce(
+        answer(200, {
+          token: "waiting",
+          mfa_required: true,
+          mfa_challenge: { id: "ch_2", methods: ["totp"] },
+        })
+      )
+      .mockReturnValueOnce(answer(200, { token: "verified" }))
+    vi.stubGlobal("fetch", fetch)
+    await expect(appRedeemHandoff("qth1.h")).resolves.toEqual({ id: "ch_2", methods: ["totp"] })
+    expect(tokens.open).not.toHaveBeenCalled()
+
+    await appVerifyChallenge({ id: "ch_2", method: "totp", code: "123456" })
+    const [, init] = fetch.mock.calls[1] as [string, RequestInit]
+    expect(new Headers(init.headers).get("authorization")).toBe("Bearer waiting")
+    expect(tokens.open.mock.calls[0]?.[0]).toBe("verified")
+  })
+
+  it("fails a used or expired handoff with the shop's key", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => answer(401, { type: "unauthorized", message: "staff_app.handoff_invalid" }))
+    )
+    await expect(appRedeemHandoff("qth1.h")).rejects.toMatchObject({
+      status: 401,
+      code: "staff_app.handoff_invalid",
+    })
     expect(tokens.open).not.toHaveBeenCalled()
   })
 

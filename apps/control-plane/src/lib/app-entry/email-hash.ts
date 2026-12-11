@@ -16,10 +16,5 @@ export function directoryEmailHash(email: string): string {
   return hashPii(normalisedEmail(email), hashKey(), "cp-staff-directory.email")
 }
 
-/** A code's keyed hash, bound to its address's hash: the same code for another address differs. */
-export function entryCodeHash(emailHash: string, code: string): string {
-  return hashPii(`${emailHash}:${code}`, hashKey(), "app-entry.code")
-}
-
 /** A short, keyed name for an address in an audit row or a log line (never the address). */
 export const auditKeyOf = (emailHash: string): string => emailHash.slice(0, 24)

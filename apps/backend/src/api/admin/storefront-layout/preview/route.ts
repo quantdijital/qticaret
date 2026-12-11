@@ -2,7 +2,7 @@ import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/frame
 import { PREVIEW_PATH, layoutPreview } from "../../../../lib/content/preview-token"
 import { orderAccessKey } from "../../../../lib/orders/access-token"
 import { ValidationError } from "../../../../lib/errors"
-import { brandOf } from "../../../../workflows/messaging/brand"
+import { previewLink } from "../../../../lib/storefront/home"
 import { layoutRow } from "../../../../workflows/storefront/layout"
 
 /**
@@ -19,7 +19,5 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
     id: row.id,
     updated_at: (row as unknown as { updated_at: Date }).updated_at,
   })
-  const { storefrontUrl } = await brandOf(req.scope)
-  const path = `${PREVIEW_PATH}/${token}`
-  res.json({ url: storefrontUrl ? `${storefrontUrl}${path}` : path, path, expires_at })
+  res.json({ ...(await previewLink(req.scope, `${PREVIEW_PATH}/${token}`)), expires_at })
 }

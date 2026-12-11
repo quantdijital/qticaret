@@ -6,7 +6,15 @@ import {
   MedusaContext,
   MedusaService,
 } from "@medusajs/framework/utils"
+import { purgeHandoffRows, takeHandoffRow } from "./handoff-statements"
+import type { HandoffChallenge, TakenHandoff } from "./handoff-statements"
+import { StaffAppHandoff } from "./models/staff-app-handoff"
 import { APP_SESSION_END_REASONS, StaffAppSession } from "./models/staff-app-session"
+
+export type { HandoffChallenge, TakenHandoff } from "./handoff-statements"
+
+/** A handoff expired this long ago goes when the next one is made. */
+const HANDOFF_KEEP_MS = 24 * 60 * 60 * 1000
 
 export type AppSessionEndReason = (typeof APP_SESSION_END_REASONS)[number]
 
@@ -61,7 +69,58 @@ function managerOf(sharedContext: Context): EntityManager {
  * must not race is one conditional statement: of two refreshes with the
  * same token only one rotates, and a revoked or expired session never does.
  */
-class StaffAppSessionModuleService extends MedusaService({ StaffAppSession }) {
+class StaffAppSessionModuleService extends MedusaService({ StaffAppSession, StaffAppHandoff }) {
+  /**
+   * A one-step sign-in's handoff (adr/0094 Ek 2026-12-11b): its row, by
+   * the handoff's keyed hash; handoffs expired over a day ago go with it.
+   */
+  @InjectTransactionManager()
+  async issueHandoff(
+    input: {
+      id: string
+      handoff_hash: string
+      user_id: string
+      auth_identity_id: string
+      mfa_challenge: HandoffChallenge | null
+      expires_at: Date
+      now: Date
+    },
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<string> {
+    await purgeHandoffRows(
+      managerOf(sharedContext),
+      new Date(input.now.getTime() - HANDOFF_KEEP_MS)
+    )
+    await this.createStaffAppHandoffs(
+      {
+        id: input.id,
+        handoff_hash: input.handoff_hash,
+        user_id: input.user_id,
+        auth_identity_id: input.auth_identity_id,
+        mfa_challenge: input.mfa_challenge as unknown as Record<string, unknown> | null,
+        expires_at: input.expires_at,
+        used_at: null,
+      },
+      sharedContext
+    )
+    return input.id
+  }
+
+  /** Redeems a handoff once: its row, or null when unknown, used or expired. */
+  @InjectTransactionManager()
+  async takeHandoff(
+    input: { hash: string; now: Date },
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<TakenHandoff | null> {
+    return takeHandoffRow(managerOf(sharedContext), input)
+  }
+
+  /** Deletes handoffs that expired before `before` (the retention job). Returns how many. */
+  @InjectTransactionManager()
+  async purgeHandoffs(before: Date, @MedusaContext() sharedContext: Context = {}): Promise<number> {
+    return purgeHandoffRows(managerOf(sharedContext), before)
+  }
+
   /**
    * Rotates the session's refresh token: `presented` must be the current
    * hash. The previous hash presented again is a reuse: the session ends

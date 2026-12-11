@@ -386,35 +386,4 @@ describe("parseEnv", () => {
       expect(problems({ ...valid, STAFF_APP_ORIGINS: value })).toContain("STAFF_APP_ORIGINS")
     }
   })
-
-  it("takes App Review's address and code hash both or neither (adr/0094 Ek §8)", () => {
-    // A made-up hash: the shape cp:app-review-code prints
-    const hash = "e".repeat(64)
-    expect(parseEnv(valid)).toMatchObject({
-      APP_REVIEW_EMAIL: undefined,
-      APP_REVIEW_CODE_HASH: undefined,
-    })
-    expect(
-      parseEnv({ ...valid, APP_REVIEW_EMAIL: "inceleme@demo.test", APP_REVIEW_CODE_HASH: hash })
-    ).toMatchObject({ APP_REVIEW_EMAIL: "inceleme@demo.test", APP_REVIEW_CODE_HASH: hash })
-    expect(problems({ ...valid, APP_REVIEW_EMAIL: "inceleme@demo.test" })).toContain(
-      "APP_REVIEW_CODE_HASH: is required with APP_REVIEW_EMAIL"
-    )
-    expect(problems({ ...valid, APP_REVIEW_CODE_HASH: hash })).toContain(
-      "APP_REVIEW_EMAIL: is required with APP_REVIEW_CODE_HASH"
-    )
-    // The code itself, or anything but the printed hash, is refused without being echoed
-    for (const value of ["123456", "E".repeat(64), "e".repeat(63)]) {
-      const message = problems({
-        ...valid,
-        APP_REVIEW_EMAIL: "inceleme@demo.test",
-        APP_REVIEW_CODE_HASH: value,
-      })
-      expect(message).toContain("APP_REVIEW_CODE_HASH")
-      expect(message).not.toContain(value)
-    }
-    expect(
-      problems({ ...valid, APP_REVIEW_EMAIL: "not-an-address", APP_REVIEW_CODE_HASH: hash })
-    ).toContain("APP_REVIEW_EMAIL")
-  })
 })

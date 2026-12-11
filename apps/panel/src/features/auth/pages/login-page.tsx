@@ -25,14 +25,24 @@ const schema = z.object({
 })
 type Form = z.infer<typeof schema>
 
-export function LoginPage({ shopLine }: { shopLine?: ReactNode } = {}) {
+/**
+ * `initialChallenge` and `notice` are the app's (adr/0094 Ek 2026-12-11b):
+ * the entry gate's handoff already passed the password and the shop asks
+ * the 2FA code, or the handoff was no longer good and the password is
+ * asked again. The web panel passes neither.
+ */
+export function LoginPage({
+  shopLine,
+  initialChallenge,
+  notice,
+}: { shopLine?: ReactNode; initialChallenge?: MfaChallenge; notice?: string } = {}) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { redirect } = useSearch({ from: "/login" })
   // Every sign-in carries Turnstile's token (adr/0044 Ek 2026-11-24)
   const turnstile = useStaffTurnstile("staff_login")
   const login = useLogin(turnstile.gate)
-  const [challenge, setChallenge] = useState<MfaChallenge | null>(null)
+  const [challenge, setChallenge] = useState<MfaChallenge | null>(initialChallenge ?? null)
   const done = () => void navigate({ to: redirect ?? "/" })
   const form = useForm<Form>({
     resolver: zodResolver(schema),
@@ -93,6 +103,11 @@ export function LoginPage({ shopLine }: { shopLine?: ReactNode } = {}) {
           onPointerDown={isAppBuild() ? undefined : turnstile.warm}
           noValidate
         >
+          {notice ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              {notice}
+            </p>
+          ) : null}
           <div className="flex flex-col gap-2">
             <Label htmlFor="email">{t("login.email")}</Label>
             <Input

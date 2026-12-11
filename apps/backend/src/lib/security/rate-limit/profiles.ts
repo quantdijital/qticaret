@@ -340,6 +340,14 @@ export const RATE_LIMIT_PROFILES = {
     name: "staff_app_session",
     perIdentityAnyIp: { max: 10, windowMs: HOUR },
   },
+  // adr/0094 Ek 2026-12-11b: the one-step sign-in. The control plane's signed asks all come
+  // from its address (the shop's lockout counts per login address behind it); the app's
+  // handoff redemptions, one per sign-in, per address
+  control_plane_app_sign_in: {
+    name: "control_plane_app_sign_in",
+    perIp: { max: 300, windowMs: MINUTE },
+  },
+  staff_app_handoff: { name: "staff_app_handoff", perIp: { max: 30, windowMs: 15 * MINUTE } },
   // Personal data shown in full (a customer's tax id, a traveler's ID number): per
   // member from any address; the step-up window lets them through, this bounds how
   // many a stolen session could read (adr/0040 Ek 2026-12-07, review L4)

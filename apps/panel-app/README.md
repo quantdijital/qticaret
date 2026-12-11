@@ -117,7 +117,7 @@ when the plist is in the bundle. Android 13+ asks `POST_NOTIFICATIONS` on the ta
 ## Build
 
 ```sh
-# The control plane's entry gate (e-mail code → shop list); baked into the build
+# The control plane's entry gate (e-mail + password → the shops it opens); baked into the build
 export VITE_APP_ENTRY_URL=https://cp.<platform>
 pnpm --filter @qticaret/panel-app build:app   # panel app build + cap sync
 pnpm --filter @qticaret/panel-app open:ios     # Xcode
@@ -201,18 +201,12 @@ first-frame numbers in `intro-markup.ts` with it.
   Archive (Product → Archive) and upload through the Organizer to App Store Connect. Review
   notes: one app for every shop, the shop is chosen at sign-in (guideline 4.2.6); give the
   reviewer a demo shop account with 2FA off.
-- **App Review sign-in (adr/0094 Ek 2026-12-11 §8):** the reviewer cannot read the mailed entry
-  code, so the control plane takes a fixed code for one address. Make a staff member in the demo
-  shop only (no real data there, 2FA off, its own password), wait for the shop's next staff
-  report (at most an hour), then where the control plane runs:
-  `pnpm --filter control-plane cp:app-review-code email=<demo address>` and put the two printed
-  lines (`APP_REVIEW_EMAIL`, `APP_REVIEW_CODE_HASH`) in its env, restart it. In App Store Connect →
-  App Review Information → "Sign-in required": **User name** = the demo address, **Password** =
-  the demo staff member's password. In **Notes**: "1. Enter the user name as the e-mail and tap
-  Continue. 2. When asked for the 6-digit e-mail code, enter `<the printed code>` (no e-mail is
-  sent to this review address). 3. Choose the shop `<demo shop name>`. 4. Sign in with the same
-  user name and the password above." Remove both variables once the review is over; a new review
-  gets a new code.
+- **App Review sign-in (adr/0094 Ek 2026-12-11b):** one screen, e-mail and password; nothing
+  is set up on the control plane. Make a staff member in the demo shop only (no real data there,
+  2FA off, its own password) and wait for the shop's next staff report (at most an hour). In App
+  Store Connect → App Review Information → "Sign-in required": **User name** = the demo address,
+  **Password** = the demo staff member's password; the Notes text is in
+  `docs/uygulama-magazasi/inceleme-notlari.md`.
 - **Google:** create an upload keystore once and keep it outside the repository
   (`keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000`);
   Android Studio → Build → Generate Signed App Bundle, then upload the `.aab` to Play Console

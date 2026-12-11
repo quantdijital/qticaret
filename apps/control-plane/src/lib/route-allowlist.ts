@@ -39,7 +39,7 @@ export const APP_ENTRY_PATH = "/public/app-entry"
  *   redirect page on a developer's machine (adr/0091 addendum
  *   2026-12-02); its route answers 404 to everything once deployed
  * - `/public/app-entry/*`: the staff app's entry gate (adr/0094 Ek
- *   2026-12-11 §5): `POST …/code` and `POST …/shops`, 404 while
+ *   2026-12-11b): `POST …/sign-in`, 404 while
  *   `STAFF_APP_ORIGINS` is unset (api/http/app-entry.ts). Nothing else
  *   under `/public`
  */
