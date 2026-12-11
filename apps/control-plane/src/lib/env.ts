@@ -1,4 +1,5 @@
 import { z } from "@medusajs/framework/zod"
+import { APP_REVIEW_ENV, checkAppReviewEnv } from "./app-entry/review"
 import { CP_PUSH_ENV, checkCpPushEnv } from "./cp-push/vapid"
 import { parseTenantApiHosts } from "./fleet/push-target"
 import { parseRoutingTarget } from "./domains/verification"
@@ -173,6 +174,8 @@ const envSchema = z.object({
     .optional(),
   // adr/0094 Ek 2026-12-11: platform staff push, the control plane's own VAPID pair
   ...CP_PUSH_ENV,
+  // adr/0094 Ek §8: App Review's fixed entry code (lib/app-entry/review.ts); unset: off
+  ...APP_REVIEW_ENV,
 })
 
 export type Env = z.infer<typeof envSchema>
@@ -289,6 +292,9 @@ const deployedEnvSchema = envSchema.superRefine((env, ctx) => {
     ctx.addIssue({ code: "custom", path: [path], message })
   })
   checkCpPushEnv(env, (path, message) => {
+    ctx.addIssue({ code: "custom", path: [path], message })
+  })
+  checkAppReviewEnv(env, (path, message) => {
     ctx.addIssue({ code: "custom", path: [path], message })
   })
   provisionerIssues(env, (path, message) => {

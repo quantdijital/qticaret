@@ -60,6 +60,27 @@ describe("POST /public/app-entry/code (PR #736 review D1)", () => {
     expect(hold.mock.calls.map(([, ms]) => ms)).toEqual([500, 500])
   })
 
+  it("answers App Review's address alike, auditing its fixed code apart (adr/0094 Ek §8)", async () => {
+    request.mockResolvedValueOnce({ outcome: "no_shop" })
+    const unknown = call()
+    await unknown.done
+    request.mockResolvedValueOnce({ outcome: "review", shops: 1 })
+    const reviewer = call()
+    await reviewer.done
+    await Promise.resolve()
+
+    expect(reviewer.answer()).toEqual(unknown.answer())
+    expect(reviewer.answer()).toEqual({ status: 202, body: { sent: true } })
+    expect(hold.mock.calls.map(([, ms]) => ms)).toEqual([500, 500])
+    expect(auditEntry).toHaveBeenCalledTimes(1)
+    expect(auditEntry).toHaveBeenCalledWith(
+      expect.anything(),
+      "cp.app_entry.review_code_kept",
+      "hash",
+      { shops: 1 }
+    )
+  })
+
   it("never waits on the lookup: a slow one still answers at the fixed time", async () => {
     // A lookup that has not finished when the answer goes
     let finish: (value: { outcome: "no_shop" }) => void = () => undefined
