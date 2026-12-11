@@ -51,7 +51,7 @@ export function TemplateInfo({
         {t(`${A}.more`)}
       </button>
       {more ? (
-        <div id={bodyId} className="grid gap-4 border-l pl-4 sm:grid-cols-2">
+        <div id={bodyId} className="grid gap-4 sm:grid-cols-2">
           <Field label={t(`${A}.handle`)} htmlFor="template-handle" hint={t(`${A}.handleHint`)}>
             <Input
               id="template-handle"

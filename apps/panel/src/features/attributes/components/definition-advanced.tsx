@@ -56,7 +56,7 @@ export function DefinitionAdvanced({ index }: { index: number }) {
         ) : null}
       </button>
       {open ? (
-        <div id={bodyId} className="flex flex-col gap-4 border-l pl-4">
+        <div id={bodyId} className="flex flex-col gap-4">
           <Field label={t(`${A}.scope`)} htmlFor={`${base}-scope`} hint={t(`${A}.scopeHint`)}>
             <Controller
               control={control}

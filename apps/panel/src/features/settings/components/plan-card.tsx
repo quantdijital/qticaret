@@ -31,10 +31,10 @@ const STATE_TONES: Record<PlanState, StatusTone> = {
 
 /** The card's left edge: red while a payment is late, amber in its last days. */
 const ACCENT: Partial<Record<PlanState, string>> = {
-  due_soon: "before:bg-warning",
-  past_due: "before:bg-destructive",
-  restricted: "before:bg-destructive",
-  suspended: "before:bg-destructive",
+  due_soon: "border-warning/50",
+  past_due: "border-destructive/50",
+  restricted: "border-destructive/50",
+  suspended: "border-destructive/50",
 }
 
 /** The package's status as one badge (Settings > Abonelik and the tests read it). */
@@ -129,7 +129,6 @@ export function PlanCard({
       aria-label={t("plan.package.label")}
       className={cn(
         "relative flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card text-card-foreground shadow-card",
-        accent && "before:absolute before:inset-y-0 before:left-0 before:w-1 before:content-['']",
         accent
       )}
     >

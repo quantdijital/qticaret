@@ -78,7 +78,7 @@
       @apply my-0.5;
     }
     & blockquote {
-      @apply border-l-2 pl-4 text-muted-foreground italic;
+      @apply rounded-md bg-muted/50 px-4 py-2 text-muted-foreground italic;
     }
     & a {
       @apply text-primary-text underline underline-offset-2;

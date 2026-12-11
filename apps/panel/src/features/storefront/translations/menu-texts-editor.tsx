@@ -107,10 +107,7 @@ function MenuWordsForm({ locale, menu }: { locale: string; menu: MenuTexts }) {
               const source = sourceOf(link)
               const word = words.links[path] ?? { label: "", url: "" }
               return (
-                <li
-                  key={path}
-                  className={cn("flex flex-col gap-1.5", child && "ml-6 border-l pl-4")}
-                >
+                <li key={path} className={cn("flex flex-col gap-1.5", child && "pl-6")}>
                   <div className="flex items-baseline justify-between gap-2 text-[13px]">
                     <span className="min-w-0 break-words">
                       <span className="text-muted-foreground">{t(`${T}.source`)} </span>

@@ -145,10 +145,13 @@ export function SettingsLayout() {
         aria-label={t("settings.title")}
         // On lg+ the menu is sticky and scrolls on its own when the window is short (docs/18 §2)
         data-scroll-area="y"
-        // A ring of room inside its edge, so a keyboard focus outline is not cut off
+        // A ring of room inside its edge, so a keyboard focus outline is not cut off. Its
+        // height never sets the page's: sized to nothing (`contain: size`), it is stretched to
+        // the row the page fills and held to the window, so a banner over the page (support
+        // session, plan, maintenance) does not make a short page scroll by its height
         className={cn(
-          "lg:sticky lg:top-[calc(var(--layout-topbar-height)+var(--page-padding-wide)-0.25rem)] lg:-m-1 lg:w-[calc(15rem+0.5rem)] lg:shrink-0 lg:self-start lg:p-1",
-          "lg:max-h-[calc(100svh-var(--layout-topbar-height)-2*var(--page-padding-wide)+0.5rem)] lg:overflow-x-hidden lg:overflow-y-auto lg:overscroll-contain"
+          "lg:sticky lg:top-[calc(var(--layout-topbar-height)+var(--page-padding-wide)-0.25rem)] lg:-m-1 lg:w-[calc(15rem+0.5rem)] lg:shrink-0 lg:self-stretch lg:p-1 lg:[contain:size]",
+          "lg:max-h-[calc(100svh-var(--layout-topbar-height)-2*var(--page-padding-wide)+0.5rem)] lg:overflow-x-hidden lg:overflow-y-auto lg:overscroll-contain lg:scrollbar-none"
         )}
       >
         <div className="lg:hidden">

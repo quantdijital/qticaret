@@ -149,7 +149,7 @@ function QuestionCard({
         </div>
       </div>
       {question.answers.length > 0 ? (
-        <ul className="flex flex-col gap-2 border-l-2 pl-4">
+        <ul className="flex flex-col gap-2 rounded-lg bg-muted/50 px-4 py-3">
           {question.answers.map((row) => (
             <li key={row.id} className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex min-w-0 flex-[1_1_18rem] flex-col gap-0.5">
