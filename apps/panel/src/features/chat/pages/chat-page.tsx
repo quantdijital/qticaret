@@ -11,6 +11,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@qticaret/adm
 import { AiCreditsLeft } from "@/features/ai/components/ai-credits-left"
 import { AI_ASSISTANT_FLAG } from "@/features/assistant/assistant-state"
 import { useFeatureState } from "@/features/settings/api/features"
+import { useStoreName } from "@/features/settings/api/store"
 import { ChatActionsContext } from "../actions/chat-actions-context"
 import { conversationQuery, conversationsQuery, loadedConversations } from "../api/queries"
 import { ChatComposer } from "../components/chat-composer"
@@ -22,6 +23,7 @@ import { ThreadSkeleton } from "../components/thread-skeleton"
 import { useAskFromAddress } from "../use-ask-from-address"
 import { useChatTurn } from "../use-chat-turn"
 import { useHandedQuestion } from "../use-handed-question"
+import { useHistoryOpen } from "../use-history-open"
 import { useThreadScroll } from "../use-thread-scroll"
 
 /** A question a link asks once (`?q=`, a key of the closed list), and how it leaves the address. */
@@ -66,6 +68,10 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
   const openId = params.conversationId ?? null
   const mobile = useIsMobile()
   const [drawer, setDrawer] = useState(false)
+  const history = useHistoryOpen()
+  // Docked beside the thread on a wide screen; a drawer otherwise
+  const drawn = history.docked && history.open
+  const shopName = useStoreName()
   // Words a card or an example hands to the box; a new object each time, so the same words twice count
   const [prefill, setPrefill] = useState<{ text: string } | null>(null)
   const actions = useMemo(
@@ -140,37 +146,44 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
   useDocumentTitle(named === "" ? t("ai.chat.title") : `${named} · ${t("ai.chat.title")}`)
 
   return (
-    <div className="flex h-[calc(100svh-var(--layout-topbar-height)-3rem)] min-h-[26rem] overflow-hidden rounded-xl border bg-card text-card-foreground lg:h-[calc(100svh-var(--layout-topbar-height)-4rem)]">
-      {mobile ? (
+    <div className="flex h-[calc(100svh-var(--layout-topbar-height)-3rem-var(--sab))] min-h-[26rem] grow-0 overflow-hidden rounded-xl border bg-card text-card-foreground md:h-[calc(100svh-var(--layout-topbar-height)-4rem-var(--sab))] lg:h-[calc(100svh-var(--layout-topbar-height)-5rem-var(--sab))]">
+      {!history.docked ? (
         <Sheet open={drawer} onOpenChange={setDrawer}>
-          <SheetContent side="left" className="w-[85%] gap-0 p-0 pt-12">
+          <SheetContent side="left" className="w-[85%] gap-0 p-0 pt-12 sm:max-w-80">
             <SheetTitle className="sr-only">{t("ai.chat.list")}</SheetTitle>
             <SheetDescription className="sr-only">{t("ai.chat.greetingText")}</SheetDescription>
             {list}
           </SheetContent>
         </Sheet>
-      ) : (
-        <aside className="w-72 shrink-0 border-r bg-background/50">{list}</aside>
-      )}
+      ) : drawn ? (
+        <aside className="w-64 shrink-0 border-r bg-muted/30 xl:w-72">{list}</aside>
+      ) : null}
       <section aria-label={t("ai.chat.title")} className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2 md:px-4">
-          {mobile ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t("ai.chat.openList")}
-              onClick={() => {
+        <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2 md:px-3">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="text-muted-foreground"
+            aria-label={
+              history.docked
+                ? t(history.open ? "ai.chat.history.hide" : "ai.chat.history.show")
+                : t("ai.chat.openList")
+            }
+            aria-expanded={history.docked ? history.open : undefined}
+            onClick={() => {
+              if (history.docked) {
+                history.setOpen(!history.open)
+              } else {
                 setDrawer(true)
-              }}
-            >
-              <PanelLeft aria-hidden="true" />
-            </Button>
-          ) : null}
-          <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</h2>
-          <AiCreditsLeft />
+              }
+            }}
+          >
+            <PanelLeft aria-hidden="true" />
+          </Button>
+          <h2 className="min-w-0 flex-1 truncate px-1 text-sm font-medium">{title}</h2>
           <PlannedButton compact={mobile} />
-          {mobile && openId !== null ? (
+          {!drawn && openId !== null ? (
             <Button
               type="button"
               variant="ghost"
@@ -188,7 +201,7 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
         <div className="relative flex min-h-0 flex-1 flex-col">
           <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
             {fresh ? (
-              <ChatEmpty onAsk={turn.send} onDraft={actions.prefill} />
+              <ChatEmpty onAsk={turn.send} onDraft={actions.prefill} shopName={shopName} />
             ) : openId !== null && detail.isPending ? (
               <ThreadSkeleton />
             ) : openId !== null && detail.isError ? (
@@ -227,6 +240,7 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
                   onNew={startNew}
                   waiting={turn.waiting}
                   onAsk={turn.send}
+                  stepsOf={turn.stepsOf}
                 />
               </ChatActionsContext.Provider>
             )}
@@ -251,6 +265,7 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
             waiting={turn.waiting}
             focusKey={openId ?? "new"}
             prefill={prefill}
+            tools={<AiCreditsLeft />}
             onSend={(text) => {
               turn.send(text)
             }}

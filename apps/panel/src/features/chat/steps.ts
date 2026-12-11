@@ -13,3 +13,8 @@ export function finishedSteps(steps: readonly ChatStep[]): string[] {
   })
   return done
 }
+
+/** A landed turn's steps: every tool step's "done" words, the last one's too, each once. */
+export function landedSteps(steps: readonly ChatStep[]): string[] {
+  return finishedSteps([...steps, { kind: "thinking", label: "" }])
+}

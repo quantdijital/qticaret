@@ -219,14 +219,14 @@ describe("menus.edit", () => {
 })
 
 describe("seo.fill_missing", () => {
-  it("shows the records, the example names and the credits in the AI's colour", () => {
+  it("shows the records, the example names and the credits as a plain line, not a warning", () => {
     renderCard(seoCard())
     const frame = within(card("Eksik SEO metinlerini doldur"))
     expect(frame.getByText(/Ör\. Çakı, Bıçak\./)).toBeInTheDocument()
     expect(frame.getByText("24")).toBeInTheDocument()
     const credits = frame.getByText("Metinler onaydan sonra yazılır (en çok 24 kredi).")
     expect(credits).not.toHaveClass("text-warning-text")
-    expect(credits.querySelector("[data-slot=ai-sparkle]")).not.toBeNull()
+    expect(credits.querySelector(".lucide-coins")).not.toBeNull()
   })
 
   it("shows what it wrote: the first five, written and skipped, and the rest on demand", async () => {

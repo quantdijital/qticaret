@@ -13,6 +13,8 @@ import type { ChatMessage } from "../api/types"
 import type { FailedTurn, PendingTurn } from "../use-chat-turn"
 import { placeStyle, replyPlan, stepStyle } from "../blocks/reveal"
 import { CREDITS_EXHAUSTED, ChatCreditsOut } from "./chat-credits-out"
+import { ChainOfThought } from "../elements/chain-of-thought"
+import { Message, MessageContent } from "../elements/message"
 import { ChatMessageView, UserBubble } from "./chat-message"
 import { FollowupChips } from "./followup-chips"
 import { MessageActions } from "./message-actions"
@@ -33,7 +35,11 @@ interface ChatThreadProps {
   waiting: boolean
   /** Sends words to the open conversation ("Yeniden üret": the last question again). */
   onAsk: (text: string) => void
+  /** What each reply that landed on this page did, by its message id. */
+  stepsOf?: Readonly<Record<string, readonly string[]>>
 }
+
+const NO_STEPS: Readonly<Record<string, readonly string[]>> = {}
 
 const userText = (message: ChatMessage | undefined): string =>
   (message?.blocks ?? [])
@@ -135,6 +141,7 @@ export function ChatThread({
   onRetry,
   onNew,
   onAsk,
+  stepsOf = NO_STEPS,
 }: ChatThreadProps) {
   const { t } = useTranslation()
   // "Yeniden üret" asks the last question again
@@ -153,39 +160,42 @@ export function ChatThread({
       role="log"
       aria-live="polite"
       aria-label={t("ai.chat.log")}
-      className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6"
+      className="mx-auto flex w-full max-w-[760px] flex-col gap-8 px-4 pt-6 pb-10 md:px-6"
     >
       {messages.map((message, index) =>
         message.role === "assistant" ? (
-          <div
+          <Message
             key={message.id}
-            className="group/message flex min-w-0 flex-col gap-2"
+            from="assistant"
             style={
               revealing && index === last ? stepStyle(replyPlan(message.blocks).step) : undefined
             }
           >
-            <ChatMessageView
-              message={message}
-              reveal={revealing && index === last}
-              request={messages[index - 1]?.role === "user" ? userText(messages[index - 1]) : ""}
-            />
-            <Afterwards at={revealing && index === last ? replyPlan(message.blocks).total : null}>
-              <MessageActions
+            <MessageContent>
+              <ChainOfThought steps={stepsOf[message.id] ?? []} />
+              <ChatMessageView
                 message={message}
-                waiting={waiting}
-                onRegenerate={
-                  index === last && question !== "" && !failed
-                    ? () => {
-                        onAsk(question)
-                      }
-                    : undefined
-                }
+                reveal={revealing && index === last}
+                request={messages[index - 1]?.role === "user" ? userText(messages[index - 1]) : ""}
               />
-              {index === last && !pending && !failed && message.suggestions ? (
-                <FollowupChips questions={message.suggestions} disabled={waiting} onAsk={onAsk} />
-              ) : null}
-            </Afterwards>
-          </div>
+              <Afterwards at={revealing && index === last ? replyPlan(message.blocks).total : null}>
+                <MessageActions
+                  message={message}
+                  waiting={waiting}
+                  onRegenerate={
+                    index === last && question !== "" && !failed
+                      ? () => {
+                          onAsk(question)
+                        }
+                      : undefined
+                  }
+                />
+                {index === last && !pending && !failed && message.suggestions ? (
+                  <FollowupChips questions={message.suggestions} disabled={waiting} onAsk={onAsk} />
+                ) : null}
+              </Afterwards>
+            </MessageContent>
+          </Message>
         ) : (
           <ChatMessageView key={message.id} message={message} />
         )
@@ -193,14 +203,22 @@ export function ChatThread({
       {pending ? (
         <>
           <UserBubble text={pending.text} />
-          <TurnProgress steps={pending.steps} />
+          <Message from="assistant">
+            <MessageContent>
+              <TurnProgress steps={pending.steps} />
+            </MessageContent>
+          </Message>
         </>
       ) : null}
       {failed && !pending ? (
-        <div className="flex flex-col gap-2">
+        <>
           <UserBubble text={failed.text} />
-          <TurnFailure failed={failed} onRetry={onRetry} onNew={onNew} />
-        </div>
+          <Message from="assistant">
+            <MessageContent>
+              <TurnFailure failed={failed} onRetry={onRetry} onNew={onNew} />
+            </MessageContent>
+          </Message>
+        </>
       ) : null}
     </div>
   )

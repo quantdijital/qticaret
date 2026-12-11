@@ -1,15 +1,21 @@
 import { useNavigate } from "@tanstack/react-router"
-import { ArrowUp, MessageSquarePlus, MessagesSquare, X } from "lucide-react"
+import { MessagesSquare, SquarePen, X } from "lucide-react"
 import { useEffect, useId, useRef } from "react"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import { useAiReveal, useFreshFrom } from "@qticaret/admin-ui/hooks/use-ai-reveal"
-import { AiAura, useAiAuraState } from "@qticaret/admin-ui/ui/ai-aura"
-import { AiWorking } from "@qticaret/admin-ui/ui/ai-working"
-import { Button } from "@qticaret/admin-ui/ui/button"
-import { Textarea } from "@qticaret/admin-ui/ui/textarea"
 import { useCurrentUser } from "@/features/auth/api/me"
+import { ChainOfThoughtLive } from "@/features/chat/elements/chain-of-thought"
+import { Message, MessageAction, MessageContent } from "@/features/chat/elements/message"
+import {
+  PromptInput,
+  PromptInputFooter,
+  PromptInputSubmit,
+  PromptInputTextarea,
+  PromptInputTools,
+} from "@/features/chat/elements/prompt-input"
+import { Suggestion, Suggestions } from "@/features/chat/elements/suggestion"
 import { handOffQuestion } from "@/features/chat/prefill"
 import { AssistantMessageView } from "./assistant-message"
 import { useAssistant } from "./assistant-state"
@@ -26,10 +32,11 @@ interface AssistantChatProps {
 }
 
 /**
- * The conversation (adr/0079 §9): a header with "Yeni sohbet" and close,
- * the messages, three example questions for the open screen while empty,
- * and the box to write in at the bottom with the standing hint about
- * personal data. New messages are read out politely.
+ * The conversation (adr/0079 §9), in the chat page's own parts (message,
+ * steps, suggestions, prompt input): a header with the full chat, "Yeni
+ * sohbet" and close, the messages, three example questions for the open
+ * screen while empty, and the box at the foot with the standing hint
+ * about personal data. New messages are read out politely.
  */
 export function AssistantChat({ titleId, title }: AssistantChatProps) {
   const { t } = useTranslation()
@@ -41,9 +48,7 @@ export function AssistantChat({ titleId, title }: AssistantChatProps) {
   const end = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
   const set = exampleSetOf(assistant.screen)
-  // The AI's look (docs/18 §4.4): the box's ring turns while a reply is on its way, and a
-  // reply that lands while the panel is open comes in by sentence (one from before never does)
-  const aura = useAiAuraState(pending, !error)
+  // A reply that lands while the panel is open comes in by sentence (one from before never does)
   const freshFrom = useFreshFrom(messages.length, undefined)
   const newest = messages.length - 1
   const revealing = useAiReveal(
@@ -71,88 +76,73 @@ export function AssistantChat({ titleId, title }: AssistantChatProps) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-[var(--layout-topbar-height)] shrink-0 items-center gap-1 border-b px-3">
-        <AiSparkle className="size-4" />
+      <div className="flex h-[var(--layout-topbar-height)] shrink-0 items-center gap-0.5 border-b pr-2 pl-3">
+        <AiSparkle className="mr-1.5 size-4" />
         {title ?? (
           <h2 id={titleId} className="flex-1 text-[15px] font-semibold">
             {t("ai.assistant.title")}
           </h2>
         )}
         {/* The full-page chat about the shop's data: the same flag, a page of its own */}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          className="ml-auto"
-          aria-label={t("ai.chat.openInChat")}
-          title={t("ai.chat.openInChat")}
+        <MessageAction
+          label={t("ai.chat.openInChat")}
+          className="ml-auto size-8"
           onClick={() => {
             assistant.setOpen(false)
             void navigate({ to: "/chat" })
           }}
         >
           <MessagesSquare aria-hidden="true" />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
+        </MessageAction>
+        <MessageAction
+          label={t("ai.assistant.newChat")}
+          className="size-8"
           disabled={messages.length === 0 && !pending}
           onClick={assistant.reset}
         >
-          <MessageSquarePlus aria-hidden="true" />
-          {t("ai.assistant.newChat")}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={t("ai.assistant.close")}
+          <SquarePen aria-hidden="true" />
+        </MessageAction>
+        <MessageAction
+          label={t("ai.assistant.close")}
+          className="size-8"
           onClick={() => {
             assistant.setOpen(false)
           }}
         >
           <X aria-hidden="true" />
-        </Button>
+        </MessageAction>
       </div>
 
       <div
         role="log"
         aria-live="polite"
         aria-label={t("ai.assistant.log")}
-        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4"
+        className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-5"
       >
         {messages.length === 0 && !pending ? (
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1">
-              <p className="text-sm font-medium">{t("ai.assistant.emptyTitle")}</p>
-              <p className="text-[13px] leading-5 text-muted-foreground">
-                {t("ai.assistant.emptyText")}
-              </p>
-            </div>
-            <div
+          <div className="flex flex-1 flex-col justify-end gap-4 pb-1">
+            <p className="text-[15px] leading-6 font-medium text-balance">
+              {t("ai.assistant.emptyTitle")}
+            </p>
+            <Suggestions
               role="group"
               aria-label={t("ai.assistant.examplesLabel")}
-              className="flex flex-col items-start gap-2"
+              className="flex-col items-start"
             >
               {EXAMPLES.map((which) => {
                 const question = t(`ai.assistant.examples.${set}.${which}`)
                 return (
-                  <Button
+                  <Suggestion
                     key={which}
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="ai-chip h-auto max-w-full py-1.5 text-left whitespace-normal"
                     onClick={() => {
                       send(question)
                     }}
                   >
                     {question}
-                  </Button>
+                  </Suggestion>
                 )
               })}
-            </div>
+            </Suggestions>
           </div>
         ) : null}
         {messages.map((message, index) => (
@@ -164,59 +154,47 @@ export function AssistantChat({ titleId, title }: AssistantChatProps) {
           />
         ))}
         {pending ? (
-          <p role="status">
-            <AiWorking className="text-muted-foreground">{t("ai.assistant.thinking")}</AiWorking>
-          </p>
+          <Message from="assistant">
+            <MessageContent>
+              <ChainOfThoughtLive steps={[]} current={t("ai.assistant.thinking")} />
+            </MessageContent>
+          </Message>
         ) : null}
         {error && !pending ? (
-          <p className="text-sm text-destructive-text">{assistantFailureText(t, error)}</p>
+          <p className="rounded-lg bg-destructive/5 px-3 py-2 text-sm text-destructive-text">
+            {assistantFailureText(t, error)}
+          </p>
         ) : null}
         <div ref={end} />
       </div>
 
-      <form
-        className="flex shrink-0 flex-col gap-1.5 border-t p-3"
-        onSubmit={(event) => {
-          event.preventDefault()
-          submit()
-        }}
-      >
-        <div className="flex items-end gap-2">
-          <AiAura asChild state={aura} lift="none">
-            <Textarea
-              ref={box}
-              value={draft}
-              rows={2}
-              maxLength={2000}
-              aria-label={t("ai.assistant.placeholder")}
-              aria-describedby={hintId}
-              placeholder={t("ai.assistant.placeholder")}
-              className="ai-field max-h-40 min-h-10 resize-none focus-visible:ring-0"
-              onChange={(event) => {
-                setDraft(event.target.value)
-              }}
-              onKeyDown={(event) => {
-                // Enter sends, Shift+Enter breaks the line
-                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                  event.preventDefault()
-                  submit()
-                }
-              }}
-            />
-          </AiAura>
-          <Button
-            type="submit"
-            size="icon"
-            aria-label={t("ai.assistant.send")}
+      <PromptInput onSubmit={submit} className="p-3 pt-1">
+        <PromptInputTextarea
+          ref={box}
+          value={draft}
+          maxLength={2000}
+          aria-label={t("ai.assistant.placeholder")}
+          aria-describedby={hintId}
+          placeholder={t("ai.assistant.placeholder")}
+          className="max-h-40 min-h-10 pt-2.5 text-sm md:text-sm"
+          onSend={submit}
+          onChange={(event) => {
+            setDraft(event.target.value)
+          }}
+        />
+        <PromptInputFooter>
+          <PromptInputTools>
+            <p id={hintId} className="px-1.5 leading-4 text-pretty">
+              {t("ai.assistant.hint")}
+            </p>
+          </PromptInputTools>
+          <PromptInputSubmit
+            waiting={pending}
+            label={t("ai.assistant.send")}
             disabled={pending || draft.trim() === ""}
-          >
-            <ArrowUp aria-hidden="true" />
-          </Button>
-        </div>
-        <p id={hintId} className="text-xs leading-4 text-muted-foreground">
-          {t("ai.assistant.hint")}
-        </p>
-      </form>
+          />
+        </PromptInputFooter>
+      </PromptInput>
     </div>
   )
 }

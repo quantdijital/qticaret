@@ -16720,6 +16720,20 @@
       "off": "Chat is off for this shop.",
       "greeting": "Ask about your shop",
       "greetingText": "It reads your sales, product, stock and customer data and answers.",
+      "greetingShop": "What would you like to know about {{shop}}?",
+      "empty": {
+        "hello": "Hello {{name}}",
+        "ask": "Ask",
+        "prepare": "Have it prepared"
+      },
+      "steps": {
+        "summary_one": "Prepared in {{count}} step",
+        "summary_other": "Prepared in {{count}} steps"
+      },
+      "history": {
+        "show": "Show chat history",
+        "hide": "Hide chat history"
+      },
       "examplesLabel": "Example questions",
       "examples": {
         "sales": "How did my sales go in the last 30 days?",

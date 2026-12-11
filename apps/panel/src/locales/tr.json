@@ -16720,6 +16720,20 @@
       "off": "Sohbet bu mağazada kapalı.",
       "greeting": "Mağazanız hakkında sorun",
       "greetingText": "Satış, ürün, stok ve müşteri verinize bakıp cevaplar.",
+      "greetingShop": "{{shop}} hakkında ne öğrenmek istersiniz?",
+      "empty": {
+        "hello": "Merhaba {{name}}",
+        "ask": "Sorun",
+        "prepare": "Hazırlatın"
+      },
+      "steps": {
+        "summary_one": "{{count}} adımda hazırlandı",
+        "summary_other": "{{count}} adımda hazırlandı"
+      },
+      "history": {
+        "show": "Sohbet geçmişini göster",
+        "hide": "Sohbet geçmişini gizle"
+      },
       "examplesLabel": "Örnek sorular",
       "examples": {
         "sales": "Son 30 günde satışlarım nasıl gitti?",

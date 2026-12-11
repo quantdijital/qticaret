@@ -137,6 +137,13 @@ describe("the chat page", () => {
     expect(screen.queryByRole("status")).toBeNull()
     expect(route.id).toBe("c9")
     expect(screen.getByRole("button", { name: "Götür: Raporlar" })).toBeInTheDocument()
+    // What it did stays with the reply, folded: one line that opens to the steps
+    const did = screen.getByRole("button", { name: "1 adımda hazırlandı" })
+    expect(did).toHaveAttribute("aria-expanded", "false")
+    await userEvent.click(did)
+    expect(screen.getByRole("list", { name: "Tamamlanan adımlar" })).toHaveTextContent(
+      "Satış raporu okundu"
+    )
     const rows = within(screen.getByRole("navigation", { name: "Sohbetler" })).getAllByRole(
       "listitem"
     )

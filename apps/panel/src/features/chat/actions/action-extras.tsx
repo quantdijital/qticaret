@@ -4,7 +4,6 @@ import { useState } from "react"
 import type { ComponentProps } from "react"
 import { useTranslation } from "react-i18next"
 import { formatCount } from "@qticaret/admin-ui/lib/format"
-import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { ScreenChip } from "@/features/assistant/screen-chip"
 import type { ActionBlock, ActionTargetType, Column, Row } from "../api/types"
@@ -110,7 +109,6 @@ export function OutcomeLines({ action }: { action: ActionBlock }) {
   return (
     <div data-outcome-lines="" className="flex min-w-0 flex-col gap-2">
       <p className="flex items-start gap-2 text-sm leading-6">
-        <AiSparkle className="mt-1" />
         <span>
           {t("ai.chat.action.lines.written", {
             count: result.changed,
