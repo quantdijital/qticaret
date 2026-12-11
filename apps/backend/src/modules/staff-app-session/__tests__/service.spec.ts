@@ -137,5 +137,59 @@ moduleIntegrationTestRunner<StaffAppSessionModuleService>({
         await expect(service.listStaffAppSessions({ id: recent.id })).resolves.toHaveLength(1)
       })
     })
+
+    // adr/0094 Ek 2026-12-11b: the one-step sign-in's handoffs
+    describe("handoffs", () => {
+      const MINUTE = 60 * 1000
+      let handoffSeq = 0
+      async function issue(fields: { expires_at?: Date } = {}) {
+        handoffSeq += 1
+        const hash = `handoff-hash-${String(handoffSeq)}`
+        const id = await service.issueHandoff({
+          id: `apphof_TEST${String(handoffSeq).padStart(10, "0")}`,
+          handoff_hash: hash,
+          user_id: "user_handoff",
+          auth_identity_id: "authid_1",
+          mfa_challenge: { id: "mfach_1", methods: ["totp"] },
+          expires_at: fields.expires_at ?? at(MINUTE),
+          now,
+        })
+        return { id, hash }
+      }
+
+      it("takes a handoff once, with the challenge it was made with", async () => {
+        const { id, hash } = await issue()
+
+        const both = await Promise.all([
+          service.takeHandoff({ hash, now }),
+          service.takeHandoff({ hash, now }),
+        ])
+
+        const taken = both.filter((row) => row !== null)
+        expect(taken).toHaveLength(1)
+        expect(taken[0]).toMatchObject({
+          id,
+          user_id: "user_handoff",
+          mfa_challenge: { id: "mfach_1", methods: ["totp"] },
+        })
+        await expect(service.takeHandoff({ hash, now: at(1000) })).resolves.toBeNull()
+      })
+
+      it("takes no handoff past its minute", async () => {
+        const { hash } = await issue()
+
+        await expect(service.takeHandoff({ hash, now: at(MINUTE) })).resolves.toBeNull()
+      })
+
+      it("purges handoffs expired more than a day ago as the next one is made", async () => {
+        const old = await issue({ expires_at: at(-DAY - MINUTE) })
+        const recent = await issue({ expires_at: at(-MINUTE) })
+
+        await issue()
+
+        await expect(service.listStaffAppHandoffs({ id: old.id })).resolves.toHaveLength(0)
+        await expect(service.listStaffAppHandoffs({ id: recent.id })).resolves.toHaveLength(1)
+      })
+    })
   },
 })
