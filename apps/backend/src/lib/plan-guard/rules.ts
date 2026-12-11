@@ -176,6 +176,9 @@ export const PLAN_OPEN: readonly Rule[] = [
     "/admin/staff/me/sessions/end-others",
     // One's own summary e-mail switch: turning it off must work whatever the plan
     "/admin/staff/me/summary-email",
+    // One's own push devices (adr/0094 §4): a phone stops buzzing whatever the plan
+    "/admin/staff/me/push-devices",
+    "/admin/staff/me/push-devices/:id/test",
     "/admin/staff/invites/info",
     "/admin/staff/invites/accept",
     // One's own alerts marked read: the person's own state, while orders still come in
@@ -208,6 +211,8 @@ export const PLAN_OPEN: readonly Rule[] = [
   ]),
   // ADR-0068 §9: a wholesaler closed (pays retail from the next request), a pending
   // invitation taken back (review L6: taking access away); reopening sells anew
+  // One's own push device: its groups changed or removed (adr/0094 §4), whatever the plan
+  { methods: ["PATCH", "DELETE"], path: "/admin/staff/me/push-devices/:id" },
   { methods: POST, path: "/admin/wholesale/accounts/:id/deactivate" },
   { methods: DELETE, path: "/admin/wholesale/accounts/:id" },
   // adr/0079 §6: an assistant conversation dropped from Redis: the person's words forgotten

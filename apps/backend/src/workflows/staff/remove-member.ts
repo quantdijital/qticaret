@@ -16,6 +16,7 @@ import type MessagingModuleService from "../../modules/messaging/service"
 import { STAFF_ROLES_MODULE } from "../../modules/staff-roles"
 import type StaffRolesModuleService from "../../modules/staff-roles/service"
 import { afterStaffLeft } from "../ai/chat-actions/staff-left"
+import { forgetStaffPushDevices } from "../staff-push/retention"
 
 interface Previous {
   user_id: string
@@ -67,6 +68,19 @@ const forgetAiStaffStep = createStep("staff-forget-ai", async (userId: string, {
 })
 
 /**
+ * The member's push devices (adr/0094 §4): their phones stop getting the
+ * shop's alerts. Last, as the AI step: no compensation (a subscription is a
+ * convenience; the login it served is gone, and the browser registers anew).
+ */
+const forgetPushDevicesStep = createStep(
+  "staff-forget-push-devices",
+  async (userId: string, { container }) => {
+    await forgetStaffPushDevices(container, userId)
+    return new StepResponse(undefined)
+  }
+)
+
+/**
  * A member leaves the staff (F12.6, adr/0040 §4): their role, then their
  * user and login, then what the AI core kept of them. Their open session reaches nothing from the next request
  * on: a user without a role is refused.
@@ -77,6 +91,7 @@ export const removeStaffMemberWorkflow = createWorkflow(
     takeRoleStep(input.user_id)
     removeUserAccountWorkflow.runAsStep({ input: { userId: input.user_id } })
     forgetAiStaffStep(input.user_id)
+    forgetPushDevicesStep(input.user_id)
     return new WorkflowResponse(input.user_id)
   }
 )

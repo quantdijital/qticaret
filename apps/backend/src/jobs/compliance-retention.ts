@@ -14,6 +14,7 @@ import {
   forgetSentMessages,
 } from "../workflows/compliance/retention-contacts"
 import { forgetTravelers } from "../workflows/booking/traveler-retention"
+import { forgetStalePushDevices } from "../workflows/staff-push/retention"
 
 /**
  * The nightly retention pass (F13.5, adr/0041 §6): personal data whose
@@ -35,6 +36,8 @@ export default async function complianceRetention(container: MedusaContainer) {
     sent_messages: () => forgetSentMessages(container, now),
     // adr/0076 §7: travelers past their departure's period, and an abandoned cart's
     booking_travelers: () => forgetTravelers(container, now),
+    // adr/0094 §4: staff push devices not seen for 90 days
+    staff_push_devices: () => forgetStalePushDevices(container, now),
   }
   for (const [part, run] of Object.entries(parts)) {
     try {

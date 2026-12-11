@@ -32,6 +32,8 @@ export const RETENTION_DAYS = {
    * even when the customer asks to be erased (distance sales regulation).
    */
   contract: 1095,
+  /** A staff member's push device since it was last seen (adr/0094 §4). */
+  staffPushDevice: 90,
 } as const
 
 /** The address an erased customer and their orders are left with: unique, deliverable nowhere. */

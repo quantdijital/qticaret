@@ -56,6 +56,10 @@ export const OWN: readonly Rule[] = [
   // The summary e-mail (Özet e-postası): one's own switch, and a sample to oneself
   { methods: ["GET", "POST"], path: "/admin/staff/me/summary-email" },
   { methods: ["POST"], path: "/admin/staff/me/summary-email/test" },
+  // One's own push devices (adr/0094 §4): another's reads as not found
+  { methods: ["GET", "POST"], path: "/admin/staff/me/push-devices" },
+  { methods: ["PATCH", "DELETE"], path: "/admin/staff/me/push-devices/:id" },
+  { methods: ["POST"], path: "/admin/staff/me/push-devices/:id/test" },
 ]
 
 /**
