@@ -3,6 +3,7 @@ import { MedusaError, Modules } from "@medusajs/framework/utils"
 import { ValidationError } from "../../../../../lib/errors"
 import { STAFF_ROLES_MODULE } from "../../../../../modules/staff-roles"
 import type StaffRolesModuleService from "../../../../../modules/staff-roles/service"
+import { forgetPushDevicesOnSecurityChange } from "../../../../../workflows/staff-push/retention"
 import { removeStaffMemberWorkflow } from "../../../../../workflows/staff/remove-member"
 import { endReauthWindows } from "../../../../http/reauth-window"
 import type { AdminPostStaffRoleType } from "../../validators"
@@ -29,6 +30,8 @@ export async function POST(
     .setRole(id, req.validatedBody.role, req.auth_context.actor_id)
   // A new role: a step-up window opened under the old one ends (adr/0040 Ek 2026-12-07)
   await endReauthWindows(id)
+  // Their push devices too (security review B2): they register again under the new role
+  await forgetPushDevicesOnSecurityChange(req.scope, id)
   res.json({ member: { id, role: req.validatedBody.role } })
 }
 

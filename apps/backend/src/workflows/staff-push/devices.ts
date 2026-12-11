@@ -80,6 +80,7 @@ const recreate = (row: StaffPushDeviceRow) => ({
   label: row.label,
   groups: row.groups as Record<string, unknown>,
   last_seen_at: new Date(row.last_seen_at),
+  registered_at: new Date(row.registered_at),
   failure_count: row.failure_count,
 })
 

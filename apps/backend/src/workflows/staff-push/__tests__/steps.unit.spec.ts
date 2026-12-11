@@ -98,6 +98,7 @@ describe("changesOf", () => {
     label: "Telefon",
     groups: ["orders"],
     last_seen_at: new Date(0),
+    registered_at: new Date(0),
     failure_count,
   })
 

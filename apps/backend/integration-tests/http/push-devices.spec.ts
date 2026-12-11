@@ -172,6 +172,39 @@ medusaIntegrationTestRunner({
         expect(listed.data.devices).toEqual([])
       })
 
+      // Security review B2 (PR #731): a device a stolen session registered must not outlive it
+      it("forgets a member's devices when their sign-in's security changes", async () => {
+        const owner = await createAdminUser(http, getContainer(), "owner")
+        const member = await createAdminUser(http, getContainer(), "operations")
+        const me = caller(http, member.headers)
+        const register = async () =>
+          (
+            await me.post<{ device: Device }>(PATH, {
+              subscription: subscription(),
+              label: "Telefon",
+            })
+          ).status
+        const devices = async () => (await me.get<Mine>(PATH)).data.devices.length
+        const ownerCalls = caller(http, owner.headers)
+
+        expect(await register()).toBe(200)
+        const roled = await ownerCalls.post(`/admin/staff/members/${member.userId}`, {
+          role: "readonly",
+        })
+        expect(roled.status).toBe(200)
+        expect(await devices()).toBe(0)
+
+        expect(await register()).toBe(200)
+        const reset = await ownerCalls.post(`/admin/staff/members/${member.userId}/reset-mfa`, {})
+        expect(reset.status).toBe(200)
+        expect(await devices()).toBe(0)
+
+        expect(await register()).toBe(200)
+        const ended = await me.post("/admin/staff/me/sessions/end-others", {})
+        expect(ended.status).toBe(200)
+        expect(await devices()).toBe(0)
+      })
+
       it("answers a signed-out caller with 401", async () => {
         const answer = await caller(http, {}).get(PATH)
         expect(answer.status).toBe(401)

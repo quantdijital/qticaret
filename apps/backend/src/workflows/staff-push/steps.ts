@@ -175,6 +175,7 @@ export const recordPushOutcomesStep = createStep(
         sealed: row.sealed,
         label: row.label,
         groups: row.groups as Record<string, unknown>,
+        registered_at: new Date(row.registered_at),
       }))
     if (back.length > 0) {
       await service.updateStaffPushDevices(back)

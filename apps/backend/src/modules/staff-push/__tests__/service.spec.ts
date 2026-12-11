@@ -42,7 +42,14 @@ moduleIntegrationTestRunner<StaffPushModuleService>({
         groups: ["orders"],
         default_groups: ["orders", "stock"],
       })
-      await service.updateStaffPushDevices({ id: first.device.id, failure_count: 3 })
+      // An old registration, kept fresh only by pushes (security review B2)
+      const old = new Date("2026-01-01T00:00:00.000Z")
+      await service.updateStaffPushDevices({
+        id: first.device.id,
+        failure_count: 3,
+        registered_at: old,
+        last_seen_at: new Date(),
+      })
 
       const again = await service.register({
         user_id: "user_1",
@@ -53,6 +60,8 @@ moduleIntegrationTestRunner<StaffPushModuleService>({
       expect(again.device.id).toBe(first.device.id)
       expect(groupsOf(again.device)).toEqual(["orders"])
       expect(again.device.failure_count).toBe(0)
+      // Registered again by its browser: the retention's clock starts again
+      expect(new Date(again.device.registered_at).getTime()).toBeGreaterThan(old.getTime())
 
       // Another member signed in on the same browser takes it over
       const taken = await service.register({
