@@ -5790,7 +5790,13 @@
       "variants": "Variants",
       "openDetail": "All of the product's details",
       "previous": "Previous product",
-      "next": "Next product"
+      "next": "Next product",
+      "position": "{{at}} / {{total}}",
+      "salePrice": "Sale price",
+      "shelf": "On the shelf",
+      "status": "Status",
+      "decrease": "{{title}}: one less",
+      "increase": "{{title}}: one more"
     },
     "duplicate": {
       "action": "Duplicate",
@@ -7843,6 +7849,20 @@
         "customer": "Visible to customer",
         "staff": "Internal"
       }
+    },
+    "mobile": {
+      "orders_one": "{{formatted}} order",
+      "orders_other": "{{formatted}} orders",
+      "average": "average {{value}}",
+      "lastOrder": "last {{date}}",
+      "phone": "Phone",
+      "call": "Call",
+      "email": "Email",
+      "write": "Write",
+      "company": "Company",
+      "note": "Note",
+      "edit": "Edit details",
+      "records": "Records"
     }
   },
   "categories": {
@@ -9998,6 +10018,10 @@
       "import_finished": "{{channel}}: {{count}} products imported",
       "importFinishedDescription": "{{failed}} failed, {{waiting}} waiting for your choice.",
       "importStockWaiting": "{{count}} products have a stock difference waiting for your choice."
+    },
+    "days": {
+      "today": "Today",
+      "yesterday": "Yesterday"
     }
   },
   "content": {

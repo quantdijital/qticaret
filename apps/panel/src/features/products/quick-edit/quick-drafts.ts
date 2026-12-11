@@ -23,6 +23,8 @@ export interface QuickProduct {
   id: string
   title: string
   status: string
+  /** The picture the phone's sheet heads with. */
+  thumbnail?: string | null
   variants?:
     | ({
         id: string

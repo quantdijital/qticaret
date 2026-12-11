@@ -5790,7 +5790,13 @@
       "variants": "Varyantlar",
       "openDetail": "Ürünün tüm ayrıntıları",
       "previous": "Önceki ürün",
-      "next": "Sonraki ürün"
+      "next": "Sonraki ürün",
+      "position": "{{at}} / {{total}}",
+      "salePrice": "Satış fiyatı",
+      "shelf": "Raf adedi",
+      "status": "Durum",
+      "decrease": "{{title}}: bir azalt",
+      "increase": "{{title}}: bir artır"
     },
     "duplicate": {
       "action": "Kopyala",
@@ -7843,6 +7849,20 @@
         "customer": "Müşteriye görünen",
         "staff": "Mağaza içi"
       }
+    },
+    "mobile": {
+      "orders_one": "{{formatted}} sipariş",
+      "orders_other": "{{formatted}} sipariş",
+      "average": "ortalama {{value}}",
+      "lastOrder": "son {{date}}",
+      "phone": "Telefon",
+      "call": "Ara",
+      "email": "E-posta",
+      "write": "Yaz",
+      "company": "Şirket",
+      "note": "Not",
+      "edit": "Bilgileri düzenle",
+      "records": "Kayıtlar"
     }
   },
   "categories": {
@@ -9998,6 +10018,10 @@
       "import_finished": "{{channel}}: {{count}} ürün aktarıldı",
       "importFinishedDescription": "{{failed}} hatalı, {{waiting}} ürün kararınızı bekliyor.",
       "importStockWaiting": "{{count}} üründe stok farkı kararınızı bekliyor."
+    },
+    "days": {
+      "today": "Bugün",
+      "yesterday": "Dün"
     }
   },
   "content": {
