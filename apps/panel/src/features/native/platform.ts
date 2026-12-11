@@ -10,6 +10,20 @@ export function isNativeApp(): boolean {
   return Capacitor.isNativePlatform()
 }
 
+/** The attribute on `<html>` the app's own styles hang on (globals.css). */
+export const NATIVE_APP_ATTRIBUTE = "data-native-app"
+
+/**
+ * Marks the page as the store app's, before the first paint, so its
+ * styles can act like an app (no text selection or callout on a long
+ * press, globals.css); the browser panel stays as it is.
+ */
+export function markNativeApp(root: HTMLElement = document.documentElement): void {
+  if (isNativeApp()) {
+    root.setAttribute(NATIVE_APP_ATTRIBUTE, "")
+  }
+}
+
 export type NativePlatform = "ios" | "android" | "web"
 
 export function nativePlatform(): NativePlatform {

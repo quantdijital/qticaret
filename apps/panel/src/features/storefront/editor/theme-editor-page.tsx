@@ -7,6 +7,7 @@ import { Button } from "@qticaret/admin-ui/ui/button"
 import { Skeleton } from "@qticaret/admin-ui/ui/skeleton"
 import { layoutQuery } from "@/features/storefront/api/layout"
 import { errorText } from "@/lib/errors"
+import { EDITOR_SCREEN } from "./editor-layout"
 import { HintProvider } from "./shared/hint"
 import type { OpenAtFirst } from "./opened"
 import { ThemeEditor } from "./theme-editor"
@@ -43,8 +44,8 @@ export function ThemeEditorPage({
     )
   }
   return (
-    <div className="relative flex h-dvh flex-col overflow-hidden bg-background">
-      <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-card px-3 lg:gap-3 lg:px-4">
+    <div className={EDITOR_SCREEN}>
+      <header className="flex h-[calc(3.5rem_+_var(--sat))] shrink-0 items-center gap-2 border-b bg-card px-3 pt-[var(--sat)] lg:gap-3 lg:px-4">
         <Button asChild variant="ghost" size="sm">
           <Link to="/storefront/menus">
             <ArrowLeft />

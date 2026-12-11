@@ -4,6 +4,7 @@ import { toast } from "sonner"
 import { fetchLayoutPreview } from "@/features/storefront/api/layout"
 import { previewAddress } from "@/features/storefront/layout/preview-url"
 import { errorText } from "@/lib/errors"
+import { prepareOutsideTab, showOutside } from "@/lib/open-tab"
 
 /**
  * The draft as the storefront draws it, in a new tab: the signed preview
@@ -17,7 +18,7 @@ export function useDraftPreview() {
   return {
     opening: preview.isPending,
     open: async () => {
-      const tab = window.open("about:blank", "_blank")
+      const tab = prepareOutsideTab()
       try {
         const address = previewAddress(await preview.mutateAsync())
         if (!address) {
@@ -25,10 +26,7 @@ export function useDraftPreview() {
           toast.error(t("storefront.editor.preview.noHost"))
           return
         }
-        if (tab) {
-          tab.opener = null
-          tab.location.href = address
-        }
+        showOutside(tab, address)
       } catch (failure) {
         tab?.close()
         toast.error(errorText(t, failure))

@@ -25,6 +25,9 @@ const config: CapacitorConfig = {
     },
   },
   ios: {
+    // A long press on a link shows no page preview: the app is not a browser (the owner,
+    // 2026-12-11); the panel turns off the text selection and callout too (globals.css)
+    allowsLinkPreview: false,
     // Every npm plugin but `@capacitor-mlkit/barcode-scanning`: Google ML Kit ships no
     // arm64 simulator build, so with it the app cannot run on an Apple Silicon simulator.
     // iPhone barcodes come from the app's own AVFoundation plugin (`CameraBarcode`,

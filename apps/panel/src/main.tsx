@@ -13,12 +13,15 @@ import { refreshStandingAfter } from "./features/auth/api/staff"
 import type { CurrentUser } from "./features/auth/api/me"
 import { registerPanelWorker } from "./features/push/browser"
 import { playIntro } from "./features/native/intro/intro"
+import { markNativeApp } from "./features/native/platform"
 import { followTopSurface } from "./features/native/system-bars"
 import { startAppPush } from "./features/push/app-push-start"
 import { captureInstallPrompt } from "./features/push/install-prompt"
 import { stringifySearch } from "./lib/search-params"
 import { routeTree } from "./routeTree.gen"
 
+// In the store app: its styles act like an app's (no selection on a long press)
+markNativeApp()
 // The store app's opening on a launch: "Q/" opens into the wordmark while the app boots
 playIntro()
 // Before the first paint: the remembered colours, or the defaults

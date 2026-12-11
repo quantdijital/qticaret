@@ -149,7 +149,9 @@ export function EditorTopBar({
   const narrow = layout === "narrow"
   const history = { canUndo, canRedo, onUndo, onRedo }
   return (
-    <header className="shrink-0 border-b bg-card">
+    // Below the status bar in the store app (adr/0094), which draws edge to edge: with
+    // the bar under the clock, its way out could not be tapped (the owner, 2026-12-11)
+    <header className="shrink-0 border-b bg-card pt-[var(--sat)]">
       <div className="flex h-14 items-center gap-2 px-3 lg:gap-3 lg:px-4">
         <BarButton
           variant="ghost"
