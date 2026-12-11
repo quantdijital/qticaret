@@ -74,7 +74,6 @@ describe("BulkEditor: the backend's counts and refusals (adr/0050 §4, §6)", ()
 
     await user.type(screen.getByLabelText(/SMS metni/), " Kaçırmayın.")
     expect(await screen.findByText(/^Yaklaşık .* karakter · 1\/3 SMS/)).toBeInTheDocument()
-    expect(screen.getByText(/kesin sayı kaydedince hesaplanır/)).toBeInTheDocument()
   })
 
   it("puts a text the backend counts past three parts under its field", async () => {

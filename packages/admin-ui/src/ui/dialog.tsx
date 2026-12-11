@@ -6,6 +6,33 @@ import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "./button"
+import {
+  DIALOG_CENTER_CLASS,
+  DIALOG_CENTER_SIZE_CLASS,
+  DIALOG_CLOSE_CLASS,
+  DIALOG_FOOTER_CLASS,
+  DIALOG_PANE_BODY_CLASS,
+  DIALOG_PANE_CLASS,
+  DIALOG_PANE_FIXED_CLASS,
+  DIALOG_PANEL_CLASS,
+  DIALOG_SCROLL_CLASS,
+  DIALOG_SIZE_CLASS,
+  SheetHandle,
+} from "./dialog-frame"
+import type { DialogPane, DialogSize } from "./dialog-frame"
+
+export {
+  DIALOG_CENTER_CLASS,
+  DIALOG_CLOSE_CLASS,
+  DIALOG_FOOTER_CLASS,
+  DIALOG_PANE_BODY_CLASS,
+  DIALOG_PANE_CLASS,
+  DIALOG_PANE_FIXED_CLASS,
+  DIALOG_PANEL_CLASS,
+  DIALOG_SCROLL_CLASS,
+  DIALOG_SIZE_CLASS,
+}
+export type { DialogPane, DialogSize }
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
@@ -40,89 +67,62 @@ function DialogOverlay({
 }
 
 /**
- * The panel's dialog box (docs/18 §4.3). Its one column never grows past
- * the box (`minmax(0,1fr)`): a long name that truncates stays inside
- * instead of pushing every row out of the dialog. From `sm` up it is at
- * most `--dialog-max-height` (85% of the screen) tall and scrolls inside,
- * its footer pinned at the bottom (the owner, 2026-11-05: "o modal niye
- * bu kadar yüksek?"). On a phone it is
- * a sheet from the bottom edge, as tall as its content and at most the
- * whole screen, so its actions stay in reach. Header, body and footer sit
- * 24 px apart inside 24 px (phone) or 32 px of padding (the owner,
- * 2026-11-03: "biraz yüksekliğini artırarak daha ferah").
+ * A window of the panel (docs/18 §4.3): a side panel from `md` up, a
+ * bottom sheet with a handle under it (`dialog-frame.tsx`). Its one
+ * column never grows past the box. `placement="center"` keeps the old
+ * centred box for the few things that are not a record's window (the
+ * command palette, a picture viewer, a full-screen editor).
  */
-export const DIALOG_CONTENT_CLASS =
-  "fixed inset-x-0 bottom-0 z-50 grid max-h-dvh w-full grid-cols-[minmax(0,1fr)] gap-6 overflow-y-auto overscroll-contain rounded-t-xl border-t bg-background p-6 shadow-lg duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:inset-x-auto sm:top-[50%] sm:bottom-auto sm:left-[50%] sm:max-h-(--dialog-max-height) sm:w-[calc(100%-2rem)] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-xl sm:border sm:p-8"
-
-/**
- * How wide a dialog is from `sm` up (tokens `--dialog-width-*`): `sm` a
- * confirm or a short form, `md` a form or a list of lines, `lg` a table
- * or two columns, `xl` a wide picker or a preview.
- */
-export const DIALOG_SIZE_CLASS = {
-  sm: "sm:max-w-(--dialog-width-sm)",
-  md: "sm:max-w-(--dialog-width-md)",
-  lg: "sm:max-w-(--dialog-width-lg)",
-  xl: "sm:max-w-(--dialog-width-xl)",
-} as const
-
-export type DialogSize = keyof typeof DIALOG_SIZE_CLASS
-
-/**
- * `pane`: the header and the footer stay where they are and only the body
- * scrolls (a long list, a long form). The box is as tall as what it holds
- * and at most `--dialog-max-height`: a short one is not drawn 85% of the
- * screen tall (the owner, 2026-11-09: "Kargoya ver ... modalın yüksekliği
- * aşırı yüksek").
- */
-export const DIALOG_PANE_CLASS = "group/pane flex flex-col overflow-hidden"
-
-/**
- * `pane="fixed"`: a pane held at `--dialog-max-height` whatever it holds,
- * for a dialog whose height must not jump as its tab, its record or its
- * search changes (a record window walked with ‹ n / m ›, a picker, a
- * preview). A caller may set a lower fixed height in `className`.
- */
-export const DIALOG_PANE_FIXED_CLASS = "sm:h-(--dialog-max-height)"
-
-/** `true`: as tall as its content, up to the max; `"fixed"`: always the max. */
-export type DialogPane = boolean | "fixed"
-
-/** The body of a `pane` dialog: what scrolls, running to the box's edges so its scrollbar does. */
-export const DIALOG_PANE_BODY_CLASS =
-  "group-data-[pane]/pane:-mx-6 group-data-[pane]/pane:min-h-0 group-data-[pane]/pane:flex-1 group-data-[pane]/pane:overflow-y-auto group-data-[pane]/pane:overscroll-contain group-data-[pane]/pane:px-6 sm:group-data-[pane]/pane:-mx-8 sm:group-data-[pane]/pane:px-8"
-
-/** Pinned to the box's bottom edge over what scrolls under it; the box's own padding kept around it. */
-export const DIALOG_FOOTER_CLASS =
-  "sticky -bottom-6 z-10 -mx-6 -mt-4 -mb-6 flex flex-col-reverse gap-2 bg-background px-6 pt-4 pb-6 sm:-bottom-8 sm:-mx-8 sm:-mb-8 sm:flex-row sm:justify-end sm:px-8 sm:pb-8"
-
-/** The close button in the box's corner, level with the title. */
-export const DIALOG_CLOSE_CLASS =
-  "absolute top-4 right-4 flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors outline-hidden hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none sm:top-6 sm:right-6 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
-
 function DialogContent({
   className,
   children,
   size = "md",
   pane = false,
+  placement = "panel",
   showCloseButton = true,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   size?: DialogSize
-  /** Header and footer fixed, the body scrolling between them (`DIALOG_PANE_CLASS`); `"fixed"` also holds its height. */
+  /** Header and footer fixed, the body scrolling between them; `"fixed"` also holds its height. */
   pane?: DialogPane
+  placement?: "panel" | "center"
   showCloseButton?: boolean
 }) {
   const { t } = useTranslation(ADMIN_UI_NS)
+  const close = showCloseButton ? (
+    <DialogPrimitive.Close data-slot="dialog-close" className={DIALOG_CLOSE_CLASS}>
+      <XIcon />
+      <span className="sr-only">{t("common.close")}</span>
+    </DialogPrimitive.Close>
+  ) : null
+  if (placement === "center") {
+    return (
+      <DialogPortal data-slot="dialog-portal">
+        <DialogOverlay />
+        <DialogPrimitive.Content
+          data-slot="dialog-content"
+          data-placement="center"
+          data-size={size}
+          className={cn(DIALOG_CENTER_CLASS, DIALOG_CENTER_SIZE_CLASS[size], className)}
+          {...props}
+        >
+          {children}
+          {close}
+        </DialogPrimitive.Content>
+      </DialogPortal>
+    )
+  }
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        data-placement="panel"
+        data-sheet=""
         data-size={size}
         data-pane={pane ? "" : undefined}
         className={cn(
-          DIALOG_CONTENT_CLASS,
+          DIALOG_PANEL_CLASS,
           DIALOG_SIZE_CLASS[size],
           pane && DIALOG_PANE_CLASS,
           pane === "fixed" && DIALOG_PANE_FIXED_CLASS,
@@ -130,13 +130,11 @@ function DialogContent({
         )}
         {...props}
       >
-        {children}
-        {showCloseButton && (
-          <DialogPrimitive.Close data-slot="dialog-close" className={DIALOG_CLOSE_CLASS}>
-            <XIcon />
-            <span className="sr-only">{t("common.close")}</span>
-          </DialogPrimitive.Close>
-        )}
+        <SheetHandle />
+        <div data-slot="dialog-scroll" className={DIALOG_SCROLL_CLASS}>
+          {children}
+        </div>
+        {close}
       </DialogPrimitive.Content>
     </DialogPortal>
   )
@@ -146,8 +144,11 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      // Clear of the close button in the corner
-      className={cn("flex flex-col gap-2 px-6 text-center sm:px-0 sm:pr-6 sm:text-left", className)}
+      // Stays at the top of what scrolls; clear of the close button in the corner
+      className={cn(
+        "sticky -top-8 z-10 -mx-6 -mt-8 -mb-2 flex flex-col gap-2 bg-background px-6 pt-8 pr-14 pb-2 text-left md:-mx-8 md:px-8 md:pr-16",
+        className
+      )}
       {...props}
     />
   )

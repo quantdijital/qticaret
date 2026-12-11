@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import { AsyncBody } from "@/components/patterns/async-body"
 import { ConfirmDialog } from "@qticaret/admin-ui/patterns/confirm-dialog"
+import { CountedField } from "@qticaret/admin-ui/patterns/field-counter"
 import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
 import { Badge } from "@qticaret/admin-ui/ui/badge"
 import { Button } from "@qticaret/admin-ui/ui/button"
@@ -54,16 +55,18 @@ function Composer({ orderId }: { orderId: string }) {
         )
       }}
     >
-      <Textarea
-        aria-label={t(`${N}.new`)}
-        placeholder={t(`${N}.placeholder`)}
-        maxLength={ORDER_NOTE_MAX}
-        rows={3}
-        value={body}
-        onChange={(event) => {
-          setBody(event.target.value)
-        }}
-      />
+      <CountedField count={body.length} max={ORDER_NOTE_MAX}>
+        <Textarea
+          aria-label={t(`${N}.new`)}
+          placeholder={t(`${N}.placeholder`)}
+          maxLength={ORDER_NOTE_MAX}
+          rows={3}
+          value={body}
+          onChange={(event) => {
+            setBody(event.target.value)
+          }}
+        />
+      </CountedField>
       <label className="flex items-start gap-2 text-sm">
         <Checkbox
           className="mt-0.5"
@@ -77,10 +80,7 @@ function Composer({ orderId }: { orderId: string }) {
           <span className="text-xs text-muted-foreground">{t(`${N}.notifyHint`)}</span>
         </span>
       </label>
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-xs text-muted-foreground tabular-nums">
-          {t(`${N}.length`, { count: body.length, max: ORDER_NOTE_MAX })}
-        </span>
+      <div className="flex items-center justify-end gap-3">
         <Button type="submit" size="sm" disabled={!ready}>
           {add.isPending ? <Loader2 className="animate-spin" /> : null}
           {t(notify ? `${N}.addAndSend` : `${N}.add`)}

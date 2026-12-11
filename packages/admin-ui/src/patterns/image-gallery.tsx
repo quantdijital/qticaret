@@ -57,6 +57,7 @@ export function ImageGallery({ images }: { images: readonly GalleryImage[] }) {
         }}
       >
         <DialogContent
+          placement="center"
           size="xl"
           aria-describedby={undefined}
           className="w-[calc(100vw-2rem)] p-3 pt-12 sm:max-w-5xl sm:p-4 sm:pt-14"

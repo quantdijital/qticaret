@@ -125,7 +125,7 @@ describe("ReviewDialog", () => {
     await userEvent.click(field)
     await userEvent.paste("ş".repeat(1001))
 
-    expect(within(dialog).getByText("1001 / 1000 karakter")).toBeInTheDocument()
+    expect(within(dialog).getByText("1.001/1.000")).toBeInTheDocument()
     expect(within(dialog).getByRole("alert")).toHaveTextContent(/en çok 1000 karakter/)
     expect(within(dialog).getByRole("button", { name: "Yanıtla" })).toBeDisabled()
   })
