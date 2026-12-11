@@ -21,8 +21,12 @@ import { sharedRateLimitStore } from "./rate-limit"
  *   proofs: challenges are free to ask, so a few addresses could push the
  *   count past it and make every real app user pay the cap for the window
  *   (security review of #743). The real fix is App Attest / Play Integrity;
- * - each ask logged (`security.staff_app_fallback`): gate and bits only.
- * The proofs are bound to the asking address (api/http/turnstile.ts).
+ * - the asks logged (`security.staff_app_fallback`): gate, bits and the
+ *   window's count so far only; the first of a window and then every
+ *   `APP_LOG_EVERY`th, so an attack does not swell the logs (security
+ *   review of #743).
+ * The proofs are bound to the asking address (api/http/turnstile.ts) and
+ * answered with no less than the app's start (`APP_FALLBACK_BITS`).
  */
 
 // The gates the app answers with the fallback: staff sign-in only, never a customer's gate
@@ -32,6 +36,8 @@ const APP_GATES: ReadonlySet<TurnstileGate> = new Set<TurnstileGate>(["staff_log
 export const APP_FALLBACK_BITS = 21
 /** The app path's asks from every address in a window above which a warning is logged. */
 export const APP_SPIKE_THRESHOLD = 200
+/** After a window's first ask, one `security.staff_app_fallback` line per this many. */
+export const APP_LOG_EVERY = 50
 const APP_WINDOW_MS = 15 * 60 * 1000
 
 /** Whether a tokenless request at this gate claims the staff app's origin. */
@@ -69,6 +75,8 @@ export async function staffAppFallbackBits(
     })
   }
   const bits = Math.min(MAX_BITS, APP_FALLBACK_BITS + Math.max(0, addressBits - BASE_BITS))
-  logger.info({ event: "security.staff_app_fallback", gate, bits, spike })
+  if (count === 1 || count % APP_LOG_EVERY === 0) {
+    logger.info({ event: "security.staff_app_fallback", gate, bits, spike, count })
+  }
   return bits
 }
