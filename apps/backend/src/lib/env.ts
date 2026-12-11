@@ -163,7 +163,9 @@ const envSchema = z.object({
   // Mailpit's web address (its HTTP send endpoint), and a fake Resend in tests
   MAILPIT_URL: z.url({ protocol: /^https?$/ }).optional(),
   RESEND_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
-  // Signs Resend's delivery reports (`/hooks/resend`); without it the hook refuses all
+  // Signs Resend's delivery reports (`/hooks/resend`); without it the hook refuses all.
+  // A managed shop on the shared account has none: the control plane hands its reports on
+  // (`/hooks/control-plane/resend-report`, adr/0036 Ek 2026-12-11)
   RESEND_WEBHOOK_SECRET: z
     .string()
     .regex(/^whsec_[A-Za-z0-9+/=]{16,200}$/, "must be a Resend signing secret (whsec_…)")
@@ -436,12 +438,19 @@ const deployedEnvSchema = envSchema.superRefine((env, ctx) => {
   if (env.EMAIL_TRANSPORT === "resend" && env.RESEND_API_KEY === undefined) {
     ctx.addIssue({ code: "custom", path: ["RESEND_API_KEY"], message: "is required for resend" })
   }
-  // Without it bounces are never heard of, and mail keeps going to dead addresses
-  if (deployed && env.EMAIL_TRANSPORT === "resend" && env.RESEND_WEBHOOK_SECRET === undefined) {
+  // Without it bounces are never heard of, and mail keeps going to dead addresses.
+  // adr/0036 Ek 2026-12-11: a managed shop hears them from the control plane
+  // (the shared account's one webhook), which needs its TENANT_ID on each send
+  if (
+    deployed &&
+    env.EMAIL_TRANSPORT === "resend" &&
+    env.RESEND_WEBHOOK_SECRET === undefined &&
+    env.CONTROL_PLANE_PUBLIC_KEYS === undefined
+  ) {
     ctx.addIssue({
       code: "custom",
       path: ["RESEND_WEBHOOK_SECRET"],
-      message: "is required for resend in production and staging",
+      message: "is required for resend in production and staging, unless managed",
     })
   }
   if (env.EMAIL_TRANSPORT === "mailpit" && (deployed || env.MAILPIT_URL === undefined)) {

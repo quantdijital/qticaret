@@ -5,6 +5,7 @@ import { parseRoutingTarget } from "./domains/verification"
 import { SHOP_DOMAINS_ENV, checkShopDomainsEnv } from "./tenants/domain-env"
 import { EMAIL_FORWARDING_ENV } from "./email-forwarding/env"
 import { EMAIL_RELAY_ENV, checkEmailRelayEnv } from "./email-relay/env"
+import { RESEND_REPORTS_ENV } from "./resend-reports/env"
 import { EMAIL_ENV, checkEmailEnv } from "./mail/env"
 import { MAILBOX_ENV, checkMailboxEnv } from "./mailbox/env"
 import { DOCKER_PROVISIONER_ENV, checkDockerProvisionerEnv } from "./provisioning/docker-env"
@@ -158,6 +159,8 @@ const envSchema = z.object({
   // docs/27 M7: the mailboxes' provider (Mailcow), its key here only
   ...MAILBOX_ENV,
   ...EMAIL_FORWARDING_ENV,
+  // adr/0036 Ek 2026-12-11: the shared Resend account's one webhook, handed on to its shops
+  ...RESEND_REPORTS_ENV,
   ...DOCKER_PROVISIONER_ENV,
   // adr/0094 Ek 2026-12-11: the staff app's origins (`capacitor://localhost`,
   // `https://localhost`, nothing else). Set: every shop is given them at its

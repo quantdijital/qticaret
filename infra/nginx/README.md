@@ -4,7 +4,7 @@ Platformun tek kenar sunucusu (adr/0091 §3 ve eki 2026-12-02, docs/04, docs/25 
 
 | Ad | Ne | Nereye |
 | --- | --- | --- |
-| `cp.<domain>` (`QT_CP_HOST`) | Üst panel (statik) + API'si (`/auth`, `/admin/cp`, `/health`, `/hooks/ses*`) | `/srv/web/cp-panel`, `control-plane:9100`; yalnız `cp-allow.conf`'taki adresler (SES kancası hariç) |
+| `cp.<domain>` (`QT_CP_HOST`) | Üst panel (statik) + API'si (`/auth`, `/admin/cp`, `/health`, `/hooks/ses*`, `/hooks/resend`, `/public/app-entry/*`) | `/srv/web/cp-panel`, `control-plane:9100`; yalnız `cp-allow.conf`'taki adresler (SES ve Resend kancaları, uygulama giriş kapısı hariç; Cloudflare Access öndeyse bu yollara bypass kuralı gerekir) |
 | `panel.<domain>` | Yönlendirme sayfası: `/` → `/shop-entry` | Üst panel derlemesinin yalnız `/shop-entry` sayfası ve `assets/`; başka ekran ve API yok |
 | `<kod>.<domain>` | Mağaza paneli | Kök: ortak panel derlemesi (`/srv/web/panel`); `/admin`, `/auth`, `/store`, `/static`, `/health`, `/google`, `/hooks`, `/.well-known/security.txt` → `<kod>.k.<bölge>:9000` |
 | `<kod>-vitrin.<domain>` | Yedek vitrin, vitrin alan adı yokken (ara durum) | `<kod>.v.<bölge>:8000`; birincil özel alan adı varsa oraya, vitrin alan adı ayarlıysa `<kod>.<vitrin-alan-adı>`'na 301 |

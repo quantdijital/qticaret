@@ -67,6 +67,17 @@ export {
   verifyDocument,
 } from "./signing/document"
 export type { DocumentSignature, DocumentVerifyErrorCode } from "./signing/document"
+export { SVIX_ID, SVIX_TOLERANCE_SECONDS, svixHeader, verifySvixSignature } from "./signing/svix"
+export type { SvixSignedInput } from "./signing/svix"
+export {
+  RESEND_TAGS,
+  parseResendEvent,
+  recipientsOf,
+  resendEvent,
+  resendTagOf,
+  suppressionOf,
+} from "./email/resend-report"
+export type { ResendEvent, ResendSuppression } from "./email/resend-report"
 
 export { safeEqual } from "./security/timing-safe"
 export { COMMON_PASSWORDS } from "./security/password/common"
