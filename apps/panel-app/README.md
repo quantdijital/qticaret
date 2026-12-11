@@ -8,11 +8,15 @@ loads a remote page (no `server.url`).
 - Capacitor 8.6.3 (9.x is younger than the workspace's 14-day `minimumReleaseAge`; stay on 8:
   `@aparajita/capacitor-biometric-auth` 10 wants Capacitor 8) · tokens in the Keychain/Keystore
   via `capacitor-secure-storage-plugin` 0.14.2
-- Native plugins (the panel's code calls them only in the app build): camera barcodes
-  `@capacitor-mlkit/barcode-scanning` 8.2.2, Face ID / fingerprint app lock
+- Native plugins (the panel's code calls them only in the app build): camera barcodes on
+  Android `@capacitor-mlkit/barcode-scanning` 8.2.2 (Google's code scanner), on iPhone the app's
+  own `CameraBarcode` plugin (see "Barcodes" below), Face ID / fingerprint app lock
   `@aparajita/capacitor-biometric-auth` 10.0.0, push `@capacitor-firebase/messaging` 8.6.0
   (8.7.0 is younger than `minimumReleaseAge`), `@capacitor/app` 8.1.2, `@capacitor/preferences`
   8.0.1.
+- **iOS takes an allowlist of npm plugins** (`ios.includePlugins` in `capacitor.config.ts`):
+  everything but ML Kit. A plugin added to `package.json` must be added there too, or `cap sync`
+  leaves it out of the iPhone app.
 - Origins the backend must allow (`STAFF_APP_ORIGINS`): `capacitor://localhost` (iOS),
   `https://localhost` (Android), Capacitor's defaults; do not set `server.hostname`/schemes.
 
@@ -23,7 +27,24 @@ loads a remote page (no `server.url`).
   Turkish.
 - **iPhone only at launch** (`TARGETED_DEVICE_FAMILY = 1`; no iPad screenshots or review). The
   iPad build is a later, separate decision.
-- iOS 15.5 or newer: Google ML Kit (barcodes) asks for it.
+- iOS 15.0 or newer (Capacitor 8's and Firebase 12's minimum).
+
+## Barcodes
+
+The list searches' scan button (`apps/panel/src/features/native/barcode.ts`) reads EAN-13,
+EAN-8, UPC-A, UPC-E, Code 128, Code 39, ITF and QR.
+
+- **Android:** ML Kit's Google code scanner (Google's own screen, no camera permission of ours;
+  the first scan on a phone downloads the module).
+- **iPhone:** the app's own plugin on AVFoundation, in the App target
+  (`ios/App/App/CameraBarcodePlugin.swift`, `BarcodeScannerViewController.swift`; registered in
+  `PanelBridgeViewController.swift`). A full-screen camera with a frame, a hint, a red "Vazgeç"
+  and a flashlight button; the texts come from the panel's translations (`native.scan.*`). It
+  asks for the camera (`NSCameraUsageDescription`); after a refusal the panel offers the Settings
+  app. Apple reads a UPC-A as an EAN-13 with a leading 0; the panel turns it back into 12 digits,
+  as ML Kit gives it on Android. Without a camera (the simulator) a scan says it failed.
+- ML Kit stays out of the iPhone build because Google ML Kit ships no arm64 simulator build:
+  with it the app built for x86_64 only and the iOS 26 simulator on Apple Silicon refused it.
 
 ## Push notifications
 
@@ -87,17 +108,26 @@ After a change to the panel, run `build:app` again; native projects only change 
 Requirements: Node 22+, Xcode 26+ and CocoaPods (iOS), Android Studio with SDK 36 and JDK 21
 (Android).
 
-The iOS project uses **CocoaPods**, not Swift Package Manager: Google ML Kit (barcodes) ships no
-Swift package. `cap sync` runs `pod install`; open `ios/App/App.xcworkspace`, not the
-`.xcodeproj`. `Podfile.lock` is committed; `Pods/` is not.
+The iOS project uses **CocoaPods** (set up first for Google ML Kit, which ships no Swift package;
+moving to Swift Package Manager is a separate change). `cap sync` runs `pod install`; open
+`ios/App/App.xcworkspace`, not the `.xcodeproj`. `Podfile.lock` is committed; `Pods/` is not.
 
 ### Debug builds from the command line
 
+The app runs on the iOS simulator on Apple Silicon (arm64; for development and App Store
+screenshots). The simulator has no camera: the scan button says the barcode could not be read.
+
 ```sh
-# iOS simulator, no signing
+# iOS simulator, no signing; then boot a simulator, install and launch
 xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug \
-  -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+  -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath ios/App/build/sim \
   CODE_SIGNING_ALLOWED=NO build
+xcrun simctl boot 'iPhone 17'
+xcrun simctl install booted ios/App/build/sim/Build/Products/Debug-iphonesimulator/App.app
+xcrun simctl launch booted com.quantdijital.panel
+# iPhone build check, no signing
+xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug \
+  -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
 # Android: JDK 21. Android Studio's bundled JDK is 25 now, which Gradle 8.14 cannot run
 # ("Unsupported class file major version 69"); Homebrew's openjdk@21 works.
 cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home \
