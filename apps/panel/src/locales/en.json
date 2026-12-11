@@ -19067,20 +19067,26 @@
     }
   },
   "mobile": {
+    "more": {
+      "title": "More",
+      "search": "Search or jump to a page"
+    },
+    "orderViews": {
+      "all": "All",
+      "open": "Open",
+      "shipped": "Shipped",
+      "done": "Done"
+    },
+    "overview": {
+      "title": "Summary",
+      "account": "My account"
+    },
     "tabs": {
       "overview": "Summary",
       "orders": "Orders",
       "products": "Products",
       "customers": "Customers",
       "more": "More"
-    },
-    "more": {
-      "title": "More",
-      "search": "Search or jump to a page"
-    },
-    "overview": {
-      "title": "Summary",
-      "account": "My account"
     }
   }
 }

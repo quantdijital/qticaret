@@ -4,6 +4,7 @@ import { Info, Inbox } from "lucide-react"
 import type { ReactNode } from "react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { usePhoneList } from "@qticaret/admin-ui/hooks/use-phone-list"
 import { DataTable } from "@qticaret/admin-ui/patterns/data-table"
 import type { Column } from "@qticaret/admin-ui/patterns/data-table"
 import { FilterBar } from "@qticaret/admin-ui/patterns/filter-bar"
@@ -17,6 +18,8 @@ import type { ShipResult } from "@/features/orders/api/shipping"
 import { BulkBar } from "@/features/orders/components/bulk-bar"
 import { useColumns } from "@/features/orders/components/order-columns"
 import { useOrderFilters } from "@/features/orders/components/order-filters"
+import { OrderMobileRow } from "@/features/orders/components/order-mobile-row"
+import { usePhoneStages } from "@/features/orders/components/phone-stages"
 import type {
   ExtraOrderFilters,
   OrderFilterChange,
@@ -72,14 +75,29 @@ export function OrderBoardCard({
     setPicked(new Map())
     onRefilter(next)
   }
-  const filterBar = useOrderFilters(search, refilter, extraFilters)
+  // A phone: four views in one control, the other stages in the filter sheet (spec §5)
+  const stages = usePhoneStages(filters.stage, refilter)
+  const filterBar = stages.filterBar(useOrderFilters(search, refilter, extraFilters))
+  const phoneList = usePhoneList({
+    rows: board.data?.orders,
+    page,
+    pageSize: ORDER_PAGE_SIZE,
+    count: board.data?.count,
+    stale: board.isPlaceholderData,
+    resetKey: JSON.stringify({ ...filters, extra: extraFilters?.values }),
+    rowKey: (order) => order.id,
+    onPage: (next) => {
+      onSearch({ page: next + 1 })
+    },
+  })
   const narrowed =
     isFiltered(search) ||
     (extraFilters?.filters ?? []).some((filter) => extraFilters?.values[filter.key] !== undefined)
   return (
     <>
-      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card" data-list-inset="">
         <FilterTabs
+          segments={stages.segments}
           label={t("orders.views")}
           value={filters.stage}
           onChange={(next) => {
@@ -134,8 +152,11 @@ export function OrderBoardCard({
           <>
             <DataTable
               columns={columns}
-              rows={board.data?.orders}
+              rows={phoneList.rows}
               rowKey={(order) => order.id}
+              mobileRow={(order) => <OrderMobileRow order={order} />}
+              mobileInset
+              more={phoneList.more}
               loading={board.isPending}
               stale={board.isPlaceholderData}
               onRowClick={(order) => {
@@ -172,7 +193,7 @@ export function OrderBoardCard({
                 </div>
               }
             />
-            {board.data && board.data.count > 0 ? (
+            {board.data && board.data.count > 0 && !phoneList.more ? (
               <Pagination
                 page={page}
                 pageSize={ORDER_PAGE_SIZE}
