@@ -46,6 +46,9 @@ real_ip_recursive off;
 # a minute); the applications' own limits stay the precise ones
 limit_req_zone $binary_remote_addr zone=qt_req:20m rate=10r/s;
 limit_req_zone $binary_remote_addr zone=qt_entry:5m rate=2r/s;
+# The panels' hashed, immutable assets (a code-split panel asks for a few
+# hundred files when a large page first opens): files only, never an app
+limit_req_zone $binary_remote_addr zone=qt_assets:10m rate=100r/s;
 limit_req_status 429;
 limit_req_log_level warn;
 limit_conn_log_level warn;
