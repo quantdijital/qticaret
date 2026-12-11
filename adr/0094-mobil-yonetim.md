@@ -126,3 +126,5 @@
 2. 4 saatlik pencere açıkken çalınan bir cihaz kilidi açık hâlde sıradan hassas işlemleri yapabilir; katı işlemler yine kod ister.
 3. İş kanıtı yedeği Turnstile kadar güçlü değildir (bkz. §3).
 4. Dizin saatlik eşitlenir: yeni personel en geç bir saat sonra listede görünür, çıkarılan en geç bir saat sonra düşer (çıkarılan kişinin mağaza girişi zaten kapanır; yalnız listede görünür).
+5. Hedefli kilitleme: bir personelin e-postasını bilen biri, saatte 3 kod isteğini harcayıp her kodu 5 yanlış denemeyle yakarak o kişinin uygulamadan mağaza listesini almasını geciktirebilir (veri sızmaz; mağaza girişi ve web paneli etkilenmez). Takipte e-posta özeti başına deneme sınırı ve yakılan kod için denetim kaydı eklenecek.
+6. Ele geçirilmiş bir mağaza, dizin bildirimine istediği e-postayı koyarak kendini o kişinin listesine ekletebilir (yalnız kendi `tenant_id`'si için yazabilir; başka mağazayı listeden çıkaramaz). Hafifletme: uygulama seçim ekranında mağaza kodunu ve panel adresini belirgin gösterir; kişi tanımadığı mağazaya girmez, giriş yine o mağazanın kendi şifre ve 2FA'sını ister.
