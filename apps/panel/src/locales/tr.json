@@ -4340,7 +4340,7 @@
     "description": "Mağazanızdaki ürünler, fiyatları ve stokları",
     "add": "Ürün ekle",
     "views": "Ürün görünümleri",
-    "search": "Ürün adı ya da stok kodu ile ara",
+    "search": "Ürün adı, stok kodu ya da barkod ile ara",
     "empty": "Henüz ürün eklemediniz. İlk ürününüz birkaç adımda hazır.",
     "noMatch": "Aramanızla eşleşen ürün yok.",
     "inStock_one": "{{formatted}} adet",
@@ -5697,7 +5697,17 @@
       "statusOf": "{{title}} durumu",
       "inVariants": "Varyantlarda düzenle",
       "untracked": "Takip yok",
-      "untrackedHint": "Stok sayılmıyor: bu ürün her zaman satılır."
+      "untrackedHint": "Stok sayılmıyor: bu ürün her zaman satılır.",
+      "price": "Fiyat",
+      "stock": "Stok",
+      "published": "Yayında",
+      "publishedOn": "Vitrinde görünür ve satılır.",
+      "publishedOff": "Taslak: vitrinde görünmez.",
+      "noLocation": "Mağazanın stok konumu seçilmemiş; stok ürün sayfasından düzenlenir.",
+      "variants": "Varyantlar",
+      "openDetail": "Ürünün tüm ayrıntıları",
+      "previous": "Önceki ürün",
+      "next": "Sonraki ürün"
     },
     "duplicate": {
       "action": "Kopyala",
@@ -7140,6 +7150,11 @@
       "lastOrder": "Son sipariş",
       "city": "Şehir"
     },
+    "rowFacts": {
+      "orders_one": "{{formatted}} sipariş · son {{date}}",
+      "orders_other": "{{formatted}} sipariş · son {{date}}",
+      "none": "Henüz sipariş yok"
+    },
     "empty": "Henüz müşteri yok. İlk sipariş ya da üyelikle burada görünür.",
     "noMatch": "Aramanızla eşleşen müşteri yok.",
     "billing": {
@@ -7259,7 +7274,9 @@
         "status": "Durum",
         "message": "Mesaj",
         "previous": "Önceki mesaj",
-        "next": "Sonraki mesaj"
+        "next": "Sonraki mesaj",
+        "replyByEmail": "E-postayla yanıtla",
+        "call": "Ara"
       },
       "orders": {
         "0-100": "0–100",
@@ -7819,7 +7836,7 @@
       "low": "Azalan",
       "out": "Tükenen"
     },
-    "search": "Ürün adı ya da stok kodu ile ara",
+    "search": "Ürün adı, stok kodu ya da barkod ile ara",
     "columns": {
       "item": "Ürün",
       "available": "Satılabilir",
@@ -7843,6 +7860,11 @@
     "note": "\"Rafta\" mağazanın varsayılan depo adresindeki adettir; satılabilir stok tüm depolardan siparişe ayrılanlar düşülerek hesaplanır.",
     "noLocation": "Mağazanın varsayılan deposu yok; stok girmek için bir depo gerekli.",
     "addLocation": "Depo ekle",
+    "quick": {
+      "title": "Stoku düzenle",
+      "shelfHint": "Mağazanın varsayılan deposundaki adet. Kaydedince hemen geçerli olur.",
+      "openProduct": "Ürünün sayfasını aç"
+    },
     "history": {
       "open": "{{name}} stok geçmişi",
       "title": "Stok geçmişi",

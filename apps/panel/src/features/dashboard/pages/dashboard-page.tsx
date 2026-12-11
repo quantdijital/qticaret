@@ -17,7 +17,8 @@ import { AiCreditsLowBanner } from "@/features/ai/components/ai-credits-low-bann
 import { TasksCard } from "@/features/dashboard/components/tasks-card"
 import { TopProductsCard } from "@/features/dashboard/components/top-products-card"
 import { OtherCurrencies } from "@/features/reports/components/other-currencies"
-import { DEFAULT_PERIOD } from "@/features/dashboard/period"
+import { defaultPeriodFor } from "@/features/dashboard/period"
+import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
 import type { PeriodKey } from "@/features/dashboard/period"
 import { formatCount } from "@qticaret/admin-ui/lib/format"
 
@@ -42,11 +43,13 @@ export function DashboardPage({ period, onPeriodChange }: DashboardPageProps) {
       <AssistantInvite />
       <KpiRow query={overview} />
       <OtherCurrencies rows={overview.data?.other_currencies} />
-      <InsightsCard />
+      {/* On a phone the day's orders come first, then what waits (adr/0094 §8): the cards
+          keep their places from md up, the grid only reorders them below it */}
       <div className="grid grid-cols-1 gap-[var(--grid-gap)] xl:grid-cols-12">
+        <InsightsCard className="xl:col-span-12" />
         <SalesChartCard query={overview} className="xl:col-span-8" />
-        <TasksCard className="xl:col-span-4" />
-        <RecentOrdersCard className="xl:col-span-8" />
+        <TasksCard className="max-md:-order-1 xl:col-span-4" />
+        <RecentOrdersCard className="max-md:-order-2 xl:col-span-8" />
         {/* Best sellers and the SEO score share the column beside the recent orders */}
         <div className="flex flex-col gap-[var(--grid-gap)] xl:col-span-4">
           <TopProductsCard query={overview} className="flex-1" />
@@ -67,16 +70,21 @@ export function DashboardPage({ period, onPeriodChange }: DashboardPageProps) {
 
 const route = getRouteApi("/_auth/")
 
-/** The route's page: the period lives in the URL (`/?period=7d`), so a link keeps it. */
+/**
+ * The route's page: the period lives in the URL (`/?period=7d`), so a link
+ * keeps it. Unchosen, a phone shows today (adr/0094 §8: a glance at the
+ * day) and a wider screen the last 30 days; a choice stays as made.
+ */
 export function DashboardRoute() {
   const { period } = route.useSearch()
   const navigate = route.useNavigate()
+  const fallback = defaultPeriodFor(useIsMobile())
   return (
     <DashboardPage
-      period={period ?? DEFAULT_PERIOD}
+      period={period ?? fallback}
       onPeriodChange={(next) => {
         void navigate({
-          search: { period: next === DEFAULT_PERIOD ? undefined : next },
+          search: { period: next === fallback ? undefined : next },
           replace: true,
         })
       }}

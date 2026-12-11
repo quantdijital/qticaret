@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link, getRouteApi, useNavigate } from "@tanstack/react-router"
-import { PackageOpen, Plus, Upload } from "lucide-react"
+import { PackageOpen, Plus } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { DataTable } from "@qticaret/admin-ui/patterns/data-table"
@@ -18,9 +18,11 @@ import { ListOptions } from "@/features/products/components/list-options"
 import { useListPrefs } from "@/features/products/list-prefs"
 import { QuickSave, QuickToggle } from "@/features/products/quick-edit/quick-save"
 import { useQuickEdit } from "@/features/products/quick-edit/use-quick-edit"
+import { QuickEditDialog } from "@/features/products/quick-edit/quick-edit-dialog"
+import { ProductsHeaderActions } from "@/features/products/components/products-header-actions"
+import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
+import { useRecordWalk } from "@qticaret/admin-ui/hooks/use-record-walk"
 import type { ProductFilters } from "@/features/products/api/products"
-import { PLAN_STRIP_ID } from "@/components/layout/plan-status-banner"
-import { usePlanRestricted } from "@/features/auth/api/staff"
 import { BulkBar } from "@/features/products/bulk/bulk-bar"
 import { BulkEditDialog } from "@/features/products/bulk/bulk-edit-dialog"
 import { FactsDialog } from "@/features/attributes/facts/facts-dialog"
@@ -30,12 +32,9 @@ import { ProductSort } from "@/features/products/components/product-sort"
 import type { FilterValues } from "@/features/products/components/product-filters"
 import { useDuplicateAndOpen } from "@/features/products/use-duplicate"
 import { SampleOffer } from "@/features/sample-catalog/sample-offer"
-import { SheetExportMenu } from "@/features/products/components/sheet-export-menu"
 import { SheetImportDialog } from "@/features/products/components/sheet-import-dialog"
 import { productScoresQuery } from "@/features/seo/api/advisor"
-import { useLimitStanding } from "@/features/settings/api/plan"
 import { LimitNotice } from "@/features/settings/components/limit-notice"
-import { isFull } from "@/features/settings/plan-rules"
 import { errorText } from "@/lib/errors"
 
 const route = getRouteApi("/_auth/products/")
@@ -68,17 +67,19 @@ export function ProductsPage() {
     productScoresQuery((list.data?.products ?? []).map((product) => product.id))
   )
   const duplicate = useDuplicateAndOpen()
-  const productsFull = isFull(useLimitStanding("products"))
-  const restricted = usePlanRestricted()
-  // "Hızlı düzenle": price, stock and status typed in the list, saved from the header
+  // "Hızlı düzenle": price, stock and status typed in the list, saved from the header;
+  // on a phone a tap on a product opens them in a window instead (adr/0094 §8)
   const quick = useQuickEdit()
+  const phone = useIsMobile()
+  const quickWindow = useRecordWalk(list.data?.products, (product) => product.id)
   const columns = useProductColumns(
     new Map((scores.data ?? []).map((score) => [score.entity_id, score])),
     (product) => {
       duplicate.run(product.id)
     },
     prefs.hidden,
-    quick
+    phone ? undefined : quick,
+    phone ? quickWindow.show : undefined
   )
   const quickDirty = quick.count > 0 || quick.saving
   // A search or a filter that can leave products out: the empty list says "no match"
@@ -123,40 +124,16 @@ export function ProductsPage() {
         description={t("products.description")}
         action={
           // While quick edits wait, the header holds their save alone (as the product page's)
-          quickDirty ? (
+          // The phone's window saves on its own; the header stays as it is meanwhile
+          quickDirty && !quickWindow.open ? (
             <QuickSave edit={quick} />
           ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              <SheetExportMenu />
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setImporting(true)
-                }}
-              >
-                <Upload />
-                {t("products.sheets.import")}
-              </Button>
-              {productsFull || restricted ? (
-                // At the package's limit the notice below says why (adr/0061 Ek C14); while the
-                // shop is restricted or suspended, the strip above every page (Ek C15)
-                <Button
-                  disabled
-                  title={t(restricted ? "plan.strip.closed" : "plan.createBlocked")}
-                  aria-describedby={restricted ? PLAN_STRIP_ID : LIMIT_NOTICE}
-                >
-                  <Plus />
-                  {t("products.add")}
-                </Button>
-              ) : (
-                <Button asChild>
-                  <Link to="/products/new">
-                    <Plus />
-                    {t("products.add")}
-                  </Link>
-                </Button>
-              )}
-            </div>
+            <ProductsHeaderActions
+              limitNoticeId={LIMIT_NOTICE}
+              onImport={() => {
+                setImporting(true)
+              }}
+            />
           )
         }
       />
@@ -171,6 +148,12 @@ export function ProductsPage() {
         onDone={() => {
           setSelected(new Set())
         }}
+      />
+      <QuickEditDialog
+        product={quickWindow.open}
+        steps={quickWindow.steps}
+        edit={quick}
+        onClose={quickWindow.close}
       />
       <FactsDialog
         productIds={factsFor}
@@ -225,7 +208,7 @@ export function ProductsPage() {
                   setSearch({ sort, page: 1 })
                 }}
               />
-              <QuickToggle edit={quick} />
+              {phone ? null : <QuickToggle edit={quick} />}
               <ListOptions
                 value={prefs}
                 onChange={(next) => {
@@ -274,7 +257,11 @@ export function ProductsPage() {
                 rowLabel: (product) => product.title,
               }}
               onRowClick={(product) => {
-                void navigate({ to: "/products/$id", params: { id: product.id } })
+                if (phone) {
+                  quickWindow.show(product)
+                } else {
+                  void navigate({ to: "/products/$id", params: { id: product.id } })
+                }
               }}
               empty={
                 <div className="flex flex-col items-center gap-3 text-center">

@@ -4340,7 +4340,7 @@
     "description": "Your shop's products, prices and stock",
     "add": "Add product",
     "views": "Product views",
-    "search": "Search by name or SKU",
+    "search": "Search by name, SKU or barcode",
     "empty": "No products yet. Your first one is ready in a few steps.",
     "noMatch": "No products match your search.",
     "inStock_one": "{{formatted}} unit",
@@ -5697,7 +5697,17 @@
       "statusOf": "Status of {{title}}",
       "inVariants": "Edit in variants",
       "untracked": "Not tracked",
-      "untrackedHint": "Stock is not counted: this product always sells."
+      "untrackedHint": "Stock is not counted: this product always sells.",
+      "price": "Price",
+      "stock": "Stock",
+      "published": "Published",
+      "publishedOn": "Shown and sold on the storefront.",
+      "publishedOff": "Draft: hidden from the storefront.",
+      "noLocation": "The shop has no stock location yet; edit stock on the product's page.",
+      "variants": "Variants",
+      "openDetail": "All of the product's details",
+      "previous": "Previous product",
+      "next": "Next product"
     },
     "duplicate": {
       "action": "Duplicate",
@@ -7140,6 +7150,11 @@
       "lastOrder": "Last order",
       "city": "City"
     },
+    "rowFacts": {
+      "orders_one": "{{formatted}} order · last {{date}}",
+      "orders_other": "{{formatted}} orders · last {{date}}",
+      "none": "No orders yet"
+    },
     "empty": "No customers yet. They show up with the first order or sign-up.",
     "noMatch": "No customers match your search.",
     "billing": {
@@ -7259,7 +7274,9 @@
         "status": "Status",
         "message": "Message",
         "previous": "Previous message",
-        "next": "Next message"
+        "next": "Next message",
+        "replyByEmail": "Reply by e-mail",
+        "call": "Call"
       },
       "orders": {
         "0-100": "0–100",
@@ -7819,7 +7836,7 @@
       "low": "Low",
       "out": "Sold out"
     },
-    "search": "Search by product name or SKU",
+    "search": "Search by product name, SKU or barcode",
     "columns": {
       "item": "Product",
       "available": "Sellable",
@@ -7843,6 +7860,11 @@
     "note": "\"On shelf\" is the quantity at the shop's default location; sellable stock spans all locations, less what is reserved for orders.",
     "noLocation": "The shop has no default location; stock needs one.",
     "addLocation": "Add a location",
+    "quick": {
+      "title": "Edit stock",
+      "shelfHint": "The count at the shop's default location. It applies as soon as it is saved.",
+      "openProduct": "Open the product's page"
+    },
     "history": {
       "open": "Stock history of {{name}}",
       "title": "Stock history",
