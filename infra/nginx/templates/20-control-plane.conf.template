@@ -4,6 +4,7 @@
 # §3.4, docs/04): only the addresses in cp-allow.conf reach it (or
 # Cloudflare Access in front, README). /tenant-api is the shops' and stays
 # on the platform network; /public/shop-entry answers nothing once deployed.
+# Public from any address: the SES hooks and the staff app's entry gate.
 server {
     listen 443 ssl;
     http2 on;
@@ -39,6 +40,19 @@ server {
         include /etc/nginx/qt/proxy-common.conf;
         include /etc/nginx/qt/headers-api.conf;
         proxy_pass http://$qt_backend/hooks/ses-inbound;
+    }
+    # The staff app's entry gate (adr/0094 Ek 2026-12-11 §5): public, its
+    # POSTs and their preflight only; its CORS, limits and 1 KB body are the
+    # application's (api/http/app-entry.ts). Cloudflare Access bypasses this path too
+    location ^~ /public/app-entry/ {
+        allow all;
+        limit_except POST OPTIONS {
+            deny all;
+        }
+        limit_req zone=qt_req burst=100 nodelay;
+        limit_req zone=qt_entry burst=20 nodelay;
+        client_max_body_size 4k;
+        include /etc/nginx/qt/backend-pass.conf;
     }
     location ^~ /assets/ {
         include /etc/nginx/qt/headers-common.conf;

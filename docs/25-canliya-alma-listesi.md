@@ -38,6 +38,7 @@
 - [ ] ⛔ Yedek zamanlayıcısı etkinleştirilir (`infra/backup/systemd/qt-backup.timer`, `backup.env`).
 - [ ] ⛔ Sertifikalar: platform için joker (`<platform>`, `*.<platform>`), `mylarte.com` için Cloudflare kaynak sertifikası ya da HTTP-01 (`infra/nginx/README.md`).
 - [ ] ⛔ Cloudflare Access `cp.<platform>` önünde. SES açılınca `/hooks/ses` ve `/hooks/ses-inbound` için atlama kuralı gerekir.
+- [ ] ⛔ Personel uygulaması açılınca (adr/0094 Ek 2026-12-11): Cloudflare Access'te `cp.<platform>/public/app-entry/*` için atlama (Bypass) kuralı; üst panelin `control-plane.env`'ine `STAFF_APP_ORIGINS=capacitor://localhost,https://localhost` (boşken kapı 404, mağazalara değer gitmez). nginx bu yolu kendisi açar (`20-control-plane.conf.template`, yalnız POST ve OPTIONS).
 
 ### 1.3 Hesaplar ve erişimler (sohbete yazılmaz; doğrudan sunucuya ya da panele girilir)
 - Cloudflare: DNS, Turnstile widget'ı (panel ve vitrin adları için), Access.

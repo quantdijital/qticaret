@@ -18,6 +18,11 @@ const keyed = (value: string) => createHmac("sha256", KEY).update(value).digest(
 const codeStore = createMemoryEntryCodeStore()
 const mailed: { to: string; text: string }[] = []
 
+// A test key only (the limits' and the audit row's keyed hashes); the rest of the env unused here
+jest.mock("../../../lib/env", () => {
+  const actual: object = jest.requireActual("../../../lib/env")
+  return { ...actual, parseEnv: () => ({ CP_HASH_KEY: "a".repeat(64), NODE_ENV: "test" }) }
+})
 jest.mock("../../../lib/app-entry/email-hash", () => ({
   directoryEmailHash: (email: string) => keyed(email.trim().toLowerCase()),
   entryCodeHash: (emailHash: string, code: string) => keyed(`${emailHash}:${code}`),
@@ -95,7 +100,7 @@ async function run(handler: Handler, req: MedusaRequest) {
 }
 
 const flush = () => new Promise((resolve) => setImmediate(resolve))
-const APP = ["capacitor://localhost", "https://localhost"]
+const APP = ["capacitor://localhost", "https://localhost"] as const
 
 describe("the entry gate's switch and CORS (adr/0094 Ek 2026-12-11 §5)", () => {
   it("answers 404 while STAFF_APP_ORIGINS is unset", async () => {
@@ -217,7 +222,9 @@ describe("the entry gate's routes", () => {
       expect(out.ms).toBeGreaterThanOrEqual(APP_ENTRY_MIN_MS - 5)
     }
     const right = await run(listShops, request({ body: { email: STAFF, code } }))
-    expect(right.state).toEqual({ status: 200, body: { shops: [SHOP] } })
+    // res.json() alone: Express's default 200
+    expect(right.state.status ?? 200).toBe(200)
+    expect(right.state.body).toEqual({ shops: [SHOP] })
     // Used once
     const again = await run(listShops, request({ body: { email: STAFF, code } }))
     expect(again.state.status).toBe(400)
