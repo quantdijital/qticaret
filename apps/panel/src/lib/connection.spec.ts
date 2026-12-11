@@ -202,8 +202,23 @@ describe("app build", () => {
 
   it("gives the bearer for a request it does not send", async () => {
     const app = createConnection({ target: "app", shopOrigin: () => SHOP, tokens: tokens("t") })
-    await expect(app.authHeaders()).resolves.toEqual({ authorization: "Bearer t" })
+    await expect(app.authHeaders(`${SHOP}/admin/products/p/videos`)).resolves.toEqual({
+      authorization: "Bearer t",
+    })
+    await expect(app.authHeaders(new URL("/admin/x", SHOP))).resolves.toEqual({
+      authorization: "Bearer t",
+    })
+    await expect(app.authHeaders("/admin/x")).resolves.toEqual({ authorization: "Bearer t" })
     const web = createConnection({ target: "web" })
-    await expect(web.authHeaders()).resolves.toEqual({})
+    await expect(web.authHeaders("/admin/x")).resolves.toEqual({})
+  })
+
+  it("gives no bearer for a request to any other origin", async () => {
+    const app = createConnection({ target: "app", shopOrigin: () => SHOP, tokens: tokens("t") })
+    await expect(app.authHeaders("https://evil.example/admin/x")).resolves.toEqual({})
+    await expect(app.authHeaders(new URL("https://files.example/upload"))).resolves.toEqual({})
+    await expect(app.authHeaders("//evil.example/x")).resolves.toEqual({})
+    const none = createConnection({ target: "app", shopOrigin: () => null, tokens: tokens("t") })
+    await expect(none.authHeaders("/admin/x")).resolves.toEqual({})
   })
 })
