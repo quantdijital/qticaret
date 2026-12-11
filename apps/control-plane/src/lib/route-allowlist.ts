@@ -2,6 +2,8 @@
 export const SES_EVENTS_PATH = "/hooks/ses"
 /** SES's receipt notifications for forwarding (SNS), docs/27 M6. */
 export const SES_INBOUND_PATH = "/hooks/ses-inbound"
+/** The shared Resend account's one webhook, handed on to its shops (adr/0036 Ek 2026-12-11). */
+export const RESEND_EVENTS_PATH = "/hooks/resend"
 
 /** The local redirect page's one public question (adr/0091 addendum 2026-12-02; development and test only). */
 export const SHOP_ENTRY_PATH = "/public/shop-entry"
@@ -34,7 +36,10 @@ export const APP_ENTRY_PATH = "/public/app-entry"
  * - `/hooks/ses` (exact): SES's events through SNS, each message's AWS
  *   signature checked by its route (docs/27 M1)
  * - `/hooks/ses-inbound` (exact): SES's receipt notifications for
- *   forwarding, checked the same way (docs/27 M6); nothing else under `/hooks`
+ *   forwarding, checked the same way (docs/27 M6)
+ * - `/hooks/resend` (exact): the shared Resend account's delivery reports,
+ *   each one's Svix signature checked by its route, then handed to the
+ *   shop that sent the mail (adr/0036 Ek 2026-12-11); nothing else under `/hooks`
  * - `/public/shop-entry/*`: a shop code's local panel address, for the
  *   redirect page on a developer's machine (adr/0091 addendum
  *   2026-12-02); its route answers 404 to everything once deployed
@@ -50,6 +55,7 @@ export const ALLOWED_EXACT: readonly string[] = [
   "/auth/session",
   SES_EVENTS_PATH,
   SES_INBOUND_PATH,
+  RESEND_EVENTS_PATH,
 ]
 
 export const ALLOWED_PREFIXES: readonly string[] = [
