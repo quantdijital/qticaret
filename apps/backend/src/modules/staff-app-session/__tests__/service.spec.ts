@@ -35,6 +35,7 @@ moduleIntegrationTestRunner<StaffAppSessionModuleService>({
         mfa_enabled: true,
         mfa_completed_at: now,
         last_used_at: now,
+        opened_at: now,
         expires_at: fields.expires_at ?? at(LIFETIME),
       })
       return { id, first: `hash-${String(seq)}-a` }
