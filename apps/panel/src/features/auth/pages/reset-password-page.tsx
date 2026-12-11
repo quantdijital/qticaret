@@ -68,6 +68,7 @@ function RequestForm() {
           }}
         />
       </div>
+      {turnstile.slot}
       {request.isError ? (
         <p role="alert" className="text-sm text-destructive">
           {t(isTurnstileRefusal(request.error) ? "login.turnstile.failed" : "errors.generic")}
@@ -80,7 +81,6 @@ function RequestForm() {
       >
         {t("reset.send")}
       </Button>
-      {turnstile.slot}
     </form>
   )
 }

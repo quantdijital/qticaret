@@ -101,8 +101,8 @@
     "chat": "Sohbet"
   },
   "login": {
-    "title": "Giriş yap",
-    "subtitle": "Mağaza panelinize devam edin.",
+    "title": "Tekrar hoş geldiniz",
+    "subtitle": "Mağaza panelinize giriş yapın.",
     "email": "E-posta",
     "password": "Şifre",
     "submit": "Giriş yap",
@@ -123,11 +123,23 @@
     "forgot": "Şifremi unuttum",
     "showPassword": "Şifreyi göster",
     "hidePassword": "Şifreyi gizle",
-    "noAccount": "Hesabınız yoksa mağaza sahibinden davet isteyin.",
+    "noAccount": "Hesabınız yok mu? Mağaza sahibinden davet isteyin.",
     "turnstile": {
       "label": "Güvenlik doğrulaması",
       "hint": "Devam etmek için doğrulamayı tamamlayın.",
       "failed": "Güvenlik doğrulaması geçilemedi. Yeniden deneyin; sorun sürerse sayfayı yenileyin."
+    },
+    "showcase": {
+      "line": "Siparişler, stok, kargo ve fatura.",
+      "lineMuted": "Mağazanız tek panelde.",
+      "short": "Siparişler, stok, kargo. Tek panelde.",
+      "sales": "Bugünkü satış",
+      "orders": "{{count}} sipariş",
+      "conversion": "{{value}} dönüşüm",
+      "newOrder": "Yeni sipariş",
+      "orderLine": "{{name}} · {{count}} ürün",
+      "shipped": "Kargoda",
+      "shippedLine": "{{carrier}} · {{count}} paket bugün çıktı"
     }
   },
   "appEntry": {

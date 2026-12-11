@@ -38,7 +38,7 @@ export interface StaffTurnstile {
   gate: StaffGate
   /** Starts the widget ahead of the send (the form's first touch). */
   warm: () => void
-  /** The widget's place in the form: nothing until it is wanted, room only for an interaction. */
+  /** The widget's place in the form, its room held while the shop uses Turnstile. */
   slot: ReactNode
 }
 
@@ -49,7 +49,8 @@ export interface StaffTurnstile {
  * with the page; the box shows only when Cloudflare wants an interaction.
  */
 export function useStaffTurnstile(
-  action: Extract<TurnstileGate, "staff_login" | "staff_register" | "staff_password_reset">
+  action: Extract<TurnstileGate, "staff_login" | "staff_register" | "staff_password_reset">,
+  { reserve = true }: { reserve?: boolean } = {}
 ): StaffTurnstile {
   const { t, i18n } = useTranslation()
   const client = useQueryClient()
@@ -143,36 +144,36 @@ export function useStaffTurnstile(
     }
   }, [siteKey, start])
 
-  // Hidden, the slot keeps the box's full width out of the flow: the widget measures it when it is
-  // drawn and picks `flexible` (300 px and up) or `compact` by it (`lib/turnstile.ts`), so a hidden
-  // slot of no width would always draw the small box. Shown, it holds the widget's whole height
-  // (65 px; `compact` grows it), centred, never wider than the form, in whatever state Cloudflare's
-  // box is (loading, error, expired). It goes under the send button: a box that appears or goes
-  // moves nothing the person is about to press.
-  const slot = active ? (
-    <div
-      data-turnstile=""
-      data-interactive={interactive ? "" : undefined}
-      className={
-        interactive
-          ? "flex w-full min-w-0 flex-col items-center gap-2"
-          : "pointer-events-none absolute inset-x-0 top-0 h-0 overflow-hidden"
-      }
-    >
-      <p
-        role="status"
-        className={interactive ? "text-center text-sm text-muted-foreground" : "sr-only"}
-      >
-        {interactive ? t("login.turnstile.hint") : null}
-      </p>
+  // The widget's room, held from the page's first paint while the shop uses Turnstile (its site
+  // key asked, or given), so neither its appearance nor its going moves the form; it sits above the
+  // send button, the full width of the form. The widget measures that width when it is drawn and
+  // picks `flexible` (300 px and up, stretched to the form) or `compact` below (`lib/turnstile.ts`).
+  // The height is the flexible box's 65 px (`compact` grows it), whatever state Cloudflare's box
+  // is in (loading, error, expired). A second widget on the same form (`reserve: false`) is drawn
+  // out of the flow, still at the form's width, and takes room only while it wants an interaction.
+  const reserved = reserve && (config.isPending || siteKey !== null)
+  const slot =
+    reserved || active ? (
       <div
-        ref={place}
-        role="group"
-        aria-label={t("login.turnstile.label")}
-        className="min-h-[65px] w-full [&_iframe]:mx-auto [&_iframe]:block [&_iframe]:max-w-full"
-      />
-    </div>
-  ) : null
+        data-turnstile=""
+        data-interactive={interactive ? "" : undefined}
+        className={
+          reserved || interactive
+            ? "flex w-full min-w-0 flex-col"
+            : "pointer-events-none absolute inset-x-0 top-0 h-0 overflow-hidden"
+        }
+      >
+        <p role="status" className="sr-only">
+          {interactive ? t("login.turnstile.hint") : null}
+        </p>
+        <div
+          ref={place}
+          role="group"
+          aria-label={t("login.turnstile.label")}
+          className="min-h-[65px] w-full leading-[0] [&_iframe]:mx-auto [&_iframe]:block [&_iframe]:max-w-full"
+        />
+      </div>
+    ) : null
 
   return { gate, warm, slot }
 }

@@ -101,8 +101,8 @@
     "chat": "Chat"
   },
   "login": {
-    "title": "Sign in",
-    "subtitle": "Continue to your shop's panel.",
+    "title": "Welcome back",
+    "subtitle": "Sign in to your shop's panel.",
     "email": "Email",
     "password": "Password",
     "submit": "Sign in",
@@ -128,6 +128,18 @@
       "label": "Security check",
       "hint": "Complete the check to continue.",
       "failed": "The security check did not pass. Try again; if it keeps failing, reload the page."
+    },
+    "showcase": {
+      "line": "Orders, stock, shipping and invoices.",
+      "lineMuted": "Your shop in one panel.",
+      "short": "Orders, stock, shipping. One panel.",
+      "sales": "Today's sales",
+      "orders": "{{count}} orders",
+      "conversion": "{{value}} conversion",
+      "newOrder": "New order",
+      "orderLine": "{{name}} · {{count}} items",
+      "shipped": "Shipped",
+      "shippedLine": "{{carrier}} · {{count}} parcels left today"
     }
   },
   "appEntry": {

@@ -215,19 +215,39 @@ describe("LoginPage", () => {
     expect(sent[1]?.headers["x-challenge"]).toBeUndefined()
   })
 
-  it("draws one box: the platform's mark, the heading and the form, nothing beside it", () => {
+  it("puts the form first; the brand panel beside it is decoration, hidden and unfocusable", () => {
+    backend([])
+    const { container } = renderPage()
+
+    const main = screen.getByRole("main")
+    expect(
+      within(main).getByRole("heading", { level: 1, name: "Tekrar hoş geldiniz" })
+    ).toBeInTheDocument()
+    expect(within(main).getByText("Quant Ticaret")).toBeInTheDocument()
+    // The panel and the phone's band: out of the accessibility tree, nothing to tab to
+    expect(screen.queryByRole("complementary")).toBeNull()
+    const panels = container.querySelectorAll(".qt-auth-panel")
+    expect(panels).toHaveLength(2)
+    for (const panel of panels) {
+      expect(panel).toHaveAttribute("aria-hidden", "true")
+      expect(panel.querySelector("a, button, input, [tabindex]")).toBeNull()
+      expect(main.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_PRECEDING).toBe(0)
+    }
+  })
+
+  it("reaches the password field before the forgotten-password link, which sits on its label's row", async () => {
     backend([])
     renderPage()
 
-    const main = screen.getByRole("main")
-    expect(within(main).getByRole("heading", { level: 1, name: "Giriş yap" })).toBeInTheDocument()
-    expect(within(main).getByText("Quant Ticaret")).toBeInTheDocument()
-    expect(within(main).getByLabelText("E-posta")).toBeInTheDocument()
-    expect(within(main).getByRole("link", { name: "Şifremi unuttum" })).toHaveAttribute(
-      "href",
-      "/reset-password"
-    )
-    expect(screen.queryByRole("complementary")).toBeNull()
+    await userEvent.click(screen.getByLabelText("E-posta"))
+    await userEvent.tab()
+    expect(screen.getByLabelText("Şifre")).toHaveFocus()
+    const link = screen.getByRole("link", { name: "Şifremi unuttum" })
+    expect(link).toHaveAttribute("href", "/reset-password")
+    expect(
+      screen.getByLabelText("Şifre").compareDocumentPosition(link) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
   })
 
   it("shows the typed password on request, and hides it again", async () => {
