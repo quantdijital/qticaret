@@ -25,6 +25,15 @@ export const TenantDomain = model
     /** When the job checks it again; null: not again (failed, or the subdomain). */
     next_check_at: model.dateTime().nullable(),
     check_attempts: model.number().default(0),
+    /**
+     * Cloudflare for SaaS (adr/0061 Ek 2026-12-11): the domain's custom
+     * hostname once proved, its hostname and certificate statuses as last
+     * read, and the TXT records Cloudflare asks for. Null with the feature off.
+     */
+    edge_hostname_id: model.text().nullable(),
+    edge_status: model.text().nullable(),
+    edge_ssl_status: model.text().nullable(),
+    edge_records: model.json().nullable(),
     tenant: model.belongsTo(() => Tenant, { mappedBy: "domains" }),
   })
   .indexes([

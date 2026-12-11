@@ -1,3 +1,4 @@
+import { edgeClient } from "../../lib/domains/edge-env"
 import { ProvisioningError } from "../../lib/provisioning/provisioner"
 import { billingIn, fleetIn, provisioningIn, supportDeskIn, tenantsIn, vaultIn } from "../modules"
 import { provisionStep } from "./step"
@@ -26,12 +27,22 @@ export const removeRecordsStep = provisionStep("remove_records", async (input, c
     throw new ProvisioningError("provisioning.tenant_status")
   }
   const [domains, contacts, notes, company, charges] = await Promise.all([
-    tenants.listTenantDomains({ tenant_id: id }, { select: ["id"] }),
+    tenants.listTenantDomains({ tenant_id: id }, { select: ["id", "edge_hostname_id"] }),
     tenants.listTenantContacts({ tenant_id: id }, { select: ["id"] }),
     tenants.listTenantNotes({ tenant_id: id }, { select: ["id"] }),
     tenants.listTenantCompanies({ tenant_id: id }, { select: ["id"] }),
     billingIn(container).listCharges({ tenant_id: id }, { select: ["id"], take: 1 }),
   ])
+  // Their custom hostnames on Cloudflare for SaaS first: none may go on proxying a
+  // name the shop no longer holds (the step fails, and runs again, while Cloudflare refuses)
+  const edge = edgeClient()
+  for (const domain of domains as { id: string; edge_hostname_id: string | null }[]) {
+    if (edge && domain.edge_hostname_id) {
+      await edge.remove(domain.edge_hostname_id).catch(() => {
+        throw new ProvisioningError("provisioning.edge_cleanup_failed")
+      })
+    }
+  }
   await tenants.deleteTenantDomains(ids(domains))
   await tenants.deleteTenantContacts(ids(contacts))
   await tenants.deleteTenantNotes(ids(notes))

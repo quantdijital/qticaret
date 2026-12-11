@@ -11,6 +11,7 @@ import {
 import type { DomainRecord } from "../../modules/tenants/types"
 import { tenantsIn } from "../modules"
 import { undoableStep } from "../undoable"
+import { removeEdgeStep } from "./domain-edge"
 
 type Container = Parameters<typeof tenantsIn>[0]
 
@@ -114,15 +115,30 @@ const removeDomainStep = undoableStep(
       removed: domain,
       primary: primaryOf(all),
     }
-    return { output: { id: domain.id, hostname: domain.hostname }, undo }
+    return {
+      output: {
+        id: domain.id,
+        hostname: domain.hostname,
+        edge_hostname_id: domain.edge_hostname_id,
+      },
+      undo,
+    }
   },
   putBack
 )
 
-/** A custom domain removed; the platform's subdomain stays always. */
+/**
+ * A custom domain removed; the platform's subdomain stays always. Its
+ * custom hostname on Cloudflare for SaaS goes last: Cloudflare failing
+ * puts the domain back (staff try again), never leaves it proxied.
+ */
 export const removeDomainWorkflow = createWorkflow(
   { name: "cp-tenant-remove-domain", store: false },
-  (input: WorkflowData<DomainInput>) => new WorkflowResponse(removeDomainStep(input))
+  (input: WorkflowData<DomainInput>) => {
+    const removed = removeDomainStep(input)
+    removeEdgeStep(removed)
+    return new WorkflowResponse(removed)
+  }
 )
 
 const primaryStep = undoableStep(

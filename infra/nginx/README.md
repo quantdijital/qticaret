@@ -9,7 +9,7 @@ Platformun tek kenar sunucusu (adr/0091 §3 ve eki 2026-12-02, docs/04, docs/25 
 | `<kod>.<domain>` | Mağaza paneli | Kök: ortak panel derlemesi (`/srv/web/panel`); `/admin`, `/auth`, `/store`, `/static`, `/health`, `/google`, `/hooks`, `/.well-known/security.txt` → `<kod>.k.<bölge>:9000` |
 | `<kod>-vitrin.<domain>` | Yedek vitrin, vitrin alan adı yokken (ara durum) | `<kod>.v.<bölge>:8000`; birincil özel alan adı varsa oraya, vitrin alan adı ayarlıysa `<kod>.<vitrin-alan-adı>`'na 301 |
 | `<kod>.<vitrin-alan-adı>` | Yedek vitrin, `QT_STOREFRONT_DOMAIN` ayarlıyken | `<kod>.v.<bölge>:8000`; birincil özel alan adı varsa 301 |
-| Mağazanın kendi alan adı | Vitrin | `domains.map`'teki mağazanın vitrini: `s<no>-web.<bölge>:8000` |
+| Mağazanın kendi alan adı (Cloudflare for SaaS'tan gelir) | Vitrin | `domains.map`'teki mağazanın vitrini: `s<no>-web.<bölge>:8000` |
 | `files.<domain>` | Nesne deposu (ayrı origin) | `seaweedfs:8333`; dışarıdan yalnız GET/HEAD |
 | `*.<domain>` altında başka ad | — | Kod biçimindeyse (`www`, `yanlis`) panel sunucusu: "Mağaza bulunamadı"; biçim dışı ya da daha derin ad (`a.b.<domain>`): 444 |
 | Diğer her ad | — | http: bağlantı kapatılır (444); https: el sıkışma olmaz |
@@ -22,14 +22,13 @@ Panel adları ve ara durumdaki `-vitrin` adları aynı jokere düşer (`*.<domai
 
 **Vitrin alan adı** (`QT_STOREFRONT_DOMAIN`) ayarlıyken yedek vitrinlerin kendi joker sunucusu vardır (`50-storefront`, kendi sertifikası `tls/storefront.crt`); boşken bu dosya açılışta düşürülür (`entrypoint/40-qt-storefront-domain.sh`, nginx imajının `docker-entrypoint.d`'sinde). Ayarlıyken `<kod>-vitrin.<domain>` adı sunulmaz, `<kod>.<vitrin-alan-adı>`'na 301 verir (kalıcı taşıma; dizine girmiş adlar yeni adreslerine geçer). Değeri değiştirmek üst panelde `STOREFRONT_DOMAIN`'i de değiştirmektir; var olan mağazaların depolarındaki `STORE_CORS`/`STOREFRONT_ORIGIN` yeniden yazılmadan eski adda kalır (docs/08).
 
-Dosya yalnız **özel alan adı** için gerekir, çünkü onun adı mağazayı taşımaz ve kendi sertifikası vardır: `domains.map` (alan adı → Mağaza No, `mylarte.com 482913;`: vitrini numaralı takma addan, `s<no>-web.<bölge>`), `primary.map` (mağaza kodu → birincil alan adı, `mylarte mylarte.com;`: yedek vitrin adı buraya 301 verir, panelin `frame-src`'si onu da sayar; host kodu taşıdığı için koda göre) ve `tls/custom/<alan-adı>.crt|.key`. Alan adı bağlanınca (seyrek) `nginx -s reload` (bağlantıları düşürmez).
+Dosya yalnız **özel alan adı** için gerekir, çünkü onun adı mağazayı taşımaz: `domains.map` (alan adı → Mağaza No, `www.mylarte.com 482913;`: vitrini numaralı takma addan, `s<no>-web.<bölge>`) ve `primary.map` (mağaza kodu → birincil alan adı, `mylarte www.mylarte.com;`: yedek vitrin adı buraya 301 verir, panelin `frame-src`'si onu da sayar; host kodu taşıdığı için koda göre). Alan adı başına sertifika dosyası yok (aşağıda "Özel alan adı ve Cloudflare for SaaS"). Alan adı bağlanınca (seyrek) `nginx -s reload` (bağlantıları düşürmez).
 
 ## Sunucudaki dosyalar (`QT_CONFIG_DIR/nginx`, salt okunur bağlanır)
 
 ```
 tls/platform.crt, tls/platform.key        platformun joker sertifikası (aşağıda)
 tls/storefront.crt, tls/storefront.key    vitrin alan adınınki (yalnız QT_STOREFRONT_DOMAIN ayarlıysa)
-tls/custom/<alan-adı>.crt|.key            bağlı özel alan adları
 domains.map, primary.map                  boş olabilir
 cp-allow.conf                             ör. "allow 203.0.113.10;" (boşsa üst panel kimseye açılmaz)
 ```
@@ -51,7 +50,13 @@ certbot certonly --dns-cloudflare --dns-cloudflare-credentials /etc/qticaret/clo
 
 Cloudflare API belirteci yalnız o bölgenin DNS düzenleme yetkisiyle açılır. Yenilemeden sonra dosyalar `tls/`'ye kopyalanır ve `nginx -s reload`. Cloudflare önde ve "Full (strict)" ise Cloudflare Origin CA sertifikası da kullanılabilir (yalnız Cloudflare'in tanıdığı bir sertifikadır; Cloudflare kapatılırsa tarayıcılar reddeder).
 
-Özel alan adının sertifikası HTTP-01 ile alınır: alan adı sunucuyu gösterince `certbot certonly --webroot -w $QT_ACME_DIR -d mylarte.com`; nginx `/.well-known/acme-challenge/`'ı yalnız `domains.map`'teki adlar için sunar.
+## Özel alan adı ve Cloudflare for SaaS (adr/0061 Ek 2026-12-11)
+
+Mağazanın kendi alan adı sunucuya doğrudan gelmez: müşteri `www.<alan> CNAME edge.<domain>` ekler, üst panel alan adını TXT kanıtından sonra platform bölgesinde **custom hostname** yapar, ziyaretçinin sertifikasını Cloudflare verir ve isteği fallback origin'e (`edge.<domain>`, bu sunucu) getirir. Cloudflare'in belgesine göre (Cloudflare for SaaS, "Connection request details") fallback origin'e giden bağlantıda **Host da SNI da özel alan adıdır**. Bu yüzden:
+
+- **Eşleme:** `default_server` (`10-default`) Host'u `domains.map`'te arar; satırı olmayan ad 444. `domains.map`'e satır bugün elle yazılır (yukarıdaki doğrulamayla), sonra `nginx -s reload`; alan adı üst panelde doğrulanınca satır eklenir, kaldırılınca silinir. Üretimini üst panelden yapmak ayrı iş.
+- **TLS:** `domains.map`'teki ad için el sıkışmada platformun sertifikası (`tls/platform.crt`, `*.<domain>`) sunulur (`00-http` `$qt_custom_cert`); listede olmayan ad yine el sıkışamaz (`tls/none.crt` yoktur, olmamalıdır). Sertifika özel alan adını kapsamadığı için Cloudflare bu adlarda "Full (strict)" doğrulamasından geçemez (526 beklenir): bölgede bir **Configuration Rule** yalnız platform dışı adlar için SSL'i "Full" yapar (Configuration Rules bütün planlarda var); platform adları "Full (strict)" kalır. Başka yollar neden değil: Origin CA sertifikası yalnız Cloudflare'deki kendi bölgelerimizin adlarına çıkar; sunucuda özel alan adı başına sertifika (HTTP-01) her alan adı için ayrı alma ve yenileme işi demek; custom hostname'e `custom_origin_server` verilirse SNI origin'in adı olur ama Cloudflare belgesi Host ile SNI ayrışınca "Full (strict)" kullanılamayacağını söyler; SNI'yi değiştirmek (`custom_origin_sni`, Origin Rules SNI override) yalnız Enterprise'da.
+- **HTTP-01 yok:** sertifika doğrulamasını Cloudflare kendi kenarında yanıtlar (`ssl.method: http`); `/.well-known/acme-challenge/` konumu eski elle bağlamadan kalma, kullanılmıyor.
 
 ## Cloudflare ve ziyaretçi adresi
 
@@ -62,7 +67,7 @@ Cloudflare API belirteci yalnız o bölgenin DNS düzenleme yetkisiyle açılır
 - vitrin port yayınlamaz; `firewall/docker-user.sh` ile platform ağında ona yalnız nginx ve üst panel ulaşır (mağazadan mağazaya kapalı), iç ağında yalnız kendi backend'i; ana makinedeki süreçler de ulaşır (bu trafik DOCKER-USER'dan geçmez). nginx'i atlayan bu çağıranların yazdığı `X-Forwarded-For`'a vitrin inanır (eski `1` ayarında da iki girdiyle aynıydı); hepsi zaten güvenilen bileşenlerdir, kabul edilen risk. Ek savunma (nginx'ten vitrine sır bir kenar başlığı) ayrı iş,
 - liste ayda bir ve canlıya çıkmadan önce `cloudflare-ips.sh` ile yenilenir (bu ortamdan Cloudflare'e erişilemediği için 2026-11-30'da canlı listeyle karşılaştırılamadı).
 
-Kaynağı yalnız Cloudflare'e açmak (güvenlik duvarında 443'ü Cloudflare aralıklarına daraltmak) ancak bütün özel alan adları da Cloudflare'in arkasındaysa olur; değilse doğrudan gelen ziyaretçi kesilir. Sahip kararı.
+Kaynağı yalnız Cloudflare'e açmak (güvenlik duvarında 443'ü Cloudflare aralıklarına daraltmak) ancak bütün özel alan adları da Cloudflare'in arkasındaysa olur; Cloudflare for SaaS ile (yukarıda) öyledir.
 
 ## Başlıklar, sınırlar
 

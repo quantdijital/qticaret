@@ -128,6 +128,46 @@ describe("a shop's own domain and its DNS check (F16.7)", () => {
     expect(within(dialog).getByText(/değeri farklı/)).toBeVisible()
   })
 
+  it("shows Cloudflare for SaaS's state, its TXT records and the root domain's warning", async () => {
+    stubApi(controlPlane())
+    card(
+      own({
+        hostname: "kahveduragi.com.tr",
+        verification: "verified",
+        verification_error: "edge_pending",
+        dns: {
+          txt: TXT,
+          routing: {
+            type: "CNAME",
+            name: "kahveduragi.com.tr",
+            values: ["edge.qticaret.net"],
+            apex: true,
+          },
+        },
+        edge: {
+          status: "pending",
+          ssl_status: "pending_validation",
+          state: "pending",
+          records: [
+            {
+              purpose: "ownership",
+              name: "_cf-custom-hostname.kahveduragi.com.tr",
+              value: "own-1",
+            },
+          ],
+        },
+      })
+    )
+
+    const dialog = await open("kahveduragi.com.tr")
+    expect(within(dialog).getByText(/Bu bir kök alan adı/)).toBeVisible()
+    expect(within(dialog).getByText("Cloudflare kayıtları")).toBeVisible()
+    expect(within(dialog).getByText("_cf-custom-hostname.kahveduragi.com.tr")).toBeVisible()
+    expect(within(dialog).getByText("own-1")).toBeVisible()
+    expect(within(dialog).getByText("Cloudflare hazırlıyor (pending_validation)")).toBeVisible()
+    expect(within(dialog).getByText(/Cloudflare adresi etkinleştiriyor/)).toBeVisible()
+  })
+
   it("asks DNS on 'Doğrula' and says the result", async () => {
     const sent = stubApi(
       controlPlane({
