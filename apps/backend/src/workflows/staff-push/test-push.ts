@@ -40,8 +40,10 @@ export const sendTestPushWorkflow = createWorkflow(
     const sends = testSendStep(input)
     const results = sendPushesStep(sends)
     recordPushOutcomesStep(results)
-    const outcome = transform({ results }, ({ results }: { results: PushResult[] }) =>
-      results[0]?.outcome === "sent" ? "sent" : (results[0]?.outcome ?? "gone")
+    // No result: the device was removed meanwhile
+    const outcome = transform(
+      { results },
+      ({ results }: { results: PushResult[] }) => results[0]?.outcome ?? "gone"
     )
     return new WorkflowResponse(outcome)
   }
