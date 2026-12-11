@@ -1,3 +1,4 @@
+import type { MedusaContainer } from "@medusajs/framework/types"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 import { sendWebPush } from "../../lib/clients/web-push"
 import type { PushOutcome } from "../../lib/clients/web-push"
@@ -23,45 +24,53 @@ export interface PushResult {
 }
 
 /**
- * The pushes sent, each once. A push cannot be called back: this step has
- * no compensation; what it learnt of each device is written by the next
- * (`recordPushOutcomesStep`), whose compensation undoes only that. The
- * subscription is opened here and never leaves the step.
+ * The pushes sent, each once; nothing while this server has no VAPID keys.
+ * The subscription is opened here and never leaves.
+ */
+export async function sendPushes(
+  container: Pick<MedusaContainer, "resolve">,
+  sends: PushSend[]
+): Promise<PushResult[]> {
+  const vapid = vapidOf()
+  if (!vapid || sends.length === 0) {
+    return []
+  }
+  const service = container.resolve<StaffPushModuleService>(STAFF_PUSH_MODULE)
+  const ids = [...new Set(sends.map((send) => send.device_id))]
+  const rows = (await service.listStaffPushDevices(
+    { id: ids },
+    { select: ["id", "sealed"], take: ids.length }
+  )) as Pick<StaffPushDeviceRow, "id" | "sealed">[]
+  const subscriptions = new Map(rows.map((row) => [row.id, service.subscriptionOf(row)]))
+  // A device removed meanwhile: nothing to send, nothing to record
+  const due = sends.filter((send) => subscriptions.has(send.device_id))
+  const results: PushResult[] = []
+  for (let start = 0; start < due.length; start += CONCURRENCY) {
+    const batch = due.slice(start, start + CONCURRENCY)
+    results.push(
+      ...(await Promise.all(
+        batch.map(async ({ device_id, payload }): Promise<PushResult> => {
+          const subscription = subscriptions.get(device_id)
+          // A seal that no longer opens (a changed key): the device cannot be reached again
+          const outcome = subscription
+            ? await sendWebPush(subscription, JSON.stringify(payload), vapid)
+            : "gone"
+          return { device_id, outcome }
+        })
+      ))
+    )
+  }
+  return results
+}
+
+/**
+ * The pushes sent (`sendPushes`). A push cannot be called back: this step
+ * has no compensation; what it learnt of each device is written by the
+ * next (`recordPushOutcomesStep`), whose compensation undoes only that.
  */
 export const sendPushesStep = createStep(
   "staff-push-send",
-  async (sends: PushSend[], { container }) => {
-    const vapid = vapidOf()
-    if (!vapid || sends.length === 0) {
-      return new StepResponse<PushResult[]>([])
-    }
-    const service = container.resolve<StaffPushModuleService>(STAFF_PUSH_MODULE)
-    const ids = [...new Set(sends.map((send) => send.device_id))]
-    const rows = (await service.listStaffPushDevices(
-      { id: ids },
-      { select: ["id", "sealed"], take: ids.length }
-    )) as Pick<StaffPushDeviceRow, "id" | "sealed">[]
-    const subscriptions = new Map(rows.map((row) => [row.id, service.subscriptionOf(row)]))
-    // A device removed meanwhile: nothing to send, nothing to record
-    const due = sends.filter((send) => subscriptions.has(send.device_id))
-    const results: PushResult[] = []
-    for (let start = 0; start < due.length; start += CONCURRENCY) {
-      const batch = due.slice(start, start + CONCURRENCY)
-      results.push(
-        ...(await Promise.all(
-          batch.map(async ({ device_id, payload }): Promise<PushResult> => {
-            const subscription = subscriptions.get(device_id)
-            // A seal that no longer opens (a changed key): the device cannot be reached again
-            const outcome = subscription
-              ? await sendWebPush(subscription, JSON.stringify(payload), vapid)
-              : "gone"
-            return { device_id, outcome }
-          })
-        ))
-      )
-    }
-    return new StepResponse(results)
-  }
+  async (sends: PushSend[], { container }) => new StepResponse(await sendPushes(container, sends))
 )
 
 type Change =

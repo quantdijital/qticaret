@@ -5,6 +5,7 @@ import {
   createWorkflow,
 } from "@medusajs/framework/workflows-sdk"
 import type { WorkflowData } from "@medusajs/framework/workflows-sdk"
+import type { MedusaContainer } from "@medusajs/framework/types"
 import { Modules } from "@medusajs/framework/utils"
 import { logger } from "../../lib/logging"
 import { pushPayloadOf } from "../../lib/staff-push/payload"
@@ -31,15 +32,19 @@ let saidOff = false
 /**
  * Which device gets which push: each new bell row to its receiver, or to
  * every member whose role sees it, on the devices with its group on
- * (lib/staff-push/recipients.ts). Reads only.
+ * (lib/staff-push/recipients.ts). Reads only; nothing while this server
+ * has no VAPID keys.
  */
-const planFeedPushStep = createStep("staff-push-plan", async (ids: string[], { container }) => {
+export async function planFeedPush(
+  container: Pick<MedusaContainer, "resolve">,
+  ids: string[]
+): Promise<PushSend[]> {
   if (!vapidOf()) {
     if (!saidOff) {
       saidOff = true
       logger.info({ event: "staff_push.off", reason: "vapid_not_set" })
     }
-    return new StepResponse<PushSend[]>([])
+    return []
   }
   const service = container.resolve<StaffPushModuleService>(STAFF_PUSH_MODULE)
   const devices = (await service.listStaffPushDevices(
@@ -47,7 +52,7 @@ const planFeedPushStep = createStep("staff-push-plan", async (ids: string[], { c
     { select: ["id", "user_id", "groups"], take: MAX_DEVICES }
   )) as Pick<StaffPushDeviceRow, "id" | "user_id" | "groups">[]
   if (devices.length === 0 || ids.length === 0) {
-    return new StepResponse<PushSend[]>([])
+    return []
   }
   const rows = (await container
     .resolve(Modules.NOTIFICATION)
@@ -59,7 +64,7 @@ const planFeedPushStep = createStep("staff-push-plan", async (ids: string[], { c
     .resolve<StaffRolesModuleService>(STAFF_ROLES_MODULE)
     .rolesOf([...new Set(devices.map((device) => device.user_id))])
   const targets = devices.map((device) => ({ ...device, groups: groupsOf(device) }))
-  const sends = rows.flatMap((row) => {
+  return rows.flatMap((row) => {
     const payload = pushPayloadOf(row)
     return devicesFor(
       { trigger_type: row.trigger_type, receiver_id: row.receiver_id ?? null },
@@ -67,8 +72,12 @@ const planFeedPushStep = createStep("staff-push-plan", async (ids: string[], { c
       roles
     ).map((device) => ({ device_id: device.id, payload }))
   })
-  return new StepResponse(sends)
-})
+}
+
+const planFeedPushStep = createStep(
+  "staff-push-plan",
+  async (ids: string[], { container }) => new StepResponse(await planFeedPush(container, ids))
+)
 
 /**
  * A bell write's new alerts sent by push to the team's devices (adr/0094
