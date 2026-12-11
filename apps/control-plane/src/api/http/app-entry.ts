@@ -55,7 +55,9 @@ export function appEntryGate(
     }
     const origin = req.headers.origin
     if (origin !== undefined) {
-      if (!allowed.includes(origin)) {
+      // The header carries the configured entry, never the request's own value
+      const listed = allowed.find((entry) => entry === origin)
+      if (listed === undefined) {
         rejectRequest(
           req,
           res,
@@ -65,7 +67,7 @@ export function appEntryGate(
         )
         return
       }
-      res.setHeader("Access-Control-Allow-Origin", origin)
+      res.setHeader("Access-Control-Allow-Origin", listed)
       res.setHeader("Vary", "Origin")
     }
     if (req.method === "OPTIONS") {
