@@ -9,6 +9,7 @@ import type { AuthRouteKind, RateLimitProfile } from "@qticaret/server-kit"
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
 
 export const CP_RATE_LIMIT_PROFILES = {
   login: {
@@ -54,8 +55,24 @@ export const CP_RATE_LIMIT_PROFILES = {
     perIp: { max: 20, windowMs: HOUR },
     perIdentityAnyIp: { max: 3, windowMs: HOUR },
   },
+  // …and at most ten codes a day to one mailbox, from every address (PR #736 review D2)
+  app_entry_code_daily: {
+    name: "cp_app_entry_code_daily",
+    perIdentityAnyIp: { max: 10, windowMs: DAY },
+  },
   // …and a code tried, per address (each code's own five tries bound the guessing)
   app_entry_shops: { name: "cp_app_entry_shops", perIp: { max: 30, windowMs: 15 * MINUTE } },
+  // …and per e-mail from every address, ten an hour and thirty a day (PR #736 review D2): a new
+  // code starts its five tries afresh, so without these three codes an hour gave fifteen
+  // guesses at one mailbox. Spending a stranger's tries only delays their list (adr/0094 §7, targeted lockout)
+  app_entry_shops_email: {
+    name: "cp_app_entry_shops_email",
+    perIdentityAnyIp: { max: 10, windowMs: HOUR },
+  },
+  app_entry_shops_email_daily: {
+    name: "cp_app_entry_shops_email_daily",
+    perIdentityAnyIp: { max: 30, windowMs: DAY },
+  },
   // Per address, before the signature: only what no signature vouched for (D4, tenant-api-address.ts)
   tenant_api: { name: "cp_tenant_api", perIp: { max: 300, windowMs: MINUTE } },
   // Ek C13 review M1: per shop as its signature proves it, every tenant API

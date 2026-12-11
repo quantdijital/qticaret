@@ -56,12 +56,20 @@ export async function requestEntryCode(deps: EntryDeps, email: string): Promise<
   return { outcome: "sent", shops: shops.length, delivery }
 }
 
-export type CodeCheck = { ok: true; shops: AppEntryShop[] } | { ok: false }
+/**
+ * Why a try failed, for the gate's own log and audit only (PR #736 review
+ * D2); the caller answers every one alike. `none`: no code waits (never
+ * sent, expired, used up, gone past its tries); `wrong`: a waiting code
+ * was missed; `burned`: missed on its last try, so the code is gone.
+ */
+export type CodeMiss = "none" | "wrong" | "burned"
+
+export type CodeCheck = { ok: true; shops: AppEntryShop[] } | { ok: false; miss: CodeMiss }
 
 /**
  * A code tried: the address's open shops for its right code (then used
  * up); `ok: false` alike for a wrong, expired, used-up or never-sent code.
- * Every try counts, a right one too; past five the code is gone.
+ * Every try counts, a right one too; a code missed five times is gone.
  */
 export async function verifyEntryCode(
   deps: EntryDeps,
@@ -71,8 +79,15 @@ export async function verifyEntryCode(
   const emailHash = deps.emailHash(email)
   const expected = deps.codeHash(emailHash, code)
   const stored = await deps.store.take(emailHash, APP_ENTRY_CODE_MAX_TRIES)
-  if (stored === null || !safeEqual(stored, expected)) {
-    return { ok: false }
+  if (stored === null) {
+    return { ok: false, miss: "none" }
+  }
+  if (!safeEqual(stored.hash, expected)) {
+    if (stored.tries < APP_ENTRY_CODE_MAX_TRIES) {
+      return { ok: false, miss: "wrong" }
+    }
+    await deps.store.drop(emailHash)
+    return { ok: false, miss: "burned" }
   }
   await deps.store.drop(emailHash)
   return { ok: true, shops: await deps.shopsOf(emailHash) }

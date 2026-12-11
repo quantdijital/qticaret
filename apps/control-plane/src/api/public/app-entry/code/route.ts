@@ -45,7 +45,7 @@ async function codeFor(req: MedusaRequest, email: string): Promise<void> {
       return
     }
     const emailHash = directoryEmailHash(email)
-    auditEntry(req, "cp.app_entry.code_sent", emailHash, result.shops)
+    auditEntry(req, "cp.app_entry.code_sent", emailHash, { shops: result.shops })
     const sent = await result.delivery
     const data = JSON.stringify({ key: auditKeyOf(emailHash) })
     if (sent) {

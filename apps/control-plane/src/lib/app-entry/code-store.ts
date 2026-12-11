@@ -10,15 +10,21 @@ import { parseEnv } from "../env"
  * process memory without Redis (development and test only: deployed, the
  * env requires `REDIS_URL`).
  */
+export interface EntryCodeTry {
+  hash: string
+  tries: number
+}
+
 export interface EntryCodeStore {
   /** The address's code from now on, for `ttlMs`. */
   put: (emailHash: string, codeHash: string, ttlMs: number) => Promise<void>
   /**
-   * One try at the address's code: its hash, or null when there is none or
-   * this try is past `maxTries` (the code is then dropped). Counted at once,
-   * in one step: tries sent together are each counted.
+   * One try at the address's code: its hash and this try's number (1 for
+   * the first), or null when there is none or this try is past `maxTries`
+   * (the code is then dropped). Counted at once, in one step: tries sent
+   * together are each counted.
    */
-  take: (emailHash: string, maxTries: number) => Promise<string | null>
+  take: (emailHash: string, maxTries: number) => Promise<EntryCodeTry | null>
   /** The code used up (a right one, once). */
   drop: (emailHash: string) => Promise<void>
 }
@@ -34,11 +40,13 @@ if tries > tonumber(ARGV[1]) then
   redis.call("DEL", KEYS[1])
   return false
 end
-return code
+return { code, tries }
 `
 
 type Redis = ReturnType<typeof createRedisClient>
-type WithTake = Redis & { appEntryTake: (key: string, maxTries: string) => Promise<string | null> }
+type WithTake = Redis & {
+  appEntryTake: (key: string, maxTries: string) => Promise<[string, number] | null>
+}
 
 export function createRedisEntryCodeStore(redis: Redis, prefix: string): EntryCodeStore {
   redis.defineCommand("appEntryTake", { numberOfKeys: 1, lua: TAKE_SCRIPT })
@@ -49,7 +57,11 @@ export function createRedisEntryCodeStore(redis: Redis, prefix: string): EntryCo
       const key = keyOf(emailHash)
       await client.multi().del(key).hset(key, "h", codeHash, "t", "0").pexpire(key, ttlMs).exec()
     },
-    take: async (emailHash, maxTries) => client.appEntryTake(keyOf(emailHash), String(maxTries)),
+    take: async (emailHash, maxTries) => {
+      const taken = await client.appEntryTake(keyOf(emailHash), String(maxTries))
+      // An integer reply comes back as a number
+      return taken ? { hash: taken[0], tries: taken[1] } : null
+    },
     drop: async (emailHash) => {
       await client.del(keyOf(emailHash))
     },
@@ -74,7 +86,7 @@ export function createMemoryEntryCodeStore(now: () => number = Date.now): EntryC
         codes.delete(emailHash)
         return Promise.resolve(null)
       }
-      return Promise.resolve(entry.hash)
+      return Promise.resolve({ hash: entry.hash, tries: entry.tries })
     },
     drop: (emailHash) => {
       codes.delete(emailHash)

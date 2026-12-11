@@ -89,18 +89,18 @@ describe("the app entry code (adr/0094 Ek 2026-12-11 §5)", () => {
       ok: true,
       shops: [SHOP],
     })
-    await expect(verifyEntryCode(t.deps, STAFF, "123456")).resolves.toEqual({ ok: false })
+    await expect(verifyEntryCode(t.deps, STAFF, "123456")).resolves.toMatchObject({ ok: false })
   })
 
   it("answers a wrong, expired, never-sent and another address's code alike", async () => {
     const t = setup()
-    await expect(verifyEntryCode(t.deps, STRANGER, "123456")).resolves.toEqual({ ok: false })
+    await expect(verifyEntryCode(t.deps, STRANGER, "123456")).resolves.toMatchObject({ ok: false })
     await requestEntryCode(t.deps, STAFF)
-    await expect(verifyEntryCode(t.deps, STAFF, "000000")).resolves.toEqual({ ok: false })
+    await expect(verifyEntryCode(t.deps, STAFF, "000000")).resolves.toMatchObject({ ok: false })
     // Another address's code never opens this one (the hash is bound to the address)
-    await expect(verifyEntryCode(t.deps, STRANGER, "123456")).resolves.toEqual({ ok: false })
+    await expect(verifyEntryCode(t.deps, STRANGER, "123456")).resolves.toMatchObject({ ok: false })
     t.tick(APP_ENTRY_CODE_TTL_MS + 1)
-    await expect(verifyEntryCode(t.deps, STAFF, "123456")).resolves.toEqual({ ok: false })
+    await expect(verifyEntryCode(t.deps, STAFF, "123456")).resolves.toMatchObject({ ok: false })
   })
 
   it("holds a code ten minutes", async () => {
@@ -114,7 +114,7 @@ describe("the app entry code (adr/0094 Ek 2026-12-11 §5)", () => {
     const t = setup()
     await requestEntryCode(t.deps, STAFF)
     for (let i = 1; i < APP_ENTRY_CODE_MAX_TRIES; i++) {
-      await expect(verifyEntryCode(t.deps, STAFF, "000000")).resolves.toEqual({ ok: false })
+      await expect(verifyEntryCode(t.deps, STAFF, "000000")).resolves.toMatchObject({ ok: false })
     }
     // The fifth try is still a try: right, it opens
     await expect(verifyEntryCode(t.deps, STAFF, "123456")).resolves.toMatchObject({ ok: true })
@@ -123,7 +123,31 @@ describe("the app entry code (adr/0094 Ek 2026-12-11 §5)", () => {
       await verifyEntryCode(t.deps, STAFF, "000000")
     }
     // Past five the code is gone: the right one answers like any wrong one
-    await expect(verifyEntryCode(t.deps, STAFF, "654321")).resolves.toEqual({ ok: false })
+    await expect(verifyEntryCode(t.deps, STAFF, "654321")).resolves.toMatchObject({ ok: false })
+  })
+
+  it("tells its own log a miss, a burned code and no code apart (PR #736 review D2)", async () => {
+    const t = setup()
+    await expect(verifyEntryCode(t.deps, STAFF, "123456")).resolves.toEqual({
+      ok: false,
+      miss: "none",
+    })
+    await requestEntryCode(t.deps, STAFF)
+    for (let i = 1; i < APP_ENTRY_CODE_MAX_TRIES; i++) {
+      await expect(verifyEntryCode(t.deps, STAFF, "000000")).resolves.toEqual({
+        ok: false,
+        miss: "wrong",
+      })
+    }
+    // Missed on its last try: gone at once, the right one answers "none" after it
+    await expect(verifyEntryCode(t.deps, STAFF, "000000")).resolves.toEqual({
+      ok: false,
+      miss: "burned",
+    })
+    await expect(verifyEntryCode(t.deps, STAFF, "123456")).resolves.toEqual({
+      ok: false,
+      miss: "none",
+    })
   })
 
   it("counts tries sent together, each of them", async () => {
@@ -133,7 +157,7 @@ describe("the app entry code (adr/0094 Ek 2026-12-11 §5)", () => {
       Array.from({ length: 8 }, () => verifyEntryCode(t.deps, STAFF, "000000"))
     )
     expect(answers.every((answer) => !answer.ok)).toBe(true)
-    await expect(verifyEntryCode(t.deps, STAFF, "123456")).resolves.toEqual({ ok: false })
+    await expect(verifyEntryCode(t.deps, STAFF, "123456")).resolves.toMatchObject({ ok: false })
   })
 
   it("replaces the code before with a new one, its tries counted afresh", async () => {
@@ -141,7 +165,7 @@ describe("the app entry code (adr/0094 Ek 2026-12-11 §5)", () => {
     await requestEntryCode(t.deps, STAFF)
     await verifyEntryCode(t.deps, STAFF, "000000")
     await requestEntryCode(t.deps, STAFF)
-    await expect(verifyEntryCode(t.deps, STAFF, "123456")).resolves.toEqual({ ok: false })
+    await expect(verifyEntryCode(t.deps, STAFF, "123456")).resolves.toMatchObject({ ok: false })
     await expect(verifyEntryCode(t.deps, STAFF, "654321")).resolves.toMatchObject({ ok: true })
   })
 
