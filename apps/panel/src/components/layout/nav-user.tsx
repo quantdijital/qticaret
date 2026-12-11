@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { ChevronsUpDown, LogOut, Settings, ShieldCheck } from "lucide-react"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Avatar, AvatarFallback } from "@qticaret/admin-ui/ui/avatar"
 import {
@@ -20,6 +21,7 @@ import { useCurrentUser, useLogout } from "@/features/auth/api/me"
 import { useStaff } from "@/features/auth/api/staff"
 import { AppShopMenuItems } from "@/features/auth/components/app-shop-menu"
 import { isAppBuild } from "@/lib/connection"
+import { useHoldPeek } from "./use-peek"
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean)
@@ -45,11 +47,14 @@ export function NavUser() {
   const close = () => {
     setOpenMobile(false)
   }
+  // Its menu opens outside the peeking sidebar: the sidebar stays open meanwhile
+  const [open, setOpen] = useState(false)
+  useHoldPeek(open)
 
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <DropdownMenu>
+        <DropdownMenu open={open} onOpenChange={setOpen}>
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton
               size="lg"
