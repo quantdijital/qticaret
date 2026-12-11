@@ -153,6 +153,14 @@
   },
   "dashboard": {
     "title": "Overview",
+    "install": {
+      "title": "Install the panel on your phone",
+      "text": "It opens in one tap from its home screen icon, and you get instant alerts on your phone.",
+      "action": "Install",
+      "android": "In the Chrome menu (⋮), tap Install app or Add to Home screen.",
+      "ios": "In Safari, tap Share › Add to Home Screen, then open the panel from its icon.",
+      "close": "Close"
+    },
     "greeting": "Hello {{name}}",
     "greetingNoName": "Hello",
     "today": {
@@ -2285,6 +2293,35 @@
           "en": "English"
         }
       },
+      "push": {
+        "title": "Push notifications",
+        "description": "New orders, cancellations, returns and stock alerts as notifications on this device. They carry no customer details.",
+        "switch": "Get notifications on this device",
+        "switchHint": "Your browser asks for permission when you turn it on.",
+        "thisDevice": "This device: {{label}}",
+        "groups": "Which notifications",
+        "test": "Send a test notification",
+        "testSent": "Test notification sent.",
+        "testGone": "This device's registration has expired; turn notifications on again.",
+        "testFailed": "The test notification could not be sent; try again shortly.",
+        "enabled": "Notifications turned on for this device.",
+        "noStorage": "This browser keeps no site data (it may be a private window), so notifications could not be turned on. Try again in a normal window.",
+        "disabled": "Notifications turned off for this device.",
+        "groupsSaved": "Notification types saved.",
+        "devices": "My devices that get notifications",
+        "noDevices": "None of your devices gets notifications yet.",
+        "current": "This device",
+        "lastSeen": "Last seen: {{date}}",
+        "remove": "Remove",
+        "removeLabel": "Remove {{label}}",
+        "removed": "Device removed.",
+        "states": {
+          "iosInstall": "On iPhone, add the panel to your home screen first: Share › Add to Home Screen, then open the panel from its icon.",
+          "unsupported": "This browser does not support push notifications. Use Chrome or Safari on a phone, or Chrome, Edge or Firefox on a computer.",
+          "serverOff": "Push notifications are off on this server.",
+          "denied": "Notifications are blocked for this site. Allow them in your browser's site settings (the lock icon in the address bar), then reload the page."
+        }
+      },
       "templates": {
         "title": "Messages to your team",
         "description": "How the alerts your team gets look, with sample values in your shop's name, logo and colour; nothing is sent.",
@@ -4340,7 +4377,7 @@
     "description": "Your shop's products, prices and stock",
     "add": "Add product",
     "views": "Product views",
-    "search": "Search by name or SKU",
+    "search": "Search by name, SKU or barcode",
     "empty": "No products yet. Your first one is ready in a few steps.",
     "noMatch": "No products match your search.",
     "inStock_one": "{{formatted}} unit",
@@ -5697,7 +5734,17 @@
       "statusOf": "Status of {{title}}",
       "inVariants": "Edit in variants",
       "untracked": "Not tracked",
-      "untrackedHint": "Stock is not counted: this product always sells."
+      "untrackedHint": "Stock is not counted: this product always sells.",
+      "price": "Price",
+      "stock": "Stock",
+      "published": "Published",
+      "publishedOn": "Shown and sold on the storefront.",
+      "publishedOff": "Draft: hidden from the storefront.",
+      "noLocation": "The shop has no stock location yet; edit stock on the product's page.",
+      "variants": "Variants",
+      "openDetail": "All of the product's details",
+      "previous": "Previous product",
+      "next": "Next product"
     },
     "duplicate": {
       "action": "Duplicate",
@@ -6064,6 +6111,7 @@
       "capture": "Capture payment",
       "cancel": "Cancel order",
       "more": "More actions",
+      "moreShort": "More",
       "refund": "Refund money",
       "chargeback": "Record a chargeback",
       "edit": "Edit order"
@@ -6080,6 +6128,9 @@
       "carrier": "Carrier",
       "trackingNumber": "Tracking number",
       "trackingUrl": "Tracking link (https://…)",
+      "carrierExample": "Yurtiçi Kargo",
+      "trackingNumberExample": "1234567890",
+      "trackingUrlExample": "tracking.example.com/1234567890",
       "trackingInvalid": "Type the carrier and a 4–40 character tracking number.",
       "trackingUrlInvalid": "The tracking link must be a web address (tracking.example.com/…).",
       "packedParcel": "Packed parcel",
@@ -6948,6 +6999,7 @@
       "nothingToPick": "The picked orders have nothing to ship.",
       "withNotes": "Add the team's notes",
       "close": "Close",
+      "back": "Back to the panel",
       "print": "Print",
       "noOrders": "No orders were picked to print.",
       "barcodeOf": "Order #{{number}} barcode",
@@ -7135,6 +7187,11 @@
       "lastOrder": "Last order",
       "city": "City"
     },
+    "rowFacts": {
+      "orders_one": "{{formatted}} order · last {{date}}",
+      "orders_other": "{{formatted}} orders · last {{date}}",
+      "none": "No orders yet"
+    },
     "empty": "No customers yet. They show up with the first order or sign-up.",
     "noMatch": "No customers match your search.",
     "billing": {
@@ -7254,7 +7311,9 @@
         "status": "Status",
         "message": "Message",
         "previous": "Previous message",
-        "next": "Next message"
+        "next": "Next message",
+        "replyByEmail": "Reply by e-mail",
+        "call": "Call"
       },
       "orders": {
         "0-100": "0–100",
@@ -7814,7 +7873,7 @@
       "low": "Low",
       "out": "Sold out"
     },
-    "search": "Search by product name or SKU",
+    "search": "Search by product name, SKU or barcode",
     "columns": {
       "item": "Product",
       "available": "Sellable",
@@ -7838,6 +7897,11 @@
     "note": "\"On shelf\" is the quantity at the shop's default location; sellable stock spans all locations, less what is reserved for orders.",
     "noLocation": "The shop has no default location; stock needs one.",
     "addLocation": "Add a location",
+    "quick": {
+      "title": "Edit stock",
+      "shelfHint": "The count at the shop's default location. It applies as soon as it is saved.",
+      "openProduct": "Open the product's page"
+    },
     "history": {
       "open": "Stock history of {{name}}",
       "title": "Stock history",
@@ -9847,6 +9911,16 @@
     "newOrder": {
       "title": "New order #{{number}}",
       "description": "{{total}}"
+    },
+    "orderCanceled": {
+      "title": "Order cancelled: #{{number}}",
+      "total": "For {{total}}.",
+      "description": "Do not ship it; if it was paid, check its refund."
+    },
+    "returnRequested": {
+      "return": "New return request: #{{number}}",
+      "exchange": "New exchange request: #{{number}}",
+      "description": "Review it under Orders › Returns, then approve or refuse it."
     },
     "bankTransfer": {
       "title": "Bank transfer awaited: #{{number}}",
@@ -18902,5 +18976,42 @@
   "signInLockout": {
     "message_one": "Too many failed attempts. Try again in {{count}} minute.",
     "message_other": "Too many failed attempts. Try again in {{count}} minutes."
+  },
+  "native": {
+    "scan": {
+      "button": "Scan barcode",
+      "permission": "No camera access. To scan barcodes, allow Quant Ticaret Panel to use the camera in Settings.",
+      "openSettings": "Open Settings",
+      "installing": "The barcode scanner is being set up on this device for the first time. Try again in a few seconds.",
+      "failed": "The barcode could not be read. Try again or type the code."
+    },
+    "lock": {
+      "title": "App lock",
+      "description": "When you come back to the app after a break, the panel is locked and opens with {{method}}; the device passcode works too. This setting applies to this device only.",
+      "switch": "App lock ({{method}})",
+      "after": "Lock after",
+      "immediately": "Every time I leave",
+      "afterMinutes_one": "{{count}} minute away",
+      "afterMinutes_other": "{{count}} minutes away",
+      "methods": {
+        "faceId": "Face ID",
+        "touchId": "Touch ID",
+        "fingerprint": "fingerprint",
+        "face": "face unlock",
+        "iris": "iris",
+        "none": "the device passcode"
+      },
+      "enableReason": "Confirm it's you to turn on the app lock",
+      "unlockReason": "Confirm it's you to open the panel",
+      "cancel": "Cancel",
+      "lockedTitle": "Panel locked",
+      "lockedHint": "Confirm it's you to continue.",
+      "unlock": "Unlock",
+      "failed": "Could not confirm it's you. Try again.",
+      "unavailable": "This device has no Face ID, fingerprint or passcode set up, so the app lock cannot be turned on.",
+      "turnedOff": "The device no longer has a lock, so the app lock was turned off.",
+      "saved": "App lock setting saved.",
+      "saveFailed": "The app lock setting could not be saved. Try again."
+    }
   }
 }

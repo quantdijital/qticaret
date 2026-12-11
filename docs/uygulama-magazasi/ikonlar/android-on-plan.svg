@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Android adaptive icon foreground / monochrome (108 dp canvas; glyph inside the 66 dp safe zone).
+       Same glyph as ikon-kaynak.svg scaled 0.9 around the centre; background layer is solid #2f6feb. -->
+  <g transform="translate(512 512) scale(0.9) translate(-512 -512)" fill="none" stroke="#ffffff" stroke-width="98" stroke-linecap="round">
+    <circle cx="499.5" cy="499.5" r="225"/>
+    <line x1="603.5" y1="603.5" x2="749.5" y2="749.5"/>
+  </g>
+</svg>

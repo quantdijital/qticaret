@@ -26,6 +26,8 @@ const LIST_FIELDS = [
   "categories.name",
   "variants.id",
   "variants.sku",
+  // The phone's quick edit window names each variant of several (quick-edit/)
+  "variants.title",
   "variants.manage_inventory",
   "variants.prices.id",
   "variants.prices.amount",

@@ -357,6 +357,11 @@ export const RATE_LIMIT_PROFILES = {
     name: "summary_sample",
     perIdentityAnyIp: { max: 3, windowMs: 15 * MINUTE },
   },
+  // A test push to one's own device: a call to a push service and a buzz on a phone each
+  push_test: {
+    name: "push_test",
+    perIdentityAnyIp: { max: 5, windowMs: 15 * MINUTE },
+  },
   // The link to a new address confirmed, by the member signed in
   staff_email_confirm: {
     name: "staff_email_confirm",

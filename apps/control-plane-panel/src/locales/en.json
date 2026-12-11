@@ -208,7 +208,7 @@
   },
   "account": {
     "title": "My account",
-    "text": "Your name, two-step verification and open sessions.",
+    "text": "Your name, two-step verification, open sessions and push notifications.",
     "profile": {
       "title": "Profile",
       "text": "Your name shows in the audit log and the staff list.",
@@ -242,6 +242,49 @@
       "current": "This session",
       "end": "End",
       "ended": "Session ended."
+    },
+    "push": {
+      "title": "Push notifications",
+      "description": "Get a notification on this device when a shop is unreachable, a setup, upgrade or backup fails, a payment is overdue or a support request comes in. Only what your role sees.",
+      "switch": "Get notifications on this device",
+      "switchHint": "Your browser asks for permission when you turn it on.",
+      "thisDevice": "This device: {{label}}",
+      "groups": "Which notifications",
+      "groupNames": {
+        "operations": "Setups, upgrades and backups",
+        "health": "Shop health",
+        "billing": "Payments",
+        "support": "Support requests"
+      },
+      "test": "Send a test notification",
+      "testSent": "Test notification sent.",
+      "testGone": "This device's registration has expired; turn notifications on again.",
+      "testFailed": "The test notification could not be sent; try again shortly.",
+      "enabled": "Notifications turned on for this device.",
+      "noStorage": "This browser keeps no site data (it may be a private window), so notifications could not be turned on. Try again in a normal window.",
+      "disabled": "Notifications turned off for this device.",
+      "groupsSaved": "Notification types saved.",
+      "devices": "My devices that get notifications",
+      "noDevices": "None of your devices gets notifications yet.",
+      "current": "This device",
+      "lastSeen": "Last seen: {{date}}",
+      "remove": "Remove",
+      "removeLabel": "Remove {{label}}",
+      "removed": "Device removed.",
+      "states": {
+        "iosInstall": "On iPhone, add the panel to your home screen first: Share › Add to Home Screen, then open the panel from its icon.",
+        "unsupported": "This browser does not support push notifications. Use Chrome or Safari on a phone, or Chrome, Edge or Firefox on a computer.",
+        "serverOff": "Push notifications are off on this server.",
+        "denied": "Notifications are blocked for this site. Allow them in your browser's site settings (the lock icon in the address bar), then reload the page."
+      }
+    },
+    "install": {
+      "title": "Install the control plane on your phone",
+      "text": "It opens in one tap from its home screen icon, and you get instant alerts on your phone.",
+      "action": "Install",
+      "android": "In the Chrome menu (⋮), tap Install app or Add to Home screen.",
+      "ios": "In Safari, tap Share › Add to Home Screen, then open the panel from its icon.",
+      "close": "Close"
     }
   },
   "staff": {
@@ -850,6 +893,13 @@
       "postal_code_invalid": "A postal code has 5 digits.",
       "provisioner_unavailable": "Shops are not set up in this environment.",
       "provisioning_busy": "A run is in progress for this shop; try again when it ends.",
+      "push_device_unknown": "This device was not found; refresh the list.",
+      "push_disabled": "Push notifications are off on this server.",
+      "push_endpoint_invalid": "This browser's notification address was not accepted. Try another browser.",
+      "push_groups_invalid": "The chosen notification types do not fit your role; reload the page and choose again.",
+      "push_keys_invalid": "The browser's notification keys could not be read. Turn notifications off and on again.",
+      "push_label_invalid": "The device name could not be read. Turn notifications off and on again.",
+      "push_renewal_refused": "This device's notification registration belongs to another account; turn notifications on again in your own account.",
       "reason_required": "Write a reason.",
       "register_closed": "An account is made only with a valid invitation, for the invited address.",
       "release_commit_invalid": "The code id must be a hexadecimal value of 7–40 characters.",

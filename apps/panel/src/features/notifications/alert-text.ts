@@ -24,6 +24,7 @@ import { returnRefundAlert } from "@/features/notifications/return-alert"
 import { stockShortAlert } from "@/features/notifications/stock-short-alert"
 import { lowStockAlert } from "@/features/notifications/low-stock-alert"
 import { orderAlert } from "@/features/notifications/order-alert"
+import { orderChangeAlert } from "@/features/notifications/order-change-alert"
 import { paymentLinkAlert } from "@/features/payment-links/components/link-alert"
 import { isConnectable } from "@/features/settings/payment-methods"
 import { supportReplyAlert } from "@/features/support-desk/support-alert"
@@ -45,6 +46,7 @@ export function useAlertText(data: Record<string, unknown>) {
     stockShortAlert(t, data) ??
     paymentIssueAlert(t, data) ??
     orderAlert(t, data) ??
+    orderChangeAlert(t, data) ??
     lowStockAlert(t, data) ??
     supportReplyAlert(t, data) ??
     aiCreditsAlert(t, data) ??

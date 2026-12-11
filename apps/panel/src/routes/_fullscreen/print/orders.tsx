@@ -7,6 +7,8 @@ export const Route = createFileRoute("/_fullscreen/print/orders")({
   validateSearch: z.object({
     kind: z.enum(["slip", "pick"]).optional().catch(undefined),
     ids: z.string().max(3000).optional().catch(undefined),
+    // Opened in the panel's own tab (no new tab could open): the panel page to go back to
+    back: z.string().max(500).optional().catch(undefined),
   }),
   component: PrintOrdersPage,
 })

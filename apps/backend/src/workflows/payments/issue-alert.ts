@@ -1,9 +1,9 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { Modules } from "@medusajs/framework/utils"
 import { errorSummary, logger } from "../../lib/logging"
 import { notificationText } from "../../lib/notifications/messages"
 import { orderNumberOf, orderRefText } from "../../lib/notifications/order-number"
 import { alertStaff } from "../messaging/staff"
+import { createFeedAlerts } from "../../lib/notifications/feed-alerts"
 
 /**
  * A paid cart's trouble the shop must see (adr/0026 Ek 2026-11-06,
@@ -92,10 +92,7 @@ export async function alertPaymentIssue(
     amount: amountText(input.amount),
   }
   try {
-    await container.resolve(Modules.NOTIFICATION).createNotifications({
-      to: "",
-      channel: "feed",
-      template: "admin-ui",
+    await createFeedAlerts(container, {
       trigger_type: `payments.${input.issue}`,
       resource_id: input.cart_id ?? input.reference,
       resource_type: "cart",

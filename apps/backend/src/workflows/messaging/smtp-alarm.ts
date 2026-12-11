@@ -1,8 +1,8 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { Modules } from "@medusajs/framework/utils"
 import { errorSummary, logger } from "../../lib/logging"
 import { notificationText } from "../../lib/notifications/messages"
 import { alertStaff } from "./staff"
+import { createFeedAlerts } from "../../lib/notifications/feed-alerts"
 
 export interface SmtpRejectionsAlarm {
   rejections: number
@@ -28,10 +28,7 @@ export async function alertSmtpRejections(
   // One alarm an hour: the brake holds that long
   const hour = new Date().toISOString().slice(0, 13)
   try {
-    await container.resolve(Modules.NOTIFICATION).createNotifications({
-      to: "",
-      channel: "feed",
-      template: "admin-ui",
+    await createFeedAlerts(container, {
       trigger_type: "messaging.smtp_rejections",
       resource_id: "smtp",
       idempotency_key: `messaging.smtp_rejections:${hour}`,

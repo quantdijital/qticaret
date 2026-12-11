@@ -1,5 +1,4 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { Modules } from "@medusajs/framework/utils"
 import type { AccountingAdapterId } from "../lib/accounting"
 import { isProviderError, isValidationError } from "../lib/errors"
 import { errorSummary, logger } from "../lib/logging"
@@ -10,6 +9,7 @@ import type { ClaimedSync } from "../modules/accounting/service"
 import { activeAccountingAdapter } from "../workflows/accounting/active-adapter"
 import { recordsBetween } from "../workflows/accounting/queue-records"
 import { syncAccountingRecordWorkflow } from "../workflows/accounting/sync-record"
+import { createFeedAlerts } from "../lib/notifications/feed-alerts"
 
 // Records sent per run at most; the next run takes the rest
 const BATCH = 50
@@ -43,24 +43,18 @@ function codeOf(error: unknown): string {
 
 /** Tells every admin, in the panel's bell, that a record will not be tried again on its own. */
 async function alertStopped(container: MedusaContainer, row: ClaimedSync, code: string) {
-  await container
-    .resolve(Modules.NOTIFICATION)
-    .createNotifications({
-      to: "",
-      channel: "feed",
-      template: "admin-ui",
-      trigger_type: "accounting.sync_stopped",
-      resource_id: row.id,
-      data: {
-        kind: "accounting_sync",
-        source_type: row.source_type,
-        code,
-        ...notificationText("accounting.sync_stopped", { source: SOURCES[row.source_type] }),
-      },
-    })
-    .catch((error: unknown) => {
-      logger.warn({ event: "accounting.alert_failed", err: errorSummary(error) })
-    })
+  await createFeedAlerts(container, {
+    trigger_type: "accounting.sync_stopped",
+    resource_id: row.id,
+    data: {
+      kind: "accounting_sync",
+      source_type: row.source_type,
+      code,
+      ...notificationText("accounting.sync_stopped", { source: SOURCES[row.source_type] }),
+    },
+  }).catch((error: unknown) => {
+    logger.warn({ event: "accounting.alert_failed", err: errorSummary(error) })
+  })
 }
 
 async function syncOne(

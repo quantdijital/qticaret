@@ -1,4 +1,5 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { forgetThisDevice } from "@/features/push/forget-device"
 import { api } from "@/lib/api"
 import { forgetStepUp } from "@/lib/step-up"
 
@@ -128,8 +129,13 @@ export function useVerifyChallenge() {
   })
 }
 
-/** Ends this session; whatever happens, the panel forgets everything it read. */
+/**
+ * Ends this session; whatever happens, the panel forgets everything it
+ * read. This device's push goes first, while the session still holds
+ * (features/push/forget-device.ts; short, never fails).
+ */
 export async function signOut(clear: () => void): Promise<void> {
+  await forgetThisDevice()
   try {
     await api<unknown>("/auth/session", { method: "DELETE" })
   } catch {

@@ -1,5 +1,4 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { Modules } from "@medusajs/framework/utils"
 import { errorSummary, logger } from "../../lib/logging"
 import type { MarketplaceAdapter } from "../../lib/marketplaces/adapter"
 import { issueGroupKey } from "../../lib/marketplaces/issues"
@@ -15,6 +14,7 @@ import { underChannelLock } from "./locks"
 import { settleStuckAnswers } from "./questions-pending"
 import { settleAnswer, upsertQuestion } from "./questions-store"
 import { keepCursorAt, reportSkippedRows } from "./sync-progress"
+import { createFeedAlerts } from "../../lib/notifications/feed-alerts"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -194,10 +194,7 @@ async function ringNewQuestions(
 ): Promise<void> {
   const groupKey = issueGroupKey(channel, DEFAULT_MARKET, "question_new", at)
   try {
-    await container.resolve(Modules.NOTIFICATION).createNotifications({
-      to: "",
-      channel: "feed",
-      template: "admin-ui",
+    await createFeedAlerts(container, {
       trigger_type: "marketplaces.question_new",
       resource_id: channel,
       resource_type: "marketplace_channel",

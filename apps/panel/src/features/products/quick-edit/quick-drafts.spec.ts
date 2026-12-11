@@ -4,9 +4,13 @@ import {
   changedFields,
   draftProblems,
   hasProblems,
+  productChangeCount,
+  productHasProblems,
   saveOf,
   shelfOf,
   storedValues,
+  variantEditsOf,
+  variantProblems,
 } from "./quick-drafts"
 import type { QuickProduct } from "./quick-drafts"
 
@@ -89,6 +93,43 @@ describe("the product list's quick edit", () => {
         backorder: null,
       },
     })
+  })
+
+  it("edits each variant of a product of several on its own (the phone's window)", () => {
+    const several = product()
+    const first = several.variants?.[0]
+    several.variants = [first ?? null, { id: "variant_2", manage_inventory: false, prices: [] }]
+    const draft = {
+      product: several,
+      variants: {
+        variant_1: { price: "1.250,50", stock: "3" },
+        // Not tracked: a typed count is no change; a first TRY price is
+        variant_2: { price: "80", stock: "5" },
+      },
+    }
+    expect(changeCount({ prod_1: draft }, LOC)).toBe(2)
+    expect(variantEditsOf(draft, LOC)).toEqual([
+      {
+        variantId: "variant_1",
+        prices: first?.prices,
+        amount: null,
+        stock: { inventoryItemId: "iitem_1", quantity: 3, hasLevel: true },
+        backorder: null,
+      },
+      { variantId: "variant_2", prices: [], amount: 80, stock: null, backorder: null },
+    ])
+    const wrong = { ...draft, variants: { variant_1: { stock: "-1" }, variant_2: { price: "0" } } }
+    expect(variantProblems(wrong, LOC)).toEqual({
+      variant_1: { price: false, stock: true },
+      variant_2: { price: true, stock: false },
+    })
+    expect(productHasProblems(wrong, LOC)).toBe(true)
+  })
+
+  it("leaves a sole variant to the row's own fields", () => {
+    const draft = { product: product(), variants: { variant_1: { stock: "1" } } }
+    expect(variantEditsOf(draft, LOC)).toEqual([])
+    expect(productChangeCount(draft, LOC)).toBe(0)
   })
 
   it("sends only the status when only the status changed", () => {

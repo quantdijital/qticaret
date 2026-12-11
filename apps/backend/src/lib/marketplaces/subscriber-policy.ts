@@ -39,6 +39,9 @@ export const SUBSCRIBER_POLICY = {
   // Order, payment and parcel events besides `order.placed` (PR #644 review D1): our own invoice
   // only (none unless the channel's invoices are ours); no refund reaches the conversion APIs
   "einvoice-cancel": "run",
+  // The shop's own bell (adr/0094 §7): a cancelled order, a return request recorded here
+  "staff-order-canceled-alert": "run",
+  "staff-return-requested-alert": "run",
   "einvoice-return": "run",
   "refund-conversions": "skip",
   // T-P7a: tells the marketplace its package is prepared and handed over; acts on its orders only

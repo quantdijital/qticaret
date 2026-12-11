@@ -8,6 +8,7 @@ import { notificationText } from "../../lib/notifications/messages"
 import { STAFF_ROLES_MODULE } from "../../modules/staff-roles"
 import type StaffRolesModuleService from "../../modules/staff-roles/service"
 import { sendMessageWorkflow } from "../messaging/send-message"
+import { createFeedAlerts } from "../../lib/notifications/feed-alerts"
 
 type Container = MedusaContainer
 
@@ -67,10 +68,7 @@ async function ringBell(container: Container, request: SupportSummary): Promise<
       return false
     }
     const values = { number: String(request.number), subject: request.subject }
-    await notifications.createNotifications({
-      to: "",
-      channel: "feed",
-      template: "admin-ui",
+    await createFeedAlerts(container, {
       trigger_type: "support.reply",
       resource_id: request.id,
       idempotency_key: key,
