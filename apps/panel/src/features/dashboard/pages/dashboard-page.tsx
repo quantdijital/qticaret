@@ -20,6 +20,8 @@ import { TopProductsCard } from "@/features/dashboard/components/top-products-ca
 import { OtherCurrencies } from "@/features/reports/components/other-currencies"
 import { defaultPeriodFor } from "@/features/dashboard/period"
 import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
+import { useMobileBar } from "@qticaret/admin-ui/hooks/use-mobile-bar"
+import { DashboardMobile } from "@/features/dashboard/components/dashboard-mobile"
 import type { PeriodKey } from "@/features/dashboard/period"
 import { formatCount } from "@qticaret/admin-ui/lib/format"
 
@@ -34,6 +36,16 @@ interface DashboardPageProps {
  * 12-column grid from wide screens down to one column on phones.
  */
 export function DashboardPage({ period, onPeriodChange }: DashboardPageProps) {
+  // A phone with the app shell draws its own Özet (prototype 01); the queries are the same
+  const mobile = useIsMobile()
+  const bar = useMobileBar()
+  if (mobile && bar.host) {
+    return <DashboardMobile period={period} onPeriodChange={onPeriodChange} />
+  }
+  return <DashboardWide period={period} onPeriodChange={onPeriodChange} />
+}
+
+function DashboardWide({ period, onPeriodChange }: DashboardPageProps) {
   const { t } = useTranslation()
   const overview = useQuery(overviewQuery(period))
   return (

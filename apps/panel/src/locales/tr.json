@@ -19080,7 +19080,38 @@
     },
     "overview": {
       "title": "Özet",
-      "account": "Hesabım"
+      "account": "Hesabım",
+      "period": "Dönem",
+      "average": "ort. sepet {{amount}}",
+      "all": "Tümü",
+      "noOrders": "Henüz sipariş yok"
+    },
+    "order": {
+      "stepsLabel": "Adımlar",
+      "steps": {
+        "paid": "Ödendi",
+        "packed": "Hazırlandı",
+        "shipped": "Kargoda",
+        "delivered": "Teslim"
+      },
+      "items": "Ürünler",
+      "units_one": "{{units}} adet",
+      "units_other": "{{units}} adet",
+      "freeShipping": "Ücretsiz",
+      "invoice": "Fatura",
+      "customerOrders_one": "{{orders}} sipariş",
+      "customerOrders_other": "{{orders}} sipariş",
+      "call": "Ara",
+      "track": "Takip et",
+      "address": "Adres"
+    },
+    "returns": {
+      "steps": {
+        "requested": "Talep",
+        "approved": "Onay",
+        "received": "Teslim",
+        "refunded": "İade"
+      }
     }
   }
 }

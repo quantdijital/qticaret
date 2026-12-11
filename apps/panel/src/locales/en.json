@@ -19080,7 +19080,38 @@
     },
     "overview": {
       "title": "Summary",
-      "account": "My account"
+      "account": "My account",
+      "period": "Period",
+      "average": "avg. basket {{amount}}",
+      "all": "All",
+      "noOrders": "No orders yet"
+    },
+    "order": {
+      "stepsLabel": "Steps",
+      "steps": {
+        "paid": "Paid",
+        "packed": "Packed",
+        "shipped": "Shipped",
+        "delivered": "Delivered"
+      },
+      "items": "Items",
+      "units_one": "{{units}} unit",
+      "units_other": "{{units}} units",
+      "freeShipping": "Free",
+      "invoice": "Invoice",
+      "customerOrders_one": "{{orders}} order",
+      "customerOrders_other": "{{orders}} orders",
+      "call": "Call",
+      "track": "Track",
+      "address": "Address"
+    },
+    "returns": {
+      "steps": {
+        "requested": "Request",
+        "approved": "Approved",
+        "received": "Received",
+        "refunded": "Refunded"
+      }
     }
   }
 }
