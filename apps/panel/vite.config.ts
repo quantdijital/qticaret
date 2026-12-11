@@ -2,7 +2,9 @@ import { fileURLToPath } from "node:url"
 import tailwindcss from "@tailwindcss/vite"
 import { tanstackRouter } from "@tanstack/router-plugin/vite"
 import react from "@vitejs/plugin-react"
+import type { Plugin } from "vite"
 import { defineConfig } from "vitest/config"
+import { INTRO_HTML } from "./src/features/native/intro/intro-markup"
 
 /**
  * The panel is served from the backend's own host (adr/0022 §4): in
@@ -28,8 +30,29 @@ const segment = (path: string) => `^${path}(?:[/?]|$)`
  */
 const APP_MODE = "app"
 
+/**
+ * The app's opening (`src/features/native/intro`): its overlay goes into
+ * the page itself, so the first paint already matches the native splash.
+ */
+function appIntro(): Plugin {
+  return {
+    name: "qticaret-app-intro",
+    transformIndexHtml(html) {
+      if (!html.includes("<body>")) {
+        throw new Error("index.html has no <body> for the app's opening")
+      }
+      return html.replace("<body>", `<body>${INTRO_HTML}`)
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => ({
-  plugins: [tanstackRouter({ target: "react", autoCodeSplitting: true }), react(), tailwindcss()],
+  plugins: [
+    tanstackRouter({ target: "react", autoCodeSplitting: true }),
+    react(),
+    tailwindcss(),
+    ...(mode === APP_MODE ? [appIntro()] : []),
+  ],
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
