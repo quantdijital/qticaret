@@ -119,6 +119,7 @@ const removeDomainStep = undoableStep(
       output: {
         id: domain.id,
         hostname: domain.hostname,
+        verification: domain.verification,
         edge_hostname_id: domain.edge_hostname_id,
       },
       undo,

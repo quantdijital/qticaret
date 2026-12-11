@@ -89,6 +89,11 @@ export interface EdgeClient {
   refresh(id: string): Promise<EdgeHostname | null>
   /** Removed with its certificates; one already gone is fine. */
   remove(id: string): Promise<void>
+  /**
+   * The hostname's custom hostname removed when we hold no id for it (one
+   * made whose answer was lost); none on Cloudflare is fine.
+   */
+  removeHostname(hostname: string): Promise<void>
 }
 
 export interface EdgeClientOptions {
@@ -236,6 +241,13 @@ export function createEdgeClient(options: EdgeClientOptions): EdgeClient {
 
   const path = (id: string) => `/${encodeURIComponent(id)}`
 
+  const remove = async (id: string): Promise<void> => {
+    const { status, envelope } = await call("DELETE", path(id))
+    if (status !== 404 && !envelope.success) {
+      throw new EdgeError("rejected", envelope.code)
+    }
+  }
+
   return {
     ensure: async (hostname) => {
       const existing = await find(hostname)
@@ -258,10 +270,11 @@ export function createEdgeClient(options: EdgeClientOptions): EdgeClient {
     },
     get: (id) => one("GET", path(id)),
     refresh: (id) => one("PATCH", path(id), { ssl }),
-    remove: async (id) => {
-      const { status, envelope } = await call("DELETE", path(id))
-      if (status !== 404 && !envelope.success) {
-        throw new EdgeError("rejected", envelope.code)
+    remove,
+    removeHostname: async (hostname) => {
+      const found = await find(hostname)
+      if (found) {
+        await remove(found.id)
       }
     },
   }

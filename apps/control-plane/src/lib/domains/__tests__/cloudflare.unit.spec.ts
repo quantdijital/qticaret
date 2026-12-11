@@ -180,6 +180,24 @@ describe("Cloudflare for SaaS: the custom hostname client", () => {
     expect(api.sent[0]).toMatchObject({ method: "DELETE", url: `${BASE}/ch_1` })
   })
 
+  it("removes one by its exact name when no id is kept; none found is fine", async () => {
+    const other = hostname({ id: "ch_0", hostname: `shop.${HOST}` })
+    const api = fakeApi(
+      { body: ok([other, hostname()]) },
+      { body: ok({ id: "ch_1" }) },
+      { body: ok([other]) }
+    )
+    const client = clientWith(api.fetch)
+
+    await expect(client.removeHostname(HOST)).resolves.toBeUndefined()
+    await expect(client.removeHostname(HOST)).resolves.toBeUndefined()
+    expect(api.sent.map((each) => [each.method, each.url])).toEqual([
+      ["GET", `${BASE}?hostname=${encodeURIComponent(HOST)}`],
+      ["DELETE", `${BASE}/ch_1`],
+      ["GET", `${BASE}?hostname=${encodeURIComponent(HOST)}`],
+    ])
+  })
+
   it("names a refused token, a down API and a refused write by code, never the token", async () => {
     const denied = fakeApi({ status: 403, body: refused(10000) })
     const down = fakeApi({ status: 502, body: {} })

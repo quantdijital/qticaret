@@ -1,6 +1,6 @@
 import { EdgeError } from "../cloudflare"
 import type { EdgeClient, EdgeHostname } from "../cloudflare"
-import { NO_EDGE, edgeState, syncEdge, withEdge } from "../edge"
+import { NO_EDGE, edgeState, removeEdge, syncEdge, withEdge } from "../edge"
 import type { EdgeRow } from "../edge"
 import { edgeClient, edgeEnabled } from "../edge-env"
 import { domainView } from "../view"
@@ -60,6 +60,7 @@ function fakeClient(answer: {
     get: (id) => run(`get:${id}`, answer.get ?? null),
     refresh: (id) => run(`refresh:${id}`, answer.refresh ?? null),
     remove: (id) => run(`remove:${id}`, undefined),
+    removeHostname: (hostname) => run(`removeHostname:${hostname}`, undefined),
   }
 }
 
@@ -219,6 +220,34 @@ describe("the custom hostname kept in line with the domain", () => {
 
     const down = fakeClient({ fail: new EdgeError("unreachable") })
     await expect(syncEdge(down, known, takenBack, { now: NOW })).rejects.toBeInstanceOf(EdgeError)
+  })
+
+  it("looks a proved domain's hostname up by name when no id is kept (an answer lost)", async () => {
+    const takenBack = nextCheckState(
+      state({
+        verification: "verified",
+        verified_at: NOW,
+        txt_lost_since: new Date(NOW.getTime() - 15 * 24 * 60 * MINUTE),
+      }),
+      { txt: "missing", routing: "missing" },
+      NOW
+    )
+    const client = fakeClient({})
+    const sync = await syncEdge(client, row({ verification: "verified" }), takenBack, { now: NOW })
+    expect(client.calls).toEqual([`removeHostname:${HOST}`])
+    expect(sync.columns).toEqual(NO_EDGE)
+
+    const never = fakeClient({})
+    await removeEdge(never, row({ verification: "failed" }))
+    expect(never.calls).toEqual([])
+    await removeEdge(never, row({ verification: "active", edge_hostname_id: "ch_1" }))
+    expect(never.calls).toEqual(["remove:ch_1"])
+  })
+
+  it("does not keep a domain active through an API down unless it was active before", () => {
+    const fresh = withEdge(checked("match"), "unavailable", "verified", NOW)
+    expect(fresh.verification).toBe("verified")
+    expect(fresh.verification_error).toBe("edge_unavailable")
   })
 
   it("touches nothing for a domain never proved", async () => {

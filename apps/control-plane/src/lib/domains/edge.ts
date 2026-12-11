@@ -119,6 +119,23 @@ const columnsOf = (hostname: EdgeHostname): EdgeColumns => ({
   edge_records: { items: hostname.records },
 })
 
+/** What a removal needs of the domain: its hostname id, else its name if it was proved. */
+export type EdgeRemoval = Pick<EdgeRow, "hostname" | "verification" | "edge_hostname_id">
+
+/**
+ * A domain's custom hostname removed: by its id, or, for a proved domain
+ * with none kept (a creation whose answer was lost), looked up by name so
+ * no hostname is left on Cloudflare. A domain never proved never reached
+ * Cloudflare: nothing is asked. Throws when Cloudflare does not answer.
+ */
+export async function removeEdge(client: EdgeClient, row: EdgeRemoval): Promise<void> {
+  if (row.edge_hostname_id) {
+    await client.remove(row.edge_hostname_id)
+  } else if (isVerifiedDomain(row.verification)) {
+    await client.removeHostname(row.hostname)
+  }
+}
+
 export interface EdgeSync {
   outcome: CheckOutcome
   columns: EdgeColumns
@@ -143,9 +160,7 @@ export async function syncEdge(
 ): Promise<EdgeSync> {
   const now = options.now ?? new Date()
   if (!isVerifiedDomain(outcome.verification)) {
-    if (row.edge_hostname_id) {
-      await client.remove(row.edge_hostname_id)
-    }
+    await removeEdge(client, row)
     return { outcome, columns: NO_EDGE, created: null, error: null }
   }
   try {

@@ -3,8 +3,8 @@ import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 import { EdgeError } from "../../lib/domains/cloudflare"
 import { omit } from "../../lib/omit"
 import { edgeClient } from "../../lib/domains/edge-env"
-import { syncEdge } from "../../lib/domains/edge"
-import type { EdgeColumns } from "../../lib/domains/edge"
+import { removeEdge, syncEdge } from "../../lib/domains/edge"
+import type { EdgeColumns, EdgeRemoval } from "../../lib/domains/edge"
 import type { CheckOutcome } from "../../lib/domains/verification"
 import type { DomainRecord } from "../../modules/tenants/types"
 import { tenantsIn } from "../modules"
@@ -80,7 +80,10 @@ export const domainEdgeStep = undoableStep(
     }
     let sync
     try {
-      sync = await syncEdge(client, row, outcome, { manual })
+      // The row as it was before this check (the DNS step has already written its outcome):
+      // an API down keeps only a domain that was active, and a domain proved until now
+      // is looked up on Cloudflare when no hostname id is kept
+      sync = await syncEdge(client, { ...row, verification: input.from }, outcome, { manual })
     } catch (error) {
       // Only a domain taken back whose hostname Cloudflare would not remove: it stays proved
       if (!(error instanceof EdgeError)) {
@@ -114,9 +117,16 @@ export const domainEdgeStep = undoableStep(
       return
     }
     if (back.created) {
+      // Never the token: the code only; a hostname left is looked up by name on the next check
       await edgeClient()
         ?.remove(back.created)
-        .catch(() => undefined)
+        .catch((error: unknown) => {
+          warn(container, "cp.domain_edge_undo_failed", {
+            domain_id: back.id,
+            err: error instanceof EdgeError ? error.code : "unknown",
+            cf: error instanceof EdgeError ? error.cloudflareCode : null,
+          })
+        })
     }
     await tenantsIn(container).updateTenantDomains({ id: back.id, ...back.before })
   }
@@ -129,11 +139,11 @@ export const domainEdgeStep = undoableStep(
  */
 export const removeEdgeStep = createStep(
   "cp-tenant-remove-domain-edge",
-  async (input: { edge_hostname_id: string | null }, { container }) => {
+  async (input: EdgeRemoval, { container }) => {
     const client = edgeClient()
-    if (client && input.edge_hostname_id) {
+    if (client) {
       try {
-        await client.remove(input.edge_hostname_id)
+        await removeEdge(client, input)
       } catch (error) {
         warn(container, "cp.domain_edge_remove_failed", {
           err: error instanceof EdgeError ? error.code : "unknown",
