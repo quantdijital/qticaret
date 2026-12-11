@@ -1,5 +1,5 @@
 import { MedusaError } from "@medusajs/framework/utils"
-import { WorkflowResponse, createWorkflow } from "@medusajs/framework/workflows-sdk"
+import { WorkflowResponse, createWorkflow, transform } from "@medusajs/framework/workflows-sdk"
 import type { WorkflowData } from "@medusajs/framework/workflows-sdk"
 import { checkDomainDns } from "../../lib/domains/dns"
 import { routingTarget } from "../../lib/domains/target"
@@ -9,6 +9,7 @@ import { isVerifiedDomain } from "../../lib/tenants/kinds"
 import type { DomainRecord } from "../../modules/tenants/types"
 import { tenantsIn } from "../modules"
 import { undoableStep } from "../undoable"
+import { domainEdgeStep } from "./domain-edge"
 
 export interface DomainCheckInput {
   tenant_id: string
@@ -113,11 +114,23 @@ const checkStep = undoableStep(
 
 /**
  * A custom domain's DNS checked (F16.7) and its state moved: by a staff
- * member's "Doğrula" or by the job (lib/domains/checks.ts). Only DNS is
- * asked; the shop's plan document follows when the verified hosts
- * change (the caller's, after the workflow).
+ * member's "Doğrula" or by the job (lib/domains/checks.ts). DNS is asked
+ * (nothing connects to the host); with Cloudflare for SaaS configured,
+ * Cloudflare's API too (domain-edge.ts). The shop's plan document follows
+ * when the verified hosts change (the caller's, after the workflow).
  */
 export const checkDomainWorkflow = createWorkflow(
   { name: "cp-tenant-check-domain", store: false },
-  (input: WorkflowData<DomainCheckInput>) => new WorkflowResponse(checkStep(input))
+  (input: WorkflowData<DomainCheckInput>) => {
+    const checked = checkStep(input)
+    // Cloudflare for SaaS, when configured: the custom hostname follows the proof
+    const edged = domainEdgeStep(
+      transform({ input, checked }, ({ input, checked }) => ({
+        ...checked,
+        tenant_id: input.tenant_id,
+        manual: input.manual === true,
+      }))
+    )
+    return new WorkflowResponse(edged)
+  }
 )

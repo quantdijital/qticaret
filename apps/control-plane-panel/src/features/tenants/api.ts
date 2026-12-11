@@ -100,11 +100,24 @@ export type DomainCheckError =
   | "txt_lost"
   | "routing_missing"
   | "routing_mismatch"
+  | "edge_pending"
+  | "edge_failed"
+  | "edge_unavailable"
 
 /** The records the shop's owner publishes: the proof, and where to point (null before the server). */
 export interface DomainDns {
   txt: { name: string; value: string }
-  routing: { type: "CNAME" | "A"; name: string; values: string[] } | null
+  /** `apex`: a CNAME at a root domain (most DNS hosts refuse one; the panel says so). */
+  routing: { type: "CNAME" | "A"; name: string; values: string[]; apex?: true } | null
+}
+
+/** The domain on Cloudflare for SaaS (adr/0061 Ek 2026-12-11); null when off or not made yet. */
+export interface DomainEdge {
+  status: string | null
+  ssl_status: string | null
+  state: "ready" | "pending" | "failed"
+  /** TXT records Cloudflare asks the owner for while it is not ready. */
+  records: { purpose: "certificate" | "ownership"; name: string; value: string }[]
 }
 
 export interface Domain {
@@ -118,6 +131,7 @@ export interface Domain {
   is_primary: boolean
   /** A custom domain's records; null on the platform's subdomain. */
   dns?: DomainDns | null
+  edge?: DomainEdge | null
   created_at: string
 }
 

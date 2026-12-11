@@ -1,6 +1,7 @@
 import { z } from "@medusajs/framework/zod"
 import { CP_PUSH_ENV, checkCpPushEnv } from "./cp-push/vapid"
 import { parseTenantApiHosts } from "./fleet/push-target"
+import { EDGE_ENV, checkEdgeEnv } from "./domains/edge-env"
 import { parseRoutingTarget } from "./domains/verification"
 import { SHOP_DOMAINS_ENV, checkShopDomainsEnv } from "./tenants/domain-env"
 import { EMAIL_FORWARDING_ENV } from "./email-forwarding/env"
@@ -94,6 +95,11 @@ const envSchema = z.object({
     .max(1000)
     .refine((value) => routingTargetValid(undefined, value), "must list IP addresses")
     .optional(),
+  // adr/0061 Ek 2026-12-11: Cloudflare for SaaS. Both set: a proved custom
+  // domain becomes a custom hostname of the zone (CNAME to
+  // CP_DOMAIN_CNAME_TARGET, the fallback origin); both unset: off
+  // (domains/edge-env.ts)
+  ...EDGE_ENV,
   // The control plane's panel (apps/control-plane-panel): invitation links
   CP_PANEL_URL: z.url({ protocol: /^https?$/, error: "must be an http(s) URL" }),
   // E-mail (adr/0061 Ek C4): Mailpit on a developer's machine, the owners'
@@ -292,6 +298,9 @@ const deployedEnvSchema = envSchema.superRefine((env, ctx) => {
     ctx.addIssue({ code: "custom", path: [path], message })
   })
   checkCpPushEnv(env, (path, message) => {
+    ctx.addIssue({ code: "custom", path: [path], message })
+  })
+  checkEdgeEnv(env, (path, message) => {
     ctx.addIssue({ code: "custom", path: [path], message })
   })
   provisionerIssues(env, (path, message) => {

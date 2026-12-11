@@ -53,6 +53,8 @@ export const RESERVED_SHOP_CODES: ReadonlySet<string> = new Set([
   "direct",
   "docs",
   "dosya",
+  // Cloudflare for SaaS's fallback origin (adr/0061 Ek 2026-12-11): own domains CNAME to it
+  "edge",
   "email",
   "fatura",
   "files",

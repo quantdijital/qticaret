@@ -81,7 +81,7 @@
 - [ ] ⛔ Depoda mağaza ayrımı gerçek SeaweedFS'te kanıtlanmadı: yazılan anahtarın kimliğin ilkesini taşıması, durdurmada kapanması, kaldırmada silinmesi (docs/08 "canlı denemeyle doğrulanacak").
 - [ ] ⛔ Gerçek Cloudflare ve güvenlik duvarı davranışı denenmedi: `CF-Connecting-IP` yalnız Cloudflare aralıklarından, iki ayrı ağdan gelen istekler Redis'te iki ayrı `qt:rl:<ns>:storefront_default:ip:<adres>` anahtarı yazar, sahte `X-Forwarded-For` kovayı değiştirmez, `ip:unknown` görünmez.
 - [ ] ⛔ Yeni yönlendirmeyle gerçek giriş denenmedi: `<kod>.<platform>`'da `__Host-` çerezle giriş ve 2FA, `panel.<platform>` yönlendirmesi, vitrinin `/yonetim`'i.
-- [ ] ⚠ Özel alan adı bugün elle bağlanır (`domains.map`, `primary.map`, `tls/custom/`, `nginx -s reload`). Üst panelden bağlama ve DNS TXT doğrulaması (F16.7) yok; ilk mağaza için yeter.
+- [ ] ⚠ Özel alan adı Cloudflare for SaaS ile bağlanır (adr/0061 Ek 2026-12-11): üst panel TXT kanıtından sonra custom hostname'i kendisi açar, sertifikayı Cloudflare verir. Kurulum adımları (SSL for SaaS'ı açma, `edge.<platform>` fallback origin, belirteç, Configuration Rule) bir kez elle yapılır; `domains.map` ve `primary.map` satırları bugün hâlâ elle (`nginx -s reload`). Kök alan adı (apex) desteklenmez: `www` kullanılır, kök sağlayıcının yönlendirmesiyle `www`'ye çevrilir.
 - [ ] ⚠ Filo yayması (kanarya, dalga, hatada dur) yazılmadı. Tek mağaza yükseltmesi ve önceki imaja dönüş var (#638).
 - [ ] ⚠ Anahtar listesini küçülten dağıtımdan önce `credentials:keys status` kapısı otomatik değil, elle koşulur (docs/08).
 - [ ] ⚠ İzleme: dışarıdan uptime yoklaması, disk ve RAM uyarısı; `pg-watchdog` `unhealthy` olunca uyarı. GlitchTip ve OTLP kurulmadı (ilk hafta loglar yeter). Ödeme hata oranı, web kancası hatası, kuyruk birikmesi ve fatura dead-letter için uyarı yok.
@@ -142,7 +142,7 @@ Gerçek sağlayıcı denemeleri herkese açık HTTPS ister (PayTR bildirimi, Bir
 1. T-1 gün: DNS TTL 300 sn. Son yedek ve geri yükleme denemesi. Eski adreslerde "Kesime hazır" rozeti.
 2. T-0, 1. saat: eski sitede sipariş ve üyelik dondurulur (bakım duyurusu).
 3. Taşıma bir kez daha uygulanır (yalnız yeni kayıtlar gelir); eski adresler yeniden uygulanır.
-4. `mylarte.com` canlı mağazaya bağlanır (`domains.map`, `primary.map`, sertifika, `nginx -s reload`).
+4. `www.mylarte.com` canlı mağazaya bağlanır: üst panelde alan adı eklenir, müşteri TXT ve `CNAME edge.<platform>` kaydını ekler, alan adı "etkin" olunca `domains.map` ve `primary.map` satırı ve `nginx -s reload`; `mylarte.com` sağlayıcının yönlendirmesiyle `www`'ye çevrilir (adr/0061 Ek 2026-12-11).
 5. PayTR panelinde bildirim adresi mağaza panelinin gösterdiği adrese (`https://<kod>.<platform>/hooks/paytr/...`) çevrilir, test modu kapatılır.
 6. BirFatura'da sipariş çekme adresi ve token canlı mağazaya göre ayarlanır.
 7. DNS yeni sunucuya yöneltilir, sertifika kontrol edilir.

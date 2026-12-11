@@ -218,6 +218,41 @@ describe("parseEnv", () => {
     expect(parseEnv({ ...valid, NODE_ENV: "test", CP_DNS_FAKE: "{}" })).toBeTruthy()
   })
 
+  it("takes Cloudflare for SaaS's token and zone together, with a CNAME target and no addresses", () => {
+    // Not a real token: the shape only
+    const cloudflare = {
+      CP_CLOUDFLARE_API_TOKEN: "t".repeat(40),
+      CP_CLOUDFLARE_ZONE_ID: "0123456789abcdef0123456789abcdef",
+      CP_DOMAIN_CNAME_TARGET: "edge.qticaret.net",
+    }
+    expect(parseEnv({ ...valid, ...cloudflare })).toMatchObject({
+      CP_CLOUDFLARE_ZONE_ID: cloudflare.CP_CLOUDFLARE_ZONE_ID,
+    })
+    // Off: neither set, blank counts as unset
+    expect(
+      parseEnv({ ...valid, CP_CLOUDFLARE_API_TOKEN: "", CP_CLOUDFLARE_ZONE_ID: "" })
+    ).toBeTruthy()
+    expect(problems({ ...valid, CP_CLOUDFLARE_API_TOKEN: "t".repeat(40) })).toContain(
+      "CP_CLOUDFLARE_ZONE_ID"
+    )
+    expect(
+      problems({ ...valid, CP_CLOUDFLARE_ZONE_ID: cloudflare.CP_CLOUDFLARE_ZONE_ID })
+    ).toContain("CP_CLOUDFLARE_API_TOKEN")
+    expect(problems({ ...valid, ...cloudflare, CP_CLOUDFLARE_ZONE_ID: "qticaret.net" })).toContain(
+      "CP_CLOUDFLARE_ZONE_ID"
+    )
+    expect(problems({ ...valid, ...cloudflare, CP_DOMAIN_CNAME_TARGET: "" })).toContain(
+      "CP_DOMAIN_CNAME_TARGET"
+    )
+    expect(problems({ ...valid, ...cloudflare, CP_DOMAIN_A_TARGETS: "203.0.113.7" })).toContain(
+      "CP_DOMAIN_A_TARGETS"
+    )
+    // The token's value is never in the message
+    const message = problems({ ...valid, ...cloudflare, CP_CLOUDFLARE_API_TOKEN: "bad token!" })
+    expect(message).toContain("CP_CLOUDFLARE_API_TOKEN")
+    expect(message).not.toContain("bad token!")
+  })
+
   it("keeps the local provisioner to this machine and the fake one to tests (Ek C10)", () => {
     const admin = "postgres://postgres:pw@localhost:55432/postgres"
     expect(

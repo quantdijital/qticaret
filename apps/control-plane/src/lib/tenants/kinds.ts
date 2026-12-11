@@ -28,7 +28,9 @@ export const isVerifiedDomain = (verification: DomainVerification): boolean =>
  * it: no TXT record, a TXT record with another token, DNS not answering
  * in time, no proof within the domain's time (`expired`), the proof since
  * removed from DNS (`txt_lost`, a warning: the domain stays verified), the
- * address not pointing at the platform yet.
+ * address not pointing at the platform yet; with Cloudflare for SaaS
+ * (adr/0061 Ek 2026-12-11) its custom hostname or certificate not active
+ * yet, refused or timed out there, or Cloudflare's API not answering.
  */
 export const DOMAIN_CHECK_ERRORS = [
   "txt_missing",
@@ -38,6 +40,9 @@ export const DOMAIN_CHECK_ERRORS = [
   "txt_lost",
   "routing_missing",
   "routing_mismatch",
+  "edge_pending",
+  "edge_failed",
+  "edge_unavailable",
 ] as const
 export type DomainCheckError = (typeof DOMAIN_CHECK_ERRORS)[number]
 

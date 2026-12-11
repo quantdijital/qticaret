@@ -9,6 +9,11 @@
 3. Uygulamada açık kalanlar: Google OAuth kartları, indirmenin WKWebView'da kaydı (yerel paylaşım), şifre sıfırlama/davet web'den, inceleyici demo girişi (ayrı PR), App Attest / Play Integrity (herkese açık yayından önce).
 4. Kullanıcının yapacakları: VAPID anahtarı, Firebase projesi + yalnız `cloudmessaging.messages.create` yetkili servis hesabı, APNs .p8, `STAFF_APP_ORIGINS` (#743 girdi) + `TRUST_CF_CONNECTING_IP=on`, üst panel için Cloudflare Tunnel, TestFlight ve Android iç test, 12 kişilik kapalı test, KVKK danışmanı.
 
+## 2026-12-11: özel alan adı Cloudflare for SaaS ile (adr/0061 Ek 2026-12-11)
+
+- **Dal:** `oguzhan/cloudflare-saas-alan-adi`. TXT ile kanıtlanan alan adı platform bölgesinde custom hostname olur (`lib/domains/cloudflare.ts`, `edge.ts`, `workflows/tenants/domain-edge.ts`); `active` = Cloudflare'de ad ve sertifika etkin; kaldırma ve mağaza silme adı da siler. `CP_CLOUDFLARE_API_TOKEN` + `CP_CLOUDFLARE_ZONE_ID` boşsa kapalı. nginx bağlı özel alan adına platform sertifikasını sunar; Cloudflare'de platform dışı adlar için Configuration Rule "Full". Kök alan adı desteklenmez (www + yönlendirme). `edge` ayrılmış kod.
+- **Açık:** canlı kurulum adımları (ADR ekinde) elle; `domains.map`/`primary.map` üretimi üst panelden ayrı iş.
+
 ## 2026-12-11: mobil yönetim 1. ve 2. aşama (adr/0094), #731–#746
 
 - **Birleşenler:** #731 personel push (web push, VAPID, `createFeedAlerts`), #732 telefonda sipariş, #733 telefonda ürün/özet, #734 panel PWA + bildirim ayarı, #735 uygulama girişi (15 dk erişim, dönen yenileme, 30 gün kayan oturum, `opened_at`), #736 kontrol düzleminde uygulama giriş kapısı, #737 personel dizini, #738 FCM push, #739 mağaza belgeleri, #740 üst panel PWA ve bildirim, #741 barkod ve Face ID, #742 Capacitor uygulaması (Quant Ticaret Panel, iOS CocoaPods, yalnız iPhone), #743 uygulama kökenine PoW yedeği, #744 gitleaks Podfile.lock, #745/#746 takip (düşük bulgular, kararsız testler: control-plane-plan önbelleği, trendyol kuyruğu yola hedefli, rate-limit anahtarı sessizce açık kalmıyor, marketplace-core stok işi; personelin `/auth/token/refresh` ucu kapalı; giriş kapısında sabit süreli yanıt ve adres başına günlük sınırlar).

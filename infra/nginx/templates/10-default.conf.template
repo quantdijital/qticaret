@@ -30,15 +30,15 @@ server {
 
 # https for a name no other server claims: a bound own domain (its
 # storefront at its numbered alias, domains.map: domain → Mağaza No) or
-# nothing. The certificate is the asked-for name's
-# own file; a name without one fails the handshake, an unbound name with a
-# file still gets 444.
+# nothing. A bound domain arrives from Cloudflare for SaaS (the fallback
+# origin; Host and SNI are the domain) and gets the platform's certificate
+# (00-http, $qt_custom_cert); any other name fails the handshake.
 server {
     listen 443 ssl default_server;
     http2 on;
     server_name _;
-    ssl_certificate /etc/qticaret/nginx/tls/custom/$qt_custom_cert.crt;
-    ssl_certificate_key /etc/qticaret/nginx/tls/custom/$qt_custom_cert.key;
+    ssl_certificate /etc/qticaret/nginx/tls/$qt_custom_cert.crt;
+    ssl_certificate_key /etc/qticaret/nginx/tls/$qt_custom_cert.key;
     ssl_certificate_cache max=1000 inactive=1h valid=10m;
 
     if ($qt_custom_shop = "") {

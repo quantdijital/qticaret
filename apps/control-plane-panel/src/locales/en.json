@@ -596,6 +596,11 @@
     "never": "Not checked yet",
     "ssl": "SSL",
     "sslLater": "Issued once the server is set up",
+    "sslEdge": {
+      "ready": "Active on Cloudflare",
+      "pending": "Cloudflare is preparing it ({{ssl}})",
+      "failed": "Stuck on Cloudflare ({{status}}, {{ssl}}). Check the records and press Verify."
+    },
     "dns": {
       "title": "DNS records",
       "txtText": "To show you own the domain, add this TXT record to your domain's DNS settings.",
@@ -606,7 +611,11 @@
       "name": "Name",
       "value": "Value",
       "copy": "Copy {{what}}",
-      "copied": "Copied."
+      "copied": "Copied.",
+      "apexText": "This is a root domain. Most DNS providers do not accept a CNAME at the root: use a subdomain such as www for the storefront and redirect the root to it with your provider's forwarding. If your provider offers CNAME flattening (ALIAS/ANAME), you can add this record with it, plus the Cloudflare TXT record below.",
+      "edgeTitle": "Cloudflare records",
+      "edgeCertificate": "Add this TXT record so the certificate can be issued.",
+      "edgeOwnership": "Add this TXT record so Cloudflare can activate the root domain."
     },
     "reasons": {
       "txt_missing": "No TXT record found. If it was just added, DNS may take a few hours to spread.",
@@ -615,7 +624,10 @@
       "expired": "It could not be verified within a week; automatic checks stopped.",
       "txt_lost": "The TXT record was removed from DNS. If it is not back within two weeks and the address does not point at the platform, the domain loses its verification; if primary, the platform address becomes primary.",
       "routing_missing": "The address does not point at the platform yet.",
-      "routing_mismatch": "The address points elsewhere; check the routing record."
+      "routing_mismatch": "The address points elsewhere; check the routing record.",
+      "edge_pending": "The domain is verified; Cloudflare is activating the address and preparing its certificate. With the CNAME record in place this takes a few minutes.",
+      "edge_failed": "Cloudflare could not activate the address or issue its certificate. Check the CNAME record (and any CAA records), then press Verify.",
+      "edge_unavailable": "Cloudflare did not answer; it will be tried again automatically."
     }
   },
   "plan": {
@@ -853,6 +865,7 @@
       "domain_unknown": "Domain not found.",
       "domain_unverified": "An unverified domain cannot be primary.",
       "domains_full": "A shop can have at most 50 custom domains; remove one first.",
+      "edge_unavailable": "Cloudflare did not answer; the domain was left as it was. Try again shortly.",
       "email_invalid": "The email address is not valid.",
       "enrolment_token_invalid": "The setup link is invalid or expired. Ask the platform owner for a new one.",
       "forbidden": "Your role cannot do this.",
@@ -1019,6 +1032,7 @@
       "database_failed": "The database operation could not finish.",
       "database_name_invalid": "The database name is not valid.",
       "email_sender_kept": "The Amazon SES sender could not be fully removed; its record is kept and the run went on. See the log.",
+      "edge_cleanup_failed": "The domains' Cloudflare custom hostnames could not be removed; the run can be started again.",
       "mailboxes_kept": "The mailboxes could not be fully deleted at the provider; their records are kept and the run went on. See the log.",
       "env_value_invalid": "One of the shop's settings is not valid.",
       "finish_failed": "The run's end could not be recorded.",
