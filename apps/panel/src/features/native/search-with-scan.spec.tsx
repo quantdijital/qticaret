@@ -50,6 +50,11 @@ describe("SearchWithScan", () => {
     render(<ListSearch />)
     await userEvent.click(screen.getByRole("button", { name: "Barkod tara" }))
     expect(await screen.findByDisplayValue("8690000000017")).toBeInTheDocument()
+    expect(scan).toHaveBeenCalledWith({
+      cancel: "Vazgeç",
+      torch: "Fener",
+      hint: "Barkodu çerçevenin içine getirin.",
+    })
   })
 
   it("leaves the search as it was when the scanner is closed", async () => {

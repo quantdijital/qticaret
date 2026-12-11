@@ -17,7 +17,11 @@ export function ScanBarcodeButton({ onScan }: { onScan: (code: string) => void }
   const scan = async () => {
     setBusy(true)
     try {
-      const code = await scanBarcode()
+      const code = await scanBarcode({
+        cancel: t(`${S}.cancel`),
+        torch: t(`${S}.torch`),
+        hint: t(`${S}.hint`),
+      })
       if (code) {
         onScan(code)
       }

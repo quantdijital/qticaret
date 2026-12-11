@@ -40,12 +40,14 @@ function cancelKeys(tree: Tree, prefix = ""): string[] {
 }
 
 /**
- * Texts handed to the phone's own biometric prompt (Face ID / fingerprint):
- * the system draws that button, not the panel, so there is no variant to set.
+ * Texts handed to the phone's own screens (the Face ID / fingerprint prompt,
+ * the iPhone barcode scanner): native code draws those buttons, not the
+ * panel, so there is no variant to set (the scanner draws its Vazgeç red).
  */
 const SYSTEM_PROMPT_FILES = new Set([
   "features/native/app-lock-card.tsx",
   "features/native/app-lock-gate.tsx",
+  "features/native/search-with-scan.tsx",
 ])
 
 const uiTr = JSON.parse(readFileSync(join(SHARED, "locales/tr.json"), "utf8")) as Tree
