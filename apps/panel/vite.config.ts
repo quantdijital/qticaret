@@ -30,7 +30,15 @@ const APP_MODE = "app"
 
 export default defineConfig(({ mode }) => ({
   plugins: [tanstackRouter({ target: "react", autoCodeSplitting: true }), react(), tailwindcss()],
-  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+  resolve: {
+    alias: {
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
+      // The FCM plugin's web fallback only (never run: the app alone calls it); no Firebase SDK
+      "firebase/messaging": fileURLToPath(
+        new URL("./src/lib/firebase-messaging-stub.ts", import.meta.url)
+      ),
+    },
+  },
   ...(mode === APP_MODE
     ? {
         define: { "import.meta.env.VITE_TARGET": JSON.stringify(APP_MODE) },

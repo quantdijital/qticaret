@@ -10,7 +10,8 @@ loads a remote page (no `server.url`).
   via `capacitor-secure-storage-plugin` 0.14.2
 - Native plugins (the panel's code calls them only in the app build): camera barcodes
   `@capacitor-mlkit/barcode-scanning` 8.2.2, Face ID / fingerprint app lock
-  `@aparajita/capacitor-biometric-auth` 10.0.0, `@capacitor/app` 8.1.2, `@capacitor/preferences`
+  `@aparajita/capacitor-biometric-auth` 10.0.0, push `@capacitor-firebase/messaging` 8.6.0
+  (8.7.0 is younger than `minimumReleaseAge`), `@capacitor/app` 8.1.2, `@capacitor/preferences`
   8.0.1.
 - Origins the backend must allow (`STAFF_APP_ORIGINS`): `capacitor://localhost` (iOS),
   `https://localhost` (Android), Capacitor's defaults; do not set `server.hostname`/schemes.
@@ -24,7 +25,41 @@ loads a remote page (no `server.url`).
   iPad build is a later, separate decision.
 - iOS 15.5 or newer: Google ML Kit (barcodes) asks for it.
 
-## Push notifications (rules for the FCM/APNs PR)
+## Push notifications
+
+The app gets staff pushes through FCM on both phones (`@capacitor-firebase/messaging`; an
+iPhone's arrive over APNs, but the app registers its **FCM** token, since the shop backend talks
+to FCM only). Settings › My account › Notifications ("Bu telefonda bildirim al") asks the phone's
+permission on the tap and saves the token as a `kind: "fcm"` device
+(`POST /admin/staff/me/push-devices`); the device list, alert groups and test push are the web
+panel's. The token is saved again as the app opens and whenever FCM hands out a new one; signing
+out removes the device and drops the token at FCM. Panel code: `apps/panel/src/features/push/app-*.ts`.
+
+### What the owner provides (never committed: both files are in `.gitignore`)
+
+1. A Firebase project (console.firebase.google.com) with two apps: iOS bundle id and Android
+   package `com.quantdijital.panel`.
+2. **iOS:** download `GoogleService-Info.plist` and put it at
+   `apps/panel-app/ios/App/App/GoogleService-Info.plist`. Do not add it to the Xcode project: the
+   build phase "Copy Firebase config if present" bundles it when it is there.
+3. **Android:** download `google-services.json` and put it at
+   `apps/panel-app/android/app/google-services.json`. `app/build.gradle` applies the
+   google-services plugin only when the file is there.
+4. **APNs key:** in the Apple Developer account, Keys › create a key with "Apple Push
+   Notifications service (APNs)" and download the `.p8` (once). Upload it in Firebase Console ›
+   Project settings › Cloud Messaging › Apple app configuration › APNs Authentication Key, with
+   its Key ID and the Team ID. Nothing of it goes into this repository.
+5. The shop backend's FCM service account (`fcm_enabled` in `GET /admin/staff/me/push-devices`)
+   must belong to the same Firebase project.
+
+Without the files the app builds and runs; push stays off and the setting says it is not set up
+in this version. iOS: the app's `Push Notifications` capability is the `aps-environment`
+entitlement (`App/App.entitlements`; Xcode signs it as `production` for App Store builds), and
+`remote-notification` is in Info.plist's background modes. `FirebaseApp.configure()` runs only
+when the plist is in the bundle. Android 13+ asks `POST_NOTIFICATIONS` on the tap; notifications
+use FCM's default channel.
+
+### Rules
 
 - **Never subscribe to an FCM topic.** A topic is a broadcast anyone with the server key can
   reach; each message goes to one device token the shop backend holds for one staff member
@@ -88,7 +123,7 @@ only in a development build (`import.meta.env.DEV`); release builds take https o
 
 ## Later (separate PRs)
 
-FCM/APNs push (`staff_push_device.kind = "fcm"`, rules above); the barcode and app-lock screens
+The barcode and app-lock screens
 (the plugins are installed here, their panel code comes with its own PR); downloads through the
 native share sheet (today a file is fetched with the bearer and handed to the web view as a blob,
 which WKWebView may not save). Not in the app yet: Google connections (Search Console, Merchant

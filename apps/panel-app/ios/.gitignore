@@ -11,3 +11,7 @@ capacitor-cordova-ios-plugins
 # Generated Config files
 App/App/capacitor.config.json
 App/App/config.xml
+
+# The owner's Firebase file, never committed (adr/0094 §9; README "Push notifications").
+# A build phase bundles it when it is there.
+App/App/GoogleService-Info.plist

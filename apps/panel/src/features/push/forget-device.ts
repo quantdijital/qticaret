@@ -1,4 +1,6 @@
+import { isNativeApp } from "@/features/native/platform"
 import { removePushDevice } from "./api"
+import { forgetAppDevice } from "./app-push"
 import { unsubscribeBrowser } from "./browser"
 import { clearThisDevice, readThisDevice } from "./this-device"
 
@@ -9,7 +11,9 @@ export const FORGET_WAIT_MS = 3_000
  * As the member signs out (adr/0094 §4): this device's record removed on
  * the server, while the session still holds, and the browser's
  * subscription dropped, so a phone left signed out gets no more pushes.
- * Best effort and short: it never fails or holds up signing out.
+ * In the store app, this phone's FCM record and token the same way
+ * (app-push.ts). Best effort and short: it never fails or holds up
+ * signing out.
  */
 export async function forgetThisDevice(wait = FORGET_WAIT_MS): Promise<void> {
   const record = readThisDevice()
@@ -24,9 +28,10 @@ export async function forgetThisDevice(wait = FORGET_WAIT_MS): Promise<void> {
     await unsubscribeBrowser()
     clearThisDevice()
   })()
+  const app = isNativeApp() ? forgetAppDevice() : Promise.resolve()
   let timer: ReturnType<typeof setTimeout> | undefined
   await Promise.race([
-    work,
+    Promise.all([work, app]),
     new Promise<void>((resolve) => {
       timer = setTimeout(resolve, wait)
     }),
