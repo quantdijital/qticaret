@@ -183,7 +183,7 @@ describe("sendStaffDirectory", () => {
   })
 
   it("retries an unreachable control plane or a 5xx, each attempt with its own nonce", async () => {
-    const sleep = jest.fn(noSleep)
+    const sleep = jest.fn<Promise<void>, [number]>(noSleep)
     const { sent, fetch } = controlPlane(
       new Error("connect ECONNREFUSED"),
       json({}, 503),

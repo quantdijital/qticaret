@@ -15,14 +15,14 @@ describe("the staff directory's rhythm (adr/0094 Ek 2026-12-11 §5)", () => {
 
   it("is a scheduled job that does nothing unmanaged (no control-plane keys)", async () => {
     expect(config).toMatchObject({ name: "control-plane-staff-directory" })
-    const saved = process.env.CONTROL_PLANE_PUBLIC_KEYS
+    const saved = process.env["CONTROL_PLANE_PUBLIC_KEYS"]
     Reflect.deleteProperty(process.env, "CONTROL_PLANE_PUBLIC_KEYS")
     const resolve = jest.fn()
     try {
       await controlPlaneStaffDirectoryJob({ resolve } as never)
     } finally {
       if (saved !== undefined) {
-        process.env.CONTROL_PLANE_PUBLIC_KEYS = saved
+        process.env["CONTROL_PLANE_PUBLIC_KEYS"] = saved
       }
     }
     expect(resolve).not.toHaveBeenCalled()
