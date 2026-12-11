@@ -4,10 +4,12 @@ import { Alert, AlertDescription } from "@qticaret/admin-ui/ui/alert"
 import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
 import { Skeleton } from "@qticaret/admin-ui/ui/skeleton"
 import { Switch } from "@qticaret/admin-ui/ui/switch"
+import { isNativeApp } from "@/features/native/platform"
 import { PushDeviceList } from "@/features/push/push-device-list"
 import { PushDeviceOptions } from "@/features/push/push-device-options"
 import { usePushSetting } from "@/features/push/use-push-setting"
 import type { PushState } from "@/features/push/use-push-setting"
+import { AppPushCard } from "./app-push-card"
 
 const P = "settings.notifications.push"
 
@@ -25,9 +27,18 @@ const NOTICES: Partial<Record<PushState, string>> = {
  * click, then this device gets the alerts of the groups ticked; a test
  * push shows it works; one's devices are listed and removed here. When
  * this browser cannot (an iPhone outside the home screen, push off on the
- * server, permission blocked) it says what to do instead.
+ * server, permission blocked) it says what to do instead. In the store
+ * app, this phone's FCM registration instead (AppPushCard, adr/0094 §9).
  */
 export function MyPushCard({ className }: { className?: string }) {
+  return isNativeApp() ? (
+    <AppPushCard className={className} />
+  ) : (
+    <WebPushCard className={className} />
+  )
+}
+
+function WebPushCard({ className }: { className?: string | undefined }) {
   const { t } = useTranslation()
   const { state, data, current, busy, enable, disable, removeDevice } = usePushSetting()
   const notice = NOTICES[state]

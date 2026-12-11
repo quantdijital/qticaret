@@ -2344,6 +2344,16 @@
           "unsupported": "Bu tarayıcı anlık bildirimi desteklemiyor. Telefonda Chrome ya da Safari, bilgisayarda Chrome, Edge ya da Firefox kullanın.",
           "serverOff": "Bu sunucuda anlık bildirim kapalı.",
           "denied": "Bu sitenin bildirim izni engellenmiş. Tarayıcının site ayarlarından (adres çubuğundaki kilit simgesi) izin verip sayfayı yenileyin."
+        },
+        "app": {
+          "switch": "Bu telefonda bildirim al",
+          "switchHint": "Açınca telefon izin ister.",
+          "labelSuffix": "Uygulama",
+          "unconfigured": "Uygulamanın bu sürümünde bildirim henüz ayarlanmamış. Uygulamanın yeni sürümü gelince buradan açabilirsiniz.",
+          "denied": "Bu uygulamanın bildirim izni kapalı. Telefonun Ayarlar bölümünden bildirimlere izin verip bu ekrana dönün.",
+          "openSettings": "Telefon ayarlarını aç",
+          "noStorage": "Bu telefon uygulamanın verisini saklayamadı, bu yüzden bildirimler açılamadı. Yeniden deneyin.",
+          "failed": "Bu telefon bildirim için kaydedilemedi; internet bağlantınızı denetleyip yeniden deneyin."
         }
       },
       "templates": {

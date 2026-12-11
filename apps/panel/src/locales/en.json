@@ -2344,6 +2344,16 @@
           "unsupported": "This browser does not support push notifications. Use Chrome or Safari on a phone, or Chrome, Edge or Firefox on a computer.",
           "serverOff": "Push notifications are off on this server.",
           "denied": "Notifications are blocked for this site. Allow them in your browser's site settings (the lock icon in the address bar), then reload the page."
+        },
+        "app": {
+          "switch": "Get notifications on this phone",
+          "switchHint": "Your phone asks for permission when you turn it on.",
+          "labelSuffix": "App",
+          "unconfigured": "Notifications are not set up in this version of the app yet. You can turn them on here once a new version arrives.",
+          "denied": "Notifications are turned off for this app. Allow them in your phone's Settings, then come back to this screen.",
+          "openSettings": "Open phone settings",
+          "noStorage": "This phone could not keep the app's data, so notifications could not be turned on. Try again.",
+          "failed": "This phone could not be registered for notifications; check your internet connection and try again."
         }
       },
       "templates": {

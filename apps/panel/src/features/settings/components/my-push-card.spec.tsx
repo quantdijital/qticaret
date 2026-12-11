@@ -36,6 +36,7 @@ const device = (over: Partial<PushDevice> = {}): PushDevice => ({
 const server = (over: Partial<MyPushDevices> = {}): MyPushDevices => ({
   enabled: true,
   public_key: KEY,
+  fcm_enabled: false,
   groups: ["orders", "stock", "payments"],
   devices: [],
   ...over,
