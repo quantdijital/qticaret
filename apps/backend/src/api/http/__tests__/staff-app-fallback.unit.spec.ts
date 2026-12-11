@@ -3,7 +3,7 @@ import { logger } from "../../../lib/logging"
 import { MAX_BITS, solveChallenge } from "../../../lib/security/challenge"
 import { createMemoryStore } from "../../../lib/security/rate-limit"
 import { createTurnstileClient } from "../../../lib/security/turnstile"
-import { APP_FALLBACK_BITS, APP_SPIKE_THRESHOLD } from "../staff-app-fallback"
+import { APP_FALLBACK_BITS, APP_LOG_EVERY, APP_SPIKE_THRESHOLD } from "../staff-app-fallback"
 import { requireTurnstile, resetTurnstile } from "../turnstile"
 import { fakeResponse } from "./fakes"
 
@@ -96,7 +96,7 @@ describe("the staff app's fallback (adr/0094 Ek 2026-12-11 §3, hardened)", () =
     expect(bits.slice(10)).toEqual([MAX_BITS, MAX_BITS])
   })
 
-  it("logs each ask with the gate and bits only, never the address", async () => {
+  it("logs a window's first ask with the gate, bits and count only, never the address", async () => {
     await bitsAsked(requireTurnstile("staff_login"))
 
     expect(info).toHaveBeenCalledWith({
@@ -104,8 +104,22 @@ describe("the staff app's fallback (adr/0094 Ek 2026-12-11 §3, hardened)", () =
       gate: "staff_login",
       bits: APP_FALLBACK_BITS,
       spike: false,
+      count: 1,
     })
     expect(JSON.stringify(info.mock.calls)).not.toContain("203.0.113")
+  })
+
+  it("logs only a sample of the asks, so an attack does not swell the logs", async () => {
+    const gate = requireTurnstile("staff_login")
+    for (let n = 0; n < APP_LOG_EVERY * 2 + 1; n++) {
+      mockBucket = `198.51.100.${String(n)}`
+      await bitsAsked(gate)
+    }
+    const counts = info.mock.calls
+      .map(([line]) => line as { event?: string; count?: number })
+      .filter((line) => line.event === "security.staff_app_fallback")
+      .map((line) => line.count)
+    expect(counts).toEqual([1, APP_LOG_EVERY, APP_LOG_EVERY * 2])
   })
 
   it("warns once a window past the gate-wide threshold, asking no more of anyone", async () => {
@@ -119,7 +133,6 @@ describe("the staff app's fallback (adr/0094 Ek 2026-12-11 §3, hardened)", () =
 
     // An alarm only: a few addresses asking free challenges cannot make real users pay more
     expect(bits.every((b) => b === APP_FALLBACK_BITS)).toBe(true)
-    expect(lastAppAsk()).toMatchObject({ spike: true, bits: APP_FALLBACK_BITS })
     const spikes = warn.mock.calls.filter(
       ([line]) => (line as { event?: string }).event === "security.staff_app_fallback_spike"
     )
@@ -138,7 +151,7 @@ describe("the staff app's fallback (adr/0094 Ek 2026-12-11 §3, hardened)", () =
     now += 15 * 60 * 1000 + 1
     mockBucket = "192.0.2.1"
     expect(await bitsAsked(gate)).toBe(APP_FALLBACK_BITS)
-    expect(lastAppAsk()).toMatchObject({ spike: false })
+    expect(lastAppAsk()).toMatchObject({ spike: false, count: 1 })
   })
 
   it("does not count Cloudflare's stand-in towards the app's threshold", async () => {
@@ -155,6 +168,30 @@ describe("the staff app's fallback (adr/0094 Ek 2026-12-11 §3, hardened)", () =
     expect(info).not.toHaveBeenCalledWith(
       expect.objectContaining({ event: "security.staff_app_fallback" })
     )
+  })
+})
+
+describe("the app path's proof is answered with no less than its start", () => {
+  it("refuses a cheaper proof from Cloudflare's stand-in carried to the app path", async () => {
+    resetTurnstile(
+      createTurnstileClient({
+        sleep: () => Promise.resolve(),
+        transport: () => Promise.reject(new Error("timeout")),
+      })
+    )
+    const gate = requireTurnstile("staff_login")
+    mockBucket = "198.51.100.8"
+    const cheap = (await run(gate, { "x-turnstile-token": "tok-3" })).body.challenge
+    if (!cheap) {
+      throw new Error("no challenge")
+    }
+    expect(cheap.bits).toBeLessThan(APP_FALLBACK_BITS)
+    const answer = `${cheap.token}.${solveChallenge(cheap.salt, cheap.bits)}`
+
+    // Claiming the app's origin: 18 bits are not enough there
+    expect((await run(gate, { origin: APP, "x-turnstile-fallback": answer })).status).toBe(428)
+    // The same proof without that claim still counts, once
+    expect((await run(gate, { "x-turnstile-fallback": answer })).status).toBe(0)
   })
 })
 

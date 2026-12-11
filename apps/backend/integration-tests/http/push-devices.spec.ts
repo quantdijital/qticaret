@@ -4,6 +4,8 @@ import type { HttpClient } from "../helpers/http"
 import { settle } from "../helpers/http"
 import { caller } from "../helpers/staff-account"
 import { FCM_ENV } from "../../src/lib/staff-push/__tests__/fcm-fixtures"
+import { AUDIT_LOG_MODULE } from "../../src/modules/audit-log"
+import type AuditLogModuleService from "../../src/modules/audit-log/service"
 
 jest.setTimeout(120 * 1000)
 
@@ -150,6 +152,42 @@ medusaIntegrationTestRunner({
         expect(theirs.data.devices).toEqual([])
         expect(mine.data.devices.map((device) => device.id)).toEqual([id])
         expect(mine.data.devices[0]?.groups).toEqual(created.data.device.groups)
+      })
+
+      // Security review L2 (PR #738): another sign-in on the same browser takes the device over
+      it("writes a device taken over from another member to the audit log", async () => {
+        const owner = await createAdminUser(http, getContainer(), "owner")
+        const other = await createAdminUser(http, getContainer(), "operations")
+        const shared = subscription()
+        const first = await caller(http, owner.plain).post<{ device: Device }>(PATH, {
+          subscription: shared,
+          label: "Chrome",
+        })
+        const taken = await caller(http, other.plain).post<{ device: Device }>(PATH, {
+          subscription: shared,
+          label: "Chrome",
+        })
+        const audit = getContainer().resolve<AuditLogModuleService>(AUDIT_LOG_MODULE)
+        const entries = await audit.listAuditEntries({
+          action: "staff_push.device_taken_over",
+          resource_id: first.data.device.id,
+        })
+
+        expect(taken.data.device.id).toBe(first.data.device.id)
+        expect(entries).toHaveLength(1)
+        expect(entries[0]).toMatchObject({
+          actor_id: other.userId,
+          resource_type: "staff_push_device",
+          changes: { device_kind: "web", from_user_id: owner.userId, to_user_id: other.userId },
+        })
+        expect(JSON.stringify(entries)).not.toContain(shared.endpoint)
+        // The member's own device registered again is no takeover
+        await caller(http, other.plain).post(PATH, { subscription: shared, label: "Chrome 2" })
+        const after = await audit.listAuditEntries({
+          action: "staff_push.device_taken_over",
+          resource_id: first.data.device.id,
+        })
+        expect(after).toHaveLength(1)
       })
 
       // Security review (PR #734): the service worker's renewal posts with whatever session is here

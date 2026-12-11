@@ -150,7 +150,8 @@ medusaIntegrationTestRunner({
     })
 
     it("is unmanaged without the public keys: 404, platform flags at their defaults", async () => {
-      await push(signed(doc(4)))
+      // Applied, or the state cached by an earlier test would stand
+      expect((await push(signed(doc(4)))).data).toMatchObject({ applied: true })
       expect(await flags().isFeatureEnabled(FLAG)).toBe(false)
 
       const keys = process.env["CONTROL_PLANE_PUBLIC_KEYS"]

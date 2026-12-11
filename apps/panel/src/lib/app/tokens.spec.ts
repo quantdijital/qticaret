@@ -16,7 +16,7 @@ const pair = (n: number) => ({
 const json = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }))
 
-async function setup(session: AppSession | null, fetch = vi.fn()) {
+async function setup(session: AppSession | null, fetch = vi.fn(), origin: string | null = SHOP) {
   const store = memorySecretStore()
   if (session) {
     await store.set(KEY, JSON.stringify(session))
@@ -24,7 +24,7 @@ async function setup(session: AppSession | null, fetch = vi.fn()) {
   let now = NOW
   const tokens = createTokenStore({
     store,
-    origin: () => SHOP,
+    origin: () => origin,
     key: () => KEY,
     fetch,
     now: () => now,
@@ -44,6 +44,7 @@ const live = (overrides: Partial<AppSession> = {}): AppSession => ({
   refresh_token: "qta1.s.0",
   expires_at: NOW + 15 * 60_000,
   session_id: "s",
+  origin: SHOP,
   ...overrides,
 })
 
@@ -63,7 +64,7 @@ describe("app tokens", () => {
     expect(JSON.parse(init.body as string)).toEqual({ refresh_token: "qta1.s.0" })
     expect(init.credentials).toBe("omit")
     const kept = JSON.parse((await store.get(KEY)) ?? "{}") as AppSession
-    expect(kept).toMatchObject({ access_token: "acc-1", refresh_token: "qta1.s.1" })
+    expect(kept).toMatchObject({ access_token: "acc-1", refresh_token: "qta1.s.1", origin: SHOP })
     expect(kept.expires_at).toBe(NOW + 900_000)
   })
 
@@ -120,6 +121,36 @@ describe("app tokens", () => {
     expect(new Headers(init.headers).get("authorization")).toBe("Bearer medusa-jwt")
     expect(JSON.parse(init.body as string)).toEqual({ device_label: "Safari 18 · iOS" })
     await expect(tokens.accessToken()).resolves.toBe("acc-1")
+  })
+
+  it("keeps the origin that issued the session with it", async () => {
+    const fetch = vi.fn(() => json(200, pair(1)))
+    const { tokens, store } = await setup(null, fetch)
+    await tokens.open("medusa-jwt", null)
+    const kept = JSON.parse((await store.get(KEY)) ?? "{}") as AppSession
+    expect(kept.origin).toBe(SHOP)
+  })
+
+  it.each([
+    ["another origin", live({ origin: "https://evil.example" })],
+    ["none (saved before sessions named theirs)", { ...live(), origin: undefined }],
+  ])("never sends a session issued by %s to this shop", async (_name, session) => {
+    const fetch = vi.fn(() => json(200, pair(1)))
+    const { tokens } = await setup(
+      live({ ...(session as AppSession), expires_at: NOW + REFRESH_AHEAD_MS - 1 }),
+      fetch
+    )
+    await expect(tokens.accessToken()).resolves.toBeNull()
+    await expect(tokens.afterRejected("acc-0")).resolves.toBe(false)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it("gives nothing when no shop origin is known", async () => {
+    const fetch = vi.fn(() => json(200, pair(1)))
+    const { tokens } = await setup(live(), fetch, null)
+    await expect(tokens.accessToken()).resolves.toBeNull()
+    await expect(tokens.open("medusa-jwt", null)).rejects.toMatchObject({ status: 0 })
+    expect(fetch).not.toHaveBeenCalled()
   })
 
   it("fails the trade with the server's key", async () => {

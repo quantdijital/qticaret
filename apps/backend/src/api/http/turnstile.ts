@@ -24,7 +24,7 @@ import { challengePassed, demandChallenge } from "./challenge"
 import { clientBucket, sharedRateLimitStore } from "./rate-limit"
 import { clientIp } from "./client-ip"
 import { rejectRequest } from "./reject"
-import { fromStaffApp, staffAppFallbackBits } from "./staff-app-fallback"
+import { APP_FALLBACK_BITS, fromStaffApp, staffAppFallbackBits } from "./staff-app-fallback"
 import { registerProcessCache } from "../../lib/cache/process-caches"
 
 /**
@@ -117,7 +117,8 @@ export async function turnstileOutcome(req: MedusaRequest, gate: TurnstileGate):
     (await challengePassed(
       req,
       fallbackScope(gate),
-      BASE_BITS,
+      // The app path's proof is never answered with less than it was asked from the start
+      fromStaffApp(req, gate) ? APP_FALLBACK_BITS : BASE_BITS,
       TURNSTILE_FALLBACK_HEADER,
       clientBucket(req)
     ))

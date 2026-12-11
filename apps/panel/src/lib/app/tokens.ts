@@ -14,6 +14,13 @@ export interface AppSession {
   /** When the access token runs out, in ms since the epoch. */
   expires_at: number
   session_id: string
+  /**
+   * The shop backend's origin the pair was issued by and is sent to. A
+   * session read back for another origin (the shop's address changed in
+   * the list) is not used: its tokens never go to an origin that did not
+   * issue them.
+   */
+  origin: string
 }
 
 /** `POST /auth/app-session` and `POST /auth/app-refresh` answer with this. */
@@ -39,7 +46,7 @@ export const REFRESH_AHEAD_MS = 60_000
 // Without an `expires_in`, what the ADR says the access token lives
 const DEFAULT_LIFETIME_S = 15 * 60
 
-const toSession = (body: SessionAnswer, now: number): AppSession | null => {
+const toSession = (body: SessionAnswer, now: number, origin: string): AppSession | null => {
   const { access_token, refresh_token, session_id } = body
   if (
     typeof access_token !== "string" ||
@@ -58,7 +65,19 @@ const toSession = (body: SessionAnswer, now: number): AppSession | null => {
     refresh_token,
     expires_at: now + lifetime * 1000,
     session_id: typeof session_id === "string" ? session_id : "",
+    origin,
   }
+}
+
+const isSession = (value: unknown, origin: string | null): value is AppSession => {
+  const session = value as Partial<AppSession> | null
+  return (
+    typeof session?.access_token === "string" &&
+    typeof session.refresh_token === "string" &&
+    typeof session.expires_at === "number" &&
+    origin !== null &&
+    session.origin === origin
+  )
 }
 
 export type TokenStore = ReturnType<typeof createTokenStore>
@@ -73,16 +92,19 @@ export function createTokenStore(deps: TokenStoreDeps) {
 
   const load = async (): Promise<AppSession | null> => {
     if (session !== undefined) {
-      return session
+      // Checked on every use: never handed to an origin that did not issue it
+      return session?.origin === deps.origin() ? session : null
     }
     const key = deps.key()
     const raw = key ? await deps.store.get(key) : null
+    let parsed: unknown
     try {
-      const parsed = raw ? (JSON.parse(raw) as AppSession) : null
-      session = parsed && typeof parsed.refresh_token === "string" ? parsed : null
+      parsed = raw ? JSON.parse(raw) : null
     } catch {
-      session = null
+      parsed = null
     }
+    // Issued by another origin (or before sessions named theirs): signed out here
+    session = isSession(parsed, deps.origin()) ? parsed : null
     return session
   }
 
@@ -145,7 +167,11 @@ export function createTokenStore(deps: TokenStoreDeps) {
         return false
       }
       const next = response.ok
-        ? toSession((await response.json().catch(() => ({}))) as SessionAnswer, now())
+        ? toSession(
+            (await response.json().catch(() => ({}))) as SessionAnswer,
+            now(),
+            current.origin
+          )
         : null
       if (!next) {
         return false
@@ -195,6 +221,7 @@ export function createTokenStore(deps: TokenStoreDeps) {
 
     /** Medusa's sign-in token (password and 2FA passed) traded for the app's session. */
     async open(medusaToken: string, deviceLabel: string | null): Promise<void> {
+      const origin = deps.origin()
       const response = await post("/auth/app-session", {
         method: "POST",
         authorization: `Bearer ${medusaToken}`,
@@ -204,7 +231,7 @@ export function createTokenStore(deps: TokenStoreDeps) {
         message?: unknown
         code?: unknown
       }
-      const next = response?.ok ? toSession(body, now()) : null
+      const next = response?.ok && origin ? toSession(body, now(), origin) : null
       if (!next) {
         throw Object.assign(new Error(typeof body.message === "string" ? body.message : ""), {
           status: response?.status ?? 0,

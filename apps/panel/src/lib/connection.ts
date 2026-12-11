@@ -40,6 +40,8 @@ export interface ConnectionDeps {
   saveBlob?: (blob: Blob, name: string | null) => void
   /** Sends the browser to an address (a download); a seam for the tests. */
   navigate?: (href: string) => void
+  /** A download elsewhere may be http on this machine (app, while developing). */
+  allowLocalHttp?: boolean
 }
 
 export type Connection = ReturnType<typeof createConnection>
@@ -158,6 +160,11 @@ export function createConnection(deps: ConnectionDeps) {
     }
     const target = url(path)
     if (target.origin !== shop()) {
+      // A link elsewhere (a signed storage URL) only over https, as a shop's
+      // own address (app/shops.ts): never http, javascript: or a file
+      if (shopOrigin(target.href, deps.allowLocalHttp ?? import.meta.env.DEV) === null) {
+        throw Object.assign(new Error("download refused"), { status: 0 })
+      }
       navigate(target.href)
       return
     }

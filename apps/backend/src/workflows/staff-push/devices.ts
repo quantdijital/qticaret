@@ -5,6 +5,8 @@ import {
   WorkflowResponse,
   createStep,
   createWorkflow,
+  transform,
+  when,
 } from "@medusajs/framework/workflows-sdk"
 import type { WorkflowData } from "@medusajs/framework/workflows-sdk"
 import { STAFF_PUSH_MODULE } from "../../modules/staff-push"
@@ -15,6 +17,7 @@ import type {
   StaffPushDeviceRow,
   WebRegisterInput,
 } from "../../modules/staff-push/service"
+import { recordAuditEntryStep } from "../audit-log/steps/record-audit-entry"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -97,6 +100,12 @@ export type RegisterInput =
   | (WebRegisterInput & { old_endpoint?: string | undefined })
   | (FcmRegisterInput & { old_endpoint?: undefined })
 
+/** The saved device, and the member it was taken from (another's row registered again), if any. */
+interface RegisterOutput {
+  device: PushDeviceView
+  taken_from: string | null
+}
+
 interface RegisterUndo {
   id: string
   before: StaffPushDeviceRow | null
@@ -134,7 +143,9 @@ const registerDeviceStep = createStep(
       await service.deleteStaffPushDevices(extra.filter((id) => id !== device.id))
     }
     const undo: RegisterUndo = { id: device.id, before, dropped }
-    return new StepResponse(deviceView(device), undo)
+    const taken_from = before && before.user_id !== input.user_id ? before.user_id : null
+    const output: RegisterOutput = { device: deviceView(device), taken_from }
+    return new StepResponse(output, undo)
   },
   async (undo: RegisterUndo | undefined, { container }) => {
     if (!undo) {
@@ -153,9 +164,38 @@ const registerDeviceStep = createStep(
   }
 )
 
+/**
+ * A device saved for the member. Taken from another member (the same
+ * browser or phone, another sign-in): written to the audit log with both
+ * members' ids only, never the subscription or token (security review L2,
+ * PR #738).
+ */
 export const registerPushDeviceWorkflow = createWorkflow(
   { name: "staff-push-register", store: false },
-  (input: WorkflowData<RegisterInput>) => new WorkflowResponse(registerDeviceStep(input))
+  (input: WorkflowData<RegisterInput>) => {
+    const saved = registerDeviceStep(input)
+    when("staff-push-device-taken-over", { saved }, ({ saved }) => saved.taken_from !== null).then(
+      () => {
+        recordAuditEntryStep(
+          transform({ input, saved }, ({ input, saved }) => ({
+            kind: "mutation" as const,
+            action: "staff_push.device_taken_over",
+            actor_type: "user",
+            actor_id: input.user_id,
+            resource_type: "staff_push_device",
+            resource_id: saved.device.id,
+            outcome: 200,
+            changes: {
+              device_kind: saved.device.kind,
+              from_user_id: saved.taken_from,
+              to_user_id: input.user_id,
+            },
+          }))
+        )
+      }
+    )
+    return new WorkflowResponse(transform({ saved }, ({ saved }) => saved.device))
+  }
 )
 
 interface GroupsInput {

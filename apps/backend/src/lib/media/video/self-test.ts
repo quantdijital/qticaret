@@ -18,7 +18,7 @@ const SELF_TEST_TIMEOUT_MS = 15_000
 const OUTPUT_MAX = 64 * 1024
 
 export async function probeSelfTest(paths: VideoToolPaths, spawn?: Spawner): Promise<boolean> {
-  const dir = await makeVideoTempDir()
+  const dir = await makeVideoTempDir(undefined, "check")
   const clip = join(dir, "self-test.mp4")
   const options = {
     timeoutMs: SELF_TEST_TIMEOUT_MS,

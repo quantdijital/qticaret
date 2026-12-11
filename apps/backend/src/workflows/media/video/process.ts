@@ -62,7 +62,7 @@ export async function processVideo(
 ): Promise<ProcessOutcome> {
   const media = container.resolve<MediaModuleService>(MEDIA_MODULE)
   const stored: string[] = []
-  const dir = await makeVideoTempDir()
+  const dir = await makeVideoTempDir(undefined, "job")
   // Watched from here (review S3): no timer outlives a directory that could not be made
   const watch = watchJob(media, video, {
     heartbeatMs: options.heartbeatMs ?? HEARTBEAT_MS,

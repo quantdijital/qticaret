@@ -160,6 +160,46 @@ describe("app build", () => {
     expect(saveBlob).toHaveBeenCalledWith(expect.any(Blob), "orders.csv")
   })
 
+  it("opens a link elsewhere only over https, without the bearer", async () => {
+    const fetch = vi.fn()
+    const navigate = vi.fn()
+    const app = createConnection({
+      target: "app",
+      shopOrigin: () => SHOP,
+      tokens: tokens("acc-1"),
+      fetch,
+      navigate,
+      allowLocalHttp: false,
+    })
+    await app.download("https://files.example/export.csv?sig=1")
+    expect(navigate).toHaveBeenCalledWith("https://files.example/export.csv?sig=1")
+    for (const href of [
+      "http://files.example/export.csv",
+      "http://localhost:9000/export.csv",
+      "javascript:alert(1)",
+      "data:text/html,hi",
+      "file:///etc/hosts",
+    ]) {
+      await expect(app.download(href)).rejects.toThrow("download refused")
+    }
+    expect(navigate).toHaveBeenCalledTimes(1)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it("lets a download go to http on this machine only while developing", async () => {
+    const navigate = vi.fn()
+    const app = createConnection({
+      target: "app",
+      shopOrigin: () => SHOP,
+      tokens: tokens("acc-1"),
+      navigate,
+      allowLocalHttp: true,
+    })
+    await app.download("http://localhost:9000/export.csv")
+    expect(navigate).toHaveBeenCalledWith("http://localhost:9000/export.csv")
+    await expect(app.download("http://files.example/export.csv")).rejects.toThrow()
+  })
+
   it("gives the bearer for a request it does not send", async () => {
     const app = createConnection({ target: "app", shopOrigin: () => SHOP, tokens: tokens("t") })
     await expect(app.authHeaders()).resolves.toEqual({ authorization: "Bearer t" })
