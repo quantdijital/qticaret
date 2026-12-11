@@ -76,6 +76,31 @@ describeRedis("a Docker shop's user on a real shared Redis (F16)", () => {
     await expect(limits.hit("login:ip:x", 60_000)).resolves.toMatchObject({ count: 2 })
   })
 
+  it("lets each shop claim nonces, chat turns and hashes, Lua included", async () => {
+    // The control plane's signed requests (lib/control-plane/nonces.ts): SET NX EX
+    const nonce = `qt:nonce:${A.tenant_id}:n1`
+    await expect(a.set(nonce, "1", "EX", 60, "NX")).resolves.toBe("OK")
+    await expect(a.set(nonce, "1", "EX", 60, "NX")).resolves.toBeNull()
+    await expect(a.set(`qt:aichatturn:${A.tenant_id}:t1`, "r", "PX", 60_000, "NX")).resolves.toBe(
+      "OK"
+    )
+    // The staff re-auth window: a hash, written in MULTI
+    const window = `qt:staff:${A.tenant_id}:reauth-window:u1`
+    await a.multi().hset(window, "s1", "v").pexpire(window, 60_000).exec()
+    await expect(a.hget(window, "s1")).resolves.toBe("v")
+    await expect(a.hdel(window, "s1")).resolves.toBe(1)
+    // The marketplaces' rate bucket and the sign-in lock: hashes in Lua
+    const bucket = `qt:mp:${A.tenant_id}:rate:g`
+    const script =
+      "redis.call('HSET', KEYS[1], 't', '1'); redis.call('PEXPIRE', KEYS[1], 60000); " +
+      "return redis.call('HMGET', KEYS[1], 't', 'at')"
+    await expect(a.eval(script, 1, bucket)).resolves.toEqual(["1", null])
+    await expect(a.eval(script, 1, `qt:mp:${B.tenant_id}:rate:g`)).rejects.toThrow(
+      /NOPERM|ACL failure/
+    )
+    await a.del(nonce, `qt:aichatturn:${A.tenant_id}:t1`, bucket)
+  })
+
   it("refuses every reach into the other shop's keys", async () => {
     const refused = /NOPERM|ACL failure/
     await expect(a.get(keyB)).rejects.toThrow(refused)
