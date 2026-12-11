@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { Link, getRouteApi, useNavigate } from "@tanstack/react-router"
-import { PackageOpen, Plus } from "lucide-react"
+import { getRouteApi, useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { DataTable } from "@qticaret/admin-ui/patterns/data-table"
@@ -11,7 +10,6 @@ import { Pagination } from "@qticaret/admin-ui/patterns/pagination"
 import { SearchInput } from "@qticaret/admin-ui/patterns/search-input"
 import { SelectionDock } from "@qticaret/admin-ui/patterns/selection-dock"
 import { ErrorState } from "@qticaret/admin-ui/patterns/states"
-import { Button } from "@qticaret/admin-ui/ui/button"
 import { SearchWithScan } from "@/features/native/search-with-scan"
 import type { BulkAction } from "@/features/products/api/bulk"
 import { productCountsQuery, productsQuery } from "@/features/products/api/products"
@@ -35,7 +33,8 @@ import { useProductFilters } from "@/features/products/components/product-filter
 import { ProductSort } from "@/features/products/components/product-sort"
 import type { FilterValues } from "@/features/products/components/product-filters"
 import { useDuplicateAndOpen } from "@/features/products/use-duplicate"
-import { SampleOffer } from "@/features/sample-catalog/sample-offer"
+import { ProductsEmpty } from "@/features/products/components/products-empty"
+import { useProductsSearch } from "@/features/products/use-products-search"
 import { SheetImportDialog } from "@/features/products/components/sheet-import-dialog"
 import { productScoresQuery } from "@/features/seo/api/advisor"
 import { LimitNotice } from "@/features/settings/components/limit-notice"
@@ -98,26 +97,7 @@ export function ProductsPage() {
   // The products whose descriptions' facts are being brought over; none while closed
   const [factsFor, setFactsFor] = useState<string[]>([])
   // A change of search, view or filter starts from the first page
-  const setSearch = (
-    next: { q?: string; status?: typeof status; page?: number } & Partial<FilterValues>
-  ) => {
-    const merged = { ...values, ...next }
-    void navigate({
-      to: "/products",
-      search: {
-        q: (next.q ?? q) || undefined,
-        status: (next.status ?? status) === "all" ? undefined : (next.status ?? status),
-        page: next.page && next.page > 1 ? next.page : undefined,
-        category: merged.category,
-        brand: merged.brand,
-        stock: merged.stock,
-        missing: merged.missing,
-        kind: merged.kind,
-        sort: merged.sort,
-      },
-      replace: true,
-    })
-  }
+  const setSearch = useProductsSearch({ ...filters, status })
   const filterBar = useProductFilters(values, (next) => {
     setSearch({ ...next, page: 1 })
   })
@@ -289,23 +269,7 @@ export function ProductsPage() {
                   void navigate({ to: "/products/$id", params: { id: product.id } })
                 }
               }}
-              empty={
-                <div className="flex flex-col items-center gap-3 text-center">
-                  <PackageOpen className="size-8 text-muted-foreground" aria-hidden="true" />
-                  <p className="text-sm text-muted-foreground">
-                    {filtered ? t("products.noMatch") : t("products.empty")}
-                  </p>
-                  {filtered ? null : (
-                    <Button asChild size="sm">
-                      <Link to="/products/new">
-                        <Plus />
-                        {t("products.add")}
-                      </Link>
-                    </Button>
-                  )}
-                  {filtered ? null : <SampleOffer />}
-                </div>
-              }
+              empty={<ProductsEmpty filtered={filtered} />}
             />
             {list.data && list.data.count > 0 && !phoneList.more ? (
               <Pagination

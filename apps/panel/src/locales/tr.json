@@ -19139,7 +19139,14 @@
       }
     },
     "swipe": {
+      "carrier": "Kargo",
+      "customer": "Müşteri",
+      "parcels": "Paket",
+      "parcelsValue_one": "1 paket · {{count}} ürün",
+      "parcelsValue_other": "1 paket · {{count}} ürün",
       "ship": "Kargola",
+      "shipText": "Kargo firmasında gönderi açılır ve müşteriye kargo e-postası gider. Bu geri alınamaz.",
+      "shipTitle": "Sipariş #{{number}} kargoya verilsin mi?",
       "slip": "Fiş",
       "undo": "Geri al"
     },

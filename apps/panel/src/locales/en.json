@@ -19139,7 +19139,14 @@
       }
     },
     "swipe": {
+      "carrier": "Carrier",
+      "customer": "Customer",
+      "parcels": "Parcel",
+      "parcelsValue_one": "1 parcel · {{count}} item",
+      "parcelsValue_other": "1 parcel · {{count}} items",
       "ship": "Ship",
+      "shipText": "A shipment is opened with the carrier and the customer gets the shipping email. This cannot be undone.",
+      "shipTitle": "Hand order #{{number}} to the carrier?",
       "slip": "Slip",
       "undo": "Undo"
     },

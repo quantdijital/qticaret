@@ -74,7 +74,7 @@ export function OrderBoardCard({
     orders: Map<string, BoardOrder>
   } | null>(null)
   // A phone: "Kargola" and "Fiş" behind a row; one order's results in the same window
-  const swipe = useOrderSwipe((list, order) => {
+  const { swipe, sheet: shipSheet } = useOrderSwipe((list, order) => {
     setResults({ list, orders: new Map([[order.id, order]]) })
   })
   const refilter = (next: OrderFilterChange) => {
@@ -215,6 +215,7 @@ export function OrderBoardCard({
           </>
         )}
       </section>
+      {shipSheet}
       <ShipResultsDialog
         results={results?.list ?? null}
         orders={results?.orders ?? new Map()}
