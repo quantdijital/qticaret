@@ -11,6 +11,7 @@ import { Pagination } from "@qticaret/admin-ui/patterns/pagination"
 import { SearchInput } from "@qticaret/admin-ui/patterns/search-input"
 import { ErrorState } from "@qticaret/admin-ui/patterns/states"
 import { Button } from "@qticaret/admin-ui/ui/button"
+import { SearchWithScan } from "@/features/native/search-with-scan"
 import type { BulkAction } from "@/features/products/api/bulk"
 import { productCountsQuery, productsQuery } from "@/features/products/api/products"
 import { ListOptions } from "@/features/products/components/list-options"
@@ -201,14 +202,20 @@ export function ProductsPage() {
           className="px-5 py-3"
           {...filterBar}
           search={
-            <SearchInput
-              className="sm:max-w-none"
-              value={q}
-              placeholder={t("products.search")}
-              onChange={(text) => {
-                setSearch({ q: text, page: 1 })
+            <SearchWithScan
+              onScan={(code) => {
+                setSearch({ q: code, page: 1 })
               }}
-            />
+            >
+              <SearchInput
+                className="sm:max-w-none"
+                value={q}
+                placeholder={t("products.search")}
+                onChange={(text) => {
+                  setSearch({ q: text, page: 1 })
+                }}
+              />
+            </SearchWithScan>
           }
           actions={
             <div className="flex items-center gap-2">

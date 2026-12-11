@@ -12,6 +12,7 @@ import { MaintenanceBanner } from "./maintenance-banner"
 import { PlanStatusBanner } from "./plan-status-banner"
 import { SupportSessionBanner } from "./support-session-banner"
 import { ReauthHost } from "./reauth-host"
+import { AppLockGate } from "@/features/native/app-lock-gate"
 import { Topbar } from "./topbar"
 import { useDocumentIcon } from "./use-document-icon"
 import { useDocumentTitleName } from "@qticaret/admin-ui/hooks/use-document-title"
@@ -104,6 +105,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* The assistant (adr/0079 §9): a column that pushes the page aside */}
         <AssistantPanel />
         <ReauthHost />
+        <AppLockGate />
       </SidebarProvider>
     </AssistantProvider>
   )

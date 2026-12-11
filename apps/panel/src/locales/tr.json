@@ -18907,5 +18907,42 @@
   "signInLockout": {
     "message_one": "Çok fazla hatalı deneme. {{count}} dakika sonra yeniden deneyin.",
     "message_other": "Çok fazla hatalı deneme. {{count}} dakika sonra yeniden deneyin."
+  },
+  "native": {
+    "scan": {
+      "button": "Barkod tara",
+      "permission": "Kamera izni yok. Barkod taramak için Ayarlar'dan Quant Ticaret Panel'e kamera izni verin.",
+      "openSettings": "Ayarları aç",
+      "installing": "Barkod tarayıcı bu cihaza ilk kez kuruluyor. Birkaç saniye sonra yeniden deneyin.",
+      "failed": "Barkod okunamadı. Yeniden deneyin ya da kodu elle yazın."
+    },
+    "lock": {
+      "title": "Uygulama kilidi",
+      "description": "Uygulamaya ara verip döndüğünüzde panel kilitlenir ve {{method}} ile açılır; cihaz şifresi de geçer. Ayar yalnız bu cihazda geçerlidir.",
+      "switch": "Uygulama kilidi ({{method}})",
+      "after": "Ne zaman kilitlensin",
+      "immediately": "Her ayrılışta",
+      "afterMinutes_one": "{{count}} dakika ara verince",
+      "afterMinutes_other": "{{count}} dakika ara verince",
+      "methods": {
+        "faceId": "Face ID",
+        "touchId": "Touch ID",
+        "fingerprint": "parmak izi",
+        "face": "yüz tanıma",
+        "iris": "iris tanıma",
+        "none": "cihaz şifresi"
+      },
+      "enableReason": "Uygulama kilidini açmak için kimliğinizi doğrulayın",
+      "unlockReason": "Paneli açmak için kimliğinizi doğrulayın",
+      "cancel": "Vazgeç",
+      "lockedTitle": "Panel kilitli",
+      "lockedHint": "Devam etmek için kimliğinizi doğrulayın.",
+      "unlock": "Kilidi aç",
+      "failed": "Kimliğiniz doğrulanamadı. Yeniden deneyin.",
+      "unavailable": "Bu cihazda Face ID, parmak izi ya da cihaz şifresi kurulu değil; uygulama kilidi açılamaz.",
+      "turnedOff": "Cihazda kilit kalmadığı için uygulama kilidi kapatıldı.",
+      "saved": "Uygulama kilidi ayarı kaydedildi.",
+      "saveFailed": "Uygulama kilidi ayarı kaydedilemedi. Yeniden deneyin."
+    }
   }
 }
