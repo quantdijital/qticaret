@@ -90,7 +90,7 @@ export function DocumentCard({
         setDraft(null)
       }}
     >
-      <div className="-mx-5 -my-1">
+      <div>
         <RichEditor
           value={draft ?? stored}
           onChange={setDraft}

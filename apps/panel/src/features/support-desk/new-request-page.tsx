@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { SUPPORT_BODY_MAX, SUPPORT_SUBJECT_MAX } from "@qticaret/types/control-plane"
 import { useFileDrop } from "@qticaret/admin-ui/hooks/use-file-drop"
 import { cn } from "@qticaret/admin-ui/lib/utils"
+import { CountedField } from "@qticaret/admin-ui/patterns/field-counter"
 import { Field } from "@qticaret/admin-ui/patterns/form-section"
 import { AttachImagesButton, ImageDraftList } from "@qticaret/admin-ui/patterns/image-attachments"
 import { LeaveGuard } from "@qticaret/admin-ui/patterns/leave-guard"
@@ -149,21 +150,23 @@ export function NewRequestPage() {
         <Field
           label={t(`${S}.new.body`)}
           htmlFor="support-new-body"
-          hint={t(`${S}.new.bodyHint`, { count: body.length, max: SUPPORT_BODY_MAX })}
+          hint={t(`${S}.new.bodyHint`)}
           error={shown?.body ? t(`${S}.issues.${shown.body}`) : undefined}
         >
-          <Textarea
-            id="support-new-body"
-            rows={8}
-            value={body}
-            maxLength={SUPPORT_BODY_MAX}
-            placeholder={t(`${S}.new.bodyPlaceholder`)}
-            aria-invalid={Boolean(shown?.body)}
-            onPaste={drop.onPaste}
-            onChange={(event) => {
-              setBody(event.target.value)
-            }}
-          />
+          <CountedField count={body.length} max={SUPPORT_BODY_MAX}>
+            <Textarea
+              id="support-new-body"
+              rows={8}
+              value={body}
+              maxLength={SUPPORT_BODY_MAX}
+              placeholder={t(`${S}.new.bodyPlaceholder`)}
+              aria-invalid={Boolean(shown?.body)}
+              onPaste={drop.onPaste}
+              onChange={(event) => {
+                setBody(event.target.value)
+              }}
+            />
+          </CountedField>
         </Field>
         <div className="flex flex-col gap-3">
           <ImageDraftList drafts={images.drafts} onRemove={images.remove} />

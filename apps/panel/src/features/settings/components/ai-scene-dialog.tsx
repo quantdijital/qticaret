@@ -1,6 +1,8 @@
 import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { FormDialog } from "@qticaret/admin-ui/patterns/form-dialog"
+import { cn } from "@qticaret/admin-ui/lib/utils"
+import { CountedField } from "@qticaret/admin-ui/patterns/field-counter"
 import { DialogBody } from "@qticaret/admin-ui/ui/dialog"
 import { Input } from "@qticaret/admin-ui/ui/input"
 import { Label } from "@qticaret/admin-ui/ui/label"
@@ -72,28 +74,28 @@ export function AiSceneDialog({
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="ai-scene-prompt">{t(`${C}.prompt`)}</Label>
-          <Textarea
-            id="ai-scene-prompt"
-            rows={3}
-            maxLength={SCENE_TEXT_MAX}
-            placeholder={t("ai.scene.custom.placeholder")}
-            aria-invalid={errors.prompt ? true : undefined}
-            aria-describedby="ai-scene-prompt-hint"
-            {...form.register("prompt", { validate: (value) => value.trim() !== "" })}
-          />
-          <div
+          <CountedField count={sceneLength(prompt)} max={SCENE_TEXT_MAX}>
+            <Textarea
+              id="ai-scene-prompt"
+              rows={3}
+              maxLength={SCENE_TEXT_MAX}
+              placeholder={t("ai.scene.custom.placeholder")}
+              aria-invalid={errors.prompt ? true : undefined}
+              aria-describedby="ai-scene-prompt-hint"
+              {...form.register("prompt", { validate: (value) => value.trim() !== "" })}
+            />
+          </CountedField>
+          <p
             id="ai-scene-prompt-hint"
-            className="flex items-start justify-between gap-3 text-xs text-muted-foreground"
+            className={cn(
+              "-mt-0.5 text-xs text-muted-foreground",
+              errors.prompt && "text-destructive-text"
+            )}
           >
-            <span className={errors.prompt ? "text-destructive" : undefined}>
-              {errors.prompt
-                ? t(`${C}.promptRequired`)
-                : `${t("ai.scene.custom.hint")} ${t("ai.scene.custom.privacy")}`}
-            </span>
-            <span className="shrink-0 tabular-nums">
-              {t("ai.scene.custom.count", { count: sceneLength(prompt), max: SCENE_TEXT_MAX })}
-            </span>
-          </div>
+            {errors.prompt
+              ? t(`${C}.promptRequired`)
+              : `${t("ai.scene.custom.hint")} ${t("ai.scene.custom.privacy")}`}
+          </p>
         </div>
       </DialogBody>
     </FormDialog>

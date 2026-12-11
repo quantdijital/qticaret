@@ -7,12 +7,12 @@ import { CardForm } from "@qticaret/admin-ui/patterns/card-form"
 import { Field } from "@qticaret/admin-ui/patterns/form-section"
 import { Input } from "@qticaret/admin-ui/ui/input"
 import { Textarea } from "@qticaret/admin-ui/ui/textarea"
-import { Counter } from "@/features/seo/components/seo-card"
 import { useSaveSection } from "@/features/settings/api/sections"
 import type { SeoSettings } from "@/features/settings/api/sections"
 import { errorLine, optionalLineSchema } from "@/features/settings/storefront"
 import { errorText } from "@/lib/errors"
 import { FULL_RESET, beginSave } from "@qticaret/admin-ui/lib/forms"
+import { CountedField } from "@qticaret/admin-ui/patterns/field-counter"
 
 const H = "settings.seo.home"
 
@@ -82,18 +82,15 @@ export function HomeSeoCard({ saved, storeName }: { saved: SeoSettings; storeNam
         hint={t(`${H}.pageTitleHint`)}
         error={titleError}
       >
-        <div className="flex flex-col gap-1">
+        {/* An empty title shows the shop's name, so that is what is counted */}
+        <CountedField count={(title.trim() || storeName).length} max={TITLE_LIMIT} limit="guide">
           <Input
             id="seo-home-title"
             placeholder={storeName}
             aria-invalid={Boolean(titleError)}
             {...form.register("title")}
           />
-          <div className="flex justify-end">
-            {/* An empty title shows the shop's name, so that is what is counted */}
-            <Counter length={(title.trim() || storeName).length} limit={TITLE_LIMIT} />
-          </div>
-        </div>
+        </CountedField>
       </Field>
       <Field
         label={t(`${H}.description`)}
@@ -101,7 +98,7 @@ export function HomeSeoCard({ saved, storeName }: { saved: SeoSettings; storeNam
         hint={t(`${H}.descriptionHint`)}
         error={descriptionError}
       >
-        <div className="flex flex-col gap-1">
+        <CountedField count={description.trim().length} max={DESCRIPTION_LIMIT} limit="guide">
           <Textarea
             placeholder={t("seo.placeholders.description")}
             id="seo-home-description"
@@ -109,10 +106,7 @@ export function HomeSeoCard({ saved, storeName }: { saved: SeoSettings; storeNam
             aria-invalid={Boolean(descriptionError)}
             {...form.register("description")}
           />
-          <div className="flex justify-end">
-            <Counter length={description.trim().length} limit={DESCRIPTION_LIMIT} />
-          </div>
-        </div>
+        </CountedField>
       </Field>
     </CardForm>
   )

@@ -134,7 +134,7 @@ export function Field({
         {children}
         <HiddenHint id={hintId}>{hint}</HiddenHint>
         {error ? (
-          <p role="alert" className="text-xs text-destructive-text">
+          <p role="alert" className="-mt-0.5 text-xs text-destructive-text">
             {error}
           </p>
         ) : null}
@@ -152,12 +152,13 @@ export function Field({
         name
       )}
       {children}
+      {/* One 12 px line right under its control (6 px), as a counter sits in it (field-counter.tsx) */}
       {error ? (
-        <p role="alert" className="text-xs text-destructive-text">
+        <p role="alert" className="-mt-0.5 text-xs text-destructive-text">
           {error}
         </p>
       ) : hint ? (
-        <p className="text-xs text-muted-foreground">{hint}</p>
+        <p className="-mt-0.5 text-xs text-muted-foreground">{hint}</p>
       ) : null}
     </div>
   )

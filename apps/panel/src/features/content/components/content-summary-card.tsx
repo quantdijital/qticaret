@@ -9,9 +9,9 @@ import { useUpdateContent } from "@/features/content/api/content"
 import type { ContentDetail } from "@/features/content/api/content"
 import { NO_FINDINGS } from "@/features/content/section-findings"
 import type { SectionFindings } from "@/features/content/section-findings"
-import { Counter } from "@/features/seo/components/seo-card"
 import { errorText } from "@/lib/errors"
 import { FULL_RESET, beginSave } from "@qticaret/admin-ui/lib/forms"
+import { CountedField } from "@qticaret/admin-ui/patterns/field-counter"
 import { AuthorSelect } from "./author-select"
 import { FindingsNote } from "./findings-note"
 
@@ -80,7 +80,7 @@ export function ContentSummaryCard({
         htmlFor="content-excerpt"
         hint={t("content.excerptHint")}
       >
-        <div className="flex flex-col gap-1">
+        <CountedField count={excerpt.length} max={EXCERPT_MAX}>
           <Textarea
             placeholder={t("content.placeholders.excerpt")}
             id="content-excerpt"
@@ -89,10 +89,7 @@ export function ContentSummaryCard({
             className="max-h-60 min-h-24"
             {...form.register("excerpt")}
           />
-          <div className="flex justify-end">
-            <Counter length={excerpt.length} limit={EXCERPT_MAX} />
-          </div>
-        </div>
+        </CountedField>
       </Field>
       {post ? (
         <Field

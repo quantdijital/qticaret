@@ -1,6 +1,7 @@
 import { useId } from "react"
 import { useTranslation } from "react-i18next"
 import { Checkbox } from "@qticaret/admin-ui/ui/checkbox"
+import { CountedField } from "@qticaret/admin-ui/patterns/field-counter"
 import { Input } from "@qticaret/admin-ui/ui/input"
 import { Label } from "@qticaret/admin-ui/ui/label"
 import { Textarea } from "@qticaret/admin-ui/ui/textarea"
@@ -22,26 +23,23 @@ export function AiSceneCustom({ scene, disabled }: { scene: CustomScene; disable
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor={`${id}-text`}>{t(`${S}.label`)}</Label>
-      <Textarea
-        id={`${id}-text`}
-        rows={2}
-        maxLength={SCENE_TEXT_MAX}
-        placeholder={t(`${S}.placeholder`)}
-        value={scene.text}
-        disabled={disabled}
-        aria-describedby={`${id}-hint ${id}-count`}
-        onChange={(event) => {
-          scene.setText(event.target.value)
-        }}
-      />
-      <div className="flex items-start justify-between gap-3 text-xs text-muted-foreground">
-        <span id={`${id}-hint`}>
-          {t(`${S}.hint`)} {t(`${S}.privacy`)}
-        </span>
-        <span id={`${id}-count`} className="shrink-0 tabular-nums">
-          {t(`${S}.count`, { count, max: SCENE_TEXT_MAX })}
-        </span>
-      </div>
+      <CountedField count={count} max={SCENE_TEXT_MAX}>
+        <Textarea
+          id={`${id}-text`}
+          rows={2}
+          maxLength={SCENE_TEXT_MAX}
+          placeholder={t(`${S}.placeholder`)}
+          value={scene.text}
+          disabled={disabled}
+          aria-describedby={`${id}-hint`}
+          onChange={(event) => {
+            scene.setText(event.target.value)
+          }}
+        />
+      </CountedField>
+      <p id={`${id}-hint`} className="-mt-0.5 text-xs text-muted-foreground">
+        {t(`${S}.hint`)} {t(`${S}.privacy`)}
+      </p>
       <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
         <Checkbox
           checked={scene.keep}

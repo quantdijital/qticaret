@@ -189,6 +189,32 @@ describe("the panel's house rules (docs/18 §9)", () => {
     expect(breaches(/\[&>svg\]:translate-y-[\w.[\]-]+/g)).toEqual([])
   })
 
+  it("keeps a character counter in its field's frame", () => {
+    // The owner, 2026-12-11: the short description's counter "kartın içinde havada kalmış gibi".
+    // A count of characters is admin-ui's FieldCounter, set in the field by CountedField (or in
+    // the frame of what it counts, as the editor's); never a loose "84/160" line under a field.
+    const ratios = new Set([
+      // translated / required languages of a record: a progress figure, not a field's count
+      "features/translations/components/missing-translations.tsx }/{",
+      // the assistant's message box (Oğuzhan's chat work): its limit shows only once near, in the
+      // line under the box beside the keyboard hint, the box having no frame of its own to hold it
+      "features/chat/components/chat-composer.tsx } / {",
+    ])
+    expect(
+      breaches(/\}\/\{|\} \/ \{/g, (file) => !file.endsWith(".tsx")).filter(
+        (entry) => !ratios.has(entry)
+      )
+    ).toEqual([])
+    // Nor a counter in words ("{{count}} / {{max}} karakter")
+    expect(
+      leaves(tr)
+        // the AI notes' card totals all its notes in its header: no one field's count
+        .filter(([key]) => key !== "ai.notes.counter")
+        .filter(([, text]) => /\{\{\w+\}\} ?\/ ?\{\{\w+\}\} karakter/.test(text))
+        .map(([key]) => key)
+    ).toEqual([])
+  })
+
   it("has every text in Turkish and English, Turkish without exclamation marks", () => {
     const turkish = leaves(tr)
     expect(turkish.map(([key]) => key).sort()).toEqual(

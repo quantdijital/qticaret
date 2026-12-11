@@ -5,10 +5,11 @@ import { Label } from "@qticaret/admin-ui/ui/label"
 import { Textarea } from "@qticaret/admin-ui/ui/textarea"
 import { textLength } from "@/features/ai/api/guidance"
 import { cn } from "@qticaret/admin-ui/lib/utils"
+import { CountedField } from "@qticaret/admin-ui/patterns/field-counter"
 
 /**
- * A text of the writing guidance with its counter under it, as the server
- * counts (characters); over the limit the counter turns red and says so,
+ * A text of the writing guidance with its counter in its frame, as the server
+ * counts (characters); over the limit the counter turns red, a line says so,
  * and the save waits (`overLimit`). One line or several (`rows`).
  */
 export function GuidanceText({
@@ -41,7 +42,7 @@ export function GuidanceText({
     value,
     disabled,
     "aria-invalid": over || undefined,
-    "aria-describedby": hintId,
+    "aria-describedby": over || hint ? hintId : undefined,
     onChange: (event: { target: { value: string } }) => {
       onChange(event.target.value)
     },
@@ -49,22 +50,21 @@ export function GuidanceText({
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor={id}>{label}</Label>
-      {rows ? (
-        <Textarea rows={rows} placeholder={placeholder} {...common} />
-      ) : (
-        <Input placeholder={placeholder} {...common} />
-      )}
-      <div
-        id={hintId}
-        className="flex items-start justify-between gap-3 text-xs text-muted-foreground"
-      >
-        <span className={cn(over && "text-destructive-text")}>
-          {over ? t("ai.guidance.tooLong", { max }) : (hint ?? "")}
-        </span>
-        <span className={cn("shrink-0 tabular-nums", over && "text-destructive-text")}>
-          {t("ai.guidance.count", { count, max })}
-        </span>
-      </div>
+      <CountedField count={count} max={max}>
+        {rows ? (
+          <Textarea rows={rows} placeholder={placeholder} {...common} />
+        ) : (
+          <Input placeholder={placeholder} {...common} />
+        )}
+      </CountedField>
+      {over || hint ? (
+        <p
+          id={hintId}
+          className={cn("-mt-0.5 text-xs text-muted-foreground", over && "text-destructive-text")}
+        >
+          {over ? t("ai.guidance.tooLong", { max }) : hint}
+        </p>
+      ) : null}
     </div>
   )
 }

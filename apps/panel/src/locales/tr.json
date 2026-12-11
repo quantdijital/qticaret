@@ -844,9 +844,9 @@
         "title": "Ana sayfa",
         "hint": "Mağazanızın ana sayfası arama sonuçlarında ve paylaşıldığında bu başlık ve açıklamayla görünür.",
         "pageTitle": "Sayfa başlığı",
-        "pageTitleHint": "Boşsa mağazanızın adı kullanılır. Arama sonucunda yaklaşık 60 karakter görünür.",
+        "pageTitleHint": "Boşsa mağazanızın adı kullanılır.",
         "description": "Açıklama",
-        "descriptionHint": "Boşsa açıklama yazılmaz; arama motoru sayfadan bir parça seçer. Yaklaşık 155 karakter görünür."
+        "descriptionHint": "Boşsa arama motoru sayfadan bir parça seçer."
       },
       "tabs": {
         "overview": "Genel bakış",
@@ -4744,7 +4744,7 @@
       "descriptionHint": "Başlık, liste, alıntı ve tabloyla yazın. Arama motorları için en az {{suggested}} kelime önerilir.",
       "aiDescription": "Açıklama için yapay zekâ ile öner",
       "shortDescription": "Kısa açıklama",
-      "shortDescriptionHint": "Ürün adının altında, fiyatın üstünde yazdığınız gibi görünür. İsteğe bağlı, en çok 1.500 karakter. SEO açıklaması yazılmamışsa arama sonucundaki açıklama da buradan alınır.",
+      "shortDescriptionHint": "Ürün adının altında, fiyatın üstünde yazdığınız gibi görünür. SEO açıklaması yazılmamışsa arama sonucundaki açıklama da buradan alınır.",
       "shortDescriptionPlaceholder": "Örn. Ürünü birkaç cümleyle tanıtın: malzeme, ölçü, kullanım.",
       "organize": "Kategori, marka ve KDV",
       "viewOnStore": "Vitrinde gör",
@@ -6684,7 +6684,6 @@
       "empty": "Henüz not yok.",
       "new": "Yeni not",
       "placeholder": "Örneğin: müşteri aradı, paketin kapıya bırakılmasını istedi.",
-      "length": "{{count}}/{{max}}",
       "add": "Notu ekle",
       "remove": "Notu sil",
       "removeTitle": "Not silinsin mi?",
@@ -8564,9 +8563,8 @@
       },
       "noDescription": "Açıklama yok; arama motoru sayfadan bir parça seçer.",
       "seoTitle": "SEO başlığı",
-      "seoTitleHint": "Boşsa şablondan oluşur. Arama sonucunda yaklaşık 60 karakter görünür.",
+      "seoTitleHint": "Boşsa şablondan oluşur.",
       "seoDescription": "Meta açıklama",
-      "seoDescriptionHint": "Arama sonucundaki kısa açıklama; yaklaşık 155 karakter görünür.",
       "focusKeyword": "Odak anahtar kelime",
       "focusKeywordHint": "Yalnızca panelde ve önerilerde kullanılır; mağazada görünmez. Enter ya da virgülle ekleyin; ilki ana kelimedir (başlıkta geçmeli), diğerleri ikincildir.",
       "robots": "Arama motoru dizini",
@@ -8856,7 +8854,6 @@
       "current": "Şu an: {{text}}",
       "currentEmpty": "Şu an boş",
       "candidates": "{{name}} için adaylar",
-      "length": "{{length}} karakter (aramada {{shown}} karaktere kadar görünür)",
       "field": "{{name}}, {{field}}",
       "useOne": "{{name}}, {{field}}: öneriyi kullan",
       "dismissOne": "{{name}}, {{field}}: öneriden vazgeç",
@@ -10081,7 +10078,6 @@
       "placeholder": "Yazmaya başlayın…",
       "words_one": "{{words}} kelime",
       "words_other": "{{words}} kelime",
-      "chars": "{{count}} / {{max}} karakter",
       "blocks": {
         "paragraph": "Paragraf",
         "h2": "Başlık 2",
@@ -10281,7 +10277,7 @@
       "nameRequired": "Yazarın adını yazın.",
       "handleHint": "Boş bırakırsanız addan oluşur. Yayında yazısı olan yazarın adresini değiştirirseniz eski adres yeni adrese yönlendirilir.",
       "jobTitleHint": "Yazarın uzmanlığı: “Bıçak ustası”, “Mutfak şefi”.",
-      "bioHint": "Yazar sayfasında ve yazının sonunda görünür; arama motorları yazarın kim olduğunu buradan anlar. Boş satır yeni paragraf başlatır.",
+      "bioHint": "Yazar sayfasında ve yazının sonunda görünür. Boş satır yeni paragraf başlatır.",
       "links": "Bağlantılar",
       "linksHint": "Yazarın kendi sayfaları; arama motorlarına aynı kişi olduğunu gösterir.",
       "userHint": "Yazar mağazanın personelindense hesabını seçin; seçmek zorunlu değil.",
@@ -10538,9 +10534,8 @@
     "dialogTitle": "{{author}} yorumu",
     "reply": {
       "label": "Yanıtınız",
-      "hint": "Düz metin. Vitrinde yorumun altında mağazanızın adıyla “Mağazanın yanıtı” olarak görünür.",
+      "hint": "Vitrinde yorumun altında “Mağazanın yanıtı” olarak görünür.",
       "placeholder": "Örn. Değerlendirmeniz için teşekkür ederiz…",
-      "count": "{{used}} / {{max}} karakter",
       "tooLong": "Yanıt en çok {{max}} karakter olabilir. Biraz kısaltın.",
       "send": "Yanıtla",
       "update": "Yanıtı güncelle",
@@ -14896,7 +14891,6 @@
       "subjectHint": "Alıcının adı için {ad} yazabilirsiniz.",
       "preheader": "Önizleme satırı",
       "preheaderHint": "Gelen kutusunda konunun yanında görünür.",
-      "chars": "{{used}}/{{max}} karakter.",
       "body": "E-posta metni",
       "bodyHint_one": "Başlık, paragraf, liste, bağlantı, görsel ve en çok {{max}} ürün kartı ({{count}} kullanıldı). Tablo ve alıntı düz paragraf olarak gider.",
       "bodyHint_other": "Başlık, paragraf, liste, bağlantı, görsel ve en çok {{max}} ürün kartı ({{count}} kullanıldı). Tablo ve alıntı düz paragraf olarak gider."
@@ -14973,7 +14967,7 @@
       "title": "SMS",
       "description": "Düz metin; mağaza adı ve ret metniyle birlikte en çok 3 SMS boyunda.",
       "text": "SMS metni",
-      "count": "Yaklaşık {{chars}} karakter · {{parts}}/{{max}} SMS (SMS başına {{perPart}} karakter); kesin sayı kaydedince hesaplanır.",
+      "count": "Yaklaşık {{chars}} karakter · {{parts}}/{{max}} SMS",
       "countStored": "Kayıtlı metin en çok {{parts}}/{{max}} parça; en uzun alıcı adı ve bağlantıların kampanya koduyla sayıldı.",
       "ucs2": "Türkçe alfabe dışında bir karakter (ör. emoji) var; SMS başına yalnız 70 karakter sığar.",
       "footer": "Her SMS'in sonuna kendiliğinden eklenir",
@@ -17361,7 +17355,6 @@
         "placeholder": "pembe battaniye üstünde, yumuşak gün ışığı",
         "hint": "Yalnız arka planı yazın; ürün olduğu gibi kalır.",
         "privacy": "Kişisel bilgi yazmayın.",
-        "count": "{{count}}/{{max}}",
         "keep": "Sahnelerime kaydet",
         "name": "Sahne adı",
         "namePlaceholder": "Sahne adı (boşsa ilk sözcükler)",
@@ -17491,7 +17484,6 @@
       "wordTooLong": "Bir sözcük en çok {{max}} karakter olabilir.",
       "wordsFull": "En çok {{max}} sözcük eklenebilir.",
       "removeWord": "{{label}} sözcüğünü kaldır",
-      "count": "{{count}}/{{max}}",
       "tooLong": "En çok {{max}} karakter.",
       "privacy": "Telefon, e-posta gibi kişisel bilgi yazmayın; kaydederken çıkarılır.",
       "tasks": {
@@ -17631,7 +17623,6 @@
       "privacy": "Kişi adı, e-posta, telefon gibi kişisel veri yazmayın; böyle bir not kaydedilmez.",
       "required": "Notu yazın.",
       "tooLong": "Not en çok {{max}} karakter olabilir.",
-      "count": "{{count}}/{{max}}",
       "counter": "{{count}}/{{max}} not · {{chars}}/{{total}} karakter",
       "full": "En çok {{max}} not tutulabilir.",
       "empty": "Henüz not yok. Bir örnekle başlayın:",
@@ -17889,7 +17880,7 @@
       "categoryPlaceholder": "Bir kategori seçin",
       "body": "Mesajınız",
       "bodyPlaceholder": "Ne yaptığınızı, ne beklediğinizi ve ne olduğunu adım adım yazın. Örn. Sepete ürün ekleyip ödemeye geçtiğimde kapıda ödeme seçeneği listelenmiyor.",
-      "bodyHint": "{{count}} / {{max}} karakter. Yalnızca düz metin; şifre ya da kart bilgisi yazmayın.",
+      "bodyHint": "Yalnızca düz metin; şifre ya da kart bilgisi yazmayın.",
       "submit": "Talebi gönder"
     },
     "issues": {
@@ -17903,7 +17894,6 @@
       "fromStaff": "{{name}} · Platform desteği",
       "reply": "Yanıtınız",
       "replyPlaceholder": "Örn. Ayarı kontrol ettim, kapıda ödeme hâlâ görünmüyor.",
-      "counter": "{{count}} / {{max}} karakter",
       "send": "Gönder",
       "sent": "Yanıtınız gönderildi",
       "close": "Talebi kapat",
@@ -18614,7 +18604,6 @@
       "answerTitle": "Soruyu yanıtla",
       "answerLabel": "Yanıtınız",
       "answerPlaceholder": "Ör. Merhaba, ürünümüz bulaşık makinesinde yıkanabilir; elde yıkamanızı öneririz.",
-      "length": "{{count}} karakter (en az {{min}}, en çok {{max}})",
       "contactWarning": "Yanıtta {{kinds}} var. Pazaryerleri alıcıyı dışarı yönlendirmeyi yasaklar; yanıt reddedilebilir.",
       "contact": {
         "phone": "telefon",
@@ -18634,7 +18623,8 @@
       "eraseTitle": "Sorunun metni silinsin mi?",
       "eraseDescription": "Soru metni, maskeli ad ve yanıt kalıcı olarak silinir (KVKK talebi). Soru pazaryerinde kalır.",
       "erasedToast": "Soru metni silindi.",
-      "empty": "Bu filtrede soru yok."
+      "empty": "Bu filtrede soru yok.",
+      "tooShort": "En az {{min}} karakter yazın."
     },
     "settlements": {
       "intro": "Trendyol cari hesap ekstresinden okunur (her gün ve Yenile ile). Komisyon ve net tutar pazaryerinin kendi rakamlarıdır; muhasebe kaydınıza yazılmaz.",

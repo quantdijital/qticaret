@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import { ConfirmDialog } from "@qticaret/admin-ui/patterns/confirm-dialog"
+import { CountedField } from "@qticaret/admin-ui/patterns/field-counter"
 import { Field } from "@qticaret/admin-ui/patterns/form-section"
 import { FormDialog } from "@qticaret/admin-ui/patterns/form-dialog"
 import { StatusBadge } from "@qticaret/admin-ui/patterns/status-badge"
@@ -96,17 +97,19 @@ export function ReviewDialog({ review, onClose }: { review: ReviewRow; onClose: 
           hint={t(`${R}.hint`)}
           error={tooLong ? t(`${R}.tooLong`, { max: REVIEW_REPLY_MAX }) : undefined}
         >
-          <Textarea
-            id={fieldId}
-            rows={5}
-            value={text}
-            placeholder={t(`${R}.placeholder`)}
-            aria-invalid={tooLong}
-            onChange={(event) => {
-              setText(event.target.value)
-            }}
-          />
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+          <CountedField count={trimmed.length} max={REVIEW_REPLY_MAX}>
+            <Textarea
+              id={fieldId}
+              rows={5}
+              value={text}
+              placeholder={t(`${R}.placeholder`)}
+              aria-invalid={tooLong}
+              onChange={(event) => {
+                setText(event.target.value)
+              }}
+            />
+          </CountedField>
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <span className="flex flex-wrap items-center gap-2">
               {/* A draft only fills the box (Aşama 9): "Yanıtla" still sends it, or not */}
               <AiButton
@@ -118,9 +121,6 @@ export function ReviewDialog({ review, onClose }: { review: ReviewRow; onClose: 
                 onUse={setText}
               />
               {review.replied_at ? t(`${R}.at`, { when: formatDateTime(review.replied_at) }) : ""}
-            </span>
-            <span className={tooLong ? "text-destructive-text" : undefined}>
-              {t(`${R}.count`, { used: trimmed.length, max: REVIEW_REPLY_MAX })}
             </span>
           </div>
         </Field>

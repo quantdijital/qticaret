@@ -33,7 +33,6 @@ import { FocusKeywordField } from "./focus-keyword-field"
 import { SeoTextFields } from "./seo-text-fields"
 
 // Other cards measure their texts the same way
-export { Counter } from "./seo-text-fields"
 
 const DEFAULT_ROBOTS = "__default__"
 
