@@ -2,6 +2,7 @@ import { z } from "@medusajs/framework/zod"
 import { ALERT_GROUP_NAMES } from "../../../../../lib/notifications/feed"
 import { isCleanText } from "../../../../../lib/security/text"
 import { pushEndpointOf } from "../../../../../lib/staff-push/endpoint"
+import { FCM_PLATFORMS, isFcmToken } from "../../../../../lib/staff-push/fcm-token"
 
 /** The device's name in the member's list: short, one line. */
 export const PUSH_LABEL_MAX = 60
@@ -15,11 +16,18 @@ const groups = z
 const P256DH = /^[A-Za-z0-9_-]{86,88}={0,2}$/
 const AUTH = /^[A-Za-z0-9_-]{21,24}={0,2}$/
 
+const label = z
+  .string()
+  .trim()
+  .min(1)
+  .max(PUSH_LABEL_MAX)
+  .refine((value) => isCleanText(value), "staff_push.label_invalid")
+
 /**
  * A browser's subscription, as `PushSubscription.toJSON()` gives it: only a
  * push service's https address (lib/staff-push/endpoint.ts), never another.
  */
-export const AdminPostMyPushDevice = z
+const WebDevice = z
   .object({
     subscription: z
       .object({
@@ -41,15 +49,28 @@ export const AdminPostMyPushDevice = z
           .strict(),
       })
       .strict(),
-    label: z
-      .string()
-      .trim()
-      .min(1)
-      .max(PUSH_LABEL_MAX)
-      .refine((value) => isCleanText(value), "staff_push.label_invalid"),
+    label,
     groups: groups.optional(),
   })
   .strict()
+
+/**
+ * A store app's FCM registration token (adr/0094 §9) and its phone: a
+ * token's characters only, never an address the server would call (it
+ * goes to FCM's one host as the message's target).
+ */
+const FcmDevice = z
+  .object({
+    kind: z.literal("fcm"),
+    token: z.string().refine(isFcmToken, "staff_push.token_invalid"),
+    platform: z.enum(FCM_PLATFORMS),
+    label,
+    groups: groups.optional(),
+  })
+  .strict()
+
+/** A browser's subscription (no `kind`, as before) or an app's token (`kind: "fcm"`). */
+export const AdminPostMyPushDevice = z.union([WebDevice, FcmDevice])
 
 export type AdminPostMyPushDeviceType = z.infer<typeof AdminPostMyPushDevice>
 

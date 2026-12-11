@@ -778,6 +778,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "staff_push.endpoint_invalid":
     "Bu tarayıcının bildirim adresi kabul edilmedi; başka bir tarayıcıyla deneyin.",
   "staff_push.keys_invalid": "Bu tarayıcının bildirim anahtarları geçersiz; izni yeniden verin.",
+  "staff_push.token_invalid":
+    "Uygulamanın bildirim jetonu geçersiz; uygulamaya yeniden giriş yapın.",
   "staff_push.label_invalid": "Cihaz adı geçersiz.",
   "staff_push.groups_invalid": "Bildirim grupları geçersiz.",
   "staff.no_role": "Hesabınızın bu mağazada bir rolü yok; mağaza sahibine başvurun.",

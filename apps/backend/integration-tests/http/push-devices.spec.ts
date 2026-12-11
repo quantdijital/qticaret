@@ -3,6 +3,7 @@ import { createAdminUser } from "../helpers/admin"
 import type { HttpClient } from "../helpers/http"
 import { settle } from "../helpers/http"
 import { caller } from "../helpers/staff-account"
+import { FCM_ENV } from "../../src/lib/staff-push/__tests__/fcm-fixtures"
 
 jest.setTimeout(120 * 1000)
 
@@ -24,6 +25,7 @@ interface Device {
 interface Mine {
   enabled: boolean
   public_key: string | null
+  fcm_enabled: boolean
   groups: string[]
   devices: Device[]
 }
@@ -33,6 +35,13 @@ const subscription = (endpoint?: string) => ({
   endpoint: endpoint ?? `https://fcm.googleapis.com/fcm/send/device-${String(++serial)}`,
   expirationTime: null,
   keys: { p256dh: "B" + "p".repeat(86), auth: "a".repeat(22) },
+})
+
+const appDevice = () => ({
+  kind: "fcm",
+  token: `app-${String(++serial)}:APA91b${"t".repeat(140)}`,
+  platform: "ios",
+  label: "iPhone",
 })
 
 /**
@@ -220,8 +229,58 @@ medusaIntegrationTestRunner({
         const refused = await me.post(PATH, { subscription: subscription(), label: "iPhone" })
 
         expect(listed.status).toBe(200)
-        expect(listed.data).toMatchObject({ enabled: false, public_key: null, devices: [] })
+        expect(listed.data).toMatchObject({
+          enabled: false,
+          public_key: null,
+          fcm_enabled: false,
+          devices: [],
+        })
         expect(refused.status).toBe(400)
+        expect((await me.post(PATH, appDevice())).status).toBe(400)
+      })
+    })
+
+    // adr/0094 §9: the store app's FCM token, beside the browsers' (no push is sent here)
+    describe("with app push on", () => {
+      beforeAll(() => {
+        Object.assign(process.env, FCM_ENV)
+      })
+      afterAll(() => {
+        Reflect.deleteProperty(process.env, "STAFF_PUSH_FCM_SERVICE_ACCOUNT")
+      })
+
+      it("lets a member register an app's token, once, and never gives it back", async () => {
+        const owner = await createAdminUser(http, getContainer(), "owner")
+        const me = caller(http, owner.plain)
+        const body = appDevice()
+
+        const created = await me.post<{ device: Device }>(PATH, body)
+        const again = await me.post<{ device: Device }>(PATH, { ...body, label: "iPhone 16" })
+        const listed = await me.get<Mine>(PATH)
+
+        expect(created.status).toBe(200)
+        expect(created.data.device).toMatchObject({ kind: "fcm", label: "iPhone" })
+        expect(again.data.device.id).toBe(created.data.device.id)
+        expect(listed.data).toMatchObject({ fcm_enabled: true, enabled: false })
+        expect(listed.data.devices.map((device) => device.id)).toEqual([created.data.device.id])
+        expect(JSON.stringify([created.data, again.data, listed.data])).not.toContain(body.token)
+        // Browser push stays off without its keys
+        const web = await me.post(PATH, { subscription: subscription(), label: "Chrome" })
+        expect(web.status).toBe(400)
+      })
+
+      it("takes only a token's shape and a known phone", async () => {
+        const owner = await createAdminUser(http, getContainer(), "owner")
+        const me = caller(http, owner.plain)
+        const answers = await Promise.all([
+          me.post(PATH, { ...appDevice(), token: "short" }),
+          me.post(PATH, { ...appDevice(), token: `https://evil.example/${"a".repeat(80)}` }),
+          me.post(PATH, { ...appDevice(), token: "a".repeat(1025) }),
+          me.post(PATH, { ...appDevice(), platform: "windows" }),
+          me.post(PATH, { ...appDevice(), user_id: "user_other" }),
+        ])
+        expect(answers.map((answer) => answer.status)).toEqual(Array(answers.length).fill(400))
+        expect((await me.get<Mine>(PATH)).data.devices).toEqual([])
       })
     })
   },

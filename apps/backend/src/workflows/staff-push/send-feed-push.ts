@@ -11,6 +11,7 @@ import { logger } from "../../lib/logging"
 import { pushPayloadOf } from "../../lib/staff-push/payload"
 import type { FeedRow } from "../../lib/staff-push/payload"
 import { devicesFor } from "../../lib/staff-push/recipients"
+import { fcmAccountOf } from "../../lib/staff-push/fcm-account"
 import { vapidOf } from "../../lib/staff-push/vapid"
 import { STAFF_PUSH_MODULE } from "../../modules/staff-push"
 import type StaffPushModuleService from "../../modules/staff-push/service"
@@ -27,32 +28,48 @@ const MAX_ALERTS = 100
 // Every device of the shop's team: a few per member
 const MAX_DEVICES = 1000
 
-/** Said once a process: this server has no VAPID keys, so push is off. */
+/** Said once a process: this server has no VAPID keys, so browser push is off. */
 let saidOff = false
+/** Said once a process: this server has no FCM account, so app push is off. */
+let saidFcmOff = false
+
+/** Which kinds of device this server reaches, each "off" said once a process. */
+function kindsOn(): { web: boolean; fcm: boolean } {
+  const web = vapidOf() !== null
+  const fcm = fcmAccountOf() !== null
+  if (!web && !saidOff) {
+    saidOff = true
+    logger.info({ event: "staff_push.off", reason: "vapid_not_set" })
+  }
+  if (!fcm && !saidFcmOff) {
+    saidFcmOff = true
+    logger.info({ event: "staff_push.fcm_off", reason: "fcm_not_set" })
+  }
+  return { web, fcm }
+}
 
 /**
  * Which device gets which push: each new bell row to its receiver, or to
  * every member whose role sees it, on the devices with its group on, and
  * only to members who set up 2FA when the shop requires it
- * (lib/staff-push/recipients.ts). Reads only; nothing while this server
- * has no VAPID keys.
+ * (lib/staff-push/recipients.ts). Reads only; a browser only while this
+ * server has VAPID keys, an app only while it has the FCM account.
  */
 export async function planFeedPush(
   container: Pick<MedusaContainer, "resolve">,
   ids: string[]
 ): Promise<PushSend[]> {
-  if (!vapidOf()) {
-    if (!saidOff) {
-      saidOff = true
-      logger.info({ event: "staff_push.off", reason: "vapid_not_set" })
-    }
+  const on = kindsOn()
+  if (!on.web && !on.fcm) {
     return []
   }
   const service = container.resolve<StaffPushModuleService>(STAFF_PUSH_MODULE)
-  const devices = (await service.listStaffPushDevices(
-    {},
-    { select: ["id", "user_id", "groups"], take: MAX_DEVICES }
-  )) as Pick<StaffPushDeviceRow, "id" | "user_id" | "groups">[]
+  const devices = (
+    (await service.listStaffPushDevices(
+      {},
+      { select: ["id", "user_id", "groups", "kind"], take: MAX_DEVICES }
+    )) as Pick<StaffPushDeviceRow, "id" | "user_id" | "groups" | "kind">[]
+  ).filter((device) => (device.kind === "fcm" ? on.fcm : on.web))
   if (devices.length === 0 || ids.length === 0) {
     return []
   }

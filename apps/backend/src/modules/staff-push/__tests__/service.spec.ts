@@ -79,6 +79,32 @@ moduleIntegrationTestRunner<StaffPushModuleService>({
 
     it("reads a seal it cannot open as no subscription", () => {
       expect(service.subscriptionOf({ sealed: "bm90IGEgc2VhbA==" })).toBeNull()
+      expect(service.fcmTokenOf({ sealed: "bm90IGEgc2VhbA==" })).toBeNull()
+    })
+
+    it("keeps a store app's token sealed, one row per token, never read as a browser's (adr/0094 §9)", async () => {
+      const token = `app-token:APA91b${"t".repeat(140)}`
+      const { device } = await service.register({
+        user_id: "user_1",
+        fcm: { token, platform: "ios" },
+        label: "iPhone",
+        default_groups: ["orders"],
+      })
+      expect(device).toMatchObject({ kind: "fcm", user_id: "user_1", failure_count: 0 })
+      expect(device.sealed).not.toContain(token)
+      expect(device.endpoint_hash).toBe(service.fcmTokenHashOf(token))
+      expect(device.endpoint_hash).not.toBe(service.endpointHashOf(token))
+      expect(service.fcmTokenOf(device)).toEqual({ token, platform: "ios" })
+      expect(service.subscriptionOf(device)).toBeNull()
+
+      const again = await service.register({
+        user_id: "user_1",
+        fcm: { token, platform: "ios" },
+        label: "iPhone (yeni)",
+        default_groups: ["orders", "stock"],
+      })
+      expect(again.device.id).toBe(device.id)
+      expect(groupsOf(again.device)).toEqual(["orders"])
     })
   },
 })

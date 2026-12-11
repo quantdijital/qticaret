@@ -10,7 +10,7 @@ import type { WorkflowData } from "@medusajs/framework/workflows-sdk"
 import { STAFF_PUSH_MODULE } from "../../modules/staff-push"
 import type StaffPushModuleService from "../../modules/staff-push/service"
 import { groupsOf } from "../../modules/staff-push/service"
-import type { PushSubscriptionValue, StaffPushDeviceRow } from "../../modules/staff-push/service"
+import type { RegisterDeviceInput, StaffPushDeviceRow } from "../../modules/staff-push/service"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -84,16 +84,11 @@ const recreate = (row: StaffPushDeviceRow) => ({
   failure_count: row.failure_count,
 })
 
-interface RegisterInput {
-  user_id: string
-  subscription: PushSubscriptionValue
-  label: string
-  groups?: string[] | undefined
-  default_groups: string[]
-}
+/** A browser's subscription or an app's FCM token (adr/0094 §9), for the member. */
+type RegisterInput = RegisterDeviceInput
 
 /**
- * The browser's subscription saved for the member (taken over if another
+ * The browser's subscription or the app's token saved for the member (taken over if another
  * had it), then the member's oldest devices past `MAX_DEVICES_PER_MEMBER`
  * dropped. Undone: the row as it was, or none. A device dropped for room
  * is not brought back: it was the one least used, and registers again.
