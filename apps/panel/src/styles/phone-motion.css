@@ -1,0 +1,53 @@
+/*
+ * The phone's movement between screens (spec §6; `phone-transitions.ts`
+ * chooses the type): only the page slides, the top and tab bars stay; a
+ * push comes in from the right over the old page drifting left, a pop
+ * the other way. 250 ms; none with reduced motion or wider than a phone
+ * (the router starts no transition there).
+ */
+@media (max-width: 767.98px) and (prefers-reduced-motion: no-preference) {
+  #content {
+    view-transition-name: page;
+  }
+
+  ::view-transition-group(page) {
+    animation-duration: 250ms;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  html:active-view-transition-type(push)::view-transition-new(page) {
+    animation: 250ms cubic-bezier(0.2, 0.8, 0.2, 1) both phone-in-right;
+  }
+  html:active-view-transition-type(push)::view-transition-old(page) {
+    animation: 250ms cubic-bezier(0.2, 0.8, 0.2, 1) both phone-out-left;
+  }
+  html:active-view-transition-type(pop)::view-transition-new(page) {
+    animation: 250ms cubic-bezier(0.2, 0.8, 0.2, 1) both phone-in-left;
+  }
+  html:active-view-transition-type(pop)::view-transition-old(page) {
+    animation: 250ms cubic-bezier(0.2, 0.8, 0.2, 1) both phone-out-right;
+  }
+}
+
+@keyframes phone-in-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes phone-out-left {
+  to {
+    transform: translateX(-30%);
+    opacity: 0.6;
+  }
+}
+@keyframes phone-in-left {
+  from {
+    transform: translateX(-30%);
+    opacity: 0.6;
+  }
+}
+@keyframes phone-out-right {
+  to {
+    transform: translateX(100%);
+  }
+}

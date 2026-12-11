@@ -5,7 +5,7 @@ import { Command as CommandPrimitive } from "cmdk"
 import { cn } from "../lib/utils"
 import { SearchIcon } from "lucide-react"
 
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./dialog"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./dialog"
 
 function Command({ className, ...props }: React.ComponentProps<typeof CommandPrimitive>) {
   return (
@@ -38,10 +38,11 @@ function CommandDialog({
 }) {
   return (
     <Dialog {...props}>
-      <DialogHeader className="sr-only">
+      {/* A plain hidden box: the header's sticky margins pushed it 8 px past a tablet's edge */}
+      <div className="sr-only">
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
-      </DialogHeader>
+      </div>
       <DialogContent
         placement="center"
         className={cn("overflow-hidden p-0 sm:p-0", className)}

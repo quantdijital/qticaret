@@ -19110,6 +19110,7 @@
       "all": "All",
       "noOrders": "No orders yet"
     },
+    "refreshing": "Refreshing",
     "tabs": {
       "overview": "Summary",
       "orders": "Orders",
