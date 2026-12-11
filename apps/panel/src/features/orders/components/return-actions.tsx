@@ -20,6 +20,7 @@ import type { ReturnRequest } from "@/features/orders/api/returns"
 import { allRefused } from "@/features/orders/return-facts"
 import { giftLineIds, isGiftRequest, requestCancellable } from "@/features/orders/return-rules"
 import { errorText } from "@/lib/errors"
+import { prepareTab, showFile } from "@/lib/open-tab"
 
 const R = "orders.returns"
 
@@ -142,15 +143,11 @@ export function ReturnActions({
       key: "label",
       label: t(`${R}.label`),
       run: () => {
-        const tab = window.open("", "_blank")
+        // A link from the server, not a blob: the installed panel's sheet opens it too
+        const tab = prepareTab({ blob: false })
         label.mutate(request.id, {
           onSuccess: (url) => {
-            if (tab) {
-              tab.opener = null
-              tab.location.href = url
-            } else {
-              window.location.assign(url)
-            }
+            showFile(tab, url, "label.pdf")
           },
           onError: (failure) => {
             tab?.close()
