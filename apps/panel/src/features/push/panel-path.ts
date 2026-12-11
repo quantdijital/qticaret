@@ -10,7 +10,9 @@ const PATH_MAX = 2048
  * never `//` (another host), never a backslash (`/\host` reads as `//host`
  * to a URL parser), never a space or control character (a parser drops a
  * tab or new line, `/\t/host` turning into `//host`). An absolute URL
- * (`https:`, `javascript:`, any `scheme:`) never starts with `/`.
+ * (`https:`, `javascript:`, any `scheme:`) never starts with `/`. The web
+ * panel's service worker taps (use-push-messages.ts) and the sign-in's
+ * `redirect` (features/auth/login-search.ts) take the same paths.
  */
 export function isAppPanelPath(value: unknown): value is string {
   return (
