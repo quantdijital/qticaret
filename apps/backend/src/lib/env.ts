@@ -15,6 +15,7 @@ import { CREDENTIALS_KEYS_ENV, checkCredentialKeysEnv } from "./integrations/cre
 import { parseDsn } from "./error-tracking/dsn"
 import { RUNTIME_ENV, checkRuntimeEnv } from "./runtime/env"
 import { LOG_LEVELS } from "./logging/levels"
+import { staffAppOrigins } from "./staff/app-session/origins"
 import { TURNSTILE_ENV, checkTurnstileEnv } from "./security/turnstile/env"
 
 /**
@@ -53,6 +54,8 @@ const envSchema = z.object({
   STORE_CORS: originList,
   ADMIN_CORS: originList,
   AUTH_CORS: originList,
+  // adr/0094 Ek 2026-12-11 §3: the staff app's origins, added to the admin and auth CORS only
+  STAFF_APP_ORIGINS: staffAppOrigins,
   JWT_SECRET: secret,
   COOKIE_SECRET: secret,
   PII_ENCRYPTION_KEY: key256,

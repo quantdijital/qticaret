@@ -784,6 +784,12 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "This change takes the code from your authenticator app, not the password.",
   "staff.mfa_code_used": "This code was used; enter the app's next code.",
   "staff.reauth_locked": "Too many tries; try again a little later.",
+  // adr/0094 Ek 2026-12-11: the staff app's sign-in
+  "staff_app.session_ended": "Your app session has ended. Sign in again.",
+  "staff_app.route_closed": "This cannot be done with an app session.",
+  "staff_app.sign_in_required":
+    "Your sign-in has expired. Sign in again with your e-mail and password.",
+  "staff_app.refresh_invalid": "Your session could not be renewed. Sign in again.",
   "staff.sign_in_lockout": "Too many failed attempts. Try again in {{minutes}} min.",
   "staff.forbidden": "Your role does not allow this.",
   "staff.last_owner":
