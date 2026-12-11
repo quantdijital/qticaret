@@ -10,6 +10,7 @@ import type {
 import type { StatusTone } from "@qticaret/admin-ui/patterns/status-badge"
 import { ALERTS_KEY } from "@/features/notifications/api"
 import { sdk } from "@/lib/sdk"
+import { apiFetch } from "@/lib/connection"
 
 export { SUPPORT_CATEGORIES, SUPPORT_STATES }
 export type { SupportAttachment, SupportCategory, SupportMessage, SupportState, SupportSummary }
@@ -137,7 +138,7 @@ export const numberOf = (request: Pick<SupportSummary, "number">) => `#${String(
  * would send the body as JSON.
  */
 export async function uploadSupportImage(file: File): Promise<SupportAttachment> {
-  const response = await fetch(`${BASE}/attachments`, {
+  const response = await apiFetch(`${BASE}/attachments`, {
     method: "POST",
     credentials: "same-origin",
     headers: { "content-type": file.type || "application/octet-stream" },

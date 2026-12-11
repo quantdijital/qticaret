@@ -34,6 +34,7 @@ import type { OptionsForm } from "@/features/marketplaces/import/import-model"
 import { SwitchRow } from "@/features/marketplaces/import/import-parts"
 import { formatLira } from "@/features/marketplaces/price-rule"
 import { errorText } from "@/lib/errors"
+import { purchasesAllowed } from "@/lib/connection"
 
 const M = "marketplaces.import.options"
 const PLAN_LIMIT = "marketplaces.import_plan_limit"
@@ -204,7 +205,7 @@ export function ImportOptionsStep({
                 ? t(serverErrorKey(code), { defaultValue: errorText(t, start.error) })
                 : errorText(t, start.error)}
           </AlertDescription>
-          {code === PLAN_LIMIT && canSeePlan ? (
+          {code === PLAN_LIMIT && canSeePlan && purchasesAllowed() ? (
             <AlertAction>
               <Button asChild size="sm" variant="outline">
                 <Link to="/settings/subscription">{t(`${M}.seePlan`)}</Link>

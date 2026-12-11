@@ -151,6 +151,30 @@
       "footer": "For the shop team's authorised accounts only."
     }
   },
+  "appEntry": {
+    "title": "Find your shop",
+    "subtitle": "Enter the e-mail address you use on the shop team; we will send you a sign-in code.",
+    "email": "E-mail",
+    "sendCode": "Send code",
+    "codeTitle": "Check your e-mail",
+    "codeSubtitle": "If {{email}} is on a shop team, a code arrives within a few minutes.",
+    "code": "Sign-in code",
+    "codeHint": "The 6-digit code in the e-mail; valid for 10 minutes.",
+    "verify": "Show shops",
+    "codeInvalid": "The code is wrong or has expired.",
+    "otherEmail": "Use another e-mail",
+    "shopsTitle": "Choose a shop",
+    "shopsSubtitle": "Choose the shop to sign in to; this device remembers your choice.",
+    "noShops": "No open shop is linked to this e-mail.",
+    "addShop": "Add another shop",
+    "back": "Back",
+    "unconfigured": "The app's entry address is not set.",
+    "rateLimited": "Too many attempts; try again a little later.",
+    "shopCode": "Shop code",
+    "change": "Change shop",
+    "menuLabel": "Shops",
+    "menuAdd": "Add shop"
+  },
   "dashboard": {
     "title": "Overview",
     "install": {

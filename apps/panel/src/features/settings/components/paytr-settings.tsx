@@ -21,6 +21,7 @@ import {
   secretsRequired,
 } from "@/features/settings/payments"
 import type { PaytrFormValues } from "@/features/settings/payments"
+import { apiOrigin } from "@/lib/connection"
 
 const P = "settings.payments.paytr"
 
@@ -107,7 +108,7 @@ export function PaytrSettings({
       >
         <NotificationAddress
           id="paytr-notification-url"
-          url={paytrNotificationUrl(window.location.origin)}
+          url={paytrNotificationUrl(apiOrigin())}
           label={t(`${P}.notification.title`)}
           hint={t(`${P}.notification.where`)}
         />

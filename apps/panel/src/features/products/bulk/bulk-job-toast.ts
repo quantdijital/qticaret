@@ -3,6 +3,7 @@ import { toast } from "sonner"
 import type { BulkSummary } from "@/features/products/api/bulk"
 import { finishedJob } from "@/features/products/api/sheets"
 import { jobResultUrl } from "@/features/settings/api/activity"
+import { apiUrl, openDownload } from "@/lib/connection"
 import { errorText } from "@/lib/errors"
 import { formatCount } from "@qticaret/admin-ui/lib/format"
 
@@ -11,11 +12,11 @@ const count = (value: number) => ({ count: value, formatted: formatCount(value) 
 // The report's link lives a few minutes: asked for on the click, only a web link followed
 async function openReport(t: TFunction, jobId: string) {
   try {
-    const url = new URL(await jobResultUrl(jobId), window.location.origin)
+    const url = apiUrl(await jobResultUrl(jobId))
     if (url.protocol !== "https:" && url.protocol !== "http:") {
       throw new Error("unexpected link")
     }
-    window.location.assign(url.href)
+    await openDownload(url)
   } catch (failure) {
     toast.error(errorText(t, failure))
   }

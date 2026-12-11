@@ -1,6 +1,7 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query"
 import { responseFailure } from "@/lib/errors"
 import { sdk } from "@/lib/sdk"
+import { apiFetch } from "@/lib/connection"
 
 /** Site search's synonym groups (adr/0056, `/admin/search/synonyms`). */
 
@@ -57,7 +58,7 @@ function useSynonymsInvalidation() {
  * characters…) in the panel's own words by its key (`code`, adr/0021).
  */
 async function write<T>(path: string, method: "POST" | "DELETE", body?: unknown): Promise<T> {
-  const response = await fetch(path, {
+  const response = await apiFetch(path, {
     method,
     credentials: "same-origin",
     headers: {

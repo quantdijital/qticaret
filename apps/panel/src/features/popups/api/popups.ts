@@ -2,6 +2,7 @@ import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@ta
 import { responseFailure } from "@/lib/errors"
 import { sdk } from "@/lib/sdk"
 import type { Popup, PopupDetail, PopupInput, PopupList, PopupType } from "./types"
+import { apiFetch } from "@/lib/connection"
 
 export const POPUPS_PAGE_SIZE = 50
 
@@ -46,7 +47,7 @@ export const popupQuery = (id: string) =>
  * refusal under its field (`popups.promotion_unknown`, `popups.image_unknown`).
  */
 export async function savePopup(url: string, input: Partial<PopupInput>): Promise<PopupDetail> {
-  const response = await fetch(url, {
+  const response = await apiFetch(url, {
     method: "POST",
     credentials: "same-origin",
     headers: { "content-type": "application/json", accept: "application/json" },

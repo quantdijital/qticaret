@@ -2,6 +2,7 @@ import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query
 import { responseFailure } from "@/lib/errors"
 import { withReauth } from "@/lib/reauth"
 import { sdk } from "@/lib/sdk"
+import { apiFetch } from "@/lib/connection"
 
 /** An invoice record (F8, adr/0034): no buyer in it. */
 export interface InvoiceRecord {
@@ -187,7 +188,7 @@ export const useWaiveReturnDocument = () =>
 /** Its PDF, sent as it is: the SDK would send a body as JSON. */
 export const useUploadInvoicePdf = () =>
   useInvoiceMutation(async ({ id, file }: { id: string; file: File }) => {
-    const response = await fetch(path(id, "pdf"), {
+    const response = await apiFetch(path(id, "pdf"), {
       method: "POST",
       credentials: "same-origin",
       headers: { "content-type": "application/pdf" },
@@ -200,7 +201,7 @@ export const useUploadInvoicePdf = () =>
 
 /** The invoice's PDF as a link for this page (a recorded read). */
 export async function invoicePdfUrl(id: string): Promise<string> {
-  const response = await fetch(path(id, "pdf"), { credentials: "same-origin" })
+  const response = await apiFetch(path(id, "pdf"), { credentials: "same-origin" })
   if (!response.ok) {
     await failed(response)
   }

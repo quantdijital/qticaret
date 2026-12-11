@@ -21,9 +21,22 @@ const BACKEND_PATHS = ["/admin", "/auth", "/store", "/static", "/health", "/goog
 // (a key starting with `^` is a pattern to Vite; a plain one matches any prefix)
 const segment = (path: string) => `^${path}(?:[/?]|$)`
 
-export default defineConfig({
+/**
+ * `--mode app`: the Capacitor app's build (adr/0094 Ek 2026-12-11), its
+ * own output for `apps/panel-app` to bundle. The same code; the build
+ * target is fixed here, not in an env file.
+ */
+const APP_MODE = "app"
+
+export default defineConfig(({ mode }) => ({
   plugins: [tanstackRouter({ target: "react", autoCodeSplitting: true }), react(), tailwindcss()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+  ...(mode === APP_MODE
+    ? {
+        define: { "import.meta.env.VITE_TARGET": JSON.stringify(APP_MODE) },
+        build: { outDir: "dist-app" },
+      }
+    : {}),
   server: {
     port: PORT,
     proxy: Object.fromEntries(
@@ -42,4 +55,4 @@ export default defineConfig({
     // does: the same tests, more room (the default 5 s stays everywhere else)
     testTimeout: process.env["CI"] ? 15_000 : 5_000,
   },
-})
+}))

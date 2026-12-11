@@ -50,3 +50,6 @@ test-results/
 
 # Müşteri kaynak dosyaları (dışa aktarmalar, tedarikçi belgeleri): depoya girmez
 docs/gecis/*/kaynak/
+
+# The panel built for the Capacitor app (adr/0094), bundled by apps/panel-app
+apps/panel/dist-app/

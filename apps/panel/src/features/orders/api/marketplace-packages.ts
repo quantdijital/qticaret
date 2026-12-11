@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query"
 import { responseFailure } from "@/lib/errors"
 import { sdk } from "@/lib/sdk"
+import { apiFetch } from "@/lib/connection"
 
 /** What the marketplace was last told about a package (T-P7a). */
 export type PushStep = "picking" | "invoiced" | "tracking"
@@ -119,7 +120,7 @@ export function useUploadMarketplaceInvoicePdf(orderId: string) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: async (file: File) => {
-      const response = await fetch(`${rootOf(orderId)}/invoice-file`, {
+      const response = await apiFetch(`${rootOf(orderId)}/invoice-file`, {
         method: "POST",
         credentials: "same-origin",
         headers: { "content-type": "application/pdf" },

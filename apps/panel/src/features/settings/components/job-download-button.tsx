@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { jobResultUrl } from "@/features/settings/api/activity"
 import type { AsyncJob } from "@/features/settings/api/activity"
+import { apiUrl, openDownload } from "@/lib/connection"
 import { errorText } from "@/lib/errors"
 
 interface JobDownloadButtonProps {
@@ -25,11 +26,11 @@ export function JobDownloadButton({ job, label, link }: JobDownloadButtonProps) 
     setBusy(true)
     try {
       // The link lives a few minutes: fetched on demand, never kept; only web links are followed
-      const url = new URL(await (link ? link() : jobResultUrl(job.id)), window.location.origin)
+      const url = apiUrl(await (link ? link() : jobResultUrl(job.id)))
       if (url.protocol !== "https:" && url.protocol !== "http:") {
         throw new Error("unexpected link")
       }
-      window.location.assign(url.href)
+      await openDownload(url)
     } catch (failure) {
       toast.error(errorText(t, failure))
     } finally {

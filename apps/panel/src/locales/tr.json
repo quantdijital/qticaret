@@ -151,6 +151,30 @@
       "footer": "Yalnızca mağaza ekibinin yetkili hesapları içindir."
     }
   },
+  "appEntry": {
+    "title": "Mağazanızı bulun",
+    "subtitle": "Mağaza ekibinde kayıtlı e-posta adresinizi yazın; size bir giriş kodu gönderelim.",
+    "email": "E-posta",
+    "sendCode": "Kod gönder",
+    "codeTitle": "E-postanızı kontrol edin",
+    "codeSubtitle": "{{email}} adresi bir mağaza ekibindeyse birkaç dakika içinde bir kod gelir.",
+    "code": "Giriş kodu",
+    "codeHint": "E-postadaki 6 haneli kod; 10 dakika geçerlidir.",
+    "verify": "Mağazaları göster",
+    "codeInvalid": "Kod doğru değil ya da süresi geçti.",
+    "otherEmail": "Başka e-posta kullan",
+    "shopsTitle": "Mağaza seçin",
+    "shopsSubtitle": "Giriş yapacağınız mağazayı seçin; seçiminiz bu cihazda hatırlanır.",
+    "noShops": "Bu e-postaya bağlı açık bir mağaza bulunamadı.",
+    "addShop": "Başka mağaza ekle",
+    "back": "Geri",
+    "unconfigured": "Uygulamanın giriş adresi ayarlanmamış.",
+    "rateLimited": "Çok fazla deneme yapıldı; biraz sonra yeniden deneyin.",
+    "shopCode": "Mağaza kodu",
+    "change": "Mağaza değiştir",
+    "menuLabel": "Mağazalar",
+    "menuAdd": "Mağaza ekle"
+  },
   "dashboard": {
     "title": "Genel bakış",
     "install": {

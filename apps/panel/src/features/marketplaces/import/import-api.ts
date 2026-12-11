@@ -4,6 +4,7 @@ import type { MarketplaceChannel } from "@/features/marketplaces/channels"
 import { listingsKeyOf } from "@/features/marketplaces/listings-api"
 import { responseFailure } from "@/lib/errors"
 import { sdk } from "@/lib/sdk"
+import { apiFetch } from "@/lib/connection"
 
 /**
  * "Pazaryerinden ürün çek" (adr/0092 Ek 2026-12-03, contract v1): a run
@@ -213,7 +214,7 @@ export const itemCountQuery = (
  * limit or a missing account in their own words.
  */
 export async function post<T>(path: string, body: unknown): Promise<T> {
-  const response = await fetch(path, {
+  const response = await apiFetch(path, {
     method: "POST",
     credentials: "same-origin",
     headers: { "content-type": "application/json", accept: "application/json" },

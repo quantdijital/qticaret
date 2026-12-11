@@ -19,6 +19,7 @@ import { BirfaturaTokenDialog } from "@/features/settings/components/birfatura-t
 import { NotificationAddress } from "@/features/settings/components/notification-address"
 import { errorText } from "@/lib/errors"
 import { formatDateTime } from "@qticaret/admin-ui/lib/format"
+import { apiOrigin } from "@/lib/connection"
 
 const B = "settings.einvoice.birfatura"
 
@@ -105,7 +106,7 @@ export function BirfaturaConnection({ className }: { className?: string }) {
             <span className="text-sm font-medium">{t(`${B}.site`)}</span>
             <NotificationAddress
               id="birfatura-site"
-              url={birfaturaSiteUrl(window.location.origin)}
+              url={birfaturaSiteUrl(apiOrigin())}
               label={t(`${B}.site`)}
               hint={t(`${B}.siteHint`)}
             />

@@ -16,6 +16,7 @@ import {
 } from "@/features/email-credits/api/email-credits"
 import type { EmailCreditsWallet } from "@/features/email-credits/api/email-credits"
 import { EmailPackDialog } from "./email-pack-dialog"
+import { purchasesAllowed } from "@/lib/connection"
 
 const E = "emailCredits"
 
@@ -39,7 +40,8 @@ export function EmailCreditsCard() {
   const owner = role === "owner"
   const exhausted = wallet.remaining === 0
   const pending = wallet.pending_order
-  const canBuy = owner && pending === null && wallet.packs.length > 0
+  // Packs are bought on the web panel only (purchasesAllowed)
+  const canBuy = purchasesAllowed() && owner && pending === null && wallet.packs.length > 0
 
   return (
     <SectionCard
@@ -67,7 +69,7 @@ export function EmailCreditsCard() {
           ) : null}
           <Balance wallet={wallet} />
         </div>
-        {pending ? (
+        {pending && purchasesAllowed() ? (
           <Alert role="status">
             <Hourglass aria-hidden="true" />
             <AlertDescription className="text-foreground">
@@ -81,7 +83,7 @@ export function EmailCreditsCard() {
             </AlertDescription>
           </Alert>
         ) : null}
-        {owner && pending === null && wallet.packs.length === 0 ? (
+        {purchasesAllowed() && owner && pending === null && wallet.packs.length === 0 ? (
           <p className="text-muted-foreground">{t(`${E}.noPacks`)}</p>
         ) : null}
       </div>

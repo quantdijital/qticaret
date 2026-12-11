@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import { PLAN_KEY } from "@/features/settings/api/plan"
 import { errorText } from "@/lib/errors"
+import { purchasesAllowed } from "@/lib/connection"
 
 /** The backend's key for a write past the package's limit (adr/0061 Ek C14). */
 export const PLAN_LIMIT_REACHED = "plan.limit_reached"
@@ -41,6 +42,10 @@ export function usePlanFailureToast(): (failure: unknown) => void {
       return
     }
     void client.invalidateQueries({ queryKey: PLAN_KEY })
+    if (!purchasesAllowed()) {
+      toast.error(errorText(t, failure))
+      return
+    }
     toast.error(errorText(t, failure), {
       action: (
         <Link to="/settings/subscription" className="text-sm font-medium underline">
