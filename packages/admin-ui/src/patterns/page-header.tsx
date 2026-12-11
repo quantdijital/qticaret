@@ -1,42 +1,13 @@
 import { Link } from "@tanstack/react-router"
 import { ArrowLeft } from "lucide-react"
-import { Fragment, useLayoutEffect, useRef } from "react"
-import type { ReactNode } from "react"
+import { useLayoutEffect, useRef } from "react"
 import { useDocumentTitle } from "../hooks/use-document-title"
+import { useIsMobile } from "../hooks/use-mobile"
 import { cn } from "../lib/utils"
-
-interface PageHeaderProps {
-  title: string
-  /** One sentence; none when the title says it all. */
-  description?: string | undefined
-  /**
-   * A short line of live data under the title instead of an explanation
-   * ("128 sipariş · 3'ü kargo bekliyor"): muted, one line, tabular figures.
-   * Several parts are joined with a middle dot.
-   */
-  meta?: ReactNode | ReactNode[]
-  /** The page's one primary action; secondary ones belong in a menu. */
-  action?: ReactNode
-  /** Next to the title: a status badge. */
-  badge?: ReactNode
-  /**
-   * The list this page belongs to, in the view it came from (`search`).
-   * `inline`: a small arrow button before the title instead of a line of
-   * its own over it (a long editor, where that line is a row lost); its
-   * `label` is then the button's accessible name ("Ürünlere dön").
-   */
-  back?:
-    { to: string; search?: Record<string, string>; label: string; inline?: boolean } | undefined
-  /**
-   * Held under the top bar while the page scrolls (a long editor whose
-   * save sits in the header, WordPress's): the title keeps one line, the
-   * back link scrolls away. Its height is the page's `--page-header-height`,
-   * so what sticks under it (a section bar, a side column) stands below.
-   * The header must sit straight in the page's column (`flex-col` with
-   * `--grid-gap`): it sticks within that.
-   */
-  sticky?: boolean
-}
+import { useMobileBar } from "../hooks/use-mobile-bar"
+import { MetaLine } from "./page-header-parts"
+import { MobilePageHeader } from "./page-header-mobile"
+import type { PageHeaderProps } from "./page-header-parts"
 
 /** A sticky header's height, kept on the page while it is drawn. */
 function useHeaderHeight(sticky: boolean) {
@@ -61,29 +32,6 @@ function useHeaderHeight(sticky: boolean) {
   return ref
 }
 
-/** The header's live-data line: its parts in one muted line, a middle dot between them. */
-function MetaLine({ meta }: { meta: PageHeaderProps["meta"] }) {
-  const parts = (Array.isArray(meta) ? meta : [meta]).filter(
-    (part) => part !== null && part !== undefined && part !== false && part !== ""
-  )
-  if (parts.length === 0) {
-    return null
-  }
-  return (
-    <p
-      data-slot="page-header-meta"
-      className="tabular flex min-w-0 flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground"
-    >
-      {parts.map((part, index) => (
-        <Fragment key={index}>
-          {index > 0 ? <span aria-hidden="true">·</span> : null}
-          <span className="min-w-0">{part}</span>
-        </Fragment>
-      ))}
-    </p>
-  )
-}
-
 /** Every page starts with it (docs/18 §7); its title is the browser tab's too. */
 export function PageHeader({
   title,
@@ -95,7 +43,23 @@ export function PageHeader({
   sticky = false,
 }: PageHeaderProps) {
   useDocumentTitle(title)
-  const ref = useHeaderHeight(sticky)
+  // A phone with the app shell's top bar: the header draws into it (spec §4)
+  const mobile = useIsMobile()
+  const bar = useMobileBar()
+  const phone = mobile && bar.host
+  const ref = useHeaderHeight(sticky && !phone)
+  if (phone) {
+    return (
+      <MobilePageHeader
+        title={title}
+        description={description}
+        meta={meta}
+        action={action}
+        badge={badge}
+        back={back}
+      />
+    )
+  }
   const inline = back?.inline === true
   const backButton =
     back && inline ? (

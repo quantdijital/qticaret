@@ -90,5 +90,9 @@
     "image": "Görsel",
     "open": "Görseli büyüt: {{name}}",
     "dropHere": "Görselleri buraya bırakın"
+  },
+  "mobile": {
+    "back": "Geri",
+    "tabs": "Sekmeler"
   }
 }

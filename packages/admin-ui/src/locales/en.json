@@ -90,5 +90,9 @@
     "image": "Image",
     "open": "Enlarge image: {{name}}",
     "dropHere": "Drop images here"
+  },
+  "mobile": {
+    "back": "Back",
+    "tabs": "Tabs"
   }
 }

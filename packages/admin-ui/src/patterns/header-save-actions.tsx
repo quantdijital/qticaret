@@ -1,11 +1,14 @@
 import { Loader2 } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { useIsMobile } from "../hooks/use-mobile"
 import { ADMIN_UI_NS } from "../i18n"
 import { Button } from "../ui/button"
+import { ActionBar } from "./action-bar"
 import { ConfirmDialog } from "./confirm-dialog"
 import { useDirtyRegistry } from "./dirty-registry"
 import { LeaveGuard } from "./leave-guard"
+import { useMobileBar } from "../hooks/use-mobile-bar"
 
 // Inside a dialog (a variant's), ⌘S is that form's business, not the page's
 const inDialog = (target: EventTarget | null): boolean =>
@@ -27,6 +30,9 @@ export function HeaderSaveActions() {
   const { t } = useTranslation(ADMIN_UI_NS)
   const registry = useDirtyRegistry()
   const [asking, setAsking] = useState(false)
+  // A phone with the app shell: the save is the screen's action bar (spec §8)
+  const mobile = useIsMobile()
+  const bar = useMobileBar()
   const dirty = registry?.now.dirty ?? 0
   const saving = registry?.now.saving ?? false
   useEffect(() => {
@@ -55,13 +61,8 @@ export function HeaderSaveActions() {
     return null
   }
   const changed = dirty > 0
-  return (
-    <div
-      role="group"
-      aria-label={t("headerSave.label")}
-      data-header-save=""
-      className="flex items-center gap-2"
-    >
+  const buttons = (
+    <>
       {/* Read out as it changes, never drawn: the header row stays short (the owner 2026-11-26) */}
       <p aria-live="polite" className="sr-only">
         {changed ? t("headerSave.changes", { count: dirty }) : null}
@@ -89,6 +90,10 @@ export function HeaderSaveActions() {
         {saving ? <Loader2 className="animate-spin" /> : null}
         {changed || saving ? t("common.save") : t("headerSave.saved")}
       </Button>
+    </>
+  )
+  const guard = (
+    <>
       <LeaveGuard when={changed && !saving} />
       <ConfirmDialog
         open={asking}
@@ -102,6 +107,32 @@ export function HeaderSaveActions() {
           registry.resetAll()
         }}
       />
+    </>
+  )
+  if (mobile && bar.host) {
+    return (
+      <>
+        <ActionBar
+          role="group"
+          aria-label={t("headerSave.label")}
+          data-header-save=""
+          className="[&>[data-slot=button]:last-of-type]:flex-1"
+        >
+          {buttons}
+        </ActionBar>
+        {guard}
+      </>
+    )
+  }
+  return (
+    <div
+      role="group"
+      aria-label={t("headerSave.label")}
+      data-header-save=""
+      className="flex items-center gap-2"
+    >
+      {buttons}
+      {guard}
     </div>
   )
 }

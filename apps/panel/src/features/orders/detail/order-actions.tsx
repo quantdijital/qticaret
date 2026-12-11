@@ -13,6 +13,7 @@ import {
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { ActionBar } from "@qticaret/admin-ui/patterns/action-bar"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { cn } from "@qticaret/admin-ui/lib/utils"
 import {
@@ -172,19 +173,16 @@ export function OrderActions({
   const all = [...print, ...entries]
   return (
     <>
-      {/* The page's last child, held to the screen's bottom while the page scrolls under it */}
-      <div
-        data-testid="order-action-bar"
-        className="sticky bottom-0 z-20 -mx-[var(--page-padding)] -mb-6 flex items-center gap-2 border-t bg-card/95 px-[var(--page-padding)] pt-3 pb-[max(0.75rem,var(--sab))] backdrop-blur-sm"
-      >
-        <NextStepButton model={model} className="h-11 min-w-0 flex-1" />
+      {/* Held to the screen's foot over the home indicator, in place of the tab bar (admin-ui ActionBar) */}
+      <ActionBar data-testid="order-action-bar">
+        <NextStepButton model={model} className="min-w-0 flex-1" />
         {all.length > 0 ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="outline"
                 aria-label={t("orders.actions.more")}
-                className={cn("h-11", model.rules.next === null && "flex-1")}
+                className={cn(model.rules.next === null && "flex-1")}
               >
                 <EllipsisVertical />
                 {t("orders.actions.moreShort")}
@@ -195,7 +193,7 @@ export function OrderActions({
             </DropdownMenuContent>
           </DropdownMenu>
         ) : null}
-      </div>
+      </ActionBar>
       {dialogs}
     </>
   )
