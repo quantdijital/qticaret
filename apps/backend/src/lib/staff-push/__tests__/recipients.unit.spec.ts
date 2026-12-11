@@ -82,7 +82,7 @@ describe("devicesFor", () => {
     { id: "dev_gone", user_id: "user_gone", groups: ["orders", "system"] },
   ]
   const ids = (alert: { trigger_type: string | null; receiver_id: string | null }) =>
-    devicesFor(alert, devices, roles).map((device) => device.id)
+    devicesFor(alert, devices, roles, null).map((device) => device.id)
 
   it("sends an open alert to every member's devices with its group on", () => {
     expect(ids({ trigger_type: "orders.new_order", receiver_id: null })).toEqual([
@@ -112,5 +112,26 @@ describe("devicesFor", () => {
       "dev_owner",
       "dev_ro",
     ])
+  })
+
+  // Security review B2 (PR #731)
+  describe("when the shop requires staff 2FA", () => {
+    const open = { trigger_type: "orders.new_order", receiver_id: null }
+
+    it("sends only to members who have set it up", () => {
+      expect(
+        devicesFor(open, devices, roles, new Set(["user_owner", "user_ro"])).map((d) => d.id)
+      ).toEqual(["dev_owner", "dev_ro"])
+    })
+
+    it("sends nothing to a member without it, even as the receiver", () => {
+      expect(
+        devicesFor({ ...open, receiver_id: "user_ops" }, devices, roles, new Set(["user_owner"]))
+      ).toEqual([])
+    })
+
+    it("sends nothing at all while no one has set it up", () => {
+      expect(devicesFor(open, devices, roles, new Set())).toEqual([])
+    })
   })
 })

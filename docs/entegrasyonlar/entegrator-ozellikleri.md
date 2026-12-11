@@ -121,7 +121,7 @@ Bizde: **MVP** planlı (T-P3…T-P8, N) · **Sonra** planda "sonra" · **Eksik**
 | Sorun listesi, gruplu bildirim, e-posta | Se (bildirim) | 5 | — | — | MVP (§3) | — | Rakiplerden ileride: pazaryeri metni aynen + tek tıkla yeniden dene |
 | Çok kullanıcı, rol | Se (tüm paketlerde) | 4 | — | — | Platform (`staff-roles`); kanal yetkisi (D) | 0.5 | MVP'ye ekle — "pazaryeri" izni: bağlantı/anahtar yalnız sahip |
 | Denetim kaydı | — | 3 | — | — | Platform (`audit-log`) | 0.5 | MVP'ye ekle — kural, anahtar, duraklatma değişiklikleri kayda |
-| Mobil uygulama | Se, Do | 3 | — | — | Eksik (panel duyarlı (D)) | 10+ | Yapma — duyarlı panel + push/e-posta bildirimi yeter; sipariş ekranının telefonda denetimi yeterli |
+| Mobil uygulama | Se, Do | 3 | — | — | Eksik (panel duyarlı (D)) | 10+ | adr/0094: önce panel PWA + personel push (bu notla aynı yön); sahip isteğiyle sonra App Store/Play kabuğu |
 | Eşitleme sağlığı, son eşitleme yaşı | — | 4 | — | — | MVP (§3) | — | — |
 | Çoklu mağaza (aynı kanalda 2 hesap) | En, SM | 2 | ✅ | ✅ | Bilinçli sınır (tek hesap) | 3 | Yapma (şimdilik) — talep gelirse |
 
@@ -151,7 +151,7 @@ Bizde: **MVP** planlı (T-P3…T-P8, N) · **Sonra** planda "sonra" · **Eksik**
 
 ### 5.3 Yapma
 
-Reklam yönetimi ve kampanya katılımı (API yok), ürün yorumları (API yok), ayrı mobil uygulama (duyarlı panel yeter), ERP bağlayıcıları (segment yok), aynı kanalda çoklu hesap (talep yok).
+Reklam yönetimi ve kampanya katılımı (API yok), ürün yorumları (API yok), ayrı mobil uygulama (duyarlı panel yeter; 2026-12-11'den beri adr/0094 yönetir), ERP bağlayıcıları (segment yok), aynı kanalda çoklu hesap (talep yok).
 
 ## 6. Kararlar (2026-12-01, sahip özerk karar yetkisi verdi)
 

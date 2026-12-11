@@ -2,11 +2,12 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 import { sendWebPush } from "../../lib/clients/web-push"
 import type { PushOutcome } from "../../lib/clients/web-push"
+import { pushEndpointOf } from "../../lib/staff-push/endpoint"
 import type { PushPayload } from "../../lib/staff-push/payload"
 import { vapidOf } from "../../lib/staff-push/vapid"
 import { STAFF_PUSH_MODULE } from "../../modules/staff-push"
 import type StaffPushModuleService from "../../modules/staff-push/service"
-import type { StaffPushDeviceRow } from "../../modules/staff-push/service"
+import type { PushSubscriptionValue, StaffPushDeviceRow } from "../../modules/staff-push/service"
 
 /** Failed sends in a row after which a device is dropped (adr/0094 §4). */
 export const MAX_FAILURES = 5
@@ -21,6 +22,16 @@ export interface PushSend {
 export interface PushResult {
   device_id: string
   outcome: PushOutcome
+}
+
+/**
+ * A sealed subscription as it is sent: its address checked again and in its
+ * canonical WHATWG form (security review B1), the one web-push's legacy
+ * parser reads the same way; an address no longer taken reads as none.
+ */
+function sendable(subscription: PushSubscriptionValue | null): PushSubscriptionValue | null {
+  const endpoint = subscription ? pushEndpointOf(subscription.endpoint) : null
+  return subscription && endpoint ? { ...subscription, endpoint } : null
 }
 
 /**
@@ -41,7 +52,7 @@ export async function sendPushes(
     { id: ids },
     { select: ["id", "sealed"], take: ids.length }
   )) as Pick<StaffPushDeviceRow, "id" | "sealed">[]
-  const subscriptions = new Map(rows.map((row) => [row.id, service.subscriptionOf(row)]))
+  const subscriptions = new Map(rows.map((row) => [row.id, sendable(service.subscriptionOf(row))]))
   // A device removed meanwhile: nothing to send, nothing to record
   const due = sends.filter((send) => subscriptions.has(send.device_id))
   const results: PushResult[] = []
@@ -164,6 +175,7 @@ export const recordPushOutcomesStep = createStep(
         sealed: row.sealed,
         label: row.label,
         groups: row.groups as Record<string, unknown>,
+        registered_at: new Date(row.registered_at),
       }))
     if (back.length > 0) {
       await service.updateStaffPushDevices(back)

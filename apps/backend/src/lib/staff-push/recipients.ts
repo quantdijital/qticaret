@@ -48,15 +48,23 @@ export interface DeviceTarget {
 /**
  * The devices an alert goes to. A member without a role (taken off the
  * team) gets nothing; another's own alert never reaches anyone else.
+ * `enrolled`: when the shop requires staff 2FA, the members who have set
+ * it up; one who has not gets nothing (security review B2, PR #731: their
+ * panel opens nothing until they do, so their phone gets nothing either).
+ * Null: the shop does not require it.
  */
 export function devicesFor<T extends DeviceTarget>(
   alert: AlertTarget,
   devices: readonly T[],
-  roles: ReadonlyMap<string, StaffRole>
+  roles: ReadonlyMap<string, StaffRole>,
+  enrolled: ReadonlySet<string> | null
 ): T[] {
   const group = groupOf(alert.trigger_type)
   return devices.filter((device) => {
     if (alert.receiver_id && device.user_id !== alert.receiver_id) {
+      return false
+    }
+    if (enrolled !== null && !enrolled.has(device.user_id)) {
       return false
     }
     const role = roles.get(device.user_id) ?? null

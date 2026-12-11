@@ -23,6 +23,7 @@ export interface StaffPushDeviceRow {
   label: string
   groups: unknown
   last_seen_at: Date | string
+  registered_at: Date | string
   failure_count: number
   created_at?: Date | string
 }
@@ -91,6 +92,7 @@ class StaffPushModuleService extends MedusaService({ StaffPushDevice }) {
     const endpoint_hash = this.endpointHashOf(input.subscription.endpoint)
     const rows = await this.listStaffPushDevices({ endpoint_hash }, { take: 1 })
     const before = (rows[0] as StaffPushDeviceRow | undefined) ?? null
+    const now = new Date()
     const groups = input.groups ?? (before?.user_id === input.user_id ? groupsOf(before) : null)
     const values = {
       user_id: input.user_id,
@@ -98,7 +100,9 @@ class StaffPushModuleService extends MedusaService({ StaffPushDevice }) {
       label: input.label,
       // A JSON column: the generated types read it as an object
       groups: (groups ?? input.default_groups) as unknown as Record<string, unknown>,
-      last_seen_at: new Date(),
+      // Registered now: the retention's clock starts again (security review B2)
+      last_seen_at: now,
+      registered_at: now,
       failure_count: 0,
     }
     const device = before

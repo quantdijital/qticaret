@@ -9,6 +9,7 @@ import { Modules } from "@medusajs/framework/utils"
 import { errorSummary, logger } from "../../lib/logging"
 import type { StaffMfaVars } from "../../lib/messaging/templates"
 import { sendMessageWorkflow } from "../../workflows/messaging/send-message"
+import { forgetPushDevicesOnSecurityChange } from "../../workflows/staff-push/retention"
 
 /**
  * Tells a staff member their 2FA changed (Y13), by e-mail to their own
@@ -60,6 +61,10 @@ export function noteMfaChange(change: "enabled" | "disabled") {
         res.on("finish", () => {
           if (res.statusCode === 200) {
             tellMfaChanged(req.scope, userId, change)
+            // 2FA off: the push devices registered under it go (security review B2, PR #731)
+            if (change === "disabled") {
+              void forgetPushDevicesOnSecurityChange(req.scope, userId)
+            }
           }
         })
       }

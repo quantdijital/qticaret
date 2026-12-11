@@ -1,7 +1,7 @@
 import { z } from "@medusajs/framework/zod"
 import { ALERT_GROUP_NAMES } from "../../../../../lib/notifications/feed"
 import { isCleanText } from "../../../../../lib/security/text"
-import { isPushEndpoint } from "../../../../../lib/staff-push/endpoint"
+import { pushEndpointOf } from "../../../../../lib/staff-push/endpoint"
 
 /** The device's name in the member's list: short, one line. */
 export const PUSH_LABEL_MAX = 60
@@ -23,7 +23,15 @@ export const AdminPostMyPushDevice = z
   .object({
     subscription: z
       .object({
-        endpoint: z.string().refine(isPushEndpoint, "staff_push.endpoint_invalid"),
+        // Its canonical WHATWG form goes on (security review B1): the one sealed and sent to
+        endpoint: z.string().transform((value, ctx) => {
+          const endpoint = pushEndpointOf(value)
+          if (endpoint === null) {
+            ctx.addIssue({ code: "custom", message: "staff_push.endpoint_invalid" })
+            return z.NEVER
+          }
+          return endpoint
+        }),
         expirationTime: z.number().nullable().optional(),
         keys: z
           .object({

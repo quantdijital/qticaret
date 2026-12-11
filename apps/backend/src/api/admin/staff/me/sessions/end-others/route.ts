@@ -1,4 +1,5 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { forgetPushDevicesOnSecurityChange } from "../../../../../../workflows/staff-push/retention"
 import { endOtherSessions } from "../../../../../http/staff-sessions"
 
 /**
@@ -7,5 +8,10 @@ import { endOtherSessions } from "../../../../../http/staff-sessions"
  * in, a session they do not recognise. Their own sessions only.
  */
 export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse): Promise<void> {
-  res.json({ ended: await endOtherSessions(req, req.auth_context.actor_id) })
+  const userId = req.auth_context.actor_id
+  const ended = await endOtherSessions(req, userId)
+  // Their push devices too (security review B2, PR #731): one a stranger's session
+  // registered goes with it; this browser registers again
+  await forgetPushDevicesOnSecurityChange(req.scope, userId)
+  res.json({ ended })
 }

@@ -98,6 +98,7 @@ describe("changesOf", () => {
     label: "Telefon",
     groups: ["orders"],
     last_seen_at: new Date(0),
+    registered_at: new Date(0),
     failure_count,
   })
 
@@ -177,5 +178,20 @@ describe("sendPushes", () => {
     ])
     expect(sendNotification).toHaveBeenCalledTimes(1)
     expect(sendNotification.mock.calls[0]?.[1]).toBe(JSON.stringify(PAYLOAD))
+  })
+
+  it("never sends to a sealed address no longer taken (security review B1)", async () => {
+    withVapid(true)
+    const service = {
+      listStaffPushDevices: jest.fn(() => Promise.resolve([{ id: "dev_odd", sealed: "x" }])),
+      subscriptionOf: () => ({
+        ...SUBSCRIPTION,
+        endpoint: "https://fcm.googleapis.com\t.evil.com/fcm/send/abc",
+      }),
+    }
+    await expect(
+      sendPushes({ resolve: () => service }, [{ device_id: "dev_odd", payload: PAYLOAD }])
+    ).resolves.toEqual([{ device_id: "dev_odd", outcome: "gone" }])
+    expect(sendNotification).not.toHaveBeenCalled()
   })
 })

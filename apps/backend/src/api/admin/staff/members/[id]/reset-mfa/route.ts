@@ -1,6 +1,7 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { MedusaError, Modules } from "@medusajs/framework/utils"
 import { ValidationError } from "../../../../../../lib/errors"
+import { forgetPushDevicesOnSecurityChange } from "../../../../../../workflows/staff-push/retention"
 import { resetStaffMfaWorkflow } from "../../../../../../workflows/staff/mfa"
 import { tellMfaChanged } from "../../../../../http/mfa-notice"
 import { endReauthWindows } from "../../../../../http/reauth-window"
@@ -24,6 +25,8 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
   const { result } = await resetStaffMfaWorkflow(req.scope).run({ input: { email: user.email } })
   // Their 2FA is off: a step-up window opened with it ends (adr/0040 Ek 2026-12-07)
   await endReauthWindows(id)
+  // And their push devices: the lost phone would keep getting alerts (security review B2)
+  await forgetPushDevicesOnSecurityChange(req.scope, id)
   if (result > 0) {
     tellMfaChanged(req.scope, id, "reset")
   }
