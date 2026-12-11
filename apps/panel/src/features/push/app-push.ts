@@ -123,12 +123,20 @@ async function dropToken(): Promise<boolean> {
   }
 }
 
-/** The notifications already shown, gone from the notification centre (best effort). */
+/** Shown notifications gone (best effort): FCM's, and Android's own (app-push-display.ts). */
 async function clearDelivered(): Promise<void> {
   try {
     await (await messaging()).FirebaseMessaging.removeAllDeliveredNotifications()
   } catch {
     // Nothing shown, or not configured
+  }
+  if (nativePlatform() === "android") {
+    try {
+      const { LocalNotifications } = await import("@capacitor/local-notifications")
+      await LocalNotifications.removeAllDeliveredNotifications()
+    } catch {
+      // Nothing shown
+    }
   }
 }
 
@@ -259,21 +267,35 @@ export function forgetAppDevice(): Promise<void> {
 }
 
 /**
- * The session ended without a sign-out (it ran out, was ended elsewhere,
- * or 2FA asked for a new sign-in; `forgetSession`): no session is left to
- * remove the server's record with, so the token is dropped at FCM (the
- * server's next send to it fails and removes the record) and its shown
- * notifications cleared; a token that could not be dropped leaves the
- * record marked for the next opening (`settleLeftRecord`; security review
- * D2, PR #750). No record here, and nothing is touched. Never throws.
+ * The session ended without a sign-out (`forgetSession`): no session left
+ * to remove the server's record with, so the token is dropped at FCM (the
+ * server's next send fails and removes the record) and shown notifications
+ * cleared; a token not dropped leaves the record marked (`settleLeftRecord`;
+ * security review D2, PR #750). No record, nothing touched. Never throws.
  */
 export function forgetEndedAppSession(): Promise<void> {
+  return forgetHeld(() => true, true)
+}
+
+/**
+ * A record left marked (its token could not be dropped) dropped again as
+ * the app starts or comes back, signed in or not: no waiting for the next
+ * sign-in (security review of PR #758, D2). Quiet.
+ */
+export function settleForgottenRecord(): Promise<void> {
+  return forgetHeld((held) => held.forgotten === true, false)
+}
+
+// The record settled when `when` takes it, its shown notifications cleared first if asked
+function forgetHeld(when: (held: AppDevice) => boolean, clear: boolean): Promise<void> {
   return serial(async () => {
     const held = await readAppDevice()
-    if (!held) {
+    if (!held || !when(held)) {
       return
     }
-    await clearDelivered()
+    if (clear) {
+      await clearDelivered()
+    }
     await settleLeftRecord(held)
   }).catch(() => undefined)
 }

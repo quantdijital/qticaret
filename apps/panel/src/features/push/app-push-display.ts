@@ -1,5 +1,6 @@
 import i18next from "i18next"
 import { nativePlatform } from "@/features/native/platform"
+import { readAppDevice } from "./app-device"
 import { panelPathOf } from "./panel-path"
 
 /**
@@ -67,7 +68,10 @@ export async function showOpenAppPush(push: ReceivedPush): Promise<void> {
     return
   }
   try {
-    if (!(await inFront())) {
+    // Push on here for a member, never one left (signed out, session ended): a token
+    // not yet dropped may still bring their pushes (security review of PR #758, D2)
+    const held = await readAppDevice()
+    if (!held || held.forgotten || !(await inFront())) {
       return
     }
     const { LocalNotifications } = await import("@capacitor/local-notifications")

@@ -15,6 +15,10 @@ vi.mock("@capacitor/local-notifications", () => ({ LocalNotifications: local }))
 vi.mock("@capacitor/app", () => ({
   App: { getState: () => Promise.resolve({ isActive: env.active }) },
 }))
+const held = vi.hoisted(() => ({
+  record: null as null | { user_id: string; device_id: string; token: string; forgotten?: boolean },
+}))
+vi.mock("./app-device", () => ({ readAppDevice: () => Promise.resolve(held.record) }))
 
 const PUSH = { title: "Yeni sipariş", body: "#1001 · 1.250 TL", data: { url: "/orders/order_1" } }
 
@@ -48,7 +52,17 @@ describe("a push while the app is open", () => {
   beforeEach(() => {
     env.platform = "android"
     env.active = true
+    held.record = { user_id: "user_1", device_id: "spd_1", token: "t" }
     local.schedule.mockReset().mockResolvedValue({ notifications: [] })
+  })
+
+  // Security review of PR #758, D2: a token not yet dropped may still bring a left member's push
+  it("shows nothing when push is not on here, or its member left", async () => {
+    held.record = null
+    await showOpenAppPush(PUSH)
+    held.record = { user_id: "user_1", device_id: "spd_1", token: "t", forgotten: true }
+    await showOpenAppPush(PUSH)
+    expect(local.schedule).not.toHaveBeenCalled()
   })
 
   it("shows on Android as a local notification on the shop's channel, its page kept", async () => {
