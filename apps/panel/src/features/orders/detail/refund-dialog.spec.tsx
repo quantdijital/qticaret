@@ -125,10 +125,11 @@ describe("RefundDialog", () => {
         />
       </QueryClientProvider>
     )
-    // The box's one column never grows to the name's width: the name truncates instead; its
+    // The panel's one column never grows to the name's width: the name truncates instead; its
     // body scrolls between the header and the footer (a pane, 2026-11-05)
     const box = screen.getByRole("dialog")
-    expect(box).toHaveClass("grid-cols-[minmax(0,1fr)]", "overflow-hidden")
+    expect(box).toHaveClass("overflow-hidden")
+    expect(box.querySelector("[data-slot=dialog-scroll]")).toHaveClass("w-full")
     expect(box.querySelector("[data-slot=dialog-body]")).toHaveClass(
       "group-data-[pane]/pane:overflow-y-auto"
     )
