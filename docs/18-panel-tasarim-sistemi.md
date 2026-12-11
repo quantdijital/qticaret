@@ -20,7 +20,7 @@
 | Form        | React Hook Form + Zod                           | Backend'le aynı doğrulama dili                                         |
 | Grafik      | Recharts                                        | shadcn chart deseni; token renkleri                                    |
 | Metin       | i18next, `tr` varsayılan                        | Backend hata anahtarları `lib/errors/messages` ile aynı kaynak         |
-| Yazı tipi   | Inter Variable, kendi sunucumuzdan              | Türkçe karakterler tam, `tnum` ile hizalı tutarlar; Google Fonts yok   |
+| Yazı tipi   | Geist Variable, kendi sunucumuzdan (2026-12)    | Türkçe karakterler tam, `tnum` ile hizalı tutarlar; Google Fonts yok   |
 | Test        | Vitest + Testing Library; Playwright (e2e); axe | docs/06 kontrol listesi                                                |
 
 Sürümler `apps/panel/package.json`'da exact ve ≥14 gün kuralıyla (docs/04).
@@ -34,7 +34,7 @@ Sürümler `apps/panel/package.json`'da exact ve ≥14 gün kuralıyla (docs/04)
 - **Yüzeyler:** üç seviye: sayfa, kart, vurgulu alan. Kartlar yalnızca gruplama gerektiğinde; bir sayfada yan yana "her şey kart" olmaz.
 - **Çizgiler:** 1 px, düşük kontrast. Gölge yalnızca üstte duran katmanlarda (menü, diyalog); kartlarda gölge yok.
 - **Renk:** mağazanın marka rengi yalnızca birincil eylem, seçili durum ve odak halkasında. Durum renkleri (başarı, uyarı, hata, bilgi) sabittir ve yalnızca durum anlatır. Metin asla renkli "vurgu" için boyanmaz.
-- **Tipografi:** Inter; ağırlık 400/500/600; ölçek 12 / 13 / 14 / 16 / 18 / 22 / 28 px. Tutarlar ve sayılar `font-variant-numeric: tabular-nums`. Başlıklar kısa, cümle düzeni (büyük harfle bağırmak yok).
+- **Tipografi:** Geist (2026-12'ye dek Inter); ağırlık 400/500/600; ölçek 12 / 13 / 14 / 16 / 18 / 22 / 28 px; sayfa başlığı 22 px/600, iz -0,025em; KPI değeri 24–28 px/600, iz -0,03em. Tutarlar ve sayılar `font-variant-numeric: tabular-nums`. Başlıklar kısa, cümle düzeni (büyük harfle bağırmak yok).
 - **Yoğunluk:** tablolar ve listeler sıkı (satır 40 px), formlar ferah (kontrol 36 px). "Kompakt" tercihinde 32 / 32.
 - **Köşe:** tek kaynak (`--radius`), mağaza seçer: keskin 4, yumuşak 8, yuvarlak 12. Rozetler her zaman tam yuvarlak.
 - **Hareket:** 120–200 ms, ease-out, yalnızca açılan/kapanan ve durum değiştiren öğelerde. `prefers-reduced-motion` saygı görür.
@@ -128,21 +128,22 @@ Bir bileşenin boyutu, çizgisi ya da köşesi sabit kodlanmaz; token'dan okunur
 
 ## 5. Tema motoru (`packages/admin-ui/src/theme/engine.ts`)
 
-Mağaza sahibi sekiz şey seçer; gerisi türetilir:
+Mağaza sahibi dokuz şey seçer; gerisi türetilir:
 
 | Ayar           | Değerler                        | Etkisi                                                                                                                                                                                                                                                        |
 | -------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Marka rengi    | hex                             | `--primary`, `--ring`, seçili durumlar, grafik-1, nötr ölçeğin tonu                                                                                                                                                                                           |
+| Marka rengi    | hex                             | `--brand*`: bağlantı, menüde açık öğenin ikonu, seçili sayaç, klavye çizgisi (`--ring`), KPI zemini, grafik-1, nötr ölçeğin tonu                                                                                                                                                                                           |
 | Logo           | açık ve koyu için görsel        | Menü başı, giriş sayfası                                                                                                                                                                                                                                      |
-| Köşe           | keskin / yumuşak / yuvarlak     | `--radius` 4 / 8 / 12                                                                                                                                                                                                                                         |
+| Köşe           | keskin / yumuşak / yuvarlak     | `--radius` 4 / 10 / 12                                                                                                                                                                                                                                        |
 | Yoğunluk       | ferah / kompakt                 | kontrol ve satır yükseklikleri                                                                                                                                                                                                                                |
 | Zemin rengi    | markadan / nötr / sıcak / soğuk | sayfa, kart, kenarlık, üzerine gelme ve seçili zemini (`--accent`), koyu ve açık menünün tonu, grafik ızgarası (`ground.ts`); marka rengi düğme, bağlantı ve grafik serisinde kalır. Varsayılan "markadan" (bugünkü görünüm)                                  |
+| Buton rengi    | mürekkep / marka                | ana düğmenin dolgusu (`--primary`). Yeni mağazada mürekkep; bu ayardan önce kaydedilmiş görünüm, varsayılandan (`#2f6feb`) başka bir marka rengi seçmişse marka, seçmemişse mürekkep okunur (sunucu `upgrade`, panel `buttonForSavedLook`) |
 | Mod            | açık / koyu / sistem            | anlamsal token seti                                                                                                                                                                                                                                           |
 | Menü zemini    | koyu / açık / marka rengi       | `--sidebar-*`                                                                                                                                                                                                                                                 |
 | Menü davranışı | açık / kapalı / otomatik        | geniş ekranda sol menü: hep açık, yalnızca ikonlar ya da ikonlar ve üzerine gelince sayfayı itmeden açılan menü (50 ms gecikme, 100 ms açılış); üst çubuktaki düğme bir sonraki ziyarete kadar açıp kapatır; telefonda menü her zaman düğmeyle açılan çekmece |
 
 - Marka renginden OKLCH'de 11 tonluk ölçek üretilir (`culori`). `--primary` için açıklık `[0,40 – 0,62]` aralığına çekilir ki beyaz metin AA (≥ 4,5:1) sağlasın; düzeltme yapıldıysa ayar ekranı "renginiz koyulaştırıldı" uyarısı gösterir. Kontrast testi birim testidir.
-- Nötr ölçek, "Zemin rengi" markadan iken marka tonuna `kroma 0,006` ile eğilir (üzerine gelme/seçili zemini en çok 0,035, koyu modda 0,06; koyu menü 0,02); böylece panel markanın havasında olur. Kırmızı, mavi gibi doygun renklerde bu ton fazla hissedilirse sahip zemini ayrı seçer (sahip isteği 2026-11-27): nötr saf gri (kroma 0), sıcak ve soğuk markadan bağımsız sabit gri (ton 70 / 250, kroma 0,008). Her ton için metin çiftleri AA birim testindedir (`ground.spec.ts`).
+- Nötr ölçek, "Zemin rengi" markadan iken marka tonuna `kroma 0,002` (2026-12'ye dek 0,006) ile eğilir (üzerine gelme/seçili zemini en çok 0,035, koyu modda 0,06; koyu menü 0,02); böylece panel markanın havasında olur. Kırmızı, mavi gibi doygun renklerde bu ton fazla hissedilirse sahip zemini ayrı seçer (sahip isteği 2026-11-27): nötr saf gri (kroma 0), sıcak ve soğuk markadan bağımsız sabit gri (ton 70 / 250, kroma 0,008). Her ton için metin çiftleri AA birim testindedir (`ground.spec.ts`).
 - Koyu mod aynı ölçekten ters okunarak türetilir; durum renkleri koyu modda bir ton açılır.
 - Değerler `platform-settings` `appearance` bölümünde durur; panel açılışta okur, `document.documentElement`'e CSS değişkeni olarak yazar. Önizleme aynı motorla, kaydetmeden çalışır.
 - Hazır paletler (6 adet) yalnızca başlangıç noktasıdır; hepsi aynı motordan geçer.
