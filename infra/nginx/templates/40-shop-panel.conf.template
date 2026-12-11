@@ -85,6 +85,7 @@ server {
 
     # The panel's hashed assets: the same for every shop, cached for long
     location ^~ /assets/ {
+        limit_req zone=qt_assets burst=1000 nodelay;
         include /etc/nginx/qt/headers-panel.conf;
         add_header Cache-Control "public, max-age=31536000, immutable" always;
         try_files $uri =404;
