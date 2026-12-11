@@ -208,7 +208,7 @@
   },
   "account": {
     "title": "Hesabım",
-    "text": "Adınız, iki adımlı doğrulamanız ve açık oturumlarınız.",
+    "text": "Adınız, iki adımlı doğrulamanız, açık oturumlarınız ve anlık bildirimleriniz.",
     "profile": {
       "title": "Profil",
       "text": "Adınız denetim kaydında ve personel listesinde görünür.",
@@ -242,6 +242,49 @@
       "current": "Bu oturum",
       "end": "Kapat",
       "ended": "Oturum kapatıldı."
+    },
+    "push": {
+      "title": "Anlık bildirimler",
+      "description": "Bir mağaza erişilemez olduğunda, bir kurulum, yükseltme ya da yedek başarısız olduğunda, ödeme geciktiğinde ya da destek talebi geldiğinde bu cihaza bildirim gelsin. Yalnız rolünüzün gördüğü konular gelir.",
+      "switch": "Bu cihazda bildirim al",
+      "switchHint": "Açınca tarayıcı izin ister.",
+      "thisDevice": "Bu cihaz: {{label}}",
+      "groups": "Hangi bildirimler gelsin",
+      "groupNames": {
+        "operations": "Kurulum, yükseltme ve yedekler",
+        "health": "Mağaza sağlığı",
+        "billing": "Ödemeler",
+        "support": "Destek talepleri"
+      },
+      "test": "Deneme bildirimi gönder",
+      "testSent": "Deneme bildirimi gönderildi.",
+      "testGone": "Bu cihazın kaydı geçersiz olmuş; bildirimi yeniden açın.",
+      "testFailed": "Deneme bildirimi gönderilemedi; biraz sonra yeniden deneyin.",
+      "enabled": "Bu cihazda bildirimler açıldı.",
+      "noStorage": "Bu tarayıcı site verisi saklamıyor (gizli pencere olabilir), bu yüzden bildirimler açılamadı. Normal bir pencerede yeniden deneyin.",
+      "disabled": "Bu cihazda bildirimler kapatıldı.",
+      "groupsSaved": "Bildirim türleri kaydedildi.",
+      "devices": "Bildirim alan cihazlarım",
+      "noDevices": "Henüz bildirim alan cihazınız yok.",
+      "current": "Bu cihaz",
+      "lastSeen": "Son görülme: {{date}}",
+      "remove": "Kaldır",
+      "removeLabel": "{{label}} cihazını kaldır",
+      "removed": "Cihaz kaldırıldı.",
+      "states": {
+        "iosInstall": "iPhone'da bildirim için önce paneli ana ekrana ekleyin: Paylaş › Ana Ekrana Ekle, sonra paneli oradaki simgeden açın.",
+        "unsupported": "Bu tarayıcı anlık bildirimi desteklemiyor. Telefonda Chrome ya da Safari, bilgisayarda Chrome, Edge ya da Firefox kullanın.",
+        "serverOff": "Bu sunucuda anlık bildirim kapalı.",
+        "denied": "Bu sitenin bildirim izni engellenmiş. Tarayıcının site ayarlarından (adres çubuğundaki kilit simgesi) izin verip sayfayı yenileyin."
+      }
+    },
+    "install": {
+      "title": "Üst paneli telefona kur",
+      "text": "Ana ekrandaki simgeden tek dokunuşla açılır; anlık bildirimleri de telefonunuza alırsınız.",
+      "action": "Kur",
+      "android": "Chrome menüsünden (⋮) Uygulamayı yükle ya da Ana ekrana ekle seçeneğine dokunun.",
+      "ios": "Safari'de Paylaş › Ana Ekrana Ekle seçeneğine dokunun, sonra paneli oradaki simgeden açın.",
+      "close": "Kapat"
     }
   },
   "staff": {
@@ -850,6 +893,13 @@
       "postal_code_invalid": "Posta kodu 5 rakam olmalı.",
       "provisioner_unavailable": "Bu ortamda kurulum yapılmıyor.",
       "provisioning_busy": "Bu mağazada bir çalışma sürüyor; bitince yeniden deneyin.",
+      "push_device_unknown": "Bu cihaz bulunamadı; listeyi yenileyin.",
+      "push_disabled": "Bu sunucuda anlık bildirim kapalı.",
+      "push_endpoint_invalid": "Bu tarayıcının bildirim adresi kabul edilmedi. Başka bir tarayıcıyla deneyin.",
+      "push_groups_invalid": "Seçilen bildirim türleri rolünüze uygun değil; sayfayı yenileyip yeniden seçin.",
+      "push_keys_invalid": "Tarayıcının bildirim anahtarları okunamadı. Bildirimi kapatıp yeniden açın.",
+      "push_label_invalid": "Cihaz adı okunamadı. Bildirimi kapatıp yeniden açın.",
+      "push_renewal_refused": "Bu cihazın bildirim kaydı başka bir hesaba ait; bildirimi kendi hesabınızda yeniden açın.",
       "reason_required": "Gerekçe yazın.",
       "register_closed": "Hesap yalnızca geçerli bir davetle, davet edilen adresle açılır.",
       "release_commit_invalid": "Kod kimliği 7–40 haneli onaltılık bir değer olmalı.",
