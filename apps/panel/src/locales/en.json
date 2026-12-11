@@ -7145,6 +7145,11 @@
       "lastOrder": "Last order",
       "city": "City"
     },
+    "rowFacts": {
+      "orders_one": "{{formatted}} order · last {{date}}",
+      "orders_other": "{{formatted}} orders · last {{date}}",
+      "none": "No orders yet"
+    },
     "empty": "No customers yet. They show up with the first order or sign-up.",
     "noMatch": "No customers match your search.",
     "billing": {
@@ -7264,7 +7269,9 @@
         "status": "Status",
         "message": "Message",
         "previous": "Previous message",
-        "next": "Next message"
+        "next": "Next message",
+        "replyByEmail": "Reply by e-mail",
+        "call": "Call"
       },
       "orders": {
         "0-100": "0–100",

@@ -7145,6 +7145,11 @@
       "lastOrder": "Son sipariş",
       "city": "Şehir"
     },
+    "rowFacts": {
+      "orders_one": "{{formatted}} sipariş · son {{date}}",
+      "orders_other": "{{formatted}} sipariş · son {{date}}",
+      "none": "Henüz sipariş yok"
+    },
     "empty": "Henüz müşteri yok. İlk sipariş ya da üyelikle burada görünür.",
     "noMatch": "Aramanızla eşleşen müşteri yok.",
     "billing": {
@@ -7264,7 +7269,9 @@
         "status": "Durum",
         "message": "Mesaj",
         "previous": "Önceki mesaj",
-        "next": "Sonraki mesaj"
+        "next": "Sonraki mesaj",
+        "replyByEmail": "E-postayla yanıtla",
+        "call": "Ara"
       },
       "orders": {
         "0-100": "0–100",
