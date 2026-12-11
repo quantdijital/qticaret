@@ -24,6 +24,7 @@ import {
 import type { LucideIcon } from "lucide-react"
 import type { Capability } from "@/features/auth/api/staff"
 import { CHANNEL_FLAGS, CHANNEL_PATHS, soldChannels } from "@/features/marketplaces/channels"
+import { purchasesAllowed } from "@/lib/connection"
 
 const MARKETPLACE_FLAGS = Object.values(CHANNEL_FLAGS)
 
@@ -119,7 +120,16 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
     key: "system",
     sections: [
       // adr/0061 Ek C14: the package, limits and payment; owner and admin (the API's own rule)
-      { key: "subscription", to: "/settings/subscription", icon: Gauge, needs: "settings" },
+      ...(purchasesAllowed()
+        ? [
+            {
+              key: "subscription",
+              to: "/settings/subscription",
+              icon: Gauge,
+              needs: "settings",
+            } as const,
+          ]
+        : []),
       // adr/0061 Ek "Destek talepleri": requests to the platform, the owner's alone
       { key: "support", to: "/settings/support", icon: LifeBuoy, needs: "support" },
       // One's own account, the team (a tab for those who may see it) and fraud, in tabs

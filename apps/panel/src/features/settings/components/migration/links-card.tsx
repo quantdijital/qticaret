@@ -8,6 +8,7 @@ import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { Skeleton } from "@qticaret/admin-ui/ui/skeleton"
 import { jobResultUrl } from "@/features/settings/api/activity"
+import { openDownload } from "@/lib/connection"
 import {
   isRunning,
   lastLinkJobQuery,
@@ -56,14 +57,11 @@ function LastRun({ job }: { job: LinkJob | null }) {
           variant="outline"
           size="sm"
           onClick={() => {
-            void jobResultUrl(job.id).then(
-              (url) => {
-                window.location.assign(new URL(url, window.location.origin).href)
-              },
-              () => {
+            void jobResultUrl(job.id)
+              .then((url) => openDownload(url))
+              .catch(() => {
                 toast.error(t(`${L}.downloadFailed`))
-              }
-            )
+              })
           }}
         >
           <Download />

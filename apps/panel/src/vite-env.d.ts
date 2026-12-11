@@ -4,6 +4,10 @@ interface ImportMetaEnv {
   readonly VITE_STOREFRONT_ORIGIN?: string
   /** The theme editor's live preview (adr/0065); `false` falls back to a signed link per save. On by default. */
   readonly VITE_EDITOR_BRIDGE?: string
+  /** `app` in the Capacitor app's build (`vite build --mode app`, adr/0094); the web panel otherwise. */
+  readonly VITE_TARGET?: string
+  /** The app's entry gate on the control plane (`https://cp.<platform>`, adr/0094 Ek §5); app build only. */
+  readonly VITE_APP_ENTRY_URL?: string
 }
 
 interface ImportMeta {

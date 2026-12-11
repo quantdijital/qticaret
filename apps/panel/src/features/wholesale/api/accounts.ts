@@ -12,6 +12,7 @@ import type {
   UpdateAccountBody,
   WholesaleAccount,
 } from "./types"
+import { apiFetch } from "@/lib/connection"
 
 /** The wholesalers (ADR-0068 §3), owner and admin only (§9). */
 
@@ -112,7 +113,7 @@ export const useCreateAccount = () =>
     // A take-over replaces someone's password: the API asks staff to prove themselves (428)
     (body: CreateAccountBody) =>
       withReauth(async ({ headers }) => {
-        const response = await fetch(ROOT, {
+        const response = await apiFetch(ROOT, {
           method: "POST",
           headers: { "content-type": "application/json", ...headers },
           credentials: "include",

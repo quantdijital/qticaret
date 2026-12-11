@@ -1,3 +1,4 @@
+import { apiUrl, authHeaders, isAppBuild } from "@/lib/connection"
 import type { ProductVideo } from "./videos"
 
 /**
@@ -39,10 +40,28 @@ export function uploadProductVideo(
   onProgress: (share: number | null) => void,
   signal?: AbortSignal
 ): Promise<ProductVideo> {
+  // The web panel's cookie goes along; the app sends its bearer (lib/connection)
+  if (!isAppBuild()) {
+    return send(productId, file, onProgress, {}, signal)
+  }
+  return authHeaders().then((auth) => send(productId, file, onProgress, auth, signal))
+}
+
+function send(
+  productId: string,
+  file: File,
+  onProgress: (share: number | null) => void,
+  auth: Record<string, string>,
+  signal?: AbortSignal
+): Promise<ProductVideo> {
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest()
-    request.open("POST", `/admin/products/${encodeURIComponent(productId)}/videos`)
-    request.withCredentials = true
+    const path = `/admin/products/${encodeURIComponent(productId)}/videos`
+    request.open("POST", isAppBuild() ? apiUrl(path).href : path)
+    request.withCredentials = !isAppBuild()
+    for (const [name, value] of Object.entries(auth)) {
+      request.setRequestHeader(name, value)
+    }
     request.responseType = "text"
     request.upload.onprogress = (event) => {
       onProgress(event.lengthComputable && event.total > 0 ? event.loaded / event.total : null)

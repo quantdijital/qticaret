@@ -20,6 +20,7 @@ import {
   iyzicoWebhookUrl,
 } from "@/features/settings/payments"
 import type { IyzicoFormValues } from "@/features/settings/payments"
+import { apiOrigin } from "@/lib/connection"
 
 const I = "settings.payments.iyzico"
 
@@ -83,7 +84,7 @@ export function IyzicoSettings({
       >
         <NotificationAddress
           id="iyzico-webhook-url"
-          url={iyzicoWebhookUrl(window.location.origin)}
+          url={iyzicoWebhookUrl(apiOrigin())}
           label={t(`${I}.notification.title`)}
           hint={t(`${I}.notification.where`)}
         />

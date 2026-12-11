@@ -1,6 +1,7 @@
 import { useOrderMutation } from "@/features/orders/api/orders"
 import { responseFailure } from "@/lib/errors"
 import { sdk } from "@/lib/sdk"
+import { apiFetch } from "@/lib/connection"
 
 /** One order's outcome of "Kargoya ver" for several (F7.7). */
 export interface ShipResult {
@@ -57,7 +58,7 @@ export const useShipOrders = () =>
  */
 export async function bulkLabels(fulfillmentIds: readonly string[]) {
   const query = new URLSearchParams(fulfillmentIds.map((id) => ["fulfillment_id", id]))
-  const response = await fetch(`/admin/shipping-labels?${query.toString()}`, {
+  const response = await apiFetch(`/admin/shipping-labels?${query.toString()}`, {
     credentials: "same-origin",
   })
   if (!response.ok) {

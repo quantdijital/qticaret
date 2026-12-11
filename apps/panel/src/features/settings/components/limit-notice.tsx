@@ -7,6 +7,7 @@ import { cn } from "@qticaret/admin-ui/lib/utils"
 import { useLimitStanding } from "@/features/settings/api/plan"
 import { noticeKey, toneOf } from "@/features/settings/plan-rules"
 import type { NoticedLimit } from "@/features/settings/plan-rules"
+import { purchasesAllowed } from "@/lib/connection"
 
 /**
  * A small notice on the screen a limit belongs to (adr/0061 §5.3, Ek C14):
@@ -47,11 +48,13 @@ export function LimitNotice({
       <AlertDescription className="text-foreground">
         {t(key, { used: standing.used ?? 0, max: standing.max ?? 0 })}
       </AlertDescription>
-      <AlertAction>
-        <Button asChild size="sm" variant="outline">
-          <Link to="/settings/subscription">{t("plan.view")}</Link>
-        </Button>
-      </AlertAction>
+      {purchasesAllowed() ? (
+        <AlertAction>
+          <Button asChild size="sm" variant="outline">
+            <Link to="/settings/subscription">{t("plan.view")}</Link>
+          </Button>
+        </AlertAction>
+      ) : null}
     </Alert>
   )
 }

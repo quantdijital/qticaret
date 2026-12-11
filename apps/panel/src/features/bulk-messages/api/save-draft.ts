@@ -1,4 +1,5 @@
 import type { BulkMessage, BulkMessageInput } from "./types"
+import { apiFetch } from "@/lib/connection"
 
 /**
  * `POST /admin/bulk-messages/:id`, not through the SDK: its error keeps
@@ -8,7 +9,7 @@ import type { BulkMessage, BulkMessageInput } from "./types"
  * itself. A refusal has the shape `errorText` reads, its key added.
  */
 export async function saveDraft(path: string, input: BulkMessageInput): Promise<BulkMessage> {
-  const response = await fetch(path, {
+  const response = await apiFetch(path, {
     method: "POST",
     credentials: "same-origin",
     headers: { "content-type": "application/json", accept: "application/json" },

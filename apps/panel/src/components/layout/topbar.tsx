@@ -19,9 +19,11 @@ import { SidebarTrigger } from "@qticaret/admin-ui/ui/sidebar"
 import { AssistantButton } from "@/features/assistant/assistant-button"
 import { useCurrentUser, useLogout } from "@/features/auth/api/me"
 import { useStaff } from "@/features/auth/api/staff"
+import { AppShopMenuItems } from "@/features/auth/components/app-shop-menu"
 import { NotificationBell } from "@/features/notifications/notification-bell"
 import { seoSettingsQuery } from "@/features/settings/api/seo"
 import { storefrontHome } from "@/features/storefront/layout/preview-url"
+import { isAppBuild } from "@/lib/connection"
 import { CommandMenu } from "./command-menu"
 
 function initials(name: string): string {
@@ -129,6 +131,7 @@ function AccountMenu() {
             </Link>
           </DropdownMenuItem>
         ) : null}
+        {isAppBuild() ? <AppShopMenuItems /> : null}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onSelect={() => {

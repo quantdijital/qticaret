@@ -6,6 +6,7 @@ import { formatDate, formatMoney } from "@qticaret/admin-ui/lib/format"
 import { cn } from "@qticaret/admin-ui/lib/utils"
 import { usePlan } from "@/features/settings/api/plan"
 import { paymentStrip } from "@/features/settings/plan-rules"
+import { purchasesAllowed } from "@/lib/connection"
 
 /**
  * The payment strip (adr/0061 §5.5 "ek sürede sahip ve yöneticiye ödeme
@@ -47,9 +48,11 @@ export function PaymentStrip({ id }: { id: string }) {
           ? t("plan.strip.late", values)
           : t(late ? "plan.strip.lateNoDate" : "plan.strip.soon", values)}
       </span>
-      <Link to="/settings/subscription" className="font-medium underline underline-offset-4">
-        {t("plan.strip.howToPay")}
-      </Link>
+      {purchasesAllowed() ? (
+        <Link to="/settings/subscription" className="font-medium underline underline-offset-4">
+          {t("plan.strip.howToPay")}
+        </Link>
+      ) : null}
     </div>
   )
 }

@@ -7,6 +7,7 @@ import {
 } from "@qticaret/types/turnstile"
 import { challengeHeader, solveChallenge } from "@/lib/challenge"
 import type { Challenge } from "@/lib/challenge"
+import { apiFetch, apiUrl } from "@/lib/connection"
 
 /** The sign-in page's Turnstile widget (`useStaffTurnstile`); null without a site key. */
 export interface StaffGate {
@@ -35,7 +36,7 @@ async function post<T>(
   body: unknown,
   headers: Record<string, string>
 ): Promise<GatedAnswer<T>> {
-  const response = await fetch(new URL(path, window.location.origin), {
+  const response = await apiFetch(apiUrl(path), {
     method: "POST",
     credentials: "include",
     headers: { "content-type": "application/json", accept: "application/json", ...headers },

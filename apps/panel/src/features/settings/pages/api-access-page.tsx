@@ -12,6 +12,7 @@ import { ApiKeyDialog } from "@/features/settings/components/api-key-dialog"
 import { ApiKeyList } from "@/features/settings/components/api-key-list"
 import { WebhooksCard } from "@/features/settings/components/webhooks-card"
 import { errorText } from "@/lib/errors"
+import { apiOrigin } from "@/lib/connection"
 
 const P = "settings.api"
 
@@ -67,7 +68,7 @@ export function ApiAccessPage() {
               {t(`${P}.connect.auth`)}
             </p>
             <code className="block rounded-md bg-muted px-3 py-2 font-mono text-xs break-all">
-              {`curl -u sk_…: ${window.location.origin}/admin/orders?limit=20`}
+              {`curl -u sk_…: ${apiOrigin()}/admin/orders?limit=20`}
             </code>
             <ul className="flex list-disc flex-col gap-1 pl-5 text-muted-foreground">
               {(["closed", "limit", "revoke"] as const).map((key) => (

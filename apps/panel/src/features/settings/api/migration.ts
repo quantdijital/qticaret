@@ -6,6 +6,7 @@ import { wordpressUploadPath, wxrContentType } from "@/features/settings/api/mig
 import type { RefreshKind, RunKindName } from "@/features/settings/api/migration-overview"
 import { withReauth } from "@/lib/reauth"
 import { sdk } from "@/lib/sdk"
+import { apiFetch } from "@/lib/connection"
 
 /** Moving the shop in from its old platform (F14, adr/0042): what the panel reads and starts. */
 
@@ -103,7 +104,7 @@ async function sendFile(
   headers: Record<string, string> = {},
   type = file.type || "application/octet-stream"
 ): Promise<MigrationJob> {
-  const response = await fetch(path, {
+  const response = await apiFetch(path, {
     method: "POST",
     credentials: "same-origin",
     headers: { "content-type": type, ...headers },

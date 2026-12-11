@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Link, useNavigate, useSearch } from "@tanstack/react-router"
 import { useState } from "react"
+import type { ReactNode } from "react"
 import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { z } from "zod"
@@ -16,6 +17,7 @@ import { useStaffTurnstile } from "@/features/auth/components/staff-turnstile"
 import { isTurnstileRefusal } from "@/features/auth/api/gated-post"
 import { errorText, isUnauthorized } from "@/lib/errors"
 import { lockoutText } from "@/features/auth/sign-in-lockout"
+import { isAppBuild } from "@/lib/connection"
 
 const schema = z.object({
   email: z.email({ message: "login.required" }),
@@ -23,7 +25,7 @@ const schema = z.object({
 })
 type Form = z.infer<typeof schema>
 
-export function LoginPage() {
+export function LoginPage({ shopLine }: { shopLine?: ReactNode } = {}) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { redirect } = useSearch({ from: "/login" })
@@ -70,6 +72,7 @@ export function LoginPage() {
         title={t(challenge ? "login.mfa.title" : "login.title")}
         subtitle={t(challenge ? "login.mfa.subtitle" : "login.subtitle")}
       />
+      {challenge ? null : shopLine}
       {challenge ? (
         <CodeStep
           challenge={challenge}
@@ -85,8 +88,9 @@ export function LoginPage() {
           onSubmit={(event) => {
             void submit(event)
           }}
-          onFocus={turnstile.warm}
-          onPointerDown={turnstile.warm}
+          // No Turnstile in the app: the backend asks a proof of work instead (adr/0094 Ek 2026-12-11)
+          onFocus={isAppBuild() ? undefined : turnstile.warm}
+          onPointerDown={isAppBuild() ? undefined : turnstile.warm}
           noValidate
         >
           <div className="flex flex-col gap-2">
@@ -118,7 +122,7 @@ export function LoginPage() {
               <Link to="/reset-password">{t("login.forgot")}</Link>
             </Button>
           </div>
-          {turnstile.slot}
+          {isAppBuild() ? null : turnstile.slot}
           {failure ? (
             <p role="alert" className="text-sm text-destructive">
               {failure}

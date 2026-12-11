@@ -11,6 +11,7 @@ import { aiCreditsQuery, formatMinorMoney, mayReadCredits } from "@/features/ai/
 import type { AiCreditsWallet } from "@/features/ai/api/credits"
 import { useStaff } from "@/features/auth/api/staff"
 import { AiCreditTopupDialog } from "@/features/settings/components/ai-credit-topup-dialog"
+import { purchasesAllowed } from "@/lib/connection"
 
 const C = "ai.credits"
 
@@ -42,7 +43,7 @@ export function AiCreditsCard() {
       title={t(`${C}.title`)}
       description={t(`${C}.description`)}
       action={
-        canTopUp ? (
+        canTopUp && purchasesAllowed() ? (
           <Button
             type="button"
             size="sm"

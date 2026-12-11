@@ -205,6 +205,12 @@ Dashboard, Siparişler (aşama sekmeleri + detay: kargoya ver, teslim edildi, ta
 - Sonuç zilde yalnız onaylayana gelir (uygulandı / uygulanamadı / eski haline döndü / dönüş yapılamadı; geniş değişiklikte bir saat önce hatırlatma).
 - Bir ad birden çok kayda uyuyorsa yardımcı seçmez, sorar; adaylar cevabın altında düğme olur ("Kategori: Çakı · 42 ürün", "Koleksiyon: Çakı · 8 ürün").
 
+## Mobil uygulama: Quant Ticaret Panel (2026-12-11, adr/0094 Ek 2026-12-11)
+- Aynı panel kodu iki derlemeyle çıkar: **web** (varsayılan, bugünkü gibi aynı köken + çerez) ve **app** (`pnpm --filter @qticaret/panel build:app`, Capacitor kabuğu `apps/panel-app`). Fark tek yerde: `apps/panel/src/lib/connection.ts`. Ham `fetch`/adres/indirme yazan her kod `apiFetch`, `apiUrl`, `apiOrigin`, `openDownload` kullanır; `window.location.origin` ya da çıplak `fetch("/admin/...")` yeni kodda yazılmaz.
+- Uygulamada giriş: e-posta → üst panelden tek kullanımlık kod → mağaza listesi → mağazanın kendi girişi (şifre + 2FA; Turnstile yok, iş kanıtı) → uygulama oturumu. Seçilen mağazalar cihazda hatırlanır; hesap menüsünde **Mağazalar** altında diğer mağazalar ve **Mağaza ekle** görünür. Mağaza değişince uygulama baştan açılır.
+- Belirteçler yalnız Keychain/Keystore'da (`lib/app/secure-storage.ts`); erişim belirteci süresi bitmeden ve 401'de tek uçuşta yenilenir (`lib/app/tokens.ts`). Çıkış sunucudaki oturumu da bitirir.
+- Yerel özellikler (push, barkod, Face ID) ayrı PR'larda; derleme ve imza notları `apps/panel-app/README.md`.
+
 ## Kontrol listesi (her panel PR'ı)
 - [ ] docs/18 §9 listesi: yalnızca token, kara liste yok, tek birincil eylem, üç durum, sözlük, klavye/axe, mobil, açık/koyu
 - [ ] Rol kontrolü hem UI'da hem API'de: API `lib/staff/permissions.ts` (yeni yazma ucu birim testindeki listeye eklenir), UI `useCan`/`needs` (adr/0040)

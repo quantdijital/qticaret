@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { aiCreditsQuery } from "@/features/ai/api/credits"
 import { useStaff } from "@/features/auth/api/staff"
+import { purchasesAllowed } from "@/lib/connection"
 
 /**
  * What to do when the platform's credits ran out (`ai.credits_exhausted`,
@@ -35,7 +36,7 @@ export function AiCreditsExhausted({ onTopUp }: { onTopUp?: (() => void) | undef
       </p>
     )
   }
-  return onTopUp ? (
+  return onTopUp && purchasesAllowed() ? (
     <Button type="button" size="sm" className="self-start" onClick={onTopUp}>
       {t("ai.credits.topUp")}
     </Button>

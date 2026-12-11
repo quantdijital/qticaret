@@ -1,5 +1,6 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query"
 import { sdk } from "@/lib/sdk"
+import { apiFetch } from "@/lib/connection"
 
 /**
  * Platform support's sessions in this panel (adr/0061 Ek "Destek
@@ -19,7 +20,7 @@ export class SupportFailure extends Error {
 
 /** The grant from the link's fragment becomes this browser's session. */
 export async function redeemSupportGrant(grant: string): Promise<{ expires_at: string }> {
-  const response = await fetch("/auth/support-access", {
+  const response = await apiFetch("/auth/support-access", {
     method: "POST",
     credentials: "include",
     headers: { "content-type": "application/json", accept: "application/json" },

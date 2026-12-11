@@ -7,6 +7,7 @@ import { GRADE_TEXT } from "@/features/seo/advisor/grades"
 import { JobDownloadButton } from "@/features/settings/components/job-download-button"
 import { formatCount } from "@qticaret/admin-ui/lib/format"
 import { cn } from "@qticaret/admin-ui/lib/utils"
+import { purchasesAllowed } from "@/lib/connection"
 
 const GRADES = ["excellent", "good", "needs_work", "poor"] as const
 // `P-IMG-01` → the panel's words for `IMG-01` (as the advisor card reads them)
@@ -71,9 +72,11 @@ function Counts({ summary }: { summary: ImportSummary }) {
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>
             {t("products.sheets.limited", { count: summary.limited })}{" "}
-            <Link to="/settings/subscription" className="font-medium underline">
-              {t("plan.view")}
-            </Link>
+            {purchasesAllowed() ? (
+              <Link to="/settings/subscription" className="font-medium underline">
+                {t("plan.view")}
+              </Link>
+            ) : null}
           </span>
         </p>
       ) : null}

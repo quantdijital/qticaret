@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next"
 import { errorText } from "@/lib/errors"
+import { apiFetch } from "@/lib/connection"
 
 /** The server's refusal of a cancel once a gift card of the order was spent (adr/0025 Ek 2026-11-03). */
 export const GIFT_CARD_USED = "orders.gift_card_used"
@@ -11,7 +12,7 @@ export const GIFT_CARD_USED = "orders.gift_card_used"
  * staff's words. A refusal has the shape `errorText` reads, its key added.
  */
 export async function cancelOrder(id: string): Promise<void> {
-  const response = await fetch(`/admin/orders/${encodeURIComponent(id)}/cancel`, {
+  const response = await apiFetch(`/admin/orders/${encodeURIComponent(id)}/cancel`, {
     method: "POST",
     credentials: "same-origin",
     headers: { "content-type": "application/json", accept: "application/json" },

@@ -1,0 +1,23 @@
+{
+  "name": "@qticaret/panel-app",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Quant Ticaret Panel: the shop panel (apps/panel) in a Capacitor app (adr/0094)",
+  "type": "module",
+  "scripts": {
+    "build:app": "pnpm --filter @qticaret/panel build:app && cap sync",
+    "sync": "cap sync",
+    "open:ios": "cap open ios",
+    "open:android": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/ios": "8.6.3",
+    "capacitor-secure-storage-plugin": "0.14.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3",
+    "typescript": "5.9.3"
+  }
+}
