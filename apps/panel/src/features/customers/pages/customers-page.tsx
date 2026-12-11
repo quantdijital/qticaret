@@ -3,6 +3,7 @@ import { getRouteApi, useNavigate } from "@tanstack/react-router"
 import { Plus, UsersRound } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
 import { usePhoneList } from "@qticaret/admin-ui/hooks/use-phone-list"
 import { CustomerMobileRow } from "@/features/customers/components/customer-mobile-row"
 import { DataTable } from "@qticaret/admin-ui/patterns/data-table"
@@ -60,6 +61,8 @@ export function CustomersPage() {
   const columns = useCustomerColumns(hidden, stats.isError ? null : stats.data)
   const statsOf = new Map(stats.data?.stats.map((row) => [row.customer_id, row]))
   const mayAdd = useCan("customers")
+  // A phone: the export goes up to the top bar; columns mean nothing to its rows (spec §5)
+  const phone = useIsMobile()
   const [adding, setAdding] = useState(false)
   function setSearch(next: { q?: string; kind?: CustomerKind; page?: number }) {
     const nextKind = next.kind ?? kind
@@ -80,15 +83,20 @@ export function CustomersPage() {
         title={t("nav.customers")}
         description={t("customers.description")}
         action={
-          mayAdd ? (
-            <Button
-              onClick={() => {
-                setAdding(true)
-              }}
-            >
-              <Plus />
-              {t("customers.form.newTitle")}
-            </Button>
+          mayAdd || phone ? (
+            <>
+              {mayAdd ? (
+                <Button
+                  onClick={() => {
+                    setAdding(true)
+                  }}
+                >
+                  <Plus />
+                  {t("customers.form.newTitle")}
+                </Button>
+              ) : null}
+              {phone ? <CustomerExportButton q={q} kind={kind} /> : null}
+            </>
           ) : undefined
         }
       />
@@ -118,10 +126,12 @@ export function CustomersPage() {
               setSearch({ q: text, page: 1 })
             }}
           />
-          <div className="ml-auto flex items-center gap-2">
-            <CustomerExportButton q={q} kind={kind} />
-            <ColumnOptions hidden={hidden} onChange={setHidden} />
-          </div>
+          {phone ? null : (
+            <div className="ml-auto flex items-center gap-2">
+              <CustomerExportButton q={q} kind={kind} />
+              <ColumnOptions hidden={hidden} onChange={setHidden} />
+            </div>
+          )}
         </div>
         {list.isError ? (
           <div className="px-5 pb-5">
