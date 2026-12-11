@@ -133,15 +133,20 @@ medusaIntegrationTestRunner({
 
     // The transcoding job (slice 2) is held still: these cases check the upload and the
     // record it leaves (`uploaded`, the source counted); product-video-transcode.spec.ts
-    // checks what the job makes of it
+    // checks what the job makes of it. Held for the whole file, not per case: the minute's
+    // run let in between two cases took the last case's clip and kept its directory (with
+    // its `source`) in the temp folder while the next case looked for leftovers
     let releaseQueue: () => Promise<void> = () => Promise.resolve()
 
-    afterEach(async () => {
+    beforeAll(async () => {
+      releaseQueue = await holdVideoQueueLock(getContainer())
+    })
+
+    afterAll(async () => {
       await releaseQueue()
     })
 
     beforeEach(async () => {
-      releaseQueue = await holdVideoQueueLock(getContainer())
       await setPlanLimits(getContainer(), {})
       owner = await createAdminUser(http, getContainer())
       const [product] = await getContainer()

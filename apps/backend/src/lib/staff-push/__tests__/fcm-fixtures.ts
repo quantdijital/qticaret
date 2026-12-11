@@ -4,6 +4,8 @@ import { generateKeyPairSync } from "node:crypto"
 export const FCM_KEYS = generateKeyPairSync("rsa", { modulusLength: 2048 })
 
 export const FCM_KEY_FILE = {
+  // A generated test key (above), not a real account (Semgrep reads the shape alone)
+  // nosemgrep: generic.secrets.security.detected-google-gcm-service-account.detected-google-gcm-service-account
   type: "service_account",
   project_id: "qt-test-project",
   private_key_id: "a".repeat(40),
