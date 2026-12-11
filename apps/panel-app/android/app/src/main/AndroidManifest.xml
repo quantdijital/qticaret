@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:allowBackup="false"
@@ -8,6 +9,11 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
+
+        <!-- @capacitor/local-notifications shows an open app's push at once, never at a set
+             time: its alarm and boot-restore receivers are not taken -->
+        <receiver android:name="com.capacitorjs.plugins.localnotifications.TimedNotificationPublisher" tools:node="remove" />
+        <receiver android:name="com.capacitorjs.plugins.localnotifications.LocalNotificationRestoreReceiver" tools:node="remove" />
 
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
@@ -43,4 +49,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- App lock with the fingerprint or face (@aparajita/capacitor-biometric-auth) -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Asked by @capacitor/local-notifications for timed notifications only (see above).
+         WAKE_LOCK stays: FCM (firebase-messaging) asks it too -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
 </manifest>

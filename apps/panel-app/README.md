@@ -90,10 +90,15 @@ when the plist is in the bundle. Android 13+ asks `POST_NOTIFICATIONS` on the ta
   background the phone shows the push and the app is not told, so nothing shows twice. The local
   notification's small icon is the plugin's default until a monochrome notification icon lands
   (then set it for both: `LocalNotifications.smallIcon` and FCM's
-  `default_notification_icon` meta-data).
-- **A session that ends without a sign-out** (it ran out, was ended elsewhere, or 2FA asks for a
-  new sign-in) drops the FCM token too (`forgetSession` → `forgetEndedAppSession`); there is no
-  session left to remove the server's record with, so the server's next send fails and removes it.
+  `default_notification_icon` meta-data). It shows only while this phone's push record is a
+  member's and on (not after a sign-out or an ended session). The plugin's alarm and boot-restore
+  receivers and `RECEIVE_BOOT_COMPLETED`/`SCHEDULE_EXACT_ALARM` are removed in
+  `AndroidManifest.xml` (`tools:node="remove"`): nothing is ever scheduled.
+- **A session that ends without a sign-out** (a 401, or a 403 saying 2FA is asked again or the
+  member was removed; any other 403 keeps it) drops the FCM token too (`forgetSession` →
+  `forgetEndedAppSession`); there is no session left to remove the server's record with, so the
+  server's next send fails and removes it. A token that could not be dropped is tried again as
+  the app starts and comes back to the front, signed in or not (`app-push-start.ts`).
 
 ### Rules
 
@@ -102,7 +107,9 @@ when the plist is in the bundle. Android 13+ asks `POST_NOTIFICATIONS` on the ta
   (`staff_push_device`), so a member removed from the team stops getting them.
 - **A tap opens a panel path only.** `data.url` is taken only when it is a path in the panel:
   it starts with a single `/`, and is refused when it starts with `//`, holds a backslash (`\`),
-  or is an absolute URL (any `scheme:`); a refused value opens the panel's home. Nothing from a
+  or is an absolute URL (any `scheme:`); it is then resolved, and refused when its dot segments
+  (`/.//x`, `/a/..//x`, `/%2e%2e//x`) fold into `//`, or it holds an encoded slash (`%2F`); the
+  resolved path is the one opened (`panel-path.ts`). A refused value opens the panel's home. Nothing from a
   notification is ever handed to the system browser or loaded as a remote page.
 - The notification carries no personal data (order number and a short line at most), as on the
   web push of adr/0094 stage 1.
