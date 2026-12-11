@@ -18,6 +18,7 @@ import { groupsOf } from "../../modules/staff-push/service"
 import type { StaffPushDeviceRow } from "../../modules/staff-push/service"
 import { STAFF_ROLES_MODULE } from "../../modules/staff-roles"
 import type StaffRolesModuleService from "../../modules/staff-roles/service"
+import { mfaEnrolledOf } from "./mfa-gate"
 import { recordPushOutcomesStep, sendPushesStep } from "./steps"
 import type { PushSend } from "./steps"
 
@@ -31,7 +32,8 @@ let saidOff = false
 
 /**
  * Which device gets which push: each new bell row to its receiver, or to
- * every member whose role sees it, on the devices with its group on
+ * every member whose role sees it, on the devices with its group on, and
+ * only to members who set up 2FA when the shop requires it
  * (lib/staff-push/recipients.ts). Reads only; nothing while this server
  * has no VAPID keys.
  */
@@ -62,16 +64,19 @@ export async function planFeedPush(
     >[0],
     { select: ["id", "trigger_type", "receiver_id", "resource_id", "data"], take: MAX_ALERTS }
   )) as (FeedRow & { receiver_id: string | null })[]
-  const roles = await container
-    .resolve<StaffRolesModuleService>(STAFF_ROLES_MODULE)
-    .rolesOf([...new Set(devices.map((device) => device.user_id))])
+  const members = [...new Set(devices.map((device) => device.user_id))]
+  const [roles, enrolled] = await Promise.all([
+    container.resolve<StaffRolesModuleService>(STAFF_ROLES_MODULE).rolesOf(members),
+    mfaEnrolledOf(container, members),
+  ])
   const targets = devices.map((device) => ({ ...device, groups: groupsOf(device) }))
   return rows.flatMap((row) => {
     const payload = pushPayloadOf(row)
     return devicesFor(
       { trigger_type: row.trigger_type, receiver_id: row.receiver_id ?? null },
       targets,
-      roles
+      roles,
+      enrolled
     ).map((device) => ({ device_id: device.id, payload }))
   })
 }
