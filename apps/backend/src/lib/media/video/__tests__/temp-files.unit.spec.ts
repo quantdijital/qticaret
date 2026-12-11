@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events"
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { fileClosed, sweepStaleVideoTempDirs } from ".."
+import { fileClosed, makeVideoTempDir, sweepStaleVideoTempDirs } from ".."
 
 const HOUR = 60 * 60 * 1000
 
@@ -34,6 +34,23 @@ describe("upload directories left behind (security review B-3)", () => {
 
     expect(await sweepStaleVideoTempDirs(root, now)).toBe(1)
     expect(readdirSync(root).sort()).toEqual(["baska-dizin", "qt-video-dosya", "qt-video-yeni01"])
+  })
+
+  it("names each use's directory apart, and sweeps them all", async () => {
+    const dirs = [
+      await makeVideoTempDir(root),
+      await makeVideoTempDir(root, "job"),
+      await makeVideoTempDir(root, "check"),
+    ]
+    const names = dirs.map((dir) => dir.slice(root.length + 1))
+    expect(names.map((name) => name.replace(/[^-]+$/, ""))).toEqual([
+      "qt-video-up-",
+      "qt-video-job-",
+      "qt-video-check-",
+    ])
+    const later = Date.now() + 2 * HOUR
+    expect(await sweepStaleVideoTempDirs(root, later)).toBe(3)
+    expect(readdirSync(root)).toEqual([])
   })
 
   it("never throws, even on a root that is not there", async () => {

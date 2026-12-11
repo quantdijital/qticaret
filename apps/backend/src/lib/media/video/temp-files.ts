@@ -7,9 +7,25 @@ import { SIGNATURE_BYTES } from "./limits"
 const PREFIX = "qt-video-"
 const HOUR_MS = 60 * 60 * 1000
 
-/** A fresh private directory for one upload's file (mkdtemp makes it 0700). */
-export const makeVideoTempDir = (root: string = tmpdir()): Promise<string> =>
-  mkdtemp(join(root, PREFIX))
+/** What a directory is for: an upload being checked, a transcoding job, the start's self-test. */
+export type VideoTempUse = "upload" | "job" | "check"
+
+/**
+ * Each use's own name under the shared prefix (the sweep takes them all):
+ * a directory left behind tells which way it came from (the upload spec's
+ * leftovers check looks at uploads' only).
+ */
+export const VIDEO_TEMP_PREFIXES: Readonly<Record<VideoTempUse, string>> = {
+  upload: `${PREFIX}up-`,
+  job: `${PREFIX}job-`,
+  check: `${PREFIX}check-`,
+}
+
+/** A fresh private directory for one upload's file, a job or the self-test (mkdtemp makes it 0700). */
+export const makeVideoTempDir = (
+  root: string = tmpdir(),
+  use: VideoTempUse = "upload"
+): Promise<string> => mkdtemp(join(root, VIDEO_TEMP_PREFIXES[use]))
 
 /**
  * Removes an upload's directory and what is in it; never throws. A

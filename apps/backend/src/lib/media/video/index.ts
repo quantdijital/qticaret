@@ -77,8 +77,10 @@ export {
 } from "./youtube"
 export type { PosterImages } from "./poster"
 export {
+  VIDEO_TEMP_PREFIXES,
   makeVideoTempDir,
   readHead,
   removeVideoTempDir,
   sweepStaleVideoTempDirs,
 } from "./temp-files"
+export type { VideoTempUse } from "./temp-files"
