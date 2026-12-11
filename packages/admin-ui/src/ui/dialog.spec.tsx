@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+import userEvent from "@testing-library/user-event"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import {
   AlertDialog,
   AlertDialogContent,
@@ -13,6 +14,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogFooter,
+  DialogHeader,
   DialogSection,
   DialogTitle,
 } from "./dialog"
@@ -37,52 +39,78 @@ function renderDialog(size?: DialogSize) {
       </DialogContent>
     </Dialog>
   )
+  const box = screen.getByRole("dialog")
   return {
-    box: screen.getByRole("dialog"),
+    box,
+    scroll: box.querySelector<HTMLElement>("[data-slot=dialog-scroll]"),
     footer: screen.getByRole("button", { name: "Kaydet" }).closest("[data-slot=dialog-footer]"),
   }
 }
 
-/** The classes that hold the box together (the owner, 2026-11-03: the refund dialog spilled out). */
-function expectHeld(box: HTMLElement) {
-  // One column that never grows past the box: a long truncated name stays inside
-  expect(box).toHaveClass("grid", "grid-cols-[minmax(0,1fr)]")
-  // Taller than 85% of the screen: it scrolls inside instead of running off it
-  expect(box).toHaveClass("overflow-y-auto", "max-h-dvh", "sm:max-h-(--dialog-max-height)")
-  // A phone: a sheet along the bottom edge, its actions in reach
-  expect(box).toHaveClass("inset-x-0", "bottom-0", "sm:top-[50%]", "sm:bottom-auto")
+/**
+ * A window is a side panel from `md` up and a bottom sheet under it (the
+ * owner, 2026-12-11: no box popping up in the middle of the screen).
+ */
+function expectPanel(box: HTMLElement) {
+  expect(box).toHaveAttribute("data-placement", "panel")
+  // Along the right edge, 8 px in, the full height, the cards' corners
+  expect(box).toHaveClass("md:inset-y-2", "md:right-2", "md:left-auto", "md:rounded-xl")
+  // Slides in from the side, never zooms; a fade alone with reduced motion
+  expect(box).toHaveClass("md:data-[state=open]:slide-in-from-right")
+  expect(box.className).not.toMatch(/zoom-in/)
+  expect(box).toHaveClass("md:motion-reduce:data-[state=open]:slide-in-from-right-0")
+  // A phone: a sheet along the bottom edge with a handle
+  expect(box).toHaveClass("inset-x-0", "bottom-0", "data-[state=open]:slide-in-from-bottom")
+  expect(box.querySelector("[data-slot=sheet-handle]")).toHaveClass("md:hidden")
+  // The box holds still; what is inside scrolls, its close button stays put
+  expect(box).toHaveClass("overflow-hidden")
 }
 
 describe("DialogContent", () => {
-  it("keeps its content inside, scrolls when tall and is a bottom sheet on a phone", () => {
-    expectHeld(renderDialog().box)
+  it("is a side panel, a bottom sheet on a phone", () => {
+    const { box, scroll } = renderDialog()
+    expectPanel(box)
+    expect(scroll).toHaveClass("overflow-y-auto", "flex-col")
   })
 
-  it("is a form's width unless its size says otherwise, and keeps all that", () => {
+  it("is a form's width unless its size says otherwise", () => {
     const { box } = renderDialog()
     expect(box).toHaveAttribute("data-size", "md")
-    expect(box).toHaveClass("sm:max-w-(--dialog-width-md)")
+    expect(box).toHaveClass("md:max-w-(--dialog-width-md)")
     cleanup()
     const wide = renderDialog("lg").box
-    expectHeld(wide)
-    expect(wide).toHaveClass("sm:max-w-(--dialog-width-lg)")
-    expect(wide).not.toHaveClass("sm:max-w-(--dialog-width-md)")
+    expectPanel(wide)
+    expect(wide).toHaveClass("md:max-w-(--dialog-width-lg)")
+    expect(wide).not.toHaveClass("md:max-w-(--dialog-width-md)")
   })
 
   it("gives room around and between its parts (the owner, 2026-11-03: ferah)", () => {
-    const { box } = renderDialog()
-    // 24 px apart, inside 24 px of padding on a phone and 32 px from `sm` up
-    expect(box).toHaveClass("gap-6", "p-6", "sm:p-8")
-    // A one-line list does not leave a strip; its section is named
-    expect(box.querySelector("[data-slot=dialog-body]")).toHaveClass("gap-5", "sm:min-h-44")
+    const { scroll } = renderDialog()
+    // 24 px apart, inside 24 px of padding on a phone and 32 px from `md` up
+    expect(scroll).toHaveClass("gap-6", "p-6", "md:p-8")
+    expect(document.querySelector("[data-slot=dialog-body]")).toHaveClass("gap-5", "sm:min-h-44")
     expect(screen.getByRole("heading", { level: 3, name: "Ürünler" })).toBeInTheDocument()
   })
 
-  it("pins its footer to the box's bottom edge over what scrolls under it", () => {
+  it("keeps its title on top and its actions at the bottom edge", () => {
     const { footer } = renderDialog()
-    // `-bottom-6`: the browser sticks it inside the box's padding, which it covers
-    expect(footer).toHaveClass("sticky", "-bottom-6", "-mb-6", "pb-6", "bg-background")
-    expect(footer).toHaveClass("sm:-bottom-8", "sm:-mb-8", "sm:pb-8")
+    render(<DialogHeader>Başlık</DialogHeader>)
+    expect(document.querySelector("[data-slot=dialog-header]")).toHaveClass("sticky", "-top-8")
+    expect(footer).toHaveClass("sticky", "-bottom-6", "mt-auto", "md:-bottom-8", "md:pb-8")
+  })
+
+  it("keeps the centred box only where asked", () => {
+    render(
+      <Dialog open>
+        <DialogContent placement="center">
+          <DialogTitle>Görsel</DialogTitle>
+          <DialogDescription>Büyük</DialogDescription>
+        </DialogContent>
+      </Dialog>
+    )
+    const box = screen.getByRole("dialog")
+    expect(box).toHaveAttribute("data-placement", "center")
+    expect(box.querySelector("[data-slot=sheet-handle]")).toBeNull()
   })
 })
 
@@ -104,9 +132,10 @@ describe("a pane dialog", () => {
     )
     const box = screen.getByRole("dialog")
     expect(box).toHaveAttribute("data-pane")
-    expect(box).toHaveClass("flex", "flex-col", "overflow-hidden")
-    expect(box).not.toHaveClass("grid", "overflow-y-auto")
-    expect(box).toHaveClass("sm:max-w-(--dialog-width-xl)")
+    expect(box).toHaveClass("md:max-w-(--dialog-width-xl)")
+    expect(box.querySelector("[data-slot=dialog-scroll]")).toHaveClass(
+      "group-data-[pane]/pane:overflow-hidden"
+    )
     expect(box.querySelector("[data-slot=dialog-body]")).toHaveClass(
       "group-data-[pane]/pane:flex-1",
       "group-data-[pane]/pane:min-h-0",
@@ -114,31 +143,10 @@ describe("a pane dialog", () => {
     )
   })
 
-  it('is as tall as what it holds, up to the max (the owner, 2026-11-09: "aşırı yüksek")', () => {
+  it("holds a phone sheet's height when fixed, so a tab or a record does not make it jump", () => {
     render(
       <Dialog open>
-        <DialogContent pane>
-          <DialogTitle>Kargoya verin</DialogTitle>
-          <DialogDescription>Kargo firması</DialogDescription>
-          <DialogBody>
-            <p>Koli</p>
-          </DialogBody>
-        </DialogContent>
-      </Dialog>
-    )
-    const box = screen.getByRole("dialog")
-    expect(box).toHaveClass("sm:max-h-(--dialog-max-height)")
-    expect(box.className).not.toMatch(/(?:^|\s)sm:h-/)
-  })
-
-  it("holds its height when fixed, so a tab, a record or a search does not make it jump", () => {
-    render(
-      <Dialog open>
-        <DialogContent
-          size="lg"
-          pane="fixed"
-          className="sm:h-[min(var(--dialog-max-height),40rem)]"
-        >
+        <DialogContent size="lg" pane="fixed">
           <DialogTitle>Varyant</DialogTitle>
           <DialogDescription>Kırmızı</DialogDescription>
           <DialogBody>
@@ -147,32 +155,52 @@ describe("a pane dialog", () => {
         </DialogContent>
       </Dialog>
     )
-    const box = screen.getByRole("dialog")
-    expect(box).toHaveAttribute("data-pane")
-    // A lower fixed height of the caller's replaces the max
-    expect(box).toHaveClass("sm:h-[min(var(--dialog-max-height),40rem)]")
-    expect(box).not.toHaveClass("sm:h-(--dialog-max-height)")
+    expect(screen.getByRole("dialog")).toHaveClass("max-md:h-[85dvh]", "md:h-[calc(100dvh-1rem)]")
   })
 })
 
+function renderConfirm() {
+  render(
+    <AlertDialog open>
+      <AlertDialogContent>
+        <AlertDialogTitle>Silinsin mi?</AlertDialogTitle>
+        <AlertDialogDescription>Geri alınamaz.</AlertDialogDescription>
+        <AlertDialogFooter>
+          <button type="button">Sil</button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+  return screen.getByRole("alertdialog")
+}
+
 describe("AlertDialogContent", () => {
-  it("is held the same way as a dialog", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it("is a side panel when no button asked for it", () => {
+    const box = renderConfirm()
+    expectPanel(box)
+    expect(box).not.toHaveAttribute("data-anchored")
+    expect(box).toHaveClass("md:max-w-(--dialog-width-sm)")
+  })
+
+  it("opens beside the button that asked, on a wide screen", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: true, media: query }))
     render(
-      <AlertDialog open>
-        <AlertDialogContent>
-          <AlertDialogTitle>Silinsin mi?</AlertDialogTitle>
-          <AlertDialogDescription>Geri alınamaz.</AlertDialogDescription>
-          <AlertDialogFooter>
-            <button type="button">Sil</button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <button type="button" data-testid="opener">
+        Sil
+      </button>
     )
-    expectHeld(screen.getByRole("alertdialog"))
-    // A confirm is the narrowest dialog
-    expect(screen.getByRole("alertdialog")).toHaveClass("sm:max-w-(--dialog-width-sm)")
-    expect(
-      screen.getByRole("button", { name: "Sil" }).closest("[data-slot=alert-dialog-footer]")
-    ).toHaveClass("sticky", "-bottom-6")
+    const opener = screen.getByTestId("opener")
+    opener.getBoundingClientRect = () =>
+      ({ top: 100, bottom: 132, left: 600, right: 680, width: 80, height: 32 }) as DOMRect
+    await userEvent.click(opener)
+    const box = renderConfirm()
+    expect(box).toHaveAttribute("data-anchored")
+    // Under the button, inside the screen
+    expect(box.style.top).toBe("138px")
+    expect(box).toHaveClass("md:data-[anchored]:w-[22rem]")
   })
 })

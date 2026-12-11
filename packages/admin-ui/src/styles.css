@@ -8,6 +8,7 @@
 @import "./theme/tokens.css";
 @import "./theme/scrollbar.css";
 @import "./theme/page-fill.css";
+@import "./theme/panels.css";
 @import "./theme/ai.css";
 
 /* The package's own classes (components, patterns, charts) are generated too */

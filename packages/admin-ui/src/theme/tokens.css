@@ -97,15 +97,16 @@
   --page-padding: 1.5rem;
   --page-padding-wide: 2rem;
   --grid-gap: 1rem;
-  /* Dialog widths (DialogContent `size`): a confirm, a form, a table or two columns, a wide picker */
-  --dialog-width-sm: 28rem;
-  --dialog-width-md: 32rem;
-  --dialog-width-lg: 42rem;
-  --dialog-width-xl: 48rem;
+  /* Side panel widths (DialogContent `size`, 420 / 560 / 720 / 920 px): a confirm, a form, a table
+     or two columns, a wide picker or a flow of steps */
+  --dialog-width-sm: 26.25rem;
+  --dialog-width-md: 35rem;
+  --dialog-width-lg: 45rem;
+  --dialog-width-xl: 57.5rem;
   /* How tall a dialog grows from `sm` up before it scrolls inside (the owner, 2026-11-05: "o modal
      niye bu kadar yüksek?"); a picker keeps this height, its header and footer fixed */
   --dialog-max-height: 85dvh;
-  --overlay: oklch(0.145 0.006 262 / 40%);
+  --overlay: oklch(0.145 0.002 262 / 18%);
   --shadow-overlay: 0 12px 32px -8px oklch(0.145 0.006 262 / 22%);
 
   /* AI identity (docs/18 §4.4): one fixed palette wherever AI works, whatever the shop's brand.
@@ -199,7 +200,7 @@
   --chart-4: oklch(0.72 0.13 81.837);
   --chart-5: oklch(0.72 0.13 131.837);
 
-  --overlay: oklch(0 0 0 / 60%);
+  --overlay: oklch(0 0 0 / 45%);
   --shadow-overlay: 0 12px 32px -8px oklch(0 0 0 / 50%);
 
   --ai-1: oklch(0.72 0.15 262);

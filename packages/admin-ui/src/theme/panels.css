@@ -1,0 +1,25 @@
+/*
+ * Side panels (ui/dialog-frame.tsx, docs/18 §4.3). One rule for a panel
+ * opened from a panel: the new one comes in over it at the same edge and
+ * the one under it steps 24 px to the left, behind the veil, so both read
+ * as a stack and closing the top one shows the first where it was.
+ */
+@media (width >= 48rem) {
+  [data-placement="panel"][data-state="open"]:has(
+      ~ [data-placement="panel"][data-state="open"]:not([data-anchored])
+    ) {
+    translate: -1.5rem 0;
+    transition: translate 220ms var(--ease-out);
+  }
+
+  /* A question beside its button leaves the page as it is: no veil */
+  [data-slot="alert-dialog-overlay"]:has(+ [data-anchored]) {
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-placement="panel"] {
+    transition: none;
+  }
+}
