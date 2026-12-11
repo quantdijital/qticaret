@@ -45,6 +45,15 @@ describe("ShopEntryPage (adr/0091 addendum 2026-12-02)", () => {
     expect(window.localStorage.getItem("qt.shop-entry.code")).toBe("bicak-atolyesi")
   })
 
+  it("links to the privacy notice", () => {
+    render(<ShopEntryPage go={vi.fn()} />)
+
+    expect(screen.getByRole("link", { name: "Gizlilik ve KVKK" })).toHaveAttribute(
+      "href",
+      "/gizlilik"
+    )
+  })
+
   it("fills the code a link sent, and says plainly when none opens", async () => {
     search.value = { code: "atolye" }
     vi.stubGlobal(
