@@ -17,6 +17,7 @@ import {
   SHOP_APP_SIGN_IN_PATH,
   STAFF_DIRECTORY_VERSION,
 } from "@qticaret/types/control-plane"
+import { APP_ENTRY_PROOF_TEST_BITS } from "../../src/api/http/app-entry-proof"
 import { auditKeyOf, directoryEmailHash } from "../../src/lib/app-entry/email-hash"
 import { publishedKeys } from "../../src/lib/vault/signing"
 import { provisioningIn, tenantsIn } from "../../src/workflows/modules"
@@ -334,7 +335,8 @@ medusaIntegrationTestRunner({
         anyStatus
       )
       expect([bare.status, bare.data.message]).toEqual([428, "fraud.challenge_required"])
-      expect(bare.data.challenge?.bits).toBe(21)
+      // The integration tests' difficulty (app-entry-proof.ts); 21 bits once deployed
+      expect(bare.data.challenge?.bits).toBe(APP_ENTRY_PROOF_TEST_BITS)
       if (!bare.data.challenge) {
         throw new Error("no challenge asked")
       }
