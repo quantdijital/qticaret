@@ -31,7 +31,14 @@ export class AppPushError extends Error {
 export const TOKEN_RETRY_MS = 1_500
 const TOKEN_TRIES = 3
 
-const messaging = async () => (await import("@capacitor-firebase/messaging")).FirebaseMessaging
+/**
+ * The plugin's module; the plugin is read from it where it is used. The
+ * plugin itself is never a promise's value: Capacitor's plugin object
+ * answers every name, `then` too, so a promise resolved with it calls
+ * `FirebaseMessaging.then()`, which the phone does not have, and never
+ * settles (the setting stayed "loading" on Android).
+ */
+const messaging = () => import("@capacitor-firebase/messaging")
 
 /**
  * The app built without the owner's Firebase files (GoogleService-Info.plist,
@@ -58,7 +65,7 @@ const asPermission = (state: string): AppPushPermission =>
 
 /** The notification permission as it stands; "prompt" while never asked. */
 export async function appPushPermission(): Promise<AppPushPermission> {
-  const { receive } = await (await messaging()).checkPermissions()
+  const { receive } = await (await messaging()).FirebaseMessaging.checkPermissions()
   return asPermission(receive)
 }
 
@@ -68,7 +75,7 @@ export async function appPushPermission(): Promise<AppPushPermission> {
  * sends the app to the background for a moment: that is not leaving it.
  */
 export async function askAppPushPermission(): Promise<AppPushPermission> {
-  const plugin = await messaging()
+  const plugin = (await messaging()).FirebaseMessaging
   const held = asPermission((await plugin.checkPermissions()).receive)
   if (held !== "prompt") {
     return held
@@ -83,7 +90,7 @@ export async function askAppPushPermission(): Promise<AppPushPermission> {
 
 /** This phone's FCM token; `AppPushError("unconfigured")` without the Firebase files. */
 export async function appPushToken(wait = TOKEN_RETRY_MS): Promise<string> {
-  const plugin = await messaging()
+  const plugin = (await messaging()).FirebaseMessaging
   for (let attempt = 1; attempt <= TOKEN_TRIES; attempt++) {
     try {
       const { token } = await plugin.getToken()
@@ -109,7 +116,7 @@ export async function appPushToken(wait = TOKEN_RETRY_MS): Promise<string> {
  */
 async function dropToken(): Promise<boolean> {
   try {
-    await (await messaging()).deleteToken()
+    await (await messaging()).FirebaseMessaging.deleteToken()
     return true
   } catch {
     return false
@@ -119,7 +126,7 @@ async function dropToken(): Promise<boolean> {
 /** The notifications already shown, gone from the notification centre (best effort). */
 async function clearDelivered(): Promise<void> {
   try {
-    await (await messaging()).removeAllDeliveredNotifications()
+    await (await messaging()).FirebaseMessaging.removeAllDeliveredNotifications()
   } catch {
     // Nothing shown, or not configured
   }
