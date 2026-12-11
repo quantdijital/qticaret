@@ -6,6 +6,7 @@ import type StaffAppSessionModuleService from "../../src/modules/staff-app-sessi
 import { createAdminUser } from "../helpers/admin"
 import type { HttpClient } from "../helpers/http"
 import { settle } from "../helpers/http"
+import { setUpTotp } from "../helpers/mfa"
 import { keyOf } from "../helpers/staff-account"
 import type { Answer } from "../helpers/staff-account"
 
@@ -86,6 +87,48 @@ medusaIntegrationTestRunner({
       expect(meAgain.status).toBe(200)
     })
 
+    it("gives an access token that lives a quarter hour (PR #735 review)", async () => {
+      const { app } = await signedIn()
+      const [, payload = ""] = app.access_token.split(".")
+      const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
+        iat?: number
+        exp?: number
+      }
+
+      expect(typeof claims.iat).toBe("number")
+      expect((claims.exp ?? 0) - (claims.iat ?? 0)).toBe(900)
+    })
+
+    it("exchanges a sign-in token once: the second exchange is refused (PR #735 review D1)", async () => {
+      const { member } = await signedIn()
+
+      const again = await post("/auth/app-session", { device_label: "iPad" }, member.plain)
+
+      expect([again.status, keyOf(again.data)]).toEqual([401, "staff_app.sign_in_required"])
+    })
+
+    it("opens no session with a sign-in token still waiting for its 2FA code (PR #735 review)", async () => {
+      const member = await createAdminUser(http, getContainer(), "operations")
+      const before = process.env["ADMIN_MFA"]
+      process.env["ADMIN_MFA"] = "on"
+      try {
+        await setUpTotp(http, member)
+        const login = await http.post<{ token: string; mfa_challenge?: { id: string } }>(
+          "/auth/user/emailpass",
+          { email: member.email, password: member.password }
+        )
+
+        const opened = await post("/auth/app-session", {}, bearer(login.data.token))
+
+        expect(login.data.mfa_challenge).toBeDefined()
+        // Medusa refuses it before our layer (requireMfa, 2.20+), as on every authenticated route
+        expect([401, 403]).toContain(opened.status)
+        expect(await sessions().listStaffAppSessions({ user_id: member.userId })).toHaveLength(0)
+      } finally {
+        process.env["ADMIN_MFA"] = before ?? "off"
+      }
+    })
+
     it("ends the whole family when an old refresh token comes back", async () => {
       const { app } = await signedIn()
       const rotated = await refresh(app.refresh_token)
@@ -120,6 +163,14 @@ medusaIntegrationTestRunner({
       expect([another.status, keyOf(another.data)]).toEqual([401, "staff_app.sign_in_required"])
       expect(medusaRefresh.status).toBe(401)
       expect(cookie.status).toBe(401)
+    })
+
+    it("turns no plain staff token into a fresh one through Medusa's refresh (adr/0094 Ek §7.1)", async () => {
+      const member = await createAdminUser(http, getContainer(), "operations")
+
+      const refreshed = await post("/auth/token/refresh", {}, member.plain)
+
+      expect([refreshed.status, keyOf(refreshed.data)]).toEqual([401, "staff.token_refresh_closed"])
     })
 
     it("signs out: the access token and the refresh token stop at once", async () => {
