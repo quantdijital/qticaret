@@ -144,10 +144,11 @@ export function composeDockerStore(
 
 // The shared settings file names only these (review M2, L4: an allowlist, not a
 // blocklist): the object store's endpoint and region, Turnstile, mail, the pool
-// sizes, traces. Not REDIS_URL nor the object store's key and buckets: each
-// shop's are its own, in its store (redis-acl.ts, object-store.ts)
+// sizes, traces, the platform's VAPID pair for staff push (adr/0094 §6). Not
+// REDIS_URL nor the object store's key and buckets: each shop's are its own,
+// in its store (redis-acl.ts, object-store.ts)
 const SHARED_NAMES =
-  /^(?:S3_ENDPOINT|S3_REGION|TURNSTILE_[A-Z0-9_]+|TRUST_CF_CONNECTING_IP|EMAIL_[A-Z0-9_]+|RESEND_[A-Z0-9_]+|DATABASE_POOL_[A-Z_]+|OTEL_[A-Z0-9_]+|LOG_LEVEL)$/
+  /^(?:S3_ENDPOINT|S3_REGION|TURNSTILE_[A-Z0-9_]+|TRUST_CF_CONNECTING_IP|EMAIL_[A-Z0-9_]+|RESEND_[A-Z0-9_]+|DATABASE_POOL_[A-Z_]+|OTEL_[A-Z0-9_]+|LOG_LEVEL|STAFF_PUSH_VAPID_(?:PUBLIC_KEY|PRIVATE_KEY|SUBJECT))$/
 // Never in a store either: what bends the docker CLI, the loader or Node and libpq
 const STORE_RESERVED =
   /^(?:DOCKER_.*|BUILDKIT_.*|GO[A-Z0-9_]*|(?:HTTPS?|NO|ALL)_PROXY|PATH|HOME|TMPDIR|LD_.*|GCONV_PATH|SSL_CERT_.*|UV_.*|NODE_(?!ENV$).*|PORT|MEDUSA_WORKER_MODE)$/

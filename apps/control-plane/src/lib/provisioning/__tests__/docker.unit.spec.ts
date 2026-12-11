@@ -211,7 +211,15 @@ describe("the Docker shop's env (F16.4)", () => {
       S3_ENDPOINT: "https://files.platform.example",
       ...store,
     })
+    // The platform's one VAPID pair for staff push (adr/0094 §6), every shop's
+    const vapid = {
+      STAFF_PUSH_VAPID_PUBLIC_KEY: "public",
+      STAFF_PUSH_VAPID_PRIVATE_KEY: "private",
+      STAFF_PUSH_VAPID_SUBJECT: "mailto:ops@platform.example",
+    }
+    expect(mergeShopEnv(store, vapid)).toEqual({ ...vapid, ...store })
     for (const name of [
+      "STAFF_PUSH_VAPID_OTHER",
       // Each shop's own user's URL is in its store (redis-acl.ts): never one for every shop
       "REDIS_URL",
       // Each shop's own object-store key and buckets too (object-store.ts)
