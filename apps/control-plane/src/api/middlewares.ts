@@ -219,12 +219,12 @@ export default defineMiddlewares({
       methods: ["PUT"],
       bodyParser: { sizeLimit: STAFF_DIRECTORY_MAX_BYTES, preserveRawBody: true },
     },
-    // …and the staff app's entry gate: an address and a code, 1 KB
-    ...[APP_ENTRY_PATHS.code, APP_ENTRY_PATHS.shops].map((matcher) => ({
-      matcher,
+    // …and the staff app's entry gate: an address and a password, 2 KB (adr/0094 Ek 2026-12-11b)
+    {
+      matcher: APP_ENTRY_PATHS.signIn,
       methods: ["POST" as const],
       bodyParser: { sizeLimit: APP_ENTRY_MAX_BYTES },
-    })),
+    },
     ...APP_ENTRY_ROUTE_MIDDLEWARES,
     ...CP_ROUTE_MIDDLEWARES,
     ...TENANT_ROUTE_MIDDLEWARES,

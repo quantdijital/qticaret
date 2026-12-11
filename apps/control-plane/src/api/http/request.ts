@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import type { Logger } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import type { Challenge } from "@qticaret/server-kit"
 import {
   HSTS_HEADER,
   REQUEST_ID_HEADER,
@@ -70,7 +71,7 @@ export function rejectRequest(
   req: MedusaRequest,
   res: MedusaResponse,
   status: number,
-  body: { type: string; message: string; retry_after?: number },
+  body: { type: string; message: string; retry_after?: number; challenge?: Challenge },
   reason: string
 ): void {
   const requestId = ensureRequestId(req, res)

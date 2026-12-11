@@ -9,7 +9,37 @@ import {
 } from "./steps"
 import type { EndSessionsInput, OpenSessionInput, RequestFacts, RotateInput } from "./steps"
 
+import {
+  issueAppHandoffStep,
+  recordAppHandoffIssuedStep,
+  redeemAppHandoffStep,
+} from "./handoff-steps"
+import type { IssueHandoffInput } from "./handoff-steps"
+
 export { APP_SESSION_RESOURCE } from "./steps"
+export { APP_HANDOFF_RESOURCE } from "./handoff-steps"
+export type { IssueHandoffInput, RedeemedHandoff } from "./handoff-steps"
+
+/**
+ * The one-step sign-in's handoff (adr/0094 Ek 2026-12-11b): the control
+ * plane's signed request proved a member's password; the row, then its
+ * audit entry. Input holds the handoff's keyed hash only.
+ */
+export const issueStaffAppHandoffWorkflow = createWorkflow(
+  "staff-app-handoff-issue",
+  (input: WorkflowData<{ handoff: IssueHandoffInput; facts: RequestFacts | null }>) => {
+    const id = issueAppHandoffStep(input.handoff)
+    recordAppHandoffIssuedStep(input)
+    return new WorkflowResponse(id)
+  }
+)
+
+/** The app redeems a handoff once: who it signs in, or null. */
+export const redeemStaffAppHandoffWorkflow = createWorkflow(
+  "staff-app-handoff-redeem",
+  (input: WorkflowData<{ hash: string; facts: RequestFacts | null }>) =>
+    new WorkflowResponse(redeemAppHandoffStep(input))
+)
 export type { EndSessionsInput, OpenSessionInput, RequestFacts, RotateInput } from "./steps"
 
 /**

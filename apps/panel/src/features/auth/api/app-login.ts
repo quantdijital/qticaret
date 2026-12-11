@@ -1,3 +1,4 @@
+import { STAFF_APP_HANDOFF_PATH } from "@qticaret/types/control-plane"
 import { apiFetch, appTokens } from "@/lib/connection"
 import { describeUserAgent } from "@/lib/user-agent"
 import { answerKey, postGated } from "./gated-post"
@@ -9,7 +10,9 @@ import type { Credentials, MfaChallenge } from "./me"
  * session at the end instead of a cookie:
  * `POST /auth/user/emailpass` → (2FA) `POST /auth/mfa/challenges/:id/verify`
  * → `POST /auth/app-session`. No Turnstile in the app: the proof of work
- * the backend asks in its place is solved here (`postGated`).
+ * the backend asks in its place is solved here (`postGated`). Coming from
+ * the entry gate, its handoff stands in for the password
+ * (`appRedeemHandoff`, adr/0094 Ek 2026-12-11b); the rest is the same.
  */
 
 interface LoginAnswer {
@@ -50,6 +53,35 @@ export async function appSignIn(credentials: Credentials): Promise<MfaChallenge 
   if (answer.body.mfa_challenge) {
     pending = token
     return answer.body.mfa_challenge
+  }
+  await openSession(token)
+  return null
+}
+
+/**
+ * The entry gate's handoff redeemed at the shop the app started on
+ * (adr/0094 Ek 2026-12-11b): `POST /auth/app-handoff` answers as the
+ * password sign-in does, a token for the app session or, with 2FA on, the
+ * challenge and the token that waits for its code.
+ */
+export async function appRedeemHandoff(handoff: string): Promise<MfaChallenge | null> {
+  pending = null
+  const response = await apiFetch(STAFF_APP_HANDOFF_PATH, {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({ handoff }),
+  })
+  const body = (await response.json().catch(() => ({}))) as LoginAnswer & {
+    message?: unknown
+    code?: unknown
+  }
+  const token = body.token
+  if (!response.ok || typeof token !== "string" || token === "") {
+    throw failure(response.status, body, body.retry_after)
+  }
+  if (body.mfa_challenge) {
+    pending = token
+    return body.mfa_challenge
   }
   await openSession(token)
   return null

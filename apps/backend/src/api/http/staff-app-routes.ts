@@ -1,8 +1,10 @@
 import { authenticate, validateAndTransformBody } from "@medusajs/framework/http"
 import type { AuthenticatedMedusaRequest, MedusaRequest } from "@medusajs/framework/http"
+import { STAFF_APP_HANDOFF_PATH, staffAppHandoffRequestSchema } from "@qticaret/types/control-plane"
 import { sessionOfRefreshToken } from "../../lib/staff/app-session/tokens"
 import { RATE_LIMIT_PROFILES } from "../../lib/security/rate-limit"
 import { AuthPostAppRefresh, AuthPostAppSession } from "../auth/app-session/validators"
+import { skipMfaChallengeWhenOff } from "./mfa-off-login"
 import { rateLimit } from "./rate-limit"
 import { exchangeOnce, requireStaffStanding } from "./staff-app-exchange"
 import { guardAppSession, requireAppToken, requireSignInToken } from "./staff-app-session"
@@ -62,6 +64,18 @@ export const STAFF_APP_ROUTES = [
     matcher: "/auth/token/refresh",
     methods: ["POST" as const],
     middlewares: [closeStaffTokenRefresh],
+  },
+  {
+    // adr/0094 Ek 2026-12-11b: the one-step sign-in's handoff, redeemed once for Medusa's own
+    // sign-in answer; with ADMIN_MFA=off locally that answer is turned plain as emailpass's is
+    matcher: STAFF_APP_HANDOFF_PATH,
+    methods: ["POST" as const],
+    bodyParser: SMALL_JSON,
+    middlewares: [
+      rateLimit(() => RATE_LIMIT_PROFILES.staff_app_handoff),
+      validateAndTransformBody(staffAppHandoffRequestSchema),
+      skipMfaChallengeWhenOff,
+    ],
   },
   {
     matcher: "/auth/app-refresh",
