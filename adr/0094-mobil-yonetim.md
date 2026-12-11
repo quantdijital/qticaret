@@ -62,3 +62,67 @@
 - Yeni kişisel veri (cihaz abonelikleri) envantere girer, saklama süresi bellidir.
 - `web-push` bağımlılığı ve üç yeni ortam değişkeni.
 - 2. aşama, auth modelinde gerçek bir değişiklik ister; 1. aşamanın parçaları (cihaz modülü, bildirim katalogu, telefon ekranları) olduğu gibi yeniden kullanılır.
+
+## Ek 2026-12-11: 2. aşama kararları (uygulama girişi)
+
+> **Durum: kabul edildi (sahip, 2026-12-11).** Sahip kararları kesindir; "tasarım" maddeleri en küçük güvenli seçenek olarak bu ekte seçildi. Bu ek yalnız arka ucu kapsar (mağaza backend'i ve üst panel); uygulama kabuğu, merkezi API istemcisi ve Keychain/Keystore saklaması ayrı PR'lardır. Deniz'e PR'da bilgi notu düşülür, onayı beklenmez (sahip).
+
+### 1. Sahip kararları
+
+1. **Oturum:** 15 dakikalık erişim belirteci (sessizce yenilenir) + **dönen yenileme belirteci**. Oturum ömrü **30 gün, kayan**: her yenileme süreyi baştan başlatır. Çıkışta, şifre değişince, "diğer oturumları kapat"ta ve personel ekipten çıkarılınca biter. Eski bir yenileme belirtecinin yeniden kullanılması oturumun bütün zincirini (ailesini) bitirir.
+2. **Yeniden doğrulama penceresi:** riskli işlemlerde (şifre, 2FA kodu, sonra Face ID'nin açtığı sır) **4 saat, yalnız uygulamada**. Web paneli 15 dakikada kalır (adr/0040 Ek 2026-12-07 çerezler için değişmez). Katı işlemler (`requireStrictReauth`) uygulamada da her seferinde taze kanıt ister.
+3. **Mağaza seçimi e-postayla:** giriş kapısı (üst panel, adr/0091) e-postanın bağlı olduğu mağazaları listeler; seçim uygulamada hatırlanır, birden çok mağaza desteklenir. Yanıt e-postanın var olup olmadığını söylememelidir.
+4. Uygulama adı "Quant Ticaret Panel"; sahibin bireysel Apple/Google geliştirici hesapları.
+
+### 2. Belirteçler (mağaza backend'i)
+
+- **Erişim belirteci = Medusa'nın kendi JWT'si.** `jwtSecret` ile imzalı, Medusa'nın alanlarıyla (`actor_id`, `actor_type: "user"`, `auth_identity_id`, `auth_provider`, `mfa_enabled`, `mfa_challenge_completed_at`, `app_metadata.user_id`), `exp` = 15 dakika, rastgele `jti` ve oturum kimliği `qt_app_session`. Medusa 2.22.7'de doğrulandı (kaynak, `framework/dist/http/middlewares/authenticate-middleware.js`): bearer `jsonwebtoken.verify` ile doğrulanır, `ignoreExpiration` açıkça `false`, yani belirteç başına `exp` geçerlidir; doğrulanan yükün tamamı `auth_context` olur, böylece `qt_app_session` imzalı bir alandır. Bugünkü `authenticate("user", ["bearer"])` uçları değişmeden çalışır; Medusa'nın 2FA denetimi (`mfa_enabled` varsa `mfa_challenge_completed_at` şart) aynen işler. `jwtExpiresIn` (1 gün) Medusa'nın kendi belirteçleri için değişmez.
+- **Yenileme belirteci:** `qta1.<oturum>.<256 bit rastgele>`; sunucuda yalnız anahtarlı özeti (`hashPii`, `PII_HASH_KEY`, bağlam `staff-app-refresh`) durur, karşılaştırma sabit zamanlı. Belirteç hiçbir workflow girdisine, çıktısına, loga ya da denetim kaydına girmez (rota üretir, workflow'a yalnız özet gider).
+- **Yeni modül `staff-app-session`, tablo `staff_app_session`** (bir satır = bir oturum = bir aile): `user_id`, `auth_identity_id`, `refresh_hash` (güncel), `previous_hash` (bir önceki), `device_label` (en çok 60 karakter, uygulamanın verdiği "iPhone 15" gibi), `mfa_enabled`, `mfa_completed_at` (girişteki değer, her erişim belirtecine kopyalanır), `last_used_at`, `expires_at`, `revoked_at`, `revoked_reason` (`logout` | `password_change` | `end_others` | `staff_removed` | `reuse`).
+- **Döndürme:** tek SQL koşullu güncelleme (`WHERE id = ? AND refresh_hash = ? AND revoked_at IS NULL AND expires_at > now()`): `previous_hash` ← eski, `refresh_hash` ← yeni, `expires_at` ← şimdi + 30 gün. Aynı anda gelen iki yenilemeden yalnız biri kazanır.
+- **Yeniden kullanım:** sunulan belirteç `previous_hash` ise oturum `reuse` gerekçesiyle hemen biter ve denetim kaydına düşer (çalınan belirteçle önce yenileyen saldırgan ya da meşru uygulama: hangisi ikinci gelirse aile ölür). Ne güncel ne bir önceki olan belirteç yalnız 401 alır, oturumu bitirmez: oturum kimliğini bilen ama sırrı bilmeyen biri başkasının oturumunu düşüremesin. Bekleme payı (grace) yok: uygulama yenilemeyi tek uçuşta (single-flight) yapar; yanıtı kaybolan yenileme yeniden giriş ister (bilinen bedel).
+- **Her istekte iptal denetimi:** `qt_app_session` taşıyan her `/admin/*` ve `/auth/app-*` isteğinde oturum satırı birincil anahtarla okunur; bitmiş, süresi geçmiş, başka kişiye ait ya da bulunamayan oturum 401 `staff_app.session_ended`. Önbellek yok: iptal bir sonraki istekte geçerlidir (15 dakikalık `exp` beklenmez).
+
+### 3. Uçlar
+
+Üç parçalı yollar (`/auth/app/session`) Medusa'nın `/auth/:actor_type/:auth_provider` ara katmanlarına düşerdi (doğrulandı: `validateScopeProviderAssociation` her eşleşen yolda çalışır); bu yüzden yollar iki parçalıdır, `/auth/support-access` gibi.
+
+| Uç | Kimlik | Ne yapar |
+| --- | --- | --- |
+| `POST /auth/app-session` | Medusa'nın girişte verdiği bearer (şifre + 2FA'dan sonra) | Oturum açar: `{ access_token, refresh_token, expires_in, session_id }`. Kaynak belirteç 10 dakikadan eski olamaz ve kendisi bir uygulama belirteci olamaz (çalınan erişim belirteci yeni aile açamaz). Gövde: `device_label` (isteğe bağlı). |
+| `POST /auth/app-refresh` | gövdede `refresh_token` | Döndürür: yeni çift; yeniden kullanımda aile biter. |
+| `DELETE /auth/app-session` | uygulamanın erişim belirteci | Çıkış: oturum `logout` ile biter. Erişim belirteci süresi geçmişse uygulama önce yeniler. |
+
+- **Giriş akışı (adr/0040 §2 değişmez):** `POST /auth/user/emailpass` → (2FA varsa) `POST /auth/mfa/challenges/:id/verify` (kod bir kez, `signInCodeOnce`) → `POST /auth/app-session`. Ekip 2FA zorunluysa ve kişi kurmamışsa oturum açılır ama koruma katmanı yalnız kurulum uçlarına geçirir (web'deki gibi); kurulumdan sonra yeniden giriş.
+- **Turnstile/PoW:** uygulamanın kökeni (`capacitor://localhost`, `https://localhost`) Turnstile alan adı olamaz. Personel girişi bugün de iş kanıtı yedeğini (`X-Turnstile-Fallback`, `fraud/challenge`) her zaman kabul ediyor (`turnstileOutcome` ilk dal); uygulama bunu çözer. Arka uçta değişiklik yok. Bedeli: iş kanıtı Turnstile'dan zayıftır; adres başına hız sınırı, 5 denemeden sonraki zor kanıt, kimlik başına giriş kilidi ve 2FA arkada durur. Sonra: App Attest / Play Integrity (ayrı karar).
+- **Hız sınırları:** `/auth/app-refresh` → `token_refresh` profili (IP başına 15 dakikada 60), `/auth/app-session` → `auth_default` (server-kit `authRouteKind`; eskiden giriş profiline düşerdi). Ek olarak `staff_app_refresh` (oturum başına 15 dakikada 20) ve `staff_app_session` (kişi başına saatte 10 oturum açma).
+- **CSRF:** bearer istekleri denetlenmez (değişmez). Uygulama kökenleri CSRF izin listesine **girmez**: çerez taşıyan istek bu kökenlerden gelirse reddedilir. Bulgu: `new URL("capacitor://localhost").origin` `"null"` döner; CSRF artık `"null"` kökeni hiçbir listeyle eşleştirmez.
+- **CORS:** yeni ortam değişkeni `STAFF_APP_ORIGINS` (yalnız `capacitor://localhost` ve `https://localhost` kabul edilir; şema dışı değer açılışı durdurur). `medusa-config` bu kökenleri `adminCors` ve `authCors`'a ekler; `ADMIN_CORS`/`AUTH_CORS` http(s) kuralını korur. Üst panel her mağazanın ortamına yazar (`shop-env.ts`).
+- **Diğer oturumlar ve şifre:** "diğer oturumları kapat" ve şifre değişikliği, isteği yapan uygulama oturumu dışındaki bütün uygulama oturumlarını da bitirir (web'de isteği yapan çerez oturumu kalır, burada isteği yapan uygulama oturumu kalır). Şifre sıfırlama bağlantısı hepsini bitirir. Ekipten çıkarma workflow'unun son adımı hepsini bitirir. `GET /admin/staff/me/sessions` uygulama oturumlarını da sayar.
+
+### 4. Uygulamada yeniden doğrulama penceresi (4 saat)
+
+- adr/0061'in mühürlü belirteci yerine **sunucudaki pencere deposu** (adr/0040 Ek 2026-12-07) uygulama oturumuna bağlanır: bağ `qt_app_session` (imzalı alan, `auth_context`'ten okunur; ham değil anahtarlı özeti saklanır), süre 4 saat, ayrı anahtar (`reauth-window-app:<user_id>`; web'in 15 dakikalık penceresinin Redis ömrünü kısaltmasın). Gerekçe: sunucu tarafı pencere iptal edilebilir (şifre, 2FA, rol değişikliği, ekipten çıkma `endAll` ile ikisini de kapatır); mühürlü belirteç süresi içinde geri alınamazdı. Yarış koruması (`epoch`) aynen geçerli.
+- adr/0040 Ek'teki "bearer'da pencere yok" gerekçesi (Medusa belirtecinde oturum yok) uygulama belirteci için ortadan kalkar: belirteç oturuma bağlı, 15 dakikalık ve oturum her istekte denetleniyor. Düz Medusa bearer'ı (betikler, testler) yine penceresizdir.
+- Kanıt yolları aynıdır (başlıklar, yanlış kanıt sayacı, TOTP tek kullanım). Face ID: uygulama, Keychain'de biyometriyle açılan şifreyi kanıt olarak gönderir; ayrı bir sunucu yolu yoktur (sonraki iş, ayrı karar).
+
+### 5. Mağaza seçimi (üst panel)
+
+- **Seçilen yol: e-postaya tek kullanımlık kod.** `POST /public/app-entry/code { email }` her durumda aynı yanıtı (`202 { sent: true }`) aynı en kısa sürede verir; e-posta bir mağazanın personelindeyse 6 haneli kod gönderilir (10 dakika, özetle saklanır, 5 deneme). `POST /public/app-entry/shops { email, code }` doğru kodda `{ shops: [{ code, name, panel_url }] }` döner; yanlış, süresi geçmiş ya da hiç gönderilmemiş kod aynı 400 `cp.app_entry_code_invalid`. Listeyi yalnız posta kutusunun sahibi görür.
+- **Elenen:** "mağazayı seç, şifreyi mağazada gir": seçmek için listenin gösterilmesi gerekir, bu da e-posta → mağaza oracle'ıdır. "Mağaza kodunu yaz" (bugünkü web kapısı) sahip kararıyla değişti.
+- **Dizin:** üst panel personel e-postasını bilmez (yalnız sahibin davet adresini bilir). Mağaza, personel e-postalarını imzalı uçla bildirir (`PUT /tenant-api/v1/staff-directory`, saatlik iş + personel değişikliğinde); üst panel e-postaları **saklamaz**, `CP_HASH_KEY` ile anahtarlı özetini (`cp_staff_directory`: `tenant_id`, `email_hash`) tutar, her bildirimde o mağazanın kümesini değiştirir. Kapalı ya da kurulmakta olan mağaza listelenmez.
+- **Erişim:** `cp.<platform>` Cloudflare Access arkasındadır; SES kancaları gibi `/public/app-entry/*` için atlama kuralı gerekir (altyapı adımı). Uçların CORS'u yalnız uygulama kökenlerine açıktır. Hız sınırı: IP başına saatte 20 kod isteği, e-posta özeti başına saatte 3; kod denemesi IP başına 15 dakikada 30.
+- Web'deki `panel.<platform>` sayfası değişmez (adr/0091 Ek §4.3: sunucuya sormaz).
+
+### 6. Denetim, KVKK, belgeler
+
+- **Denetim kaydı (`system`):** `staff_app.session_opened` (cihaz etiketi), `staff_app.session_ended` (gerekçe), `staff_app.refresh_reused`. Yenileme her seferinde yazılmaz (15 dakikada bir, gürültü); `last_used_at` yeter.
+- **KVKK (§4):** `staff_app_session`: kullanıcı kimliği, cihaz etiketi, oluşturma/son kullanım/bitiş zamanları. IP tutulmaz (denetim kaydında zaten var). Saklama: bittikten (iptal ya da süre) 30 gün sonra gecelik saklama işinde silinir. Üst panelde `cp_staff_directory`: e-postanın anahtarlı özeti + mağaza; mağaza kapanınca ya da kişi ekipten çıkınca (sonraki bildirimde) düşer. Kod: Redis, 10 dakika.
+- **docs/04:** "localStorage'da token yok" kuralına uygulama istisnası değil, açıklaması: uygulama belirteçleri yalnız Keychain/Keystore'da; erişim 15 dakika, yenileme dönen ve iptal edilebilir.
+
+### 7. Kalan riskler
+
+1. Uygulamanın erişim belirteci, oturum bitene kadar değil ama en çok bir istek gecikmesiyle durur (her istekte denetim); düz Medusa bearer'ı (girişte verilen 1 günlük belirteç) eskisi gibi kendi ömrünce geçerlidir; uygulama onu değiş tokuştan hemen sonra atar.
+2. 4 saatlik pencere açıkken çalınan bir cihaz kilidi açık hâlde sıradan hassas işlemleri yapabilir; katı işlemler yine kod ister.
+3. İş kanıtı yedeği Turnstile kadar güçlü değildir (bkz. §3).
+4. Dizin saatlik eşitlenir: yeni personel en geç bir saat sonra listede görünür, çıkarılan en geç bir saat sonra düşer (çıkarılan kişinin mağaza girişi zaten kapanır; yalnız listede görünür).
