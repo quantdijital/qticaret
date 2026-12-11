@@ -25,12 +25,14 @@ import {
   SUPPORT_DESK_PATHS,
   MAILBOX_MAX_BYTES,
   MAILBOX_PATHS,
+  STAFF_DIRECTORY_MAX_BYTES,
+  STAFF_DIRECTORY_PATH,
   USAGE_REPORT_MAX_BYTES,
 } from "@qticaret/types/control-plane"
 import { AI_GATEWAY_MAX_BODY_BYTES } from "../ai-gateway/limits"
 
 export interface TenantApiRule {
-  method: "GET" | "POST"
+  method: "GET" | "POST" | "PUT"
   /** Lower-cased as Express routes it. */
   path: string
   /** The largest body accepted, in bytes; 0 for none (a GET). */
@@ -92,6 +94,8 @@ export const TENANT_API_ROUTES: readonly TenantApiRule[] = [
     path: EMAIL_FORWARDING_PATHS.forwarding,
     maxBodyBytes: EMAIL_FORWARDING_MAX_BYTES,
   },
+  // adr/0094 Ek 2026-12-11 §5: the shop's staff e-mails, the whole set (JSON, its exact bytes signed)
+  { method: "PUT", path: STAFF_DIRECTORY_PATH, maxBodyBytes: STAFF_DIRECTORY_MAX_BYTES },
 ]
 
 /** The table's row for a request (HEAD as GET), or null. */

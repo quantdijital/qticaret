@@ -46,6 +46,16 @@ export const CP_RATE_LIMIT_PROFILES = {
   // The local redirect page's lookup (adr/0091 addendum 2026-12-02; development and test only):
   // a shop code looked up, per address. An owner types theirs a few times at most
   shop_entry: { name: "cp_shop_entry", perIp: { max: 20, windowMs: 15 * MINUTE } },
+  // adr/0094 Ek 2026-12-11 §5: the staff app's entry code asked for, per address and per
+  // e-mail from every address (an e-mail on purpose here: it bounds the mail sent to one
+  // mailbox; spending a stranger's three only delays their code by an hour)
+  app_entry_code: {
+    name: "cp_app_entry_code",
+    perIp: { max: 20, windowMs: HOUR },
+    perIdentityAnyIp: { max: 3, windowMs: HOUR },
+  },
+  // …and a code tried, per address (each code's own five tries bound the guessing)
+  app_entry_shops: { name: "cp_app_entry_shops", perIp: { max: 30, windowMs: 15 * MINUTE } },
   // Per address, before the signature: only what no signature vouched for (D4, tenant-api-address.ts)
   tenant_api: { name: "cp_tenant_api", perIp: { max: 300, windowMs: MINUTE } },
   // Ek C13 review M1: per shop as its signature proves it, every tenant API

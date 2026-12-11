@@ -71,6 +71,13 @@ export const MAIL_MESSAGES_TR = {
   "sign_in_locked.if_you": "Bu denemeleri siz yaptıysanız bir şey yapmanız gerekmez.",
   "sign_in_locked.not_you":
     "Siz yapmadıysanız şifrenizi yenileyin, iki adımlı doğrulamanızı kontrol edin ve platform sahibine haber verin.",
+  "app_entry_code.subject": "Quant Ticaret Panel giriş kodunuz: {code}",
+  "app_entry_code.intro":
+    "Quant Ticaret Panel uygulamasında mağazalarınızı görmek için bu kodu girin: {code}",
+  "app_entry_code.expiry":
+    "Kod 10 dakika geçerlidir ve yalnızca bir kez kullanılır. Kod mağazanıza giriş yapmaz; giriş için yine şifreniz ve iki adımlı doğrulamanız istenir.",
+  "app_entry_code.ignore":
+    "Bu kodu siz istemediyseniz e-postayı yok sayın; kod girilmedikçe kimse mağazalarınızın listesini göremez.",
   "role.owner": "sahip",
   "role.operator": "operatör",
   "role.finance": "finans",
