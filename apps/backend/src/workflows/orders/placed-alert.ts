@@ -53,6 +53,16 @@ interface OrderRow {
     ({ payment_sessions?: ({ provider_id: string } | null)[] | null } | null)[] | null
 }
 
+/** An order's total as an alert says it ("1.250,00 ₺"). */
+export const orderTotalText = (order: {
+  total: MedusaAmount
+  currency_code?: string | null
+}): string =>
+  new Intl.NumberFormat("tr-TR", {
+    style: "currency",
+    currency: (order.currency_code ?? "try").toUpperCase(),
+  }).format(fromMedusaAmount(order.total, { allowRounding: true }) / 100)
+
 const TRIGGERS: Record<PlacedAlert, string> = {
   wholesale_order: WHOLESALE_ORDER_TRIGGER,
   bank_transfer_pending: BANK_TRANSFER_TRIGGER,
@@ -111,10 +121,7 @@ export async function alertPlacedOrder(
     return null
   }
   const number = String(order.display_id)
-  const total = new Intl.NumberFormat("tr-TR", {
-    style: "currency",
-    currency: (order.currency_code ?? "try").toUpperCase(),
-  }).format(fromMedusaAmount(order.total, { allowRounding: true }) / 100)
+  const total = orderTotalText(order)
   const trigger = TRIGGERS[kind]
   await createFeedAlerts(container, {
     trigger_type: trigger,

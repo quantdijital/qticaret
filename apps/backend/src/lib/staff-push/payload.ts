@@ -102,6 +102,9 @@ export function pushUrlOf(data: Record<string, unknown>): string {
   if (kind === "contact_message") {
     return "/customers/contact-messages"
   }
+  if (kind === "return_requested") {
+    return "/orders/returns"
+  }
   if (kind === "low_stock") {
     const product = idOf(data["product_id"])
     return product ? `/products/${product}` : "/inventory?view=low"
