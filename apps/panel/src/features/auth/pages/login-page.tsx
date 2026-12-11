@@ -71,13 +71,7 @@ export function LoginPage({
     : null
 
   return (
-    <AuthShell
-      after={
-        challenge ? null : (
-          <p className="text-center text-[13px] text-muted-foreground">{t("login.noAccount")}</p>
-        )
-      }
-    >
+    <AuthShell after={challenge ? null : <p>{t("login.noAccount")}</p>}>
       <AuthHeading
         title={t(challenge ? "login.mfa.title" : "login.title")}
         subtitle={t(challenge ? "login.mfa.subtitle" : "login.subtitle")}
@@ -94,7 +88,7 @@ export function LoginPage({
         />
       ) : (
         <form
-          className="mt-8 flex flex-col gap-5"
+          className="mt-6 flex flex-col gap-5"
           onSubmit={(event) => {
             void submit(event)
           }}
@@ -133,11 +127,13 @@ export function LoginPage({
             {errors.password?.message ? (
               <p className="text-xs text-destructive">{t(errors.password.message)}</p>
             ) : null}
-            <Button asChild variant="link" className="h-auto self-end px-0 text-[13px]">
-              <Link to="/reset-password">{t("login.forgot")}</Link>
-            </Button>
+            <Link
+              to="/reset-password"
+              className="self-end text-[13px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              {t("login.forgot")}
+            </Link>
           </div>
-          {isAppBuild() ? null : turnstile.slot}
           {failure ? (
             <p role="alert" className="text-sm text-destructive">
               {failure}
@@ -146,6 +142,7 @@ export function LoginPage({
           <Button type="submit" className="w-full" disabled={login.isPending}>
             {t("login.submit")}
           </Button>
+          {isAppBuild() ? null : turnstile.slot}
         </form>
       )}
     </AuthShell>

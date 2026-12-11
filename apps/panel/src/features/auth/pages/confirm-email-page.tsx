@@ -94,7 +94,7 @@ export function ConfirmEmailPage() {
       <AuthShell>
         <AuthHeading title={t("confirmEmail.title")} subtitle={t("confirmEmail.signInFirst")} />
         <Button
-          className="mt-8 w-full"
+          className="mt-6 w-full"
           onClick={() => {
             keep(token)
             void navigate({ to: "/login", search: { redirect: "/confirm-email" } })
@@ -111,7 +111,7 @@ export function ConfirmEmailPage() {
       {confirm.isSuccess ? (
         <>
           <AuthHeading title={t("confirmEmail.doneTitle")} subtitle={t("confirmEmail.done")} />
-          <Button asChild className="mt-8 w-full">
+          <Button asChild className="mt-6 w-full">
             <Link to="/">{t("confirmEmail.toPanel")}</Link>
           </Button>
         </>
@@ -122,12 +122,12 @@ export function ConfirmEmailPage() {
             subtitle={t("confirmEmail.subtitleAs", { email: user.data.email })}
           />
           {confirm.isError ? (
-            <p role="alert" className="mt-6 text-sm text-destructive-text">
+            <p role="alert" className="mt-5 text-sm text-destructive-text">
               {t(failureKey(confirm.error))}
             </p>
           ) : null}
           <Button
-            className="mt-8 w-full"
+            className="mt-6 w-full"
             disabled={confirm.isPending || confirm.isError}
             onClick={() => {
               confirm.mutate(token)

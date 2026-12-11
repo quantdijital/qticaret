@@ -109,7 +109,7 @@
   },
   "login": {
     "title": "Giriş yap",
-    "subtitle": "Mağaza panelinize giriş yapın.",
+    "subtitle": "Mağaza panelinize devam edin.",
     "email": "E-posta",
     "password": "Şifre",
     "submit": "Giriş yap",
@@ -119,7 +119,6 @@
       "title": "İki adımlı doğrulama",
       "subtitle": "Doğrulama uygulamanızdaki kodu girin.",
       "code": "Doğrulama kodu",
-      "codeHint": "Uygulamadaki 6 haneli kod.",
       "recoveryCode": "Kurtarma kodu",
       "recoveryHint": "Kurulumda kaydettiğiniz kodlardan biri; her kod bir kez kullanılır.",
       "submit": "Doğrula ve gir",
@@ -134,28 +133,8 @@
     "noAccount": "Hesabınız yoksa mağaza sahibinden davet isteyin.",
     "turnstile": {
       "label": "Güvenlik doğrulaması",
-      "hint": "Devam etmek için aşağıdaki güvenlik doğrulamasını tamamlayın.",
+      "hint": "Devam etmek için doğrulamayı tamamlayın.",
       "failed": "Güvenlik doğrulaması geçilemedi. Yeniden deneyin; sorun sürerse sayfayı yenileyin."
-    },
-    "intro": {
-      "promise": "Mağazanızı tek panelden yönetin.",
-      "orders": {
-        "title": "Siparişler ve kargo",
-        "text": "Siparişten kargo etiketine ve iadeye kadar her adım tek akışta."
-      },
-      "catalog": {
-        "title": "Katalog ve SEO",
-        "text": "Ürün, kategori ve markalarınızı SEO önerileriyle yayına hazırlayın."
-      },
-      "marketing": {
-        "title": "Pazarlama ve raporlar",
-        "text": "Kampanya, kupon ve toplu mesajlarınızın sonucunu raporlarda görün."
-      },
-      "security": {
-        "title": "Güvenlik",
-        "text": "İki adımlı doğrulama, rollere göre yetki ve denetim kaydı."
-      },
-      "footer": "Yalnızca mağaza ekibinin yetkili hesapları içindir."
     }
   },
   "appEntry": {
@@ -10670,12 +10649,12 @@
     },
     "noRole": {
       "title": "Hesabınızın rolü yok",
-      "text": "Bu mağazanın panelinde size bir rol verilmemiş ya da ekipten çıkarılmışsınız. Mağaza sahibine başvurun."
+      "text": "Bu mağazanın panelinde rolünüz yok. Mağaza sahibine başvurun."
     }
   },
   "invite": {
     "title": "Ekibe katılın",
-    "subtitle": "{{email}} adresi {{role}} olarak davet edildi. Hesabınızı oluşturun.",
+    "subtitle": "{{role}} olarak davet edildiniz.",
     "firstName": "Ad",
     "lastName": "Soyad",
     "passwordHint": "En az 10 karakter.",
@@ -10734,11 +10713,10 @@
   },
   "reset": {
     "title": "Şifremi unuttum",
-    "subtitle": "Panel hesabınızın e-posta adresini girin; şifre yenileme bağlantısı gönderelim.",
+    "subtitle": "Size şifre yenileme bağlantısı gönderelim.",
     "send": "Bağlantıyı gönder",
     "sent": "Bu adresle bir hesap varsa şifre yenileme bağlantısı gönderildi. Bağlantı 15 dakika geçerlidir.",
     "newTitle": "Yeni şifre",
-    "newSubtitle": "Panel hesabınız için yeni şifrenizi belirleyin.",
     "newPassword": "Yeni şifre",
     "save": "Şifreyi kaydet",
     "changed": "Şifreniz değişti. Yeni şifrenizle giriş yapabilirsiniz.",
@@ -16235,7 +16213,7 @@
     "invalid": "Onay bağlantısı geçersiz, süresi dolmuş, kullanılmış ya da yerine yenisi istenmiş. Bağlantıyı değişikliği isteyen hesapla giriş yapmışken açın ya da Ayarlar > Güvenlik > Hesabım'dan yeniden isteyin.",
     "unavailable": "Bu e-posta adresi kullanılamıyor. Panelden başka bir adres deneyin.",
     "tooMany": "Çok fazla deneme yapıldı; biraz sonra yeniden deneyin.",
-    "subtitleAs": "{{email}} hesabıyla giriş yaptınız. Onaylayınca panele yeni adresinizle giriş yaparsınız; şifreniz değişmez.",
+    "subtitleAs": "{{email}} hesabıyla giriş yaptınız.",
     "signInFirst": "Adresi değiştirmek isteyen hesapla giriş yapın; ardından bu sayfaya dönersiniz.",
     "signIn": "Giriş yap"
   },

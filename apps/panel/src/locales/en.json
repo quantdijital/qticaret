@@ -109,7 +109,7 @@
   },
   "login": {
     "title": "Sign in",
-    "subtitle": "Sign in to your shop's panel.",
+    "subtitle": "Continue to your shop's panel.",
     "email": "Email",
     "password": "Password",
     "submit": "Sign in",
@@ -119,7 +119,6 @@
       "title": "Two-step verification",
       "subtitle": "Enter the code from your authenticator app.",
       "code": "Verification code",
-      "codeHint": "The 6-digit code in the app.",
       "recoveryCode": "Recovery code",
       "recoveryHint": "One of the codes you kept at setup; each works once.",
       "submit": "Verify and sign in",
@@ -134,28 +133,8 @@
     "noAccount": "No account? Ask the shop's owner for an invitation.",
     "turnstile": {
       "label": "Security check",
-      "hint": "Complete the security check below to continue.",
+      "hint": "Complete the check to continue.",
       "failed": "The security check did not pass. Try again; if it keeps failing, reload the page."
-    },
-    "intro": {
-      "promise": "Run your shop from one panel.",
-      "orders": {
-        "title": "Orders and shipping",
-        "text": "Every step from the order to its shipping label and return, in one flow."
-      },
-      "catalog": {
-        "title": "Catalog and SEO",
-        "text": "Get products, categories and brands ready to publish with SEO advice."
-      },
-      "marketing": {
-        "title": "Marketing and reports",
-        "text": "See how your promotions, coupons and bulk messages do in the reports."
-      },
-      "security": {
-        "title": "Security",
-        "text": "Two-step verification, role-based access and an audit log."
-      },
-      "footer": "For the shop team's authorised accounts only."
     }
   },
   "appEntry": {
@@ -10670,12 +10649,12 @@
     },
     "noRole": {
       "title": "Your account has no role",
-      "text": "You have no role in this shop's panel, or you were removed from the team. Ask the shop's owner."
+      "text": "You have no role in this shop's panel. Ask the shop's owner."
     }
   },
   "invite": {
     "title": "Join the team",
-    "subtitle": "{{email}} was invited as {{role}}. Create your account.",
+    "subtitle": "You were invited as {{role}}.",
     "firstName": "First name",
     "lastName": "Last name",
     "passwordHint": "At least 10 characters.",
@@ -10734,11 +10713,10 @@
   },
   "reset": {
     "title": "Forgot password",
-    "subtitle": "Enter your panel account's e-mail address; we will send a reset link.",
+    "subtitle": "We will send you a link to reset your password.",
     "send": "Send link",
     "sent": "If an account uses this address, a reset link was sent. It works for 15 minutes.",
     "newTitle": "New password",
-    "newSubtitle": "Set a new password for your panel account.",
     "newPassword": "New password",
     "save": "Save password",
     "changed": "Your password changed. Sign in with the new one.",
@@ -16235,7 +16213,7 @@
     "invalid": "The confirmation link is not valid, has expired, was used or was replaced by a newer one. Open it signed in to the account that asked, or ask again from Settings > Security > My account.",
     "unavailable": "This e-mail address cannot be used. Try another from the panel.",
     "tooMany": "Too many tries; try again a little later.",
-    "subtitleAs": "You are signed in as {{email}}. Once confirmed, you sign in with your new address; your password stays the same.",
+    "subtitleAs": "You are signed in as {{email}}.",
     "signInFirst": "Sign in with the account that asked for the change; you come back to this page afterwards.",
     "signIn": "Sign in"
   },
