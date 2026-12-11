@@ -135,7 +135,8 @@ export function AppSidebar({
           }
         : {})}
     >
-      <SidebarHeader className="h-[var(--layout-topbar-height)] justify-center px-3">
+      {/* Below the status bar in the store app, as the top bar (styles/globals.css --sat) */}
+      <SidebarHeader className="h-[calc(var(--layout-topbar-height)_+_var(--sat))] justify-center px-3 pt-[var(--sat)]">
         <StoreMark />
       </SidebarHeader>
       {/* Folded, a menu taller than the window still scrolls to its last items; no bar in the icon strip (admin-ui theme/scrollbar.css) */}
@@ -166,7 +167,7 @@ export function AppSidebar({
           ))}
         </nav>
       </SidebarContent>
-      <SidebarFooter className="gap-0.5 border-t border-sidebar-border px-3 py-3">
+      <SidebarFooter className="gap-0.5 border-t border-sidebar-border px-3 pt-3 pb-[calc(0.75rem_+_var(--sab))]">
         <SidebarMenu className="gap-0.5">
           <NavLink item={SETTINGS_ITEM} active={active === SETTINGS_ITEM.key} />
         </SidebarMenu>

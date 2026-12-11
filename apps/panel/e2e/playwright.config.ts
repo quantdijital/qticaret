@@ -67,6 +67,10 @@ export default defineConfig({
     baseURL,
     locale: "tr-TR",
     timezoneId: "Europe/Istanbul",
+    // Dialogs, sheets and the menu drawer animate in (tw-animate-css); the
+    // layout checks measure them at once, so motion is reduced: admin-ui's
+    // rule then ends every animation in 0.01ms (styles.css)
+    reducedMotion: "reduce",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
