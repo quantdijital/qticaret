@@ -116,7 +116,14 @@ medusaIntegrationTestRunner({
 
     it("binds the channel where its account is saved and notes each sync", async () => {
       await connect()
-      expect(await status()).toMatchObject({ state: "active", bound: "here", open_issues: 0 })
+      expect(await status()).toMatchObject({ state: "active", bound: "here" })
+      // Saving the account opens no issue of the account's. Only those are this case's:
+      // on CI a bundle's file before this one can leave a minute job (the order poll)
+      // running against its closed fake, which records an order issue after the database
+      // went back to the booted state, so it lands in this file's snapshot (dev, 2026-12-11)
+      const account = await get("/issues?subject_type=account&limit=100")
+      expect(account.status).toBe(200)
+      expect(account.data["issues"]).toEqual([])
 
       await refreshed()
       const syncs = (await status())["syncs"] as Record<string, unknown>[]
