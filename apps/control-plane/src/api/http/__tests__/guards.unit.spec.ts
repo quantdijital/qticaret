@@ -50,6 +50,7 @@ async function run(middleware: Middleware, req: MedusaRequest) {
 
 beforeEach(() => {
   logs.length = 0
+  logger.error.mockClear()
 })
 
 describe("routeAllowlist", () => {
@@ -96,7 +97,12 @@ describe("requestBasics", () => {
 describe("rateLimit", () => {
   it("counts a sign-in per address and e-mail, and answers 429 with Retry-After", async () => {
     const store = createMemoryStore()
-    const limiter = rateLimit(authProfile, { identity: authIdentity, store: () => store })
+    // A key of its own: the test does not hang on the env's CP_HASH_KEY being set
+    const limiter = rateLimit(authProfile, {
+      identity: authIdentity,
+      store: () => store,
+      hashKey: () => Buffer.alloc(32, 7),
+    })
     const login = () =>
       request("/auth/user/emailpass", { method: "POST", body: { email: "Staff@Quant.test" } })
     const max = CP_RATE_LIMIT_PROFILES.login.perIdentity.max
@@ -110,6 +116,24 @@ describe("rateLimit", () => {
     expect(Number(refused.headers.get("retry-after"))).toBeGreaterThan(0)
     expect(logs.join("\n")).toContain("rate_limit_cp_login")
     expect(logs.join("\n")).not.toContain("quant.test")
+    expect(logger.error).not.toHaveBeenCalled()
+  })
+
+  it("hands a bad hashing key on as an error, never letting the request pass unlimited", async () => {
+    const limiter = rateLimit(authProfile, {
+      identity: authIdentity,
+      store: () => createMemoryStore(),
+      hashKey: () => {
+        throw new Error("CP_HASH_KEY is missing")
+      },
+    })
+    const result = await run(
+      limiter,
+      request("/auth/user/emailpass", { method: "POST", body: { email: "a@b.test" } })
+    )
+
+    expect(result.next).toHaveBeenCalledWith(expect.any(Error))
+    expect(result.state.status).toBeUndefined()
   })
 
   it("reads a reset's account from `identifier`", () => {

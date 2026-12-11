@@ -65,9 +65,11 @@ export const sharedRateLimitStore = (req: MedusaRequest): RateLimitStore =>
 let identityHashKey: Buffer | undefined
 
 // Never an e-mail as it is, nor a plain hash a dictionary would reverse
-function identityKey(identity: string): string {
-  identityHashKey ??= parseKey(parseEnv().CP_HASH_KEY, "CP_HASH_KEY")
-  return hashPii(identity.trim().toLowerCase(), identityHashKey, "rate_limit").slice(0, 32)
+function identityKey(identity: string, hashKey?: () => Buffer): string {
+  const key = hashKey
+    ? hashKey()
+    : (identityHashKey ??= parseKey(parseEnv().CP_HASH_KEY, "CP_HASH_KEY"))
+  return hashPii(identity.trim().toLowerCase(), key, "rate_limit").slice(0, 32)
 }
 
 /** The client's address as limits count it (IPv6 by its /64), behind the trusted proxy. */
@@ -78,6 +80,8 @@ export interface RateLimitOptions {
   store?: () => RateLimitStore
   /** The identity a profile counts per (an e-mail from the body). */
   identity?: (req: MedusaRequest) => string | undefined
+  /** The identity's hashing key; `CP_HASH_KEY` from the env by default (tests). */
+  hashKey?: () => Buffer
 }
 
 export function rateLimit(
@@ -87,19 +91,28 @@ export function rateLimit(
   const scale = perIpScale()
   return async (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => {
     const profile = resolveProfile(req)
+    const identity = options.identity?.(req)
+    const countsIdentity = profile.perIdentity ?? profile.perIdentityAnyIp
+    let key: string | undefined
+    try {
+      key =
+        countsIdentity && identity !== undefined && identity.trim() !== ""
+          ? identityKey(identity, options.hashKey)
+          : undefined
+    } catch (error) {
+      // A missing or bad CP_HASH_KEY is the deployment's fault, not the store's: never
+      // let it pass every request unlimited as a store failure would (fail open)
+      next(error)
+      return
+    }
     let wait: number | null
     try {
       const store = options.store?.() ?? defaultStore(loggerOf(req))
-      const identity = options.identity?.(req)
-      const countsIdentity = profile.perIdentity ?? profile.perIdentityAnyIp
       wait = await retryAfterSeconds({
         store,
         profile,
         ip: clientBucket(req),
-        identityKey:
-          countsIdentity && identity !== undefined && identity.trim() !== ""
-            ? identityKey(identity)
-            : undefined,
+        identityKey: key,
         scale,
       })
     } catch (error) {
