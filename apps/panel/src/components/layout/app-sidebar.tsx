@@ -24,12 +24,9 @@ import { NavUser } from "./nav-user"
 import { StoreMark } from "./store-mark"
 import { useNavAccess } from "./use-nav-access"
 import { useOpenGroups } from "./use-open-groups"
+import { PeekHoldProvider, usePeek } from "./use-peek"
 
 export { NavLink } from "./nav-entry"
-
-// A pointer sweeping across the menu does not open it; one stopping on it does, at once
-const PEEK_OPEN_MS = 50
-const PEEK_CLOSE_MS = 200
 
 /**
  * The menu (the owner, 2026-12-11: "açıklayıcı ve kolay"): the shop on
@@ -80,22 +77,9 @@ export function AppSidebar({
       content.current.scrollTop = 0
     }
   }, [state])
-  const timer = useRef<number | undefined>(undefined)
-  useEffect(
-    () => () => {
-      window.clearTimeout(timer.current)
-    },
-    []
-  )
-  const hover = (open: boolean) => {
-    window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(
-      () => {
-        onPeek?.(open)
-      },
-      open ? PEEK_OPEN_MS : PEEK_CLOSE_MS
-    )
-  }
+  // Held open while its account menu or an item's card is open (their content is outside it)
+  const frame = useRef<HTMLDivElement | null>(null)
+  const hover = usePeek(onPeek, frame)
 
   return (
     <Sidebar
@@ -103,83 +87,76 @@ export function AppSidebar({
       variant="inset"
       peek={peek}
       className="border-r-0"
-      {...(onPeek
-        ? {
-            onMouseEnter: () => {
-              hover(true)
-            },
-            onMouseLeave: () => {
-              hover(false)
-            },
-          }
-        : {})}
+      {...(onPeek ? { ref: frame, onMouseEnter: hover.enter, onMouseLeave: hover.leave } : {})}
     >
-      {/* Below the status bar in the store app, as the top bar (styles/globals.css --sat) */}
-      <SidebarHeader className="h-[calc(var(--layout-topbar-height)_+_var(--sat))] shrink-0 justify-center px-3 pt-[var(--sat)]">
-        <StoreMark />
-      </SidebarHeader>
-      <div className="relative flex min-h-0 flex-1 flex-col">
-        {/* No scrollbar, open or folded (the owner, 2026-12-11): the pill below says what is out of sight */}
-        <SidebarContent
-          ref={content}
-          className="gap-0 px-1 pt-1 pb-2 group-data-[collapsible=icon]:overflow-y-auto"
-        >
-          {/* A landmark screen readers list as the menu; `contents` keeps the sidebar's layout */}
-          <nav aria-label={t("nav.label")} className="contents">
-            {groups.map((group, index) => (
-              <SidebarGroup key={group.key ?? `main-${index}`} className="py-1">
-                {group.key ? (
-                  <>
-                    <SidebarGroupLabel className="h-7 text-[11px] font-medium tracking-wide text-sidebar-muted-foreground group-data-[collapsible=icon]:hidden">
-                      {t(`nav.groups.${group.key}`)}
-                    </SidebarGroupLabel>
-                    {/* Folded, a group's name is a thin line between the icons */}
-                    <SidebarSeparator
-                      aria-hidden="true"
-                      className="mx-1.5 mb-2 hidden group-data-[collapsible=icon]:block"
-                    />
-                  </>
-                ) : null}
-                <SidebarGroupContent>
-                  <SidebarMenu className="gap-0.5">
-                    {group.items.map(({ item, pages }) =>
-                      pages.length > 1 ? (
-                        <NavParent
-                          key={item.key}
-                          item={item}
-                          pages={pages}
-                          active={item.key === active}
-                          activeChild={item.key === active ? activeChild : undefined}
-                          open={isOpen(item.key, item.key === active)}
-                          onOpenChange={(open) => {
-                            setOpen(item.key, open)
-                          }}
-                          badge={badges[item.key]}
-                        />
-                      ) : (
-                        <NavLink
-                          key={item.key}
-                          item={item}
-                          active={item.key === active}
-                          badge={badges[item.key]}
-                        />
-                      )
-                    )}
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              </SidebarGroup>
-            ))}
-          </nav>
-        </SidebarContent>
-        <NavMorePill box={content} />
-      </div>
-      <SidebarFooter className="gap-1 px-3 pt-2 pb-[calc(0.25rem_+_var(--sab))]">
-        <SidebarMenu className="gap-0.5">
-          <NavLink item={SETTINGS_ITEM} active={active === SETTINGS_ITEM.key} />
-        </SidebarMenu>
-        <NavUser />
-      </SidebarFooter>
-      <SidebarRail />
+      <PeekHoldProvider value={hover.hold}>
+        {/* Below the status bar in the store app, as the top bar (styles/globals.css --sat) */}
+        <SidebarHeader className="h-[calc(var(--layout-topbar-height)_+_var(--sat))] shrink-0 justify-center px-3 pt-[var(--sat)]">
+          <StoreMark />
+        </SidebarHeader>
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          {/* No scrollbar, open or folded (the owner, 2026-12-11): the pill below says what is out of sight */}
+          <SidebarContent
+            ref={content}
+            className="gap-0 px-1 pt-1 pb-2 group-data-[collapsible=icon]:overflow-y-auto"
+          >
+            {/* A landmark screen readers list as the menu; `contents` keeps the sidebar's layout */}
+            <nav aria-label={t("nav.label")} className="contents">
+              {groups.map((group, index) => (
+                <SidebarGroup key={group.key ?? `main-${index}`} className="py-1">
+                  {group.key ? (
+                    <>
+                      <SidebarGroupLabel className="h-7 text-[11px] font-medium tracking-wide text-sidebar-muted-foreground group-data-[collapsible=icon]:hidden">
+                        {t(`nav.groups.${group.key}`)}
+                      </SidebarGroupLabel>
+                      {/* Folded, a group's name is a thin line between the icons */}
+                      <SidebarSeparator
+                        aria-hidden="true"
+                        className="mx-1.5 mb-2 hidden group-data-[collapsible=icon]:block"
+                      />
+                    </>
+                  ) : null}
+                  <SidebarGroupContent>
+                    <SidebarMenu className="gap-0.5">
+                      {group.items.map(({ item, pages }) =>
+                        pages.length > 1 ? (
+                          <NavParent
+                            key={item.key}
+                            item={item}
+                            pages={pages}
+                            active={item.key === active}
+                            activeChild={item.key === active ? activeChild : undefined}
+                            open={isOpen(item.key, item.key === active)}
+                            onOpenChange={(open) => {
+                              setOpen(item.key, open)
+                            }}
+                            badge={badges[item.key]}
+                          />
+                        ) : (
+                          <NavLink
+                            key={item.key}
+                            item={item}
+                            active={item.key === active}
+                            badge={badges[item.key]}
+                          />
+                        )
+                      )}
+                    </SidebarMenu>
+                  </SidebarGroupContent>
+                </SidebarGroup>
+              ))}
+            </nav>
+          </SidebarContent>
+          <NavMorePill box={content} />
+        </div>
+        <SidebarFooter className="gap-1 px-3 pt-2 pb-[calc(0.25rem_+_var(--sab))]">
+          <SidebarMenu className="gap-0.5">
+            <NavLink item={SETTINGS_ITEM} active={active === SETTINGS_ITEM.key} />
+          </SidebarMenu>
+          <NavUser />
+        </SidebarFooter>
+        <SidebarRail />
+      </PeekHoldProvider>
     </Sidebar>
   )
 }

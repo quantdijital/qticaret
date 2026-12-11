@@ -4378,7 +4378,17 @@
   "topbar": {
     "viewStore": "Mağazayı görüntüle",
     "storeSettings": "Mağaza ayarları",
-    "viewStoreNewTab": "Mağazayı görüntüle (yeni sekmede açılır)"
+    "viewStoreNewTab": "Mağazayı görüntüle (yeni sekmede açılır)",
+    "trail": "Bulunduğunuz yer",
+    "search": "Ara",
+    "create": {
+      "label": "Yeni",
+      "open": "Yeni oluştur",
+      "product": "Ürün",
+      "paymentLink": "Ödeme bağlantısı",
+      "customer": "Müşteri",
+      "campaign": "Kampanya"
+    }
   },
   "period": {
     "today": "Bugün",

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 import { Popover, PopoverAnchor, PopoverContent } from "@qticaret/admin-ui/ui/popover"
 import { cn } from "@qticaret/admin-ui/lib/utils"
 import type { NavItem } from "./nav-item"
+import { useHoldPeek } from "./use-peek"
 
 // A pointer crossing the icons opens nothing; one resting on an icon opens its card at once
 const OPEN_MS = 60
@@ -47,6 +48,7 @@ export function NavFlyout({
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  useHoldPeek(open)
   const timer = useRef<number | undefined>(undefined)
   const anchor = useRef<HTMLDivElement | null>(null)
   const card = useRef<HTMLDivElement | null>(null)
