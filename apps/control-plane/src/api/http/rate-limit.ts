@@ -87,6 +87,10 @@ export interface RateLimitOptions {
    * A store that fails outright refuses the request (503) instead of letting
    * it pass unlimited: for routes whose limits are the guessing bound (the
    * staff app's entry gate, PR #746 review). Every other route fails open.
+   * Redis down is not "fails outright": the counters go on in this process's
+   * memory (per instance, reset on restart) and nothing is refused; accepted,
+   * since the entry codes live in the same Redis and a guess cannot be checked
+   * while it is down (PR #748 review).
    */
   failClosed?: boolean
 }
