@@ -54,12 +54,14 @@ export async function planFeedPush(
   if (devices.length === 0 || ids.length === 0) {
     return []
   }
-  const rows = (await container
-    .resolve(Modules.NOTIFICATION)
-    .listNotifications(
-      { id: ids.slice(0, MAX_ALERTS), channel: "feed" },
-      { select: ["id", "trigger_type", "receiver_id", "resource_id", "data"], take: MAX_ALERTS }
-    )) as (FeedRow & { receiver_id: string | null })[]
+  const notifications = container.resolve(Modules.NOTIFICATION)
+  const rows = (await notifications.listNotifications(
+    // The row's own id (the generated service takes it); the filter type leaves it out
+    { id: ids.slice(0, MAX_ALERTS), channel: "feed" } as Parameters<
+      typeof notifications.listNotifications
+    >[0],
+    { select: ["id", "trigger_type", "receiver_id", "resource_id", "data"], take: MAX_ALERTS }
+  )) as (FeedRow & { receiver_id: string | null })[]
   const roles = await container
     .resolve<StaffRolesModuleService>(STAFF_ROLES_MODULE)
     .rolesOf([...new Set(devices.map((device) => device.user_id))])
