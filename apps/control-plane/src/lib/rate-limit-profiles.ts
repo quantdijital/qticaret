@@ -55,7 +55,9 @@ export const CP_RATE_LIMIT_PROFILES = {
     perIp: { max: 20, windowMs: HOUR },
     perIdentityAnyIp: { max: 3, windowMs: HOUR },
   },
-  // …and at most ten codes a day to one mailbox, from every address (PR #736 review D2)
+  // …and at most ten codes a day to one mailbox, from every address (PR #736 review D2). Counted
+  // for every request, never only for codes sent: a 429 that only staff addresses reach would
+  // tell them apart. The day-long lockout it allows is accepted (adr/0094 §7.5, PR #746 review)
   app_entry_code_daily: {
     name: "cp_app_entry_code_daily",
     perIdentityAnyIp: { max: 10, windowMs: DAY },

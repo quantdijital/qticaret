@@ -142,9 +142,23 @@ export function createConnection(deps: ConnectionDeps) {
     return send()
   }
 
-  /** The bearer for a request the helpers do not send (an `XMLHttpRequest`); none in `web`. */
-  async function authHeaders(): Promise<Record<string, string>> {
-    const token = app ? await bearer() : null
+  /**
+   * The bearer for a request the helpers do not send (an `XMLHttpRequest`)
+   * to `target`; none in `web`, and none when `target` is not the chosen
+   * shop's origin (the token never goes anywhere else).
+   */
+  async function authHeaders(target: URL | string): Promise<Record<string, string>> {
+    const base = shop()
+    if (!base) {
+      return {}
+    }
+    let destination: URL
+    try {
+      destination = new URL(target, base)
+    } catch {
+      return {}
+    }
+    const token = destination.origin === base ? await bearer() : null
     return token ? { authorization: `Bearer ${token}` } : {}
   }
 
@@ -210,4 +224,5 @@ export const apiUrl = (path: string | URL): URL => connection.url(path)
 /** The backend's origin for addresses shown to the person (webhook URLs, examples). */
 export const apiOrigin = (): string => connection.origin()
 export const openDownload = (path: string | URL): Promise<void> => connection.download(path)
-export const authHeaders = (): Promise<Record<string, string>> => connection.authHeaders()
+export const authHeaders = (target: URL | string): Promise<Record<string, string>> =>
+  connection.authHeaders(target)

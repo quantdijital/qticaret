@@ -40,15 +40,18 @@ export function uploadProductVideo(
   onProgress: (share: number | null) => void,
   signal?: AbortSignal
 ): Promise<ProductVideo> {
-  // The web panel's cookie goes along; the app sends its bearer (lib/connection)
+  const path = `/admin/products/${encodeURIComponent(productId)}/videos`
+  // The web panel's cookie goes along; the app sends its bearer (lib/connection),
+  // asked for the very address the request goes to
   if (!isAppBuild()) {
-    return send(productId, file, onProgress, {}, signal)
+    return send(path, file, onProgress, {}, signal)
   }
-  return authHeaders().then((auth) => send(productId, file, onProgress, auth, signal))
+  const target = apiUrl(path)
+  return authHeaders(target).then((auth) => send(target.href, file, onProgress, auth, signal))
 }
 
 function send(
-  productId: string,
+  url: string,
   file: File,
   onProgress: (share: number | null) => void,
   auth: Record<string, string>,
@@ -56,8 +59,7 @@ function send(
 ): Promise<ProductVideo> {
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest()
-    const path = `/admin/products/${encodeURIComponent(productId)}/videos`
-    request.open("POST", isAppBuild() ? apiUrl(path).href : path)
+    request.open("POST", url)
     request.withCredentials = !isAppBuild()
     for (const [name, value] of Object.entries(auth)) {
       request.setRequestHeader(name, value)

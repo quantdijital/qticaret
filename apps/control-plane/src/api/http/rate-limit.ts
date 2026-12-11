@@ -23,7 +23,8 @@ import { loggerOf, rejectRequest, routePath } from "./request"
 /**
  * Rate limits (docs/04) with the shop backend's counters and rules
  * (@qticaret/server-kit): Redis when set, process memory while it is down;
- * a store that fails outright fails open, logged. Counters live under the
+ * a store that fails outright fails open, logged (closed, 503, where a
+ * route asks for it: `failClosed`). Counters live under the
  * control plane's own namespace (its database), apart from every shop's.
  */
 
@@ -82,6 +83,16 @@ export interface RateLimitOptions {
   identity?: (req: MedusaRequest) => string | undefined
   /** The identity's hashing key; `CP_HASH_KEY` from the env by default (tests). */
   hashKey?: () => Buffer
+  /**
+   * A store that fails outright refuses the request (503) instead of letting
+   * it pass unlimited: for routes whose limits are the guessing bound (the
+   * staff app's entry gate, PR #746 review). Every other route fails open.
+   * Redis down is not "fails outright": the counters go on in this process's
+   * memory (per instance, reset on restart) and nothing is refused; accepted,
+   * since the entry codes live in the same Redis and a guess cannot be checked
+   * while it is down (PR #748 review).
+   */
+  failClosed?: boolean
 }
 
 export function rateLimit(
@@ -117,6 +128,16 @@ export function rateLimit(
       })
     } catch (error) {
       logFailure(loggerOf(req), "rate_limit.store_failed", error)
+      if (options.failClosed) {
+        rejectRequest(
+          req,
+          res,
+          503,
+          { type: "unavailable", message: "errors.retry" },
+          `rate_limit_unavailable_${profile.name}`
+        )
+        return
+      }
       next()
       return
     }

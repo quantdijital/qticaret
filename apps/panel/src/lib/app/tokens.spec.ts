@@ -145,6 +145,28 @@ describe("app tokens", () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
+  it("sends the refresh and the sign-out to the session's own origin, not the one read later", async () => {
+    // The shop's origin reads differently once the session is in hand: the
+    // refresh token and the access token still only go back to their issuer
+    const fetch = vi.fn(() => json(200, pair(1)))
+    const store = memorySecretStore()
+    await store.set(KEY, JSON.stringify(live({ expires_at: NOW + REFRESH_AHEAD_MS - 1 })))
+    let reads = 0
+    const tokens = createTokenStore({
+      store,
+      origin: () => (++reads <= 2 ? SHOP : "https://evil.example"),
+      key: () => KEY,
+      fetch,
+      now: () => NOW,
+    })
+    // Reads 1-2 (load, the refresh's load) see the shop; the request comes after
+    await tokens.accessToken()
+    reads = 0
+    await tokens.end()
+    const urls = (fetch.mock.calls as unknown as [string][]).map(([url]) => url)
+    expect(urls).toEqual([`${SHOP}/auth/app-refresh`, `${SHOP}/auth/app-session`])
+  })
+
   it("gives nothing when no shop origin is known", async () => {
     const fetch = vi.fn(() => json(200, pair(1)))
     const { tokens } = await setup(live(), fetch, null)

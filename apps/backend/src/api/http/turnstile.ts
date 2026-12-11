@@ -202,8 +202,11 @@ async function refuse(
 ): Promise<void> {
   // The staff app (adr/0094 Ek 2026-12-11 §3) is asked as when Cloudflare cannot answer: the
   // same proof, address counter and marker (answered in `X-Turnstile-Fallback`), only harder
-  // (staff-app-fallback.ts: the origin is the client's word)
-  const app = outcome === "missing" && fromStaffApp(req, gate)
+  // (staff-app-fallback.ts: the origin is the client's word). Asked from the app's start
+  // when Cloudflare cannot answer (or no keys) too: the proof given and the one checked
+  // (`turnstileOutcome`) are always the same (security review L4, PR #745)
+  const fromApp = fromStaffApp(req, gate)
+  const app = fromApp && (outcome === "missing" || outcome === "unavailable")
   if (outcome === "unavailable" || app) {
     const bucket = clientBucket(req)
     const { count } = await sharedRateLimitStore().hit(

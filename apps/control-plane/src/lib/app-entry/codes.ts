@@ -86,9 +86,10 @@ export async function verifyEntryCode(
     if (stored.tries < APP_ENTRY_CODE_MAX_TRIES) {
       return { ok: false, miss: "wrong" }
     }
-    await deps.store.drop(emailHash)
+    // Only the code this try saw: a new one asked for since is kept
+    await deps.store.drop(emailHash, stored.hash)
     return { ok: false, miss: "burned" }
   }
-  await deps.store.drop(emailHash)
+  await deps.store.drop(emailHash, stored.hash)
   return { ok: true, shops: await deps.shopsOf(emailHash) }
 }

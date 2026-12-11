@@ -25,9 +25,22 @@ export interface EntryCodeStore {
    * together are each counted.
    */
   take: (emailHash: string, maxTries: number) => Promise<EntryCodeTry | null>
-  /** The code used up (a right one, once). */
-  drop: (emailHash: string) => Promise<void>
+  /**
+   * The code `take` handed out used up (right, or missed on its last try):
+   * dropped only while it is still the one waiting (compare and delete, in
+   * one step). A new code asked for meanwhile is kept (security review L1,
+   * PR #746).
+   */
+  drop: (emailHash: string, codeHash: string) => Promise<void>
 }
+
+// Drop the code only while its hash is the one seen: one step
+const DROP_SCRIPT = `
+if redis.call("HGET", KEYS[1], "h") == ARGV[1] then
+  return redis.call("DEL", KEYS[1])
+end
+return 0
+`
 
 // Read the hash, count the try, drop the code past its tries: one step
 const TAKE_SCRIPT = `
@@ -46,10 +59,12 @@ return { code, tries }
 type Redis = ReturnType<typeof createRedisClient>
 type WithTake = Redis & {
   appEntryTake: (key: string, maxTries: string) => Promise<[string, number] | null>
+  appEntryDrop: (key: string, codeHash: string) => Promise<number>
 }
 
 export function createRedisEntryCodeStore(redis: Redis, prefix: string): EntryCodeStore {
   redis.defineCommand("appEntryTake", { numberOfKeys: 1, lua: TAKE_SCRIPT })
+  redis.defineCommand("appEntryDrop", { numberOfKeys: 1, lua: DROP_SCRIPT })
   const client = redis as WithTake
   const keyOf = (emailHash: string) => `${prefix}code:${emailHash}`
   return {
@@ -62,8 +77,8 @@ export function createRedisEntryCodeStore(redis: Redis, prefix: string): EntryCo
       // An integer reply comes back as a number
       return taken ? { hash: taken[0], tries: taken[1] } : null
     },
-    drop: async (emailHash) => {
-      await client.del(keyOf(emailHash))
+    drop: async (emailHash, codeHash) => {
+      await client.appEntryDrop(keyOf(emailHash), codeHash)
     },
   }
 }
@@ -88,8 +103,10 @@ export function createMemoryEntryCodeStore(now: () => number = Date.now): EntryC
       }
       return Promise.resolve({ hash: entry.hash, tries: entry.tries })
     },
-    drop: (emailHash) => {
-      codes.delete(emailHash)
+    drop: (emailHash, codeHash) => {
+      if (codes.get(emailHash)?.hash === codeHash) {
+        codes.delete(emailHash)
+      }
       return Promise.resolve()
     },
   }

@@ -169,6 +169,46 @@ describe("the app entry code (adr/0094 Ek 2026-12-11 §5)", () => {
     await expect(verifyEntryCode(t.deps, STAFF, "654321")).resolves.toMatchObject({ ok: true })
   })
 
+  // A new code asked for between a try's read and its drop (security review L1, PR #746)
+  const askAgainDuringTry = (t: ReturnType<typeof setup>) => {
+    const { store } = t.deps
+    const take = store.take.bind(store)
+    let once = true
+    t.deps.store = {
+      ...store,
+      take: async (emailHash, maxTries) => {
+        const taken = await take(emailHash, maxTries)
+        if (once) {
+          once = false
+          await requestEntryCode(t.deps, STAFF)
+        }
+        return taken
+      },
+    }
+  }
+
+  it("keeps a new code asked for while the last wrong try burns the old one", async () => {
+    const t = setup()
+    await requestEntryCode(t.deps, STAFF)
+    for (let i = 1; i < APP_ENTRY_CODE_MAX_TRIES; i++) {
+      await verifyEntryCode(t.deps, STAFF, "000000")
+    }
+    askAgainDuringTry(t)
+    await expect(verifyEntryCode(t.deps, STAFF, "000000")).resolves.toEqual({
+      ok: false,
+      miss: "burned",
+    })
+    await expect(verifyEntryCode(t.deps, STAFF, "654321")).resolves.toMatchObject({ ok: true })
+  })
+
+  it("keeps a new code asked for while the right one is used up", async () => {
+    const t = setup()
+    await requestEntryCode(t.deps, STAFF)
+    askAgainDuringTry(t)
+    await expect(verifyEntryCode(t.deps, STAFF, "123456")).resolves.toMatchObject({ ok: true })
+    await expect(verifyEntryCode(t.deps, STAFF, "654321")).resolves.toMatchObject({ ok: true })
+  })
+
   it("keeps only hashes: neither the code nor the address is in the store", async () => {
     const store = createMemoryEntryCodeStore()
     const put = jest.spyOn(store, "put")

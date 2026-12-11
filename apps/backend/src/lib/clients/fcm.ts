@@ -76,6 +76,16 @@ const bodyOf = async (response: Response): Promise<unknown> => {
   }
 }
 
+// An answer not read: its stream cancelled, never left open; always null
+const letGo = async (response: Response): Promise<null> => {
+  try {
+    await response.body?.cancel()
+  } catch {
+    // Already closed or errored: nothing held
+  }
+  return null
+}
+
 /** The signed assertion the token endpoint trades (Google's server-to-server OAuth). */
 export function assertionOf(account: FcmAccount, nowSeconds: number): string {
   const header = { alg: "RS256", typ: "JWT", ...(account.keyId ? { kid: account.keyId } : {}) }
@@ -251,7 +261,9 @@ export async function sendFcm(
     // The access token was refused: the next send mints another
     held = null
   }
-  const body = response.ok ? null : await bodyOf(response)
+  // A sent message's answer (its name) is not needed: let go of it so the
+  // connection goes back to the pool at once (security review L3, PR #745)
+  const body = response.ok ? await letGo(response) : await bodyOf(response)
   const outcome = fcmOutcomeOf(response.status, body)
   const backOff = response.status === 429 || Boolean(response.headers.get("retry-after"))
   if (outcome === "failed" || outcome === "unsent") {
