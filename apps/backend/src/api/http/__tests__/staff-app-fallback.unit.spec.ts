@@ -3,7 +3,7 @@ import { logger } from "../../../lib/logging"
 import { MAX_BITS, solveChallenge } from "../../../lib/security/challenge"
 import { createMemoryStore } from "../../../lib/security/rate-limit"
 import { createTurnstileClient } from "../../../lib/security/turnstile"
-import { APP_FALLBACK_BITS, APP_SPIKE_BITS, APP_SPIKE_THRESHOLD } from "../staff-app-fallback"
+import { APP_FALLBACK_BITS, APP_SPIKE_THRESHOLD } from "../staff-app-fallback"
 import { requireTurnstile, resetTurnstile } from "../turnstile"
 import { fakeResponse } from "./fakes"
 
@@ -71,6 +71,13 @@ afterEach(() => {
   jest.restoreAllMocks()
 })
 
+// The latest `security.staff_app_fallback` line logged
+const lastAppAsk = () =>
+  info.mock.calls
+    .map(([line]) => line as { event?: string })
+    .filter((line) => line.event === "security.staff_app_fallback")
+    .pop()
+
 const bitsAsked = async (gate: ReturnType<typeof requireTurnstile>) =>
   (await run(gate, { origin: APP })).body.challenge?.bits
 
@@ -101,7 +108,7 @@ describe("the staff app's fallback (adr/0094 Ek 2026-12-11 §3, hardened)", () =
     expect(JSON.stringify(info.mock.calls)).not.toContain("203.0.113")
   })
 
-  it("asks more of every address past the gate-wide threshold, and warns once a window", async () => {
+  it("warns once a window past the gate-wide threshold, asking no more of anyone", async () => {
     const gate = requireTurnstile("staff_login")
     const bits: (number | undefined)[] = []
     // A new address each time: no address is past its own steps
@@ -110,10 +117,9 @@ describe("the staff app's fallback (adr/0094 Ek 2026-12-11 §3, hardened)", () =
       bits.push(await bitsAsked(gate))
     }
 
-    expect(bits.slice(0, APP_SPIKE_THRESHOLD).every((b) => b === APP_FALLBACK_BITS)).toBe(true)
-    expect(bits.slice(APP_SPIKE_THRESHOLD)).toEqual(
-      Array<number>(3).fill(APP_FALLBACK_BITS + APP_SPIKE_BITS)
-    )
+    // An alarm only: a few addresses asking free challenges cannot make real users pay more
+    expect(bits.every((b) => b === APP_FALLBACK_BITS)).toBe(true)
+    expect(lastAppAsk()).toMatchObject({ spike: true, bits: APP_FALLBACK_BITS })
     const spikes = warn.mock.calls.filter(
       ([line]) => (line as { event?: string }).event === "security.staff_app_fallback_spike"
     )
@@ -128,10 +134,11 @@ describe("the staff app's fallback (adr/0094 Ek 2026-12-11 §3, hardened)", () =
       ],
     ])
 
-    // A new window starts at the base again
+    // A new window counts afresh
     now += 15 * 60 * 1000 + 1
     mockBucket = "192.0.2.1"
     expect(await bitsAsked(gate)).toBe(APP_FALLBACK_BITS)
+    expect(lastAppAsk()).toMatchObject({ spike: false })
   })
 
   it("does not count Cloudflare's stand-in towards the app's threshold", async () => {
