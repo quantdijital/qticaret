@@ -25,6 +25,8 @@ import { useStoreName } from "@/features/settings/api/store"
 const SIDEBAR_STYLE = {
   "--sidebar-width": "var(--layout-sidebar-width)",
   "--sidebar-width-icon": "var(--layout-sidebar-width-icon)",
+  // The top bar inside the inset sheet: 56px, the menu's head and sticky bars below it alike
+  "--layout-topbar-height": "3.5rem",
 } as CSSProperties
 
 const LIGHT_FRAME_STYLE = { ...SIDEBAR_STYLE, "--sidebar": "var(--background)" } as CSSProperties

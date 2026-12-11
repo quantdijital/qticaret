@@ -4385,7 +4385,17 @@
   "topbar": {
     "viewStore": "View store",
     "storeSettings": "Store settings",
-    "viewStoreNewTab": "View store (opens in a new tab)"
+    "viewStoreNewTab": "View store (opens in a new tab)",
+    "trail": "You are here",
+    "search": "Search",
+    "create": {
+      "label": "New",
+      "open": "Create new",
+      "product": "Product",
+      "order": "Order",
+      "customer": "Customer",
+      "campaign": "Campaign"
+    }
   },
   "period": {
     "today": "Today",

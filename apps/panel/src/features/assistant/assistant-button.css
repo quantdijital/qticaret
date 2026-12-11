@@ -1,0 +1,83 @@
+/*
+ * The top bar's "Yardımcı" (assistant-button.tsx): a pill whose hairline
+ * rim is the AI palette (admin-ui theme/ai.css), quiet at rest. Pointed
+ * at, the rim deepens and one soft light passes over it, once; open, it
+ * wears the AI wash. No glow, nothing moving on its own, nothing pulsing
+ * (the owner's "no AI-slop" rule). Unlayered so it wins over the button's
+ * own background and border utilities.
+ */
+@keyframes assistant-sheen {
+  from {
+    background-position: 140% 0;
+  }
+  to {
+    background-position: -40% 0;
+  }
+}
+
+.assistant-pill {
+  --pill-fill: var(--card);
+  --pill-wash: transparent;
+  --ai-mix: 40%;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-style: solid;
+  border-width: 1px;
+  border-color: transparent;
+  background:
+    linear-gradient(var(--pill-wash), var(--pill-wash)) padding-box,
+    linear-gradient(var(--pill-fill), var(--pill-fill)) padding-box,
+    conic-gradient(
+        from var(--ai-angle),
+        color-mix(in oklch, var(--ai-1) var(--ai-mix), var(--border)),
+        color-mix(in oklch, var(--ai-2) var(--ai-mix), var(--border)),
+        color-mix(in oklch, var(--ai-3) var(--ai-mix), var(--border)),
+        color-mix(in oklch, var(--ai-4) var(--ai-mix), var(--border)),
+        color-mix(in oklch, var(--ai-1) var(--ai-mix), var(--border))
+      )
+      border-box;
+  transition: --ai-mix var(--duration-base) var(--ease-ai);
+}
+
+/* The light passing over: a narrow, faint band in the palette's middle hues */
+.assistant-pill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+      105deg,
+      transparent 38%,
+      color-mix(in oklch, var(--ai-3) 14%, transparent) 50%,
+      transparent 62%
+    )
+    no-repeat;
+  background-size: 250% 100%;
+  background-position: 140% 0;
+}
+
+.assistant-pill:hover {
+  --ai-mix: 75%;
+}
+.assistant-pill:hover::after {
+  animation: assistant-sheen 700ms var(--ease-ai) 1 both;
+}
+
+/* Open: the wash inside, the palette full on the rim */
+.assistant-pill[aria-pressed="true"],
+.assistant-pill[data-state="open"] {
+  --ai-mix: 100%;
+  --pill-wash: var(--ai-wash);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-pill {
+    transition: none;
+  }
+  .assistant-pill:hover::after {
+    animation: none;
+  }
+}
