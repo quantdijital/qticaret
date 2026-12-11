@@ -12,13 +12,7 @@ import {
   DialogTitle,
 } from "@qticaret/admin-ui/ui/dialog"
 import { Skeleton } from "@qticaret/admin-ui/ui/skeleton"
-import {
-  INSET_LINK,
-  INSET_ROW,
-  InsetGroup,
-  InsetItem,
-  InsetRow,
-} from "@/components/mobile/inset-group"
+import { INSET_PRESS_CLASS, InsetRow, InsetSection } from "@qticaret/admin-ui/patterns/inset-group"
 import type { CustomerDetail } from "@/features/customers/api/customers"
 import { legacyOrdersQuery } from "@/features/customers/api/legacy-orders"
 import { messageHistoryQuery } from "@/features/customers/api/messages"
@@ -46,47 +40,44 @@ function Orders({ customerId }: { customerId: string }) {
   const orders = query.data?.orders ?? []
   const count = query.data?.count ?? 0
   return (
-    <InsetGroup
+    <InsetSection
       title={t("customers.detail.tabs.orders")}
-      end={count > 0 ? formatCount(count) : null}
+      action={
+        count > 0 ? (
+          <span className="text-[13px] text-muted-foreground">{formatCount(count)}</span>
+        ) : null
+      }
     >
-      {orders.length === 0 ? (
-        <InsetItem>
-          <div className={INSET_ROW}>
-            <InsetRow sub={t(`${D}.noOrders`)} />
-          </div>
-        </InsetItem>
-      ) : null}
+      {orders.length === 0 ? <InsetRow subtitle={t(`${D}.noOrders`)} /> : null}
       {orders.slice(0, 5).map((order) => (
-        <InsetItem key={order.id}>
-          <Link to="/orders/$id" params={{ id: order.id }} className={INSET_LINK}>
-            <InsetRow
-              label={<span className="tabular-nums">#{order.display_id}</span>}
-              sub={formatDate(order.created_at)}
-              value={
-                <span className="flex flex-col items-end gap-1">
-                  <span className="font-[550]">
-                    {formatMoney(order.total, order.currency_code)}
-                  </span>
-                  <StageBadge stage={order.stage} />
-                </span>
-              }
-              chevron
-            />
-          </Link>
-        </InsetItem>
+        <Link
+          key={order.id}
+          to="/orders/$id"
+          params={{ id: order.id }}
+          className={INSET_PRESS_CLASS}
+        >
+          <InsetRow
+            title={<span className="tabular-nums">#{order.display_id}</span>}
+            subtitle={formatDate(order.created_at)}
+            end={
+              <span className="flex flex-col items-end gap-1">
+                <span className="font-[550]">{formatMoney(order.total, order.currency_code)}</span>
+                <StageBadge stage={order.stage} />
+              </span>
+            }
+            chevron
+          />
+        </Link>
       ))}
       {count > orders.slice(0, 5).length ? (
-        <InsetItem>
-          <Link to="/orders" search={{ customer: customerId }} className={INSET_LINK}>
-            <InsetRow
-              label={<span className="text-primary-text">{t(`${D}.allOrders`)}</span>}
-              chevron
-            />
-          </Link>
-        </InsetItem>
+        <Link to="/orders" search={{ customer: customerId }} className={INSET_PRESS_CLASS}>
+          <InsetRow
+            title={<span className="text-primary-text">{t(`${D}.allOrders`)}</span>}
+            chevron
+          />
+        </Link>
       ) : null}
-    </InsetGroup>
+    </InsetSection>
   )
 }
 
@@ -154,29 +145,28 @@ function MoreRecords({ customer }: { customer: CustomerDetail }) {
   const shown = records.find((record) => record.key === open)
   return (
     <>
-      <InsetGroup title={t(`${M}.records`)}>
+      <InsetSection title={t(`${M}.records`)}>
         {records.map((record) => (
-          <InsetItem key={record.key}>
-            <button
-              type="button"
-              className={INSET_LINK}
-              onClick={() => {
-                setOpen(record.key)
-              }}
-            >
-              <InsetRow
-                label={record.label}
-                value={
-                  record.count ? (
-                    <span className="text-muted-foreground">{formatCount(record.count)}</span>
-                  ) : null
-                }
-                chevron
-              />
-            </button>
-          </InsetItem>
+          <button
+            key={record.key}
+            type="button"
+            className={INSET_PRESS_CLASS}
+            onClick={() => {
+              setOpen(record.key)
+            }}
+          >
+            <InsetRow
+              title={record.label}
+              end={
+                record.count ? (
+                  <span className="text-muted-foreground">{formatCount(record.count)}</span>
+                ) : null
+              }
+              chevron
+            />
+          </button>
         ))}
-      </InsetGroup>
+      </InsetSection>
       <Dialog
         open={shown !== undefined}
         onOpenChange={(next) => {

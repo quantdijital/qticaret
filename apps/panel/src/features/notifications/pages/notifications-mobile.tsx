@@ -9,7 +9,7 @@ import { PageHeader } from "@qticaret/admin-ui/patterns/page-header"
 import { Pagination } from "@qticaret/admin-ui/patterns/pagination"
 import { ErrorState, LoadingRows } from "@qticaret/admin-ui/patterns/states"
 import { Button } from "@qticaret/admin-ui/ui/button"
-import { INSET_LINK, InsetGroup, InsetItem, InsetRow } from "@/components/mobile/inset-group"
+import { INSET_PRESS_CLASS, InsetRow, InsetSection } from "@qticaret/admin-ui/patterns/inset-group"
 import { useAlertText } from "@/features/notifications/alert-text"
 import { ALERTS_PAGE_SIZE } from "@/features/notifications/api"
 import type { AdminNotification, AlertPage, AlertState } from "@/features/notifications/api"
@@ -34,53 +34,49 @@ function AlertRow({
     <InsetRow
       leading={
         <Icon
-          className="size-[22px] shrink-0 self-start mt-3.5 text-muted-foreground"
+          className="size-[22px] shrink-0 text-muted-foreground"
           strokeWidth={1.6}
           aria-hidden="true"
         />
       }
-      label={
+      title={
         <span className={cn(unread && "font-semibold")}>
           {unread ? <span className="sr-only">{t("notifications.unreadMark")}</span> : null}
           {title}
         </span>
       }
-      sub={description}
-      value={
-        <span className="flex flex-col items-end gap-1.5 self-start text-sm text-muted-foreground">
+      subtitle={description}
+      end={
+        <span className="flex flex-col items-end gap-1.5 text-sm font-normal text-muted-foreground">
           {formatBucket(notification.created_at, "hour")}
           {unread ? <span aria-hidden="true" className="size-2 rounded-full bg-primary" /> : null}
         </span>
       }
     />
   )
-  return (
-    <InsetItem>
-      {link ? (
-        <Link
-          to={link.to}
-          search={link.search}
-          params={link.params}
-          className={INSET_LINK}
-          onClick={() => {
-            onOpen(notification)
-          }}
-        >
-          {row}
-        </Link>
-      ) : (
-        // Nowhere to go: the tap reads it
-        <button
-          type="button"
-          className={INSET_LINK}
-          onClick={() => {
-            onOpen(notification)
-          }}
-        >
-          {row}
-        </button>
-      )}
-    </InsetItem>
+  return link ? (
+    <Link
+      to={link.to}
+      search={link.search}
+      params={link.params}
+      className={INSET_PRESS_CLASS}
+      onClick={() => {
+        onOpen(notification)
+      }}
+    >
+      {row}
+    </Link>
+  ) : (
+    // Nowhere to go: the tap reads it
+    <button
+      type="button"
+      className={INSET_PRESS_CLASS}
+      onClick={() => {
+        onOpen(notification)
+      }}
+    >
+      {row}
+    </button>
   )
 }
 
@@ -153,11 +149,11 @@ export function NotificationsMobile({
       ) : (
         <div className={cn("flex flex-col gap-[22px]", list.isPlaceholderData && "opacity-60")}>
           {groupByDay(rows).map((group) => (
-            <InsetGroup key={group.key} title={dayName(group.label)}>
+            <InsetSection key={group.key} title={dayName(group.label)}>
               {group.items.map((notification) => (
                 <AlertRow key={notification.id} notification={notification} onOpen={onOpen} />
               ))}
-            </InsetGroup>
+            </InsetSection>
           ))}
         </div>
       )}

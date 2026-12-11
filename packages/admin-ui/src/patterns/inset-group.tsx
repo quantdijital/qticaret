@@ -1,4 +1,5 @@
 import { ChevronRight } from "lucide-react"
+import { useId } from "react"
 import type { ComponentProps, ReactNode } from "react"
 import { cn } from "../lib/utils"
 
@@ -13,18 +14,24 @@ export function InsetSection({
   action,
   className,
   children,
-}: {
+  ...props
+}: Omit<ComponentProps<"section">, "title"> & {
   title?: ReactNode
   action?: ReactNode
-  className?: string
-  children: ReactNode
 }) {
+  // A titled section is a region named by its header, for a screen reader's landmarks
+  const id = useId()
   return (
-    <section data-slot="inset-section" className={cn("flex min-w-0 flex-col gap-1.5", className)}>
+    <section
+      data-slot="inset-section"
+      aria-labelledby={title ? id : undefined}
+      className={cn("flex min-w-0 flex-col gap-1.5", className)}
+      {...props}
+    >
       {title || action ? (
         <div className="flex min-h-6 items-end justify-between gap-3 px-4">
           {title ? (
-            <h2 className="text-[13px] leading-[18px] font-medium text-muted-foreground">
+            <h2 id={id} className="text-[13px] leading-[18px] font-medium text-muted-foreground">
               {title}
             </h2>
           ) : null}

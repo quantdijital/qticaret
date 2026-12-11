@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { useNavigate, useParams } from "@tanstack/react-router"
-import { ArrowDown, PanelLeft, SquarePen } from "lucide-react"
+import { ArrowDown } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useDocumentTitle } from "@qticaret/admin-ui/hooks/use-document-title"
@@ -16,6 +16,7 @@ import { useStoreName } from "@/features/settings/api/store"
 import { ChatActionsContext } from "../actions/chat-actions-context"
 import { conversationQuery, conversationsQuery, loadedConversations } from "../api/queries"
 import { ChatComposer } from "../components/chat-composer"
+import { ChatHeader } from "../components/chat-header"
 import { ChatPhoneBar } from "../components/chat-phone-bar"
 import { ChatEmpty } from "../components/chat-empty"
 import { ChatThread } from "../components/chat-thread"
@@ -190,47 +191,16 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
         <aside className="w-64 shrink-0 border-r bg-muted/30 xl:w-72">{list}</aside>
       ) : null}
       <section aria-label={t("ai.chat.title")} className="flex min-w-0 flex-1 flex-col">
-        {/* The phone's bar holds these (ChatPhoneBar); hidden by CSS before the width is known */}
         {mobile ? null : (
-          <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2 max-md:hidden md:px-3">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              className="text-muted-foreground"
-              aria-label={
-                history.docked
-                  ? t(history.open ? "ai.chat.history.hide" : "ai.chat.history.show")
-                  : t("ai.chat.openList")
-              }
-              aria-expanded={history.docked ? history.open : undefined}
-              onClick={() => {
-                if (history.docked) {
-                  history.setOpen(!history.open)
-                } else {
-                  setDrawer(true)
-                }
-              }}
-            >
-              <PanelLeft aria-hidden="true" />
-            </Button>
-            <h2 className="min-w-0 flex-1 truncate px-1 text-sm font-medium">{title}</h2>
-            <PlannedButton compact={mobile} />
-            {!drawn && openId !== null ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t("ai.chat.newChat")}
-                onClick={() => {
-                  turn.forget()
-                  open(null)
-                }}
-              >
-                <SquarePen aria-hidden="true" />
-              </Button>
-            ) : null}
-          </header>
+          <ChatHeader
+            title={title}
+            history={history}
+            showNew={!drawn && openId !== null}
+            onDrawer={() => {
+              setDrawer(true)
+            }}
+            onNew={startNew}
+          />
         )}
         <div className="relative flex min-h-0 flex-1 flex-col">
           <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto">

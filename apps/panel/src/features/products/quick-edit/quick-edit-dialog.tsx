@@ -6,7 +6,7 @@ import type { RecordSteps } from "@qticaret/admin-ui/patterns/record-stepper"
 import { useDiscardGuard } from "@qticaret/admin-ui/patterns/use-discard-guard"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@qticaret/admin-ui/ui/dialog"
-import { INSET_LINK, InsetGroup, InsetItem, InsetRow } from "@/components/mobile/inset-group"
+import { INSET_PRESS_CLASS, InsetRow, InsetSection } from "@qticaret/admin-ui/patterns/inset-group"
 import { ProductThumb } from "@/features/products/components/product-thumb"
 import { productChangeCount, productHasProblems, soleVariant } from "./quick-drafts"
 import type { QuickDraft, QuickProduct } from "./quick-drafts"
@@ -148,13 +148,15 @@ export function QuickEditDialog({ product, steps, edit, onClose }: QuickEditDial
                 ) : (
                   <VariantsPart draft={draft} edit={edit} onChange={change} />
                 )}
-                <InsetGroup>
-                  <InsetItem>
-                    <Link to="/products/$id" params={{ id: product.id }} className={INSET_LINK}>
-                      <InsetRow label={t(`${Q}.openDetail`)} chevron />
-                    </Link>
-                  </InsetItem>
-                </InsetGroup>
+                <InsetSection>
+                  <Link
+                    to="/products/$id"
+                    params={{ id: product.id }}
+                    className={INSET_PRESS_CLASS}
+                  >
+                    <InsetRow title={t(`${Q}.openDetail`)} chevron />
+                  </Link>
+                </InsetSection>
               </div>
               <div className="border-t bg-background px-4 pt-3 pb-[max(0.75rem,var(--sab,0px))]">
                 <Button

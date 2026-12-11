@@ -1,16 +1,10 @@
 import { useQuery } from "@tanstack/react-query"
-import { useState } from "react"
+import { Fragment, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import { formatPhone } from "@qticaret/admin-ui/lib/format"
 import { Skeleton } from "@qticaret/admin-ui/ui/skeleton"
-import {
-  INSET_LINK,
-  INSET_ROW,
-  InsetGroup,
-  InsetItem,
-  InsetRow,
-} from "@/components/mobile/inset-group"
+import { INSET_PRESS_CLASS, InsetRow, InsetSection } from "@qticaret/admin-ui/patterns/inset-group"
 import { useCan } from "@/features/auth/api/staff"
 import { customerNoteQuery } from "@/features/customers/api/customer-edit"
 import {
@@ -73,50 +67,39 @@ function Contact({ customer, onEdit }: { customer: CustomerDetail; onEdit?: () =
   const { t } = useTranslation()
   const note = useQuery(customerNoteQuery(customer.id))
   return (
-    <InsetGroup title={t(`${D}.contact`)}>
+    <InsetSection title={t(`${D}.contact`)}>
       {customer.phone ? (
-        <InsetItem>
-          <a href={`tel:${customer.phone}`} className={INSET_LINK}>
-            <InsetRow label={t(`${M}.phone`)} sub={formatPhone(customer.phone)}>
-              <span className={VERB}>{t(`${M}.call`)}</span>
-            </InsetRow>
-          </a>
-        </InsetItem>
-      ) : null}
-      <InsetItem>
-        <a href={`mailto:${customer.email}`} className={INSET_LINK}>
-          <InsetRow label={t(`${M}.email`)} sub={customer.email}>
-            <span className={VERB}>{t(`${M}.write`)}</span>
+        <a href={`tel:${customer.phone}`} className={INSET_PRESS_CLASS}>
+          <InsetRow title={t(`${M}.phone`)} subtitle={formatPhone(customer.phone)}>
+            <span className={VERB}>{t(`${M}.call`)}</span>
           </InsetRow>
         </a>
-      </InsetItem>
+      ) : null}
+      <a href={`mailto:${customer.email}`} className={INSET_PRESS_CLASS}>
+        <InsetRow title={t(`${M}.email`)} subtitle={customer.email}>
+          <span className={VERB}>{t(`${M}.write`)}</span>
+        </InsetRow>
+      </a>
       {customer.company_name ? (
-        <InsetItem>
-          <div className={INSET_ROW}>
-            <InsetRow label={t(`${M}.company`)} sub={customer.company_name} />
-          </div>
-        </InsetItem>
+        <InsetRow title={t(`${M}.company`)} subtitle={customer.company_name} />
       ) : null}
       {note.data?.body ? (
-        <InsetItem>
-          <div className={INSET_ROW}>
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5 border-b py-3 pr-4 group-last/item:border-b-0">
-              <span>{t(`${M}.note`)}</span>
-              <span className="text-sm whitespace-pre-line text-muted-foreground">
-                {note.data.body}
-              </span>
+        <InsetRow>
+          {/* The note in full: it wraps, where a subtitle would cut it */}
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-base leading-[22px] font-medium">{t(`${M}.note`)}</span>
+            <span className="text-sm whitespace-pre-line text-muted-foreground">
+              {note.data.body}
             </span>
-          </div>
-        </InsetItem>
+          </span>
+        </InsetRow>
       ) : null}
       {onEdit ? (
-        <InsetItem>
-          <button type="button" className={INSET_LINK} onClick={onEdit}>
-            <InsetRow label={<span className="text-primary-text">{t(`${M}.edit`)}</span>} />
-          </button>
-        </InsetItem>
+        <button type="button" className={INSET_PRESS_CLASS} onClick={onEdit}>
+          <InsetRow title={<span className="text-primary-text">{t(`${M}.edit`)}</span>} />
+        </button>
       ) : null}
-    </InsetGroup>
+    </InsetSection>
   )
 }
 
@@ -139,56 +122,45 @@ function Addresses({
   const { t } = useTranslation()
   const addresses = customer.addresses
   return (
-    <InsetGroup title={t(`${D}.addresses`)}>
-      {addresses.length === 0 && !onOpen ? (
-        <InsetItem>
-          <div className={INSET_ROW}>
-            <InsetRow sub={t(`${D}.noAddresses`)} />
-          </div>
-        </InsetItem>
-      ) : null}
+    <InsetSection title={t(`${D}.addresses`)}>
+      {addresses.length === 0 && !onOpen ? <InsetRow subtitle={t(`${D}.noAddresses`)} /> : null}
       {addresses.map((address) => {
         const row = (
           <InsetRow
-            label={address.address_name ?? address.city ?? addressLine(address)}
-            sub={addressLine(address)}
+            title={address.address_name ?? address.city ?? addressLine(address)}
+            subtitle={addressLine(address)}
             chevron={Boolean(onOpen)}
           />
         )
-        return (
-          <InsetItem key={address.id}>
-            {onOpen ? (
-              <button
-                type="button"
-                className={INSET_LINK}
-                onClick={() => {
-                  onOpen(address)
-                }}
-              >
-                {row}
-              </button>
-            ) : (
-              <div className={INSET_ROW}>{row}</div>
-            )}
-          </InsetItem>
+        return onOpen ? (
+          <button
+            key={address.id}
+            type="button"
+            className={INSET_PRESS_CLASS}
+            onClick={() => {
+              onOpen(address)
+            }}
+          >
+            {row}
+          </button>
+        ) : (
+          <Fragment key={address.id}>{row}</Fragment>
         )
       })}
       {onOpen ? (
-        <InsetItem>
-          <button
-            type="button"
-            className={INSET_LINK}
-            onClick={() => {
-              onOpen(null)
-            }}
-          >
-            <InsetRow
-              label={<span className="text-primary-text">{t("customers.addressForm.add")}</span>}
-            />
-          </button>
-        </InsetItem>
+        <button
+          type="button"
+          className={INSET_PRESS_CLASS}
+          onClick={() => {
+            onOpen(null)
+          }}
+        >
+          <InsetRow
+            title={<span className="text-primary-text">{t("customers.addressForm.add")}</span>}
+          />
+        </button>
       ) : null}
-    </InsetGroup>
+    </InsetSection>
   )
 }
 
@@ -203,47 +175,43 @@ function Billing({ customerId }: { customerId: string }) {
     return <Skeleton className="h-13 rounded-xl" />
   }
   return (
-    <InsetGroup title={t(`${D}.billing`)}>
-      <InsetItem>
-        <div className={INSET_ROW}>
-          {profile ? (
-            <InsetRow
-              label={profile.legal_name}
-              sub={[
-                t(`customers.billing.${profile.type}`),
-                `${profile.tax_id_kind.toUpperCase()} ${reveal.data?.tax_id ?? profile.tax_id_masked}`,
-                profile.tax_office
-                  ? t("customers.billing.taxOffice", { office: profile.tax_office })
-                  : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
+    <InsetSection title={t(`${D}.billing`)}>
+      {profile ? (
+        <InsetRow
+          title={profile.legal_name}
+          subtitle={[
+            t(`customers.billing.${profile.type}`),
+            `${profile.tax_id_kind.toUpperCase()} ${reveal.data?.tax_id ?? profile.tax_id_masked}`,
+            profile.tax_office
+              ? t("customers.billing.taxOffice", { office: profile.tax_office })
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        >
+          {mayReveal ? (
+            <button
+              type="button"
+              className={`${VERB} -my-2 min-h-11 px-1`}
+              disabled={reveal.isPending}
+              onClick={() => {
+                if (reveal.data) {
+                  reveal.reset()
+                } else {
+                  reveal.mutate(undefined, {
+                    onError: (failure) => toast.error(errorText(t, failure)),
+                  })
+                }
+              }}
             >
-              {mayReveal ? (
-                <button
-                  type="button"
-                  className={`${VERB} -my-2 min-h-11 px-1`}
-                  disabled={reveal.isPending}
-                  onClick={() => {
-                    if (reveal.data) {
-                      reveal.reset()
-                    } else {
-                      reveal.mutate(undefined, {
-                        onError: (failure) => toast.error(errorText(t, failure)),
-                      })
-                    }
-                  }}
-                >
-                  {t(reveal.data ? "customers.billing.hide" : "customers.billing.reveal")}
-                </button>
-              ) : null}
-            </InsetRow>
-          ) : (
-            <InsetRow sub={t(`${D}.noBilling`)} />
-          )}
-        </div>
-      </InsetItem>
-    </InsetGroup>
+              {t(reveal.data ? "customers.billing.hide" : "customers.billing.reveal")}
+            </button>
+          ) : null}
+        </InsetRow>
+      ) : (
+        <InsetRow subtitle={t(`${D}.noBilling`)} />
+      )}
+    </InsetSection>
   )
 }
 

@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next"
-import { InsetGroup, InsetItem, INSET_ROW, InsetRow } from "@/components/mobile/inset-group"
+import { InsetRow, InsetSection } from "@qticaret/admin-ui/patterns/inset-group"
 import { ProductStatusBadge } from "@/features/products/components/product-status-badge"
 import {
   draftProblems,
@@ -25,29 +25,23 @@ export function StatusPart({ draft, disabled, onChange }: PartProps & { disabled
   const stored = draft.product.status
   if (stored !== "published" && stored !== "draft") {
     return (
-      <InsetGroup>
-        <InsetItem>
-          <div className={INSET_ROW}>
-            <InsetRow label={t(`${Q}.status`)} value={<ProductStatusBadge status={stored} />} />
-          </div>
-        </InsetItem>
-      </InsetGroup>
+      <InsetSection>
+        <InsetRow title={t(`${Q}.status`)} end={<ProductStatusBadge status={stored} />} />
+      </InsetSection>
     )
   }
   const value: QuickStatus = draft.status ?? stored
   return (
-    <InsetGroup>
-      <InsetItem>
-        <PublishedRow
-          checked={value === "published"}
-          changed={value !== stored}
-          disabled={disabled}
-          onChange={(published) => {
-            onChange({ status: published ? "published" : "draft" })
-          }}
-        />
-      </InsetItem>
-    </InsetGroup>
+    <InsetSection>
+      <PublishedRow
+        checked={value === "published"}
+        changed={value !== stored}
+        disabled={disabled}
+        onChange={(published) => {
+          onChange({ status: published ? "published" : "draft" })
+        }}
+      />
+    </InsetSection>
   )
 }
 
@@ -58,36 +52,32 @@ export function SolePart({ draft, edit, onChange }: PartProps & { edit: QuickEdi
   const problems = draftProblems(draft, edit.locationId)
   return (
     <>
-      <InsetGroup title={t(`${Q}.price`)}>
-        <InsetItem>
-          <PriceRow
-            label={t(`${Q}.salePrice`)}
-            value={draft.price ?? stored.price}
-            stored={stored.price}
-            invalid={problems.price}
-            disabled={edit.saving}
-            onChange={(price) => {
-              onChange({ price })
-            }}
-          />
-        </InsetItem>
-      </InsetGroup>
-      <InsetGroup title={t(`${Q}.stock`)}>
-        <InsetItem>
-          <StockRow
-            label={t(`${Q}.shelf`)}
-            variant={soleVariant(draft.product)}
-            locationId={edit.locationId}
-            value={draft.stock ?? stored.stock}
-            stored={stored.stock}
-            invalid={problems.stock}
-            disabled={edit.saving}
-            onChange={(stock) => {
-              onChange({ stock })
-            }}
-          />
-        </InsetItem>
-      </InsetGroup>
+      <InsetSection title={t(`${Q}.price`)}>
+        <PriceRow
+          label={t(`${Q}.salePrice`)}
+          value={draft.price ?? stored.price}
+          stored={stored.price}
+          invalid={problems.price}
+          disabled={edit.saving}
+          onChange={(price) => {
+            onChange({ price })
+          }}
+        />
+      </InsetSection>
+      <InsetSection title={t(`${Q}.stock`)}>
+        <StockRow
+          label={t(`${Q}.shelf`)}
+          variant={soleVariant(draft.product)}
+          locationId={edit.locationId}
+          value={draft.stock ?? stored.stock}
+          stored={stored.stock}
+          invalid={problems.stock}
+          disabled={edit.saving}
+          onChange={(stock) => {
+            onChange({ stock })
+          }}
+        />
+      </InsetSection>
     </>
   )
 }
@@ -109,36 +99,40 @@ export function VariantsPart({ draft, edit, onChange }: PartProps & { edit: Quic
         const typed = draft.variants?.[variant.id]
         const name = variant.title ?? variant.sku ?? variant.id
         return [
-          <InsetGroup key={variant.id} title={name} end={variant.title ? variant.sku : null}>
-            <InsetItem>
-              <PriceRow
-                label={t(`${Q}.price`)}
-                ariaLabel={t(`${Q}.priceOf`, { title: name })}
-                value={typed?.price ?? stored.price}
-                stored={stored.price}
-                invalid={problems[variant.id]?.price ?? false}
-                disabled={edit.saving}
-                onChange={(price) => {
-                  set(variant.id, { price })
-                }}
-              />
-            </InsetItem>
-            <InsetItem>
-              <StockRow
-                label={t(`${Q}.stock`)}
-                ariaLabel={t(`${Q}.stockOf`, { title: name })}
-                variant={variant}
-                locationId={edit.locationId}
-                value={typed?.stock ?? stored.stock}
-                stored={stored.stock}
-                invalid={problems[variant.id]?.stock ?? false}
-                disabled={edit.saving}
-                onChange={(stock) => {
-                  set(variant.id, { stock })
-                }}
-              />
-            </InsetItem>
-          </InsetGroup>,
+          <InsetSection
+            key={variant.id}
+            title={name}
+            action={
+              variant.title && variant.sku ? (
+                <span className="text-[13px] text-muted-foreground">{variant.sku}</span>
+              ) : null
+            }
+          >
+            <PriceRow
+              label={t(`${Q}.price`)}
+              ariaLabel={t(`${Q}.priceOf`, { title: name })}
+              value={typed?.price ?? stored.price}
+              stored={stored.price}
+              invalid={problems[variant.id]?.price ?? false}
+              disabled={edit.saving}
+              onChange={(price) => {
+                set(variant.id, { price })
+              }}
+            />
+            <StockRow
+              label={t(`${Q}.stock`)}
+              ariaLabel={t(`${Q}.stockOf`, { title: name })}
+              variant={variant}
+              locationId={edit.locationId}
+              value={typed?.stock ?? stored.stock}
+              stored={stored.stock}
+              invalid={problems[variant.id]?.stock ?? false}
+              disabled={edit.saving}
+              onChange={(stock) => {
+                set(variant.id, { stock })
+              }}
+            />
+          </InsetSection>,
         ]
       })}
     </>

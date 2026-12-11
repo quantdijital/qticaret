@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 import { NumberField } from "@qticaret/admin-ui/patterns/number-field"
 import { Switch } from "@qticaret/admin-ui/ui/switch"
 import { cn } from "@qticaret/admin-ui/lib/utils"
-import { INSET_ROW, InsetRow } from "@/components/mobile/inset-group"
+import { InsetRow } from "@qticaret/admin-ui/patterns/inset-group"
 import { variantShelf } from "./quick-drafts"
 import type { QuickVariant } from "./quick-drafts"
 
@@ -32,8 +32,8 @@ const changedText = (changed: boolean) => (changed ? "font-semibold" : "")
 export function PriceRow({ label, ...props }: FieldProps & { label: string }) {
   const id = useId()
   return (
-    <label htmlFor={id} className={INSET_ROW}>
-      <InsetRow label={label}>
+    <label htmlFor={id} className="block">
+      <InsetRow title={label}>
         <NumberField
           id={id}
           decimals={2}
@@ -82,17 +82,14 @@ export function StockRow({
   const id = useId()
   if (!variant?.manage_inventory) {
     return (
-      <div className={INSET_ROW}>
-        <InsetRow label={label} value={t(`${Q}.untracked`)} />
-      </div>
+      <InsetRow
+        title={label}
+        end={<span className="font-normal text-muted-foreground">{t(`${Q}.untracked`)}</span>}
+      />
     )
   }
   if (!variantShelf(variant, locationId)) {
-    return (
-      <div className={INSET_ROW}>
-        <InsetRow label={label} sub={t(`${Q}.noLocation`)} />
-      </div>
-    )
+    return <InsetRow title={label} subtitle={t(`${Q}.noLocation`)} />
   }
   const count = countOf(props.value)
   const step = (by: 1 | -1) => {
@@ -101,60 +98,58 @@ export function StockRow({
   }
   const name = props.ariaLabel ?? label
   return (
-    <div className={INSET_ROW}>
-      <InsetRow label={<label htmlFor={id}>{label}</label>}>
-        <span
-          role="group"
+    <InsetRow title={<label htmlFor={id}>{label}</label>}>
+      <span
+        role="group"
+        aria-label={name}
+        className={cn(
+          "flex h-11 shrink-0 items-center rounded-lg bg-muted",
+          props.invalid && "ring-1 ring-destructive"
+        )}
+      >
+        <button
+          type="button"
+          className="flex size-11 items-center justify-center rounded-l-lg outline-none active:bg-foreground/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:opacity-40"
+          aria-label={t(`${Q}.decrease`, { title: name })}
+          disabled={props.disabled || count === null || count <= 0}
+          onClick={() => {
+            step(-1)
+          }}
+        >
+          <Minus className="size-5" aria-hidden="true" />
+        </button>
+        <input
+          id={id}
+          type="text"
+          inputMode="numeric"
+          enterKeyHint="done"
+          autoComplete="off"
+          placeholder="0"
+          value={props.value}
+          disabled={props.disabled}
+          aria-invalid={props.invalid || undefined}
           aria-label={name}
           className={cn(
-            "flex h-11 shrink-0 items-center rounded-lg bg-muted",
-            props.invalid && "ring-1 ring-destructive"
+            "h-11 w-14 bg-transparent text-center text-base tabular-nums outline-none",
+            changedText(props.value !== props.stored)
           )}
+          onChange={(event) => {
+            props.onChange(event.target.value.trim())
+          }}
+        />
+        <button
+          type="button"
+          className="flex size-11 items-center justify-center rounded-r-lg outline-none active:bg-foreground/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:opacity-40"
+          aria-label={t(`${Q}.increase`, { title: name })}
+          disabled={props.disabled || (count !== null && count >= MAX_STOCK)}
+          onClick={() => {
+            step(1)
+          }}
         >
-          <button
-            type="button"
-            className="flex size-11 items-center justify-center rounded-l-lg outline-none active:bg-foreground/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:opacity-40"
-            aria-label={t(`${Q}.decrease`, { title: name })}
-            disabled={props.disabled || count === null || count <= 0}
-            onClick={() => {
-              step(-1)
-            }}
-          >
-            <Minus className="size-5" aria-hidden="true" />
-          </button>
-          <input
-            id={id}
-            type="text"
-            inputMode="numeric"
-            enterKeyHint="done"
-            autoComplete="off"
-            placeholder="0"
-            value={props.value}
-            disabled={props.disabled}
-            aria-invalid={props.invalid || undefined}
-            aria-label={name}
-            className={cn(
-              "h-11 w-14 bg-transparent text-center text-base tabular-nums outline-none",
-              changedText(props.value !== props.stored)
-            )}
-            onChange={(event) => {
-              props.onChange(event.target.value.trim())
-            }}
-          />
-          <button
-            type="button"
-            className="flex size-11 items-center justify-center rounded-r-lg outline-none active:bg-foreground/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:opacity-40"
-            aria-label={t(`${Q}.increase`, { title: name })}
-            disabled={props.disabled || (count !== null && count >= MAX_STOCK)}
-            onClick={() => {
-              step(1)
-            }}
-          >
-            <Plus className="size-5" aria-hidden="true" />
-          </button>
-        </span>
-      </InsetRow>
-    </div>
+          <Plus className="size-5" aria-hidden="true" />
+        </button>
+      </span>
+    </InsetRow>
   )
 }
 
@@ -172,10 +167,10 @@ export function PublishedRow({
   const { t } = useTranslation()
   const id = useId()
   return (
-    <label htmlFor={id} className={INSET_ROW}>
+    <label htmlFor={id} className="block">
       <InsetRow
-        label={t(`${Q}.published`)}
-        sub={t(checked ? `${Q}.publishedOn` : `${Q}.publishedOff`)}
+        title={t(`${Q}.published`)}
+        subtitle={t(checked ? `${Q}.publishedOn` : `${Q}.publishedOff`)}
       >
         <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} />
       </InsetRow>
