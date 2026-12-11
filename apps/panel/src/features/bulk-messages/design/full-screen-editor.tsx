@@ -65,7 +65,8 @@ export function FullScreenEditor({
           }
         }}
       >
-        <header className="flex flex-wrap items-center gap-3 border-b px-4 py-2.5">
+        {/* Below the status bar in the store app (adr/0094): "Kapat" stays within reach */}
+        <header className="flex flex-wrap items-center gap-3 border-b pt-[calc(0.625rem_+_var(--sat))] pr-[max(1rem,var(--sar))] pb-2.5 pl-[max(1rem,var(--sal))]">
           <div className="flex min-w-0 flex-1 flex-col">
             <DialogTitle className="text-sm font-semibold">{t(`${D}.fullTitle`)}</DialogTitle>
             <DialogDescription className="truncate text-xs text-muted-foreground">

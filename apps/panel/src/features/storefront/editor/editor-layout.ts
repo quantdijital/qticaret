@@ -8,6 +8,15 @@ import { createContext, useSyncExternalStore } from "react"
  */
 export type EditorLayout = "wide" | "medium" | "narrow"
 
+/**
+ * The editor's whole screen (loading and loaded). Clear of the phone's
+ * home bar and, turned sideways, of its notch: the store app draws edge
+ * to edge (adr/0094); the top bar clears the status bar itself, so its
+ * colour runs under the clock. In a browser the insets are 0.
+ */
+export const EDITOR_SCREEN =
+  "relative flex h-dvh flex-col overflow-hidden bg-background pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)]"
+
 /** What the narrow editor shows: the settings or the preview. */
 export type EditorView = "edit" | "preview"
 

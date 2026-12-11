@@ -10,6 +10,7 @@ import {
 import type { KeptDraft, LayoutDocument } from "@/features/storefront/api/layout"
 import { previewAddress } from "@/features/storefront/layout/preview-url"
 import { errorText } from "@/lib/errors"
+import { prepareOutsideTab, showOutside } from "@/lib/open-tab"
 import { sayDroppedPages } from "./dropped-pages"
 
 const E = "storefront.editor"
@@ -94,9 +95,9 @@ export function useEditorActions({
     },
     previewing: preview.isPending,
     // The tab opens on the click, before the link exists: a tab opened after
-    // the request would be taken for a pop-up
+    // the request would be taken for a pop-up (in the store app: the phone's browser, lib/open-tab)
     openPreview: async () => {
-      const tab = window.open("about:blank", "_blank")
+      const tab = prepareOutsideTab()
       const close = () => {
         tab?.close()
       }
@@ -112,10 +113,7 @@ export function useEditorActions({
           toast.error(t(`${E}.preview.noHost`))
           return
         }
-        if (tab) {
-          tab.opener = null
-          tab.location.href = address
-        }
+        showOutside(tab, address)
       } catch (failure) {
         close()
         failed(failure)

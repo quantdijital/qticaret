@@ -24,6 +24,34 @@
 }
 
 /*
+ * The store app acts like an app, not a web page (the owner, 2026-12-11):
+ * a long press selects no text and opens no "Copy / Look Up" callout, so
+ * it never fights a drag handle. `data-native-app` is set only in the app
+ * (features/native/platform.ts markNativeApp); the browser panel is as it
+ * was. What is typed in stays selectable, and so does what is there to be
+ * copied: Tailwind's `select-all`/`select-text` (a code, a link, an order
+ * number) or `data-selectable`. In the base layer, so those utilities win.
+ */
+@layer base {
+  :root[data-native-app] body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  :root[data-native-app]
+    :is(input, textarea, [contenteditable]:not([contenteditable="false"]), [data-selectable]) {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+
+  :root[data-native-app] :is(.select-all, .select-text) {
+    -webkit-touch-callout: default;
+  }
+}
+
+/*
  * The sign-in pages' introduction (features/auth/components/auth-intro.tsx;
  * the owner, 2026-11-04): hairlines in the menu's border colour fading out
  * from the top right, and the brand's colour faint in the bottom right,
