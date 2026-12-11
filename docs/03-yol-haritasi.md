@@ -547,5 +547,5 @@ Her başlık başlamadan önce kendi ADR'ı ve faz planıyla açılır.
 - **Sadakat programı:** puan kazanma/harcama, seviye, doğum günü kampanyası
 - **Çok kanallı satış:** fiziksel mağaza stoğu, mağazadan stok sorgulama, POS entegrasyonu
 - **Abonelik ürünleri:** periyodik sipariş (ör. aylık kutu)
-- **Mobil uygulama:** aynı Store API üzerinden
+- **Mobil uygulama:** müşteri uygulaması aynı Store API üzerinden. Mağaza sahibi (yönetim) tarafı F19'u beklemez: adr/0094 (2026-12-11), önce panel PWA + personel push, sonra App Store/Play kabuğu
 - **Kendi e-posta gönderim altyapısı** ve **self-host gözlemlenebilirlik** (dış bağımlılığı azaltma; ADR-0003 ile)
