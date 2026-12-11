@@ -78,7 +78,8 @@ export function InvitePage() {
   // Turnstile (adr/0044 Ek 2026-11-24): the login's creation, then the sign-in that follows (and an
   // earlier try's login), each with its own gate's token
   const registering = useStaffTurnstile("staff_register")
-  const turnstile = useStaffTurnstile("staff_login")
+  // Its room is the registering widget's: one slot on the form
+  const turnstile = useStaffTurnstile("staff_login", { reserve: false })
   const login = useLogin(turnstile.gate)
   const accept = useMutation({
     mutationFn: (input: Parameters<typeof acceptInvite>[0]) =>
@@ -161,6 +162,8 @@ export function InvitePage() {
                 {t("invite.passwordHint")}
               </p>
             </Field>
+            {registering.slot}
+            {turnstile.slot}
             {accept.error || login.error ? (
               <p role="alert" className="text-sm text-destructive">
                 {t(failureKey(accept.error ?? login.error))}
@@ -169,8 +172,6 @@ export function InvitePage() {
             <Button type="submit" className="w-full" disabled={accept.isPending || login.isPending}>
               {t("invite.submit")}
             </Button>
-            {registering.slot}
-            {turnstile.slot}
           </form>
         </>
       )}

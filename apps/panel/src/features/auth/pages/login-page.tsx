@@ -116,7 +116,8 @@ export function LoginPage({
               <p className="text-xs text-destructive">{t(errors.email.message)}</p>
             ) : null}
           </div>
-          <div className="flex flex-col gap-2">
+          {/* The link sits on the label's row but after the field in the tab order */}
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-2 [&>div]:col-span-2 [&>p]:col-span-2">
             <Label htmlFor="password">{t("login.password")}</Label>
             <PasswordInput
               id="password"
@@ -129,11 +130,12 @@ export function LoginPage({
             ) : null}
             <Link
               to="/reset-password"
-              className="self-end text-[13px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              className="col-start-2 row-start-1 text-[13px] text-muted-foreground underline decoration-border underline-offset-[3px] hover:text-foreground hover:decoration-current"
             >
               {t("login.forgot")}
             </Link>
           </div>
+          {isAppBuild() ? null : turnstile.slot}
           {failure ? (
             <p role="alert" className="text-sm text-destructive">
               {failure}
@@ -142,7 +144,6 @@ export function LoginPage({
           <Button type="submit" className="w-full" disabled={login.isPending}>
             {t("login.submit")}
           </Button>
-          {isAppBuild() ? null : turnstile.slot}
         </form>
       )}
     </AuthShell>

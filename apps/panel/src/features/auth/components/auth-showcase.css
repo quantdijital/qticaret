@@ -1,0 +1,103 @@
+/*
+ * The sign-in pages' brand panel (the owner, 2026-12-11, concept "Canlı
+ * vitrin"): a dark surface in the shop's brand hue with a slowly drifting
+ * colour mesh, a masked dot grid and a faint grain. Every colour comes
+ * from the brand token (`--brand` once the theme has it, else `--primary`):
+ * relative colours keep its hue and set lightness and chroma, neighbouring
+ * hues give the mesh its depth. A browser without relative colours keeps
+ * the first declaration (the menu's dark surface and brand colour mixes).
+ * Reduced motion stops the drift.
+ */
+.qt-auth-panel {
+  --qt-auth-brand: var(--brand, var(--primary));
+  --qt-auth-ink: var(--sidebar-foreground);
+  --qt-auth-ink: oklch(from var(--qt-auth-brand) 0.985 0.01 h);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--sidebar);
+  background: oklch(from var(--qt-auth-brand) 0.2 0.035 h);
+  color: var(--qt-auth-ink);
+}
+
+.qt-auth-mesh {
+  position: absolute;
+  inset: -20%;
+  z-index: -2;
+  filter: blur(60px);
+  opacity: 0.95;
+  background:
+    radial-gradient(40% 45% at 22% 28%, var(--qt-auth-brand) 0%, transparent 70%),
+    radial-gradient(
+      45% 50% at 70% 85%,
+      color-mix(in oklch, var(--qt-auth-brand) 60%, var(--qt-auth-ink)) 0%,
+      transparent 70%
+    );
+  background:
+    radial-gradient(
+      40% 45% at 22% 28%,
+      oklch(from var(--qt-auth-brand) 0.6 0.2 h) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      35% 40% at 78% 22%,
+      oklch(from var(--qt-auth-brand) 0.62 0.19 calc(h + 38)) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      45% 50% at 70% 85%,
+      oklch(from var(--qt-auth-brand) 0.7 0.13 calc(h - 47)) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      40% 40% at 15% 90%,
+      oklch(from var(--qt-auth-brand) 0.45 0.18 calc(h + 8)) 0%,
+      transparent 70%
+    );
+  animation: qt-auth-drift 28s ease-in-out infinite alternate;
+}
+
+/* The phone's band is short: less blur keeps its colours apart */
+.qt-auth-band .qt-auth-mesh {
+  filter: blur(40px);
+}
+
+.qt-auth-dots {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(
+    color-mix(in oklch, var(--qt-auth-ink) 16%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+  mask-image: radial-gradient(70% 60% at 50% 45%, black 20%, transparent 80%);
+}
+
+.qt-auth-grain {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.18;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.qt-auth-copy-muted {
+  opacity: 0.7;
+}
+
+@keyframes qt-auth-drift {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  100% {
+    transform: translate3d(-4%, 3%, 0) rotate(8deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qt-auth-mesh {
+    animation: none;
+  }
+}
