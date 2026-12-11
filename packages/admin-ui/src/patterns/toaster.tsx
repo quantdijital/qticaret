@@ -50,6 +50,9 @@ export function Toaster() {
       // The region's name for screen readers; Sonner's own is English
       containerAriaLabel={t("common.notifications")}
       position="bottom-right"
+      // Over a phone's tab or action bar (--bottom-chrome, theme/mobile.css); 0 wider
+      offset={{ bottom: "calc(24px + var(--bottom-chrome, 0px))" }}
+      mobileOffset={{ bottom: "calc(16px + var(--bottom-chrome, 0px))" }}
       duration={4000}
       closeButton
       icons={{ close: <XIcon className="size-4" /> }}

@@ -20,7 +20,7 @@ interface Labelled {
 }
 
 /** The carriers' tracking numbers of the order's live parcels, each with its page when given. */
-function trackingOf(order: OrderDetail): { number: string; url: string | null }[] {
+export function trackingOf(order: OrderDetail): { number: string; url: string | null }[] {
   return (order.fulfillments ?? [])
     .filter((fulfillment) => !fulfillment.canceled_at)
     .flatMap((fulfillment) => (fulfillment as Labelled).labels ?? [])

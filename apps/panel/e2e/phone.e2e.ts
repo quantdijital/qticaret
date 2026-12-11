@@ -1,5 +1,5 @@
 import { expect, pageHeading, test } from "./support/guard"
-import { openNav } from "./support/nav"
+import { RECORD_LINKS, openNav } from "./support/nav"
 import { SECTIONS, SETTINGS } from "./support/screens"
 
 // A page takes a few seconds on a CI runner: a test that walks many gets that much per page
@@ -43,7 +43,7 @@ test("fits every page on a phone", async ({ page, guard }) => {
     await test.step(`${list} (first record)`, async () => {
       await page.goto(list)
       await page.waitForLoadState("networkidle")
-      const link = page.locator("main table tbody tr a").first()
+      const link = page.locator(RECORD_LINKS).first()
       // An empty shop has nothing to open here
       if ((await link.count()) === 0) {
         return

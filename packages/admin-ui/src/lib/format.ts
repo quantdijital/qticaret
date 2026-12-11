@@ -103,3 +103,34 @@ export function formatPhone(value: string): string {
   const match = /^\+90(\d{3})(\d{3})(\d{2})(\d{2})$/.exec(value)
   return match ? `+90 ${match.slice(1).join(" ")}` : value
 }
+
+const dayKey = (value: string | Date) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(new Date(value))
+
+/**
+ * A day as a list's heading reads it, in Turkey's days: Bugün, Dün, the
+ * weekday within the week, else the date (the year only when not this one).
+ */
+export function formatDay(value: string | Date, now: Date = new Date()): string {
+  const days = Math.round((Date.parse(dayKey(now)) - Date.parse(dayKey(value))) / 86_400_000)
+  if (days === 0 || days === 1) {
+    const word = new Intl.RelativeTimeFormat(LOCALE, { numeric: "auto" }).format(-days, "day")
+    return word.charAt(0).toLocaleUpperCase(LOCALE) + word.slice(1)
+  }
+  const options: Intl.DateTimeFormatOptions =
+    days > 1 && days < 7
+      ? { weekday: "long", timeZone: TIME_ZONE }
+      : dayKey(value).slice(0, 4) === dayKey(now).slice(0, 4)
+        ? { day: "numeric", month: "long", timeZone: TIME_ZONE }
+        : { day: "numeric", month: "long", year: "numeric", timeZone: TIME_ZONE }
+  return new Intl.DateTimeFormat(LOCALE, options).format(new Date(value))
+}
+
+/** The time of day, in Turkey: 12:31. */
+export function formatTime(value: string | Date): string {
+  return new Intl.DateTimeFormat(LOCALE, {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: TIME_ZONE,
+  }).format(new Date(value))
+}

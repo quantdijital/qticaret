@@ -1,10 +1,13 @@
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
+import { useIsMobile } from "../hooks/use-mobile"
+import type { LoadMore } from "../hooks/use-phone-list"
 import { ADMIN_UI_NS } from "../i18n"
 import { Checkbox } from "../ui/checkbox"
 import { Skeleton } from "../ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table"
 import { cn } from "../lib/utils"
+import { MobileList } from "./data-list-mobile"
 
 export interface Column<T> {
   key: string
@@ -20,6 +23,14 @@ export interface Column<T> {
    * instead of widening the table past its card.
    */
   fill?: boolean
+  /**
+   * Its part in a phone's row when the list has no `mobileRow` of its own:
+   * the row's title (else the `fill` column, else the first), the line
+   * under it (else the next plain column), the amount at its end (else the
+   * first right-aligned column), the state under the amount; `false`
+   * leaves it out.
+   */
+  mobile?: "title" | "subtitle" | "trailing" | "status" | false
 }
 
 // `max-w-0` lets a cell shrink below its text; `w-full` gives it what the others leave
@@ -45,6 +56,14 @@ interface DataTableProps<T> {
   stale?: boolean
   /** A checkbox per row, and one for the page, in a first column. */
   selection?: RowSelection<T>
+  /** A phone's row (under 768 px); without it the row is built from the columns. */
+  mobileRow?: (row: T) => ReactNode
+  /** On a phone, a heading over each run of rows with the same one (a list by time: its day). */
+  mobileGroup?: (row: T) => string
+  /** On a phone, rows as grouped cards on the page's ground (a page that drops the list's card there). */
+  mobileInset?: boolean
+  /** On a phone, the next page under the rows instead of a pager (`usePhoneList`). */
+  more?: LoadMore | undefined
 }
 
 function PageCheckbox<T>({
@@ -128,7 +147,32 @@ export function DataTable<T>({
   empty,
   stale,
   selection,
+  mobileRow,
+  mobileGroup,
+  mobileInset,
+  more,
 }: DataTableProps<T>) {
+  const phone = useIsMobile()
+  if (phone) {
+    // A phone reads a list as rows of a few words, never as a table (spec §5)
+    return (
+      <div data-slot="data-table" className="flex grow flex-col">
+        <MobileList
+          columns={columns}
+          rows={rows}
+          rowKey={rowKey}
+          onRowClick={onRowClick}
+          loading={loading}
+          stale={stale}
+          empty={empty}
+          mobileRow={mobileRow}
+          mobileGroup={mobileGroup}
+          inset={mobileInset}
+          more={more}
+        />
+      </div>
+    )
+  }
   const align = (column: Column<T>) => (column.align === "right" ? "text-right" : "")
   // With checkboxes, they take the first column's inset
   const pad = (index: number) =>

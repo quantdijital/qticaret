@@ -46,41 +46,42 @@ describe("OrderActions", () => {
     expect(items.map((item) => item.textContent)).toEqual(["Para iadesi", "Siparişi iptal et"])
   })
 
-  it("stands in a bar on a phone: the next step wide, the rest and printing under Diğer", async () => {
+  it("stands in a bar on a phone: the next step wide, the slip a square, the rest under …", async () => {
     const print = vi.fn()
     render(<OrderActions {...input} placement="bar" onPrint={print} />)
 
     const bar = screen.getByTestId("order-action-bar")
     expect(within(bar).getByRole("button", { name: "Kargoya ver" })).toHaveClass("flex-1")
-    // One menu button on the page, its name the header's (e2e/dialogs.e2e.ts finds it by it)
+    await userEvent.click(within(bar).getByRole("button", { name: "Yazdır" }))
+    expect(print).toHaveBeenCalledTimes(1)
+    // One "…" on the page, its name the header's (e2e/dialogs.e2e.ts finds it by it); with no
+    // top bar mounted it stands in the action bar
     const more = within(bar).getByRole("button", { name: "Diğer işlemler" })
-    expect(more).toHaveTextContent("Diğer")
 
     await userEvent.click(more)
-    const items = await screen.findAllByRole("menuitem")
-    expect(items.map((item) => item.textContent)).toEqual([
-      "Yazdır",
-      "Para iadesi",
-      "Siparişi iptal et",
-    ])
-    await userEvent.click(screen.getByRole("menuitem", { name: "Yazdır" }))
-    expect(print).toHaveBeenCalledTimes(1)
+    const sheet = await screen.findByRole("dialog", { name: "Diğer işlemler" })
+    expect(
+      within(sheet)
+        .getAllByRole("button")
+        .map((button) => button.textContent)
+    ).toEqual(["Para iadesi", "Siparişi iptal et", "Vazgeç"])
   })
 
-  it("opens the action's dialog from the bar's menu", async () => {
+  it("opens the action's dialog from the action sheet", async () => {
     render(<OrderActions {...input} placement="bar" onPrint={vi.fn()} />)
 
     await userEvent.click(screen.getByRole("button", { name: "Diğer işlemler" }))
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Siparişi iptal et" }))
+    const sheet = await screen.findByRole("dialog", { name: "Diğer işlemler" })
+    await userEvent.click(within(sheet).getByRole("button", { name: "Siparişi iptal et" }))
     expect(model.setDialog).toHaveBeenCalledWith("cancel")
   })
 
-  it("gives the menu the bar's width when no step is next", () => {
+  it("gives printing the bar's width when no step is next", () => {
     model.rules = { ...NONE, next: null }
     render(<OrderActions {...input} placement="bar" onPrint={vi.fn()} />)
 
     expect(screen.queryByRole("button", { name: "Kargoya ver" })).toBeNull()
-    expect(screen.getByRole("button", { name: "Diğer işlemler" })).toHaveClass("flex-1")
+    expect(screen.getByRole("button", { name: "Yazdır" })).toHaveClass("flex-1")
   })
 
   it("marks delivered as the next step once the order is on its way", async () => {
