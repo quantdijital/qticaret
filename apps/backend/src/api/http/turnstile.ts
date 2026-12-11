@@ -5,6 +5,7 @@ import type { Env } from "../../lib/env"
 import { errorSummary, logger } from "../../lib/logging"
 import type { HttpClient } from "../../lib/clients"
 import { BASE_BITS, fallbackScope } from "../../lib/security/challenge"
+import { appOriginsOf } from "../../lib/staff/app-session/origins"
 import { perIpScale } from "../../lib/security/rate-limit"
 import {
   SECRET_REFUSED,
@@ -186,13 +187,34 @@ const FALLBACK_STEPS = [
 export const fallbackBits = (count: number): number =>
   FALLBACK_STEPS.find((step) => count > step.over * perIpScale())?.bits ?? BASE_BITS
 
+// The gates the staff app answers with the fallback (adr/0094 Ek 2026-12-11 §3): its
+// WebView's origin can be no Turnstile hostname. Staff sign-in only, never a customer's gate.
+const APP_GATES: ReadonlySet<TurnstileGate> = new Set<TurnstileGate>(["staff_login"])
+
+/**
+ * Whether a request without a token comes from the staff app: an origin
+ * `STAFF_APP_ORIGINS` names, at a gate it may pass with the fallback. A
+ * script can claim the origin too; it then pays the same proof of work,
+ * with the address limits, the sign-in lockout and 2FA behind it.
+ */
+function fromStaffApp(req: MedusaRequest, gate: TurnstileGate): boolean {
+  const origin = req.headers.origin
+  return (
+    APP_GATES.has(gate) &&
+    typeof origin === "string" &&
+    appOriginsOf(parseEnv().STAFF_APP_ORIGINS).includes(origin)
+  )
+}
+
 async function refuse(
   req: MedusaRequest,
   res: MedusaResponse,
   gate: TurnstileGate,
   outcome: Exclude<Outcome, "passed">
 ): Promise<void> {
-  if (outcome === "unavailable") {
+  // The app is asked as when Cloudflare cannot answer: the same proof, counters and marker
+  // (the panel answers that marker in `X-Turnstile-Fallback`)
+  if (outcome === "unavailable" || (outcome === "missing" && fromStaffApp(req, gate))) {
     const { count } = await sharedRateLimitStore().hit(
       `fraud:turnstile:fallback:${gate}:${clientBucket(req)}`,
       FALLBACK_WINDOW_MS
