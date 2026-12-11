@@ -38,7 +38,7 @@ import type { Fetch } from "./read-capped"
 
 const TIMEOUT_MS = 10_000
 const REFUSAL_MAX_BYTES = 1024
-/** Waits before the second and third attempt; a refusal is never tried again. */
+/** Waits before the second and third attempt; a refusal (429 included) is never tried again. */
 export const RETRY_DELAYS_MS: readonly number[] = [1_000, 4_000]
 
 const emailSchema = staffDirectorySchema.shape.emails.element
@@ -163,10 +163,12 @@ async function attempt(
   if (response.status === 409 && key === "staff_directory.out_of_order") {
     return { outcome: "superseded" }
   }
-  if (response.status >= 500 || response.status === 429) {
+  if (response.status >= 500) {
     logger.warn({ event: "control_plane.staff_directory_failed", status: response.status })
     return { retry: true }
   }
+  // A 429 too (PR #737 review M2): asked to slow down, the next attempt would only add to the
+  // load. The hourly report, or the next staff change, sends the set again
   return { outcome: "refused", status: response.status }
 }
 

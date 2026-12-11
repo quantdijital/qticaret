@@ -1,6 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import type { SubscriptionStatus, TenantStatus } from "@qticaret/types/control-plane"
-import { notifyStaff } from "./notify"
+import { notifyStaffLater } from "./notify"
 import type { CpAlertKind } from "./payload"
 
 /** What one day of a shop's billing did, as much as the alerts read (`advanceSubscriptionWorkflow`). */
@@ -29,13 +29,17 @@ export function billingAlertsOf(day: BillingDay): CpAlertKind[] {
   return alerts
 }
 
-/** The billing day's alerts sent (never the billing run's failure: `notifyStaff`). */
-export async function notifyBillingMoves(
+/**
+ * The billing day's alerts sent, not waited for (PR #740 review İ4): a slow
+ * push service never holds the billing run, and a failed push is never its
+ * failure (`notifyStaffLater`).
+ */
+export function notifyBillingMoves(
   container: Pick<MedusaContainer, "resolve">,
   tenantId: string,
   day: BillingDay
-): Promise<void> {
+): void {
   for (const kind of billingAlertsOf(day)) {
-    await notifyStaff(container, { kind, tenant_id: tenantId })
+    notifyStaffLater(container, { kind, tenant_id: tenantId })
   }
 }

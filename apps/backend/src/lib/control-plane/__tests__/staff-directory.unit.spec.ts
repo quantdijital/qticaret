@@ -182,6 +182,19 @@ describe("sendStaffDirectory", () => {
     expect(sent).toHaveLength(1)
   })
 
+  it("does not retry a 429: asked to slow down, the next report sends it (PR #737 review M2)", async () => {
+    const sleep = jest.fn<Promise<void>, [number]>(noSleep)
+    const { sent, fetch } = controlPlane(
+      json({ type: "too_many_requests", message: "rate_limited" }, 429),
+      json({ stored: true }, 200)
+    )
+    await expect(
+      sendStaffDirectory(containerWith(), { endpoint: ENDPOINT, fetch, sleep })
+    ).resolves.toEqual({ outcome: "refused", status: 429 })
+    expect(sent).toHaveLength(1)
+    expect(sleep).not.toHaveBeenCalled()
+  })
+
   it("retries an unreachable control plane or a 5xx, each attempt with its own nonce", async () => {
     const sleep = jest.fn<Promise<void>, [number]>(noSleep)
     const { sent, fetch } = controlPlane(

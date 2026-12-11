@@ -1,6 +1,10 @@
-import { billingAlertsOf } from "../billing-alerts"
+import { billingAlertsOf, notifyBillingMoves } from "../billing-alerts"
+import { notifyStaffLater } from "../notify"
 import { CP_ALERT_KINDS, pushPayloadOf, pushUrlOf, shopText, testPushPayload } from "../payload"
 import type { CpAlertKind, CpStaffAlert } from "../payload"
+
+// The alerts' way out: its own spec (notify.unit.spec.ts)
+jest.mock("../notify", () => ({ notifyStaffLater: jest.fn() }))
 
 const TENANT = "tenant_01JABCDEFGHJKMNPQRSTVWXYZ"
 const REQUEST = "supreq_01JABCDEFGHJKMNPQRSTVWXY"
@@ -72,5 +76,20 @@ describe("billingAlertsOf", () => {
       billingAlertsOf(day("past_due", "restricted", { moved: true, to: "restricted" }))
     ).toEqual(["billing.restricted"])
     expect(billingAlertsOf(day("restricted", "active", { moved: true, to: "active" }))).toEqual([])
+  })
+
+  it("hands each alert off without waiting on push services (PR #740 review İ4)", () => {
+    const container = { resolve: jest.fn() }
+    // Typed `void`: nothing to wait on
+    notifyBillingMoves(
+      container,
+      TENANT,
+      day("past_due", "restricted", { moved: true, to: "restricted" })
+    )
+
+    expect(notifyStaffLater).toHaveBeenCalledWith(container, {
+      kind: "billing.restricted",
+      tenant_id: TENANT,
+    })
   })
 })

@@ -130,11 +130,26 @@ medusaIntegrationTestRunner({
       await entryCodeStore().put(emailHash, entryCodeHash(emailHash, code), ttlMs)
     }
 
-    const codeSent = (email: string) =>
-      auditRows(getContainer(), {
-        action: "cp.app_entry.code_sent",
-        resource_id: auditKeyOf(directoryEmailHash(email)),
-      })
+    const auditOf = (action: string, email: string) =>
+      auditRows(getContainer(), { action, resource_id: auditKeyOf(directoryEmailHash(email)) }, 0)
+
+    /**
+     * The gate's rows once written: the code request's work and every audit
+     * write run after the answer (PR #736 review D1), so a row may land a
+     * moment later. Waits up to three seconds for `count` rows.
+     */
+    const rowsOnce = async (action: string, email: string, count: number) => {
+      for (let i = 0; i < 30; i++) {
+        const rows = await auditOf(action, email)
+        if (rows.length >= count) {
+          return rows
+        }
+        await new Promise((resolve) => setTimeout(resolve, 100))
+      }
+      return auditOf(action, email)
+    }
+
+    const codeSent = (email: string) => rowsOnce("cp.app_entry.code_sent", email, 1)
 
     it("keeps a signed report's set, refusing a bad signature, another shop's id and an older set", async () => {
       const shop = await openShop(9271)
@@ -255,6 +270,16 @@ medusaIntegrationTestRunner({
         type: "invalid_data",
         message: APP_ENTRY_CODE_INVALID,
       })
+      // PR #736 review D2: four misses and the burning one audited by a keyed name; the try
+      // after it found no code (logged only)
+      const missed = await rowsOnce("cp.app_entry.code_missed", email, 5)
+      expect(missed.map((row) => (row.changes as { miss?: string } | null)?.miss).sort()).toEqual([
+        "burned",
+        "wrong",
+        "wrong",
+        "wrong",
+        "wrong",
+      ])
     })
 
     it("stops listing a shop once its next report leaves the address out", async () => {

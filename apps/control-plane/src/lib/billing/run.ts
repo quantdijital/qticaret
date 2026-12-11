@@ -126,7 +126,7 @@ export async function runBilling(
           if (result.move.moved) {
             run[result.move.to === "restricted" ? "restricted" : "released"] += 1
           }
-          await notifyBillingMoves(container, sub.tenant_id, result)
+          notifyBillingMoves(container, sub.tenant_id, result)
           if (
             result.advanced.opened.length > 0 ||
             result.advanced.status.from !== result.move.status ||

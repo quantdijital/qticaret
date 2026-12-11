@@ -3,7 +3,8 @@ import { codeSummary } from "@qticaret/server-kit"
 import { APP_ENTRY_CODE_INVALID, appEntryShopsRequestSchema } from "@qticaret/types/control-plane"
 import type { AppEntryShopsAnswer } from "@qticaret/types/control-plane"
 import { APP_ENTRY_MIN_MS, verifyEntryCode } from "../../../../lib/app-entry/codes"
-import { directoryEmailHash } from "../../../../lib/app-entry/email-hash"
+import type { CodeMiss } from "../../../../lib/app-entry/codes"
+import { auditKeyOf, directoryEmailHash } from "../../../../lib/app-entry/email-hash"
 import { holdUntil } from "../../../../lib/tenants/shop-entry"
 import { auditEntry, entryDeps } from "../../../http/app-entry"
 import { loggerOf } from "../../../http/request"
@@ -40,16 +41,32 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     return
   }
   await holdUntil(startedAt, APP_ENTRY_MIN_MS)
+  const emailHash = directoryEmailHash(parsed.data.email)
   if (!check.ok) {
+    noteMiss(req, emailHash, check.miss)
     res.status(400).json({ type: "invalid_data", message: APP_ENTRY_CODE_INVALID })
     return
   }
-  auditEntry(
-    req,
-    "cp.app_entry.shops_listed",
-    directoryEmailHash(parsed.data.email),
-    check.shops.length
-  )
+  auditEntry(req, "cp.app_entry.shops_listed", emailHash, { shops: check.shops.length })
   const answer: AppEntryShopsAnswer = { shops: check.shops }
   res.json(answer)
+}
+
+/**
+ * A failed try in the log, by the address's short keyed name and the
+ * miss's kind (PR #736 review D2); a miss at a code that was waiting
+ * (`wrong`, `burned`) in the audit log too. `none` is logged only: anyone
+ * may send it for any address, and it would fill the audit log, while a
+ * waiting code's misses are bounded by its five tries.
+ */
+function noteMiss(req: MedusaRequest, emailHash: string, miss: CodeMiss): void {
+  const data = JSON.stringify({ key: auditKeyOf(emailHash), miss })
+  if (miss === "burned") {
+    loggerOf(req)?.warn(`cp.app_entry_code_burned ${data}`)
+  } else {
+    loggerOf(req)?.info(`cp.app_entry_code_missed ${data}`)
+  }
+  if (miss !== "none") {
+    auditEntry(req, "cp.app_entry.code_missed", emailHash, { miss })
+  }
 }

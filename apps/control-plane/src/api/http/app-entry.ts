@@ -90,9 +90,10 @@ export function appEntryEmailOf(req: MedusaRequest): string | undefined {
 /**
  * The gate's middlewares, in order: the switch and CORS, then the limits
  * (adr/0094 Ek §5): a code asked for, per address (20 an hour) and per
- * e-mail from every address (3 an hour; anyone may spend a stranger's
- * three, which only delays their code by an hour); a code tried, per
- * address (30 in 15 minutes; the code's own five tries bound each address).
+ * e-mail from every address (3 an hour, 10 a day; anyone may spend a
+ * stranger's, which only delays their code); a code tried, per address (30
+ * in 15 minutes) and per e-mail from every address (10 an hour, 30 a day;
+ * PR #736 review D2: a new code's five tries start afresh).
  */
 export const APP_ENTRY_ROUTE_MIDDLEWARES = [
   // Global (no `methods`): before every route middleware, a preflight too
@@ -102,12 +103,19 @@ export const APP_ENTRY_ROUTE_MIDDLEWARES = [
     methods: ["POST" as const],
     middlewares: [
       rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_code, { identity: appEntryEmailOf }),
+      rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_code_daily, { identity: appEntryEmailOf }),
     ],
   },
   {
     matcher: APP_ENTRY_PATHS.shops,
     methods: ["POST" as const],
-    middlewares: [rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_shops)],
+    middlewares: [
+      rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_shops),
+      rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_shops_email, { identity: appEntryEmailOf }),
+      rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_shops_email_daily, {
+        identity: appEntryEmailOf,
+      }),
+    ],
   },
 ]
 
@@ -133,14 +141,14 @@ export function entryDeps(req: MedusaRequest): EntryDeps {
 
 /**
  * One audit row for the gate (`system`): the address only as a short keyed
- * name, the client's address as the audit log's keyed hash, counts only.
- * Never waited on: its time would tell a known address apart.
+ * name, the client's address as the audit log's keyed hash, counts or a
+ * miss's kind only. Never waited on: its time would tell a known address apart.
  */
 export function auditEntry(
   req: MedusaRequest,
-  action: "cp.app_entry.code_sent" | "cp.app_entry.shops_listed",
+  action: "cp.app_entry.code_sent" | "cp.app_entry.shops_listed" | "cp.app_entry.code_missed",
   emailHash: string,
-  shops: number
+  changes: { shops: number } | { miss: "wrong" | "burned" }
 ): void {
   const ip = req.ip ?? req.socket.remoteAddress
   req.scope
@@ -151,7 +159,7 @@ export function auditEntry(
       actor_type: "system",
       resource_type: "app_entry",
       resource_id: auditKeyOf(emailHash),
-      changes: { shops },
+      changes,
       ip_hash: ip ? keyed("cp_audit_ip", ip) : null,
     })
     .catch((error: unknown) => {
