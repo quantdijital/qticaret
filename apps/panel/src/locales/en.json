@@ -19017,7 +19017,10 @@
       "permission": "No camera access. To scan barcodes, allow Quant Ticaret Panel to use the camera in Settings.",
       "openSettings": "Open Settings",
       "installing": "The barcode scanner is being set up on this device for the first time. Try again in a few seconds.",
-      "failed": "The barcode could not be read. Try again or type the code."
+      "failed": "The barcode could not be read. Try again or type the code.",
+      "cancel": "Cancel",
+      "torch": "Flashlight",
+      "hint": "Hold the barcode inside the frame."
     },
     "lock": {
       "title": "App lock",

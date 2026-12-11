@@ -19017,7 +19017,10 @@
       "permission": "Kamera izni yok. Barkod taramak için Ayarlar'dan Quant Ticaret Panel'e kamera izni verin.",
       "openSettings": "Ayarları aç",
       "installing": "Barkod tarayıcı bu cihaza ilk kez kuruluyor. Birkaç saniye sonra yeniden deneyin.",
-      "failed": "Barkod okunamadı. Yeniden deneyin ya da kodu elle yazın."
+      "failed": "Barkod okunamadı. Yeniden deneyin ya da kodu elle yazın.",
+      "cancel": "Vazgeç",
+      "torch": "Fener",
+      "hint": "Barkodu çerçevenin içine getirin."
     },
     "lock": {
       "title": "Uygulama kilidi",
