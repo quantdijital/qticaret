@@ -6,6 +6,7 @@ import { AuthPostAppRefresh, AuthPostAppSession } from "../auth/app-session/vali
 import { rateLimit } from "./rate-limit"
 import { exchangeOnce, requireStaffStanding } from "./staff-app-exchange"
 import { guardAppSession, requireAppToken, requireSignInToken } from "./staff-app-session"
+import { closeStaffTokenRefresh } from "./staff-token-refresh"
 
 const memberOf = (req: MedusaRequest) =>
   (req as Partial<AuthenticatedMedusaRequest>).auth_context?.actor_id
@@ -55,6 +56,12 @@ export const STAFF_APP_ROUTES = [
       // No body is read
       requireAppToken,
     ],
+  },
+  {
+    // After `guardAppSession`: an app token is answered `staff_app.route_closed` there first
+    matcher: "/auth/token/refresh",
+    methods: ["POST" as const],
+    middlewares: [closeStaffTokenRefresh],
   },
   {
     matcher: "/auth/app-refresh",

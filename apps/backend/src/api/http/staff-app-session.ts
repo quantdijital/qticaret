@@ -107,7 +107,8 @@ export async function guardAppSession(
  * `POST /auth/app-session`: only Medusa's own sign-in token, fresh (ten
  * minutes) and made for a user, opens an app session. An app access token
  * cannot open another. A plain Medusa token can (it is what a sign-in
- * gives), and Medusa's own refresh renews one: adr/0094 Ek §7.1.
+ * gives); Medusa's own refresh no longer renews a staff token
+ * (`staff-token-refresh.ts`, adr/0094 Ek §7.1).
  */
 export function requireSignInToken(
   req: MedusaRequest,
