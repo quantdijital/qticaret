@@ -232,6 +232,11 @@ check "tenant-api is not public" "$(req visitor cp.$D /tenant-api/plan) $(body v
 check "other address: refused" "$(req other cp.$D /)" "403 0"
 check "other address: SES hook still reaches it" "$(req other cp.$D /hooks/ses -X POST --data x) $(body other)" "200 0 UPSTREAM cp *"
 check "SES hook: the application sees only /hooks/ses" "$(req other cp.$D /hooks/ses?x=1 -X POST --data x) $(body other)" "200 0 UPSTREAM cp POST /hooks/ses"
+check "other address: the app's entry gate reaches it" "$(req other cp.$D /public/app-entry/code -X POST --data x) $(body other)" "200 0 UPSTREAM cp POST /public/app-entry/code"
+check "the app's preflight reaches it" "$(req other cp.$D /public/app-entry/shops -X OPTIONS) $(body other)" "200 0 UPSTREAM cp OPTIONS /public/app-entry/shops"
+check "the app's entry gate: POST only" "$(req other cp.$D /public/app-entry/code)" "403 0"
+check "other public paths stay closed" "$(req other cp.$D /public/shop-entry/x)" "403 0"
+check "encoded slash cannot borrow the gate's allow" "$(req other cp.$D '/public/app-entry/x%2F..%2F..%2Fadmin%2Fcp%2Ftenants' -X POST --data x)" "400 0"
 check "encoded slash cannot borrow the hook's allow" "$(req other cp.$D '/admin/cp/tenants/x%2F..%2F..%2F..%2Fhooks%2Fses')" "400 0"
 check "encoded slash on a panel: refused" "$(req visitor $PA '/admin/orders/x%2F..%2F..%2Fproducts%2Fp%2Fvideos' -X POST --data x)" "400 0"
 
