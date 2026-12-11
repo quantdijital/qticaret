@@ -2285,6 +2285,34 @@
           "en": "English"
         }
       },
+      "push": {
+        "title": "Push notifications",
+        "description": "New orders, cancellations, returns and stock alerts as notifications on this device. They carry no customer details.",
+        "switch": "Get notifications on this device",
+        "switchHint": "Your browser asks for permission when you turn it on.",
+        "thisDevice": "This device: {{label}}",
+        "groups": "Which notifications",
+        "test": "Send a test notification",
+        "testSent": "Test notification sent.",
+        "testGone": "This device's registration has expired; turn notifications on again.",
+        "testFailed": "The test notification could not be sent; try again shortly.",
+        "enabled": "Notifications turned on for this device.",
+        "disabled": "Notifications turned off for this device.",
+        "groupsSaved": "Notification types saved.",
+        "devices": "My devices that get notifications",
+        "noDevices": "None of your devices gets notifications yet.",
+        "current": "This device",
+        "lastSeen": "Last seen: {{date}}",
+        "remove": "Remove",
+        "removeLabel": "Remove {{label}}",
+        "removed": "Device removed.",
+        "states": {
+          "iosInstall": "On iPhone, add the panel to your home screen first: Share › Add to Home Screen, then open the panel from its icon.",
+          "unsupported": "This browser does not support push notifications. Use Chrome or Safari on a phone, or Chrome, Edge or Firefox on a computer.",
+          "serverOff": "Push notifications are off on this server.",
+          "denied": "Notifications are blocked for this site. Allow them in your browser's site settings (the lock icon in the address bar), then reload the page."
+        }
+      },
       "templates": {
         "title": "Messages to your team",
         "description": "How the alerts your team gets look, with sample values in your shop's name, logo and colour; nothing is sent.",

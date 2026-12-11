@@ -16,6 +16,7 @@ import { Topbar } from "./topbar"
 import { useDocumentIcon } from "./use-document-icon"
 import { useThemeColor } from "./use-theme-color"
 import { usePushMessages } from "@/features/push/use-push-messages"
+import { useRenewPushDevice } from "@/features/push/renew-device"
 import { useDocumentTitleName } from "@qticaret/admin-ui/hooks/use-document-title"
 import { useStoreName } from "@/features/settings/api/store"
 
@@ -44,6 +45,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   // The phone's bar in the shop's colour; a push heard by the service worker rings the bell now
   useThemeColor(appearance?.values.brand_color)
   usePushMessages()
+  // A device still subscribed is saved again: the server drops them on a password or role change
+  useRenewPushDevice()
   const inSettings = useRouterState({
     select: (state) =>
       state.location.pathname === "/settings" || state.location.pathname.startsWith("/settings/"),

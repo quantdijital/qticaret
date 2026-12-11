@@ -2285,6 +2285,34 @@
           "en": "English"
         }
       },
+      "push": {
+        "title": "Anlık bildirimler",
+        "description": "Yeni sipariş, iptal, iade ve stok uyarıları bu cihaza bildirim olarak gelsin. Bildirimde müşteri bilgisi yer almaz.",
+        "switch": "Bu cihazda bildirim al",
+        "switchHint": "Açınca tarayıcı izin ister.",
+        "thisDevice": "Bu cihaz: {{label}}",
+        "groups": "Hangi bildirimler gelsin",
+        "test": "Deneme bildirimi gönder",
+        "testSent": "Deneme bildirimi gönderildi.",
+        "testGone": "Bu cihazın kaydı geçersiz olmuş; bildirimi yeniden açın.",
+        "testFailed": "Deneme bildirimi gönderilemedi; biraz sonra yeniden deneyin.",
+        "enabled": "Bu cihazda bildirimler açıldı.",
+        "disabled": "Bu cihazda bildirimler kapatıldı.",
+        "groupsSaved": "Bildirim türleri kaydedildi.",
+        "devices": "Bildirim alan cihazlarım",
+        "noDevices": "Henüz bildirim alan cihazınız yok.",
+        "current": "Bu cihaz",
+        "lastSeen": "Son görülme: {{date}}",
+        "remove": "Kaldır",
+        "removeLabel": "{{label}} cihazını kaldır",
+        "removed": "Cihaz kaldırıldı.",
+        "states": {
+          "iosInstall": "iPhone'da bildirim için önce paneli ana ekrana ekleyin: Paylaş › Ana Ekrana Ekle, sonra paneli oradaki simgeden açın.",
+          "unsupported": "Bu tarayıcı anlık bildirimi desteklemiyor. Telefonda Chrome ya da Safari, bilgisayarda Chrome, Edge ya da Firefox kullanın.",
+          "serverOff": "Bu sunucuda anlık bildirim kapalı.",
+          "denied": "Bu sitenin bildirim izni engellenmiş. Tarayıcının site ayarlarından (adres çubuğundaki kilit simgesi) izin verip sayfayı yenileyin."
+        }
+      },
       "templates": {
         "title": "Ekibe giden iletiler",
         "description": "Ekibinize giden uyarıların nasıl göründüğü. Örnek değerlerle, mağazanızın adı, logosu ve rengiyle gösterilir; hiçbir şey gönderilmez.",

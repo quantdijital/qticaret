@@ -119,6 +119,16 @@ export async function subscribeBrowser(publicKey: string): Promise<PushSubscript
   return registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
 }
 
+/** A subscription as the server takes it: `toJSON()`'s endpoint and keys, as they are. */
+export function subscriptionBody(subscription: PushSubscription) {
+  const json = subscription.toJSON()
+  return {
+    endpoint: json.endpoint ?? subscription.endpoint,
+    expirationTime: json.expirationTime ?? null,
+    keys: { p256dh: json.keys?.["p256dh"] ?? "", auth: json.keys?.["auth"] ?? "" },
+  }
+}
+
 /** Drops this browser's subscription, if any; never throws. */
 export async function unsubscribeBrowser(): Promise<void> {
   try {

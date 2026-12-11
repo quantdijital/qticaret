@@ -43,11 +43,13 @@ export const myPushDevicesQuery = () =>
   })
 
 /** This browser's subscription saved for the caller (again: renewed, its groups kept). */
+export const registerPushDevice = (body: { subscription: PushSubscriptionBody; label: string }) =>
+  sdk.client.fetch<{ device: PushDevice }>(BASE, { method: "POST", body })
+
 export function useRegisterPushDevice() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (body: { subscription: PushSubscriptionBody; label: string }) =>
-      sdk.client.fetch<{ device: PushDevice }>(BASE, { method: "POST", body }),
+    mutationFn: registerPushDevice,
     onSuccess: () => client.invalidateQueries({ queryKey: PUSH_DEVICES_KEY }),
   })
 }
