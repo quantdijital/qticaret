@@ -70,6 +70,8 @@ describe("a Docker shop's user on the shared Redis (F16)", () => {
     expect(prefixes).toContain(`qt:lock:${A.tenant_id}:`)
     expect(prefixes).toContain(`qt:web:${A.tenant_id}:`)
     expect(prefixes).toContain(`qt:${A.tenant_id}:booking:reconcile:fail:`)
+    // The control plane's signed requests' nonces (the one-step sign-in refused with NOPERM without it)
+    expect(prefixes).toContain(`qt:nonce:${A.tenant_id}:`)
     for (const prefix of prefixes) {
       expect(prefix.endsWith(":")).toBe(true)
       expect(prefix).not.toMatch(/[*?[\]\\]/)

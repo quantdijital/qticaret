@@ -57,6 +57,9 @@ const DECISIONS: Record<string, Decision> = {
   "POST /hooks/iyzico/callback": "open",
   "POST /hooks/paytr": "open",
   "POST /hooks/resend": "open",
+  // adr/0036 Ek 2026-12-11: the same Resend reports, handed on by the control plane;
+  // a suspended shop must still stop mailing bounced and complaining addresses
+  "POST /hooks/control-plane/resend-report": "open",
   // adr/0072: BirFatura invoicing sales already made; issuing the tax document is a
   // legal duty (VUK) that outlives a plan suspension, so its pull stays open
   "POST /hooks/birfatura/api/orderStatus": "open",

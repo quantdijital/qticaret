@@ -18,7 +18,12 @@ import {
   STAFF_DIRECTORY_PATH,
 } from "@qticaret/types/control-plane"
 import { APP_ENTRY_ROUTE_MIDDLEWARES } from "./http/app-entry"
-import { SES_EVENTS_PATH, SES_INBOUND_PATH, SHOP_ENTRY_PATH } from "../lib/route-allowlist"
+import {
+  RESEND_EVENTS_PATH,
+  SES_EVENTS_PATH,
+  SES_INBOUND_PATH,
+  SHOP_ENTRY_PATH,
+} from "../lib/route-allowlist"
 import { routePath } from "./http/request"
 import { CP_RATE_LIMIT_PROFILES } from "../lib/rate-limit-profiles"
 import { AI_ROUTE_MIDDLEWARES } from "./http/ai-routes"
@@ -205,6 +210,13 @@ export default defineMiddlewares({
       matcher: SES_INBOUND_PATH,
       methods: ["POST"],
       bodyParser: { sizeLimit: 300 * 1024 },
+      middlewares: [rateLimit(() => CP_RATE_LIMIT_PROFILES.tenant_api)],
+    },
+    // adr/0036 Ek 2026-12-11: the shared Resend account's reports; Svix signs the exact bytes
+    {
+      matcher: RESEND_EVENTS_PATH,
+      methods: ["POST"],
+      bodyParser: { sizeLimit: 256 * 1024, preserveRawBody: true },
       middlewares: [rateLimit(() => CP_RATE_LIMIT_PROFILES.tenant_api)],
     },
     // The local redirect page's lookup (adr/0091 addendum): per address, before any read

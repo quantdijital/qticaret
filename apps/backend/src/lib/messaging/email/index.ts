@@ -30,6 +30,7 @@ function build(env: Env): EmailTransport | null {
   if (env.EMAIL_TRANSPORT === "resend" && env.RESEND_API_KEY) {
     return createResendTransport(env.RESEND_API_KEY, {
       tenant: tenantTag(env),
+      tenantId: env.TENANT_ID,
       ...(env.RESEND_BASE_URL ? { baseUrl: env.RESEND_BASE_URL } : {}),
     })
   }

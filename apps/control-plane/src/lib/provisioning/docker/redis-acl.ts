@@ -50,7 +50,19 @@ export const SHOP_REDIS_FAMILIES = [
   "credentials",
   "staff-roles",
   "search-synonyms",
+  // the control plane's signed requests' nonces (lib/control-plane/nonces.ts)
+  "nonce",
+  // the storefront chat's turn claims (lib/ai/chat/turn-claim.ts)
+  "aichatturn",
+  // the marketplaces' rate buckets (lib/marketplaces/rate-limit.ts)
+  "mp",
 ] as const
+
+/**
+ * The shop's key prefixes whose namespace comes before the family
+ * (`qt:<ns>:<suffix>`): the booking reconcile's attempts.
+ */
+export const SHOP_REDIS_NS_FIRST_SUFFIXES = ["booking:reconcile:fail:"] as const
 
 // The shop's namespace when deployed: its id (names.ts already checked it), no glob character
 const NAMESPACE = /^ten_[0-9A-Z]{26}$/
@@ -64,7 +76,7 @@ export function shopKeyPrefixes(shop: DockerShop): string[] {
   return [
     ...SHOP_REDIS_FAMILIES.map((family) => `qt:${family}:${ns}:`),
     // The booking reconcile's attempts: the namespace before the family
-    `qt:${ns}:booking:reconcile:fail:`,
+    ...SHOP_REDIS_NS_FIRST_SUFFIXES.map((suffix) => `qt:${ns}:${suffix}`),
   ]
 }
 
@@ -95,6 +107,12 @@ export const SHOP_REDIS_COMMANDS = [
   "zrem",
   "zrange",
   "zremrangebyscore",
+  // hashes (staff re-auth windows; in Lua, which Redis checks against the
+  // user too: the staff sign-in lock, the marketplaces' rate buckets)
+  "hset",
+  "hget",
+  "hmget",
+  "hdel",
   // MULTI/EXEC (support, staff, failure log); Lua for locks, rate limits, staff
   "multi",
   "exec",

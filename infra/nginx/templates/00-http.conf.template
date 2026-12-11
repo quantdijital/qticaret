@@ -120,11 +120,20 @@ map $qt_code_primary $qt_panel_primary_src {
     "" "";
     default "https://$qt_code_primary";
 }
-# The certificate file of a bound domain, by the name the visitor asked for
-# (letters, digits, hyphens and single dots only: never a path)
-map $ssl_server_name $qt_custom_cert {
-    "~^(?<d>[a-z0-9-]+(?:\.[a-z0-9-]+)+)$" $d;
-    default "none";
+# The certificate a bound domain's handshake gets (adr/0061 Ek 2026-12-11):
+# own domains reach us only through Cloudflare for SaaS, which connects
+# with the domain as SNI; the platform's certificate is presented
+# (Cloudflare's "Full" mode for these names, README "Özel alan adı ve
+# Cloudflare for SaaS"). A name not in domains.map gets a file that does not
+# exist: no handshake, as before.
+map $ssl_server_name $qt_custom_bound {
+    hostnames;
+    include /etc/qticaret/nginx/domains.map;
+    default "";
+}
+map $qt_custom_bound $qt_custom_cert {
+    "" "none";
+    default "platform";
 }
 
 # Logs: the path without its query (presigned links, tokens) and with a
