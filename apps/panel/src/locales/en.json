@@ -78,7 +78,6 @@
       "sales": "Sales",
       "catalog": "Catalog",
       "storefront": "Storefront",
-      "content": "Content",
       "marketing": "Marketing"
     },
     "categories": "Categories",
@@ -98,7 +97,15 @@
     "collections": "Collections",
     "looks": "Looks",
     "pages": "Pages",
-    "chat": "Chat"
+    "chat": "Chat",
+    "sub": {
+      "allOrders": "All orders",
+      "allCustomers": "All customers",
+      "allWholesalers": "All wholesalers",
+      "allPromotions": "All promotions"
+    },
+    "moreBelow": "{{count}} below",
+    "moreBelowLabel": "{{count}} more lines below, scroll down"
   },
   "login": {
     "title": "Sign in",
