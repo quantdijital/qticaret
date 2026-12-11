@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { z } from "zod"
 import { clearSession } from "@/features/assistant/storage"
+import { forgetThisDevice } from "@/features/push/forget-device"
 import { responseFailure } from "@/lib/errors"
 import { sdk } from "@/lib/sdk"
 import type { StaffGate } from "./gated-post"
@@ -103,7 +104,11 @@ export function useVerifyChallenge() {
 export function useLogout(onDone: () => void) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: () => sdk.auth.logout(),
+    mutationFn: async () => {
+      // This device stops getting pushes (adr/0094 §4); best effort, a few seconds at most
+      await forgetThisDevice()
+      await sdk.auth.logout()
+    },
     onSettled: () => {
       client.clear()
       // The assistant's conversation leaves with the session (adr/0079 §6)
