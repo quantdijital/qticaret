@@ -312,6 +312,49 @@ medusaIntegrationTestRunner({
       // in src/api/http/__tests__/app-entry.unit.spec.ts
     })
 
+    it("lets App Review in with its fixed code, mailing nothing, every other address as before", async () => {
+      const shop = await openShop(9279)
+      const reviewer = freshEmail("inceleme")
+      const staff = freshEmail("personel")
+      expect((await report(shop, reportBody(shop.id, [reviewer, staff]))).status).toBe(200)
+      // A made-up code: only its hash is configured (adr/0094 Ek §8)
+      const fixed = "314159"
+      process.env["APP_REVIEW_EMAIL"] = reviewer
+      process.env["APP_REVIEW_CODE_HASH"] = entryCodeHash(directoryEmailHash(reviewer), fixed)
+      try {
+        // The fixed code waits only once a code is asked for
+        expect((await listShops(reviewer, fixed)).status).toBe(400)
+        const asked = await askCode(reviewer)
+        expect([asked.status, asked.data]).toEqual([202, { sent: true }])
+        expect(asked.ms).toBeGreaterThanOrEqual(MIN_MS)
+        expect(await rowsOnce("cp.app_entry.review_code_kept", reviewer, 1)).toHaveLength(1)
+        expect(await codeSent(reviewer)).toHaveLength(0)
+
+        const wrong = await listShops(reviewer, "271828")
+        expect([wrong.status, wrong.data]).toEqual([
+          400,
+          { type: "invalid_data", message: APP_ENTRY_CODE_INVALID },
+        ])
+        const right = await listShops(reviewer, fixed)
+        expect(right.status).toBe(200)
+        expect(right.data.shops?.map((row) => row.code)).toEqual([shop.slug])
+        const rows = await rowsOnce("cp.app_entry.review_shops_listed", reviewer, 1)
+        expect(rows).toHaveLength(1)
+        expect(JSON.stringify(rows)).not.toContain(fixed)
+        expect(await rowsOnce("cp.app_entry.code_missed", reviewer, 1)).toHaveLength(1)
+        // Used up: the next sign-in asks again
+        expect((await listShops(reviewer, fixed)).status).toBe(400)
+
+        // Another address: a mailed code as always; the fixed one opens nothing
+        await askCode(staff)
+        expect(await codeSent(staff)).toHaveLength(1)
+        expect((await listShops(staff, fixed)).status).toBe(400)
+      } finally {
+        delete process.env["APP_REVIEW_EMAIL"]
+        delete process.env["APP_REVIEW_CODE_HASH"]
+      }
+    })
+
     it("answers the app's origins only, its preflight itself, and nothing while off", async () => {
       const email = freshEmail("koken")
       for (const origin of APP_ORIGINS) {

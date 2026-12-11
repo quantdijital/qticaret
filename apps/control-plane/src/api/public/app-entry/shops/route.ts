@@ -47,7 +47,18 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     res.status(400).json({ type: "invalid_data", message: APP_ENTRY_CODE_INVALID })
     return
   }
-  auditEntry(req, "cp.app_entry.shops_listed", emailHash, { shops: check.shops.length })
+  // adr/0094 Ek §8: App Review's fixed code is audited apart, to be seen and stopped
+  auditEntry(
+    req,
+    check.review ? "cp.app_entry.review_shops_listed" : "cp.app_entry.shops_listed",
+    emailHash,
+    { shops: check.shops.length }
+  )
+  if (check.review) {
+    loggerOf(req)?.warn(
+      `cp.app_entry_review_signed_in ${JSON.stringify({ key: auditKeyOf(emailHash) })}`
+    )
+  }
   const answer: AppEntryShopsAnswer = { shops: check.shops }
   res.json(answer)
 }

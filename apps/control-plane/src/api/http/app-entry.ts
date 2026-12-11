@@ -4,6 +4,7 @@ import { APP_ENTRY_PATHS, parseStaffAppOrigins } from "@qticaret/types/control-p
 import { entryCodeStore } from "../../lib/app-entry/code-store"
 import type { EntryDeps } from "../../lib/app-entry/codes"
 import { auditKeyOf, directoryEmailHash, entryCodeHash } from "../../lib/app-entry/email-hash"
+import { appReviewOf, reviewCodeHashFor } from "../../lib/app-entry/review"
 import { entryShopsOf } from "../../lib/app-entry/shops"
 import { parseEnv } from "../../lib/env"
 import { APP_ENTRY_PATH } from "../../lib/route-allowlist"
@@ -138,6 +139,9 @@ export function entryDeps(req: MedusaRequest): EntryDeps {
       }
       await transport.send(appEntryCodeEmail(email, code))
     },
+    // adr/0094 Ek §8: read on every request, as the gate's switch is; unset: null for all
+    reviewCodeHash: (emailHash) =>
+      reviewCodeHashFor(appReviewOf(parseEnv(), directoryEmailHash), emailHash),
   }
 }
 
@@ -148,7 +152,12 @@ export function entryDeps(req: MedusaRequest): EntryDeps {
  */
 export function auditEntry(
   req: MedusaRequest,
-  action: "cp.app_entry.code_sent" | "cp.app_entry.shops_listed" | "cp.app_entry.code_missed",
+  action:
+    | "cp.app_entry.code_sent"
+    | "cp.app_entry.shops_listed"
+    | "cp.app_entry.code_missed"
+    | "cp.app_entry.review_code_kept"
+    | "cp.app_entry.review_shops_listed",
   emailHash: string,
   changes: { shops: number } | { miss: "wrong" | "burned" }
 ): void {

@@ -17,6 +17,7 @@ export const AUTHENTICATE = false
  * (and when anything fails); only for one that is, a six-digit code is
  * mailed to it (ten minutes, five tries). The mail is not waited for.
  * A malformed body is 400. Counted per address and per e-mail (api/http/app-entry.ts).
+ * App Review's address (Ek §8, `APP_REVIEW_*`) is mailed nothing: its fixed code waits instead.
  *
  * The work is not waited for either (PR #736 review D1): the answer goes
  * at the fixed time, never later, so a lookup and a code kept for a known
@@ -41,10 +42,16 @@ async function codeFor(req: MedusaRequest, email: string): Promise<void> {
   const logger = loggerOf(req)
   try {
     const result = await requestEntryCode(entryDeps(req), email)
-    if (result.outcome !== "sent") {
+    if (result.outcome === "no_shop") {
       return
     }
     const emailHash = directoryEmailHash(email)
+    if (result.outcome === "review") {
+      // adr/0094 Ek §8: App Review's fixed code now waits; no mail, the same answer
+      auditEntry(req, "cp.app_entry.review_code_kept", emailHash, { shops: result.shops })
+      logger?.warn(`cp.app_entry_review_code ${JSON.stringify({ key: auditKeyOf(emailHash) })}`)
+      return
+    }
     auditEntry(req, "cp.app_entry.code_sent", emailHash, { shops: result.shops })
     const sent = await result.delivery
     const data = JSON.stringify({ key: auditKeyOf(emailHash) })

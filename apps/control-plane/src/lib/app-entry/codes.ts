@@ -23,6 +23,12 @@ export interface EntryDeps {
   /** The code's e-mail, to the address as typed (lib/mail/app-entry-code.ts). */
   send: (email: string, code: string) => Promise<void>
   newCode?: () => string
+  /**
+   * App Review's fixed code (adr/0094 Ek §8, review.ts): its hash for the
+   * one configured address, null for every other one. Absent or null: the
+   * mailed code, as always.
+   */
+  reviewCodeHash?: (emailHash: string) => string | null
 }
 
 /** Every gate answer takes at least this long: a known address answers no faster than an unknown one. */
@@ -35,17 +41,26 @@ export type CodeRequest =
   | { outcome: "no_shop" }
   /** `delivery` settles once the e-mail left (true) or failed (false); never awaited by the route. */
   | { outcome: "sent"; shops: number; delivery: Promise<boolean> }
+  /** App Review's address: its fixed code waits as a mailed one would; nothing is sent. */
+  | { outcome: "review"; shops: number }
 
 /**
  * A code asked for: the same reads for every address; for one that is an
  * open shop's staff, a fresh code kept (its hash) and mailed. The mail is
  * not waited for: its time would tell a known address from an unknown one.
+ * App Review's address (adr/0094 Ek §8) gets its fixed code's hash kept
+ * instead, under the same ten minutes and five tries, and no mail.
  */
 export async function requestEntryCode(deps: EntryDeps, email: string): Promise<CodeRequest> {
   const emailHash = deps.emailHash(email)
   const shops = await deps.shopsOf(emailHash)
   if (shops.length === 0) {
     return { outcome: "no_shop" }
+  }
+  const reviewHash = deps.reviewCodeHash?.(emailHash) ?? null
+  if (reviewHash !== null) {
+    await deps.store.put(emailHash, reviewHash, APP_ENTRY_CODE_TTL_MS)
+    return { outcome: "review", shops: shops.length }
   }
   const code = (deps.newCode ?? newEntryCode)()
   await deps.store.put(emailHash, deps.codeHash(emailHash, code), APP_ENTRY_CODE_TTL_MS)
@@ -64,7 +79,9 @@ export async function requestEntryCode(deps: EntryDeps, email: string): Promise<
  */
 export type CodeMiss = "none" | "wrong" | "burned"
 
-export type CodeCheck = { ok: true; shops: AppEntryShop[] } | { ok: false; miss: CodeMiss }
+/** `review`: opened by App Review's fixed code (adr/0094 Ek §8), for the audit log. */
+export type CodeCheck =
+  { ok: true; shops: AppEntryShop[]; review: boolean } | { ok: false; miss: CodeMiss }
 
 /**
  * A code tried: the address's open shops for its right code (then used
@@ -91,5 +108,7 @@ export async function verifyEntryCode(
     return { ok: false, miss: "burned" }
   }
   await deps.store.drop(emailHash, stored.hash)
-  return { ok: true, shops: await deps.shopsOf(emailHash) }
+  const reviewHash = deps.reviewCodeHash?.(emailHash) ?? null
+  const review = reviewHash !== null && safeEqual(stored.hash, reviewHash)
+  return { ok: true, shops: await deps.shopsOf(emailHash), review }
 }
