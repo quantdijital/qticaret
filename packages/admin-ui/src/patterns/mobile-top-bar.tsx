@@ -41,11 +41,16 @@ export function MobileTopBar({ className }: { className?: string }) {
     >
       <div className="relative flex h-(--mobile-bar-height) items-center gap-1 pr-[max(0.5rem,var(--sar,0px))] pl-[max(0.5rem,var(--sal,0px))]">
         <div ref={leading} className="flex min-w-0 shrink-0 items-center empty:hidden" />
-        {/* Centred over the whole row, clear of the buttons on both sides */}
+        {/* A root's: centred over the whole row, clear of the buttons on both sides. A pushed
+            screen's: between its back link and its actions, so a long name never runs under
+            the back link's words; it truncates instead */}
         <div
           ref={title}
           className={cn(
-            "pointer-events-none absolute inset-y-0 left-1/2 flex w-[calc(100%-11rem)] -translate-x-1/2 items-center justify-center text-center text-[17px] leading-[22px] font-semibold transition-opacity duration-150 ease-out motion-reduce:transition-none",
+            "pointer-events-none flex items-center justify-center text-center text-[17px] leading-[22px] font-semibold transition-opacity duration-150 ease-out motion-reduce:transition-none",
+            pushed
+              ? "h-full min-w-0 flex-1 px-1"
+              : "absolute inset-y-0 left-1/2 w-[calc(100%-11rem)] -translate-x-1/2",
             "[&>*]:truncate",
             shown ? "opacity-100" : "opacity-0"
           )}
