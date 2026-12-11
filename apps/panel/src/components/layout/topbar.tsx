@@ -26,7 +26,7 @@ export function Topbar() {
 
   return (
     // The installed panel's safe areas (notch, rounded corners) pad it; zero in a browser tab
-    <header className="sticky top-0 z-20 flex h-[calc(var(--layout-topbar-height)_+_var(--sat))] shrink-0 items-center gap-3 border-b bg-card pt-[var(--sat)] pr-[max(1rem,var(--sar))] pl-[max(1rem,var(--sal))] lg:pr-[var(--page-padding-wide)] lg:pl-[var(--page-padding-wide)]">
+    <header className="sticky top-0 z-20 flex md:rounded-t-xl h-[calc(var(--layout-topbar-height)_+_var(--sat))] shrink-0 items-center gap-3 border-b bg-card pt-[var(--sat)] pr-[max(1rem,var(--sar))] pl-[max(1rem,var(--sal))] lg:pr-[var(--page-padding-wide)] lg:pl-[var(--page-padding-wide)]">
       <SidebarTrigger
         aria-label={t("common.menu")}
         className="-ml-1 size-9 text-muted-foreground"

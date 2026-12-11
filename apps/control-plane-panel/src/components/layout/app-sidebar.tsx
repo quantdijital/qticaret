@@ -108,6 +108,7 @@ export function AppSidebar({
   return (
     <Sidebar
       collapsible="icon"
+      variant="inset"
       peek={peek}
       className="border-r-0"
       {...(onPeek

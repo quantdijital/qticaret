@@ -27,6 +27,8 @@ const SIDEBAR_STYLE = {
   "--sidebar-width-icon": "var(--layout-sidebar-width-icon)",
 } as CSSProperties
 
+const LIGHT_FRAME_STYLE = { ...SIDEBAR_STYLE, "--sidebar": "var(--background)" } as CSSProperties
+
 /**
  * Menu, top bar and the page, which uses the whole width (docs/18 §2
  * "Yerleşim"). The menu behaves as the shop chose in Appearance: open,
@@ -79,10 +81,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     setPeek(false)
   }
   const peeking = mode === "auto" && peek && !pinned
+  // A light menu sits on the frame's own tone (the page's), the sheet raised on it
+  const tone = appearance?.values.sidebar ?? "light"
   return (
     <AssistantProvider>
       <SidebarProvider
-        style={SIDEBAR_STYLE}
+        data-sidebar-tone={tone}
+        style={tone === "light" ? LIGHT_FRAME_STYLE : SIDEBAR_STYLE}
         open={pinned || peeking}
         onOpenChange={(open) => {
           setPinned(open)
@@ -96,7 +101,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           {t("app.skipToContent")}
         </a>
         <AppSidebar peek={peeking} {...(mode === "auto" ? { onPeek: setPeek } : {})} />
-        <SidebarInset className="min-w-0 bg-background">
+        {/* The page on a raised sheet inset in the menu's frame (shadcn's inset sidebar, the
+            owner 2026-12-11): at least the window's height, the window the one that scrolls.
+            Inside it the page's ground is the sheet's, so sticky bars match it. A phone keeps
+            the page full-bleed. */}
+        <SidebarInset className="min-w-0 bg-background md:min-h-[calc(100svh-(--spacing(4)))] md:bg-card md:ring-1 md:ring-foreground/6 md:[--background:var(--card)] md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-0">
           <Topbar />
           <SupportSessionBanner />
           <PlanStatusBanner />

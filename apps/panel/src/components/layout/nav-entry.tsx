@@ -16,11 +16,22 @@ import { cn } from "@qticaret/admin-ui/lib/utils"
 import type { NavItem } from "./nav-item"
 import { NavFlyout } from "./nav-flyout"
 
+// On the light menu the active line is a white row raised on the frame (the owner's
+// approved look, 2026-12-11); on an ink or brand menu, its accent surface
+const LIGHT_ACTIVE = cn(
+  "group-data-[sidebar-tone=light]/sidebar-wrapper:data-[active=true]:bg-card",
+  "group-data-[sidebar-tone=light]/sidebar-wrapper:data-[active=true]:text-foreground",
+  "group-data-[sidebar-tone=light]/sidebar-wrapper:data-[active=true]:shadow-xs",
+  "group-data-[sidebar-tone=light]/sidebar-wrapper:data-[active=true]:ring-1",
+  "group-data-[sidebar-tone=light]/sidebar-wrapper:data-[active=true]:ring-sidebar-border"
+)
+
 // The active line, an item or a page under one: a raised surface, full text and a
 // brand-coloured icon; no bar on its left (the owner, 2026-12-11)
 const ITEM_CLASS = cn(
   "relative h-8 gap-2.5 px-2.5 text-sidebar-foreground/90 [&>svg]:text-sidebar-muted-foreground",
-  "data-[active=true]:text-sidebar-accent-foreground data-[active=true]:[&>svg]:text-sidebar-primary"
+  "data-[active=true]:text-sidebar-accent-foreground data-[active=true]:[&>svg]:text-sidebar-primary",
+  LIGHT_ACTIVE
 )
 
 /** Whether a page under this item keeps the address's search: a report keeps its period. */
@@ -28,8 +39,8 @@ function keepsSearch(item: NavItem, page: NavItem, pathname: string): boolean {
   return page.keepSearch === true && (pathname === item.to || pathname.startsWith(`${item.to}/`))
 }
 
-const BADGE_CLASS =
-  "rounded-full bg-sidebar-primary px-1.5 text-[11px] text-sidebar-primary-foreground tabular-nums"
+// A count waiting under an item: a small quiet number at the line's end
+const BADGE_CLASS = "text-[11px] font-normal text-sidebar-muted-foreground tabular-nums"
 
 /** One menu line. On a phone the menu is a drawer: a choice closes it, so the page shows. */
 export function NavLink({
@@ -61,7 +72,7 @@ export function NavLink({
         <SidebarMenuBadge
           className={cn(
             BADGE_CLASS,
-            "top-1.5 peer-hover/menu-button:text-sidebar-primary-foreground peer-data-[active=true]/menu-button:text-sidebar-primary-foreground"
+            "top-1.5 peer-hover/menu-button:text-sidebar-muted-foreground peer-data-[active=true]/menu-button:text-sidebar-muted-foreground"
           )}
         >
           {formatCount(badge)}
@@ -152,7 +163,10 @@ export function NavParent({
               <SidebarMenuSubButton
                 asChild
                 isActive={page.key === activeChild}
-                className="h-8 gap-2.5 text-sidebar-foreground/85 [&>svg]:text-sidebar-muted-foreground data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[active=true]:[&>svg]:text-sidebar-primary"
+                className={cn(
+                  "h-8 gap-2.5 text-sidebar-foreground/85 [&>svg]:text-sidebar-muted-foreground data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[active=true]:[&>svg]:text-sidebar-primary",
+                  LIGHT_ACTIVE
+                )}
               >
                 <Link to={page.to} {...(keeps(page) ? { search: true } : {})} onClick={closeDrawer}>
                   <page.icon />
