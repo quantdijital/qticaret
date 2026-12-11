@@ -18,6 +18,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as AuthIndexRouteImport } from './routes/_auth/index'
 import { Route as AuthChatRouteImport } from './routes/_auth/chat'
+import { Route as AuthExtensionsRouteImport } from './routes/_auth/extensions'
 import { Route as AuthInventoryRouteImport } from './routes/_auth/inventory'
 import { Route as AuthMediaRouteImport } from './routes/_auth/media'
 import { Route as AuthMoreRouteImport } from './routes/_auth/more'
@@ -181,6 +182,11 @@ const AuthIndexRoute = AuthIndexRouteImport.update({
 const AuthChatRoute = AuthChatRouteImport.update({
   id: '/chat',
   path: '/chat',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthExtensionsRoute = AuthExtensionsRouteImport.update({
+  id: '/extensions',
+  path: '/extensions',
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthInventoryRoute = AuthInventoryRouteImport.update({
@@ -829,6 +835,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/support': typeof SupportRoute
   '/chat': typeof AuthChatRouteWithChildren
+  '/extensions': typeof AuthExtensionsRoute
   '/inventory': typeof AuthInventoryRoute
   '/media': typeof AuthMediaRoute
   '/more': typeof AuthMoreRoute
@@ -958,6 +965,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/support': typeof SupportRoute
+  '/extensions': typeof AuthExtensionsRoute
   '/inventory': typeof AuthInventoryRoute
   '/media': typeof AuthMediaRoute
   '/more': typeof AuthMoreRoute
@@ -1088,6 +1096,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/support': typeof SupportRoute
   '/_auth/chat': typeof AuthChatRouteWithChildren
+  '/_auth/extensions': typeof AuthExtensionsRoute
   '/_auth/inventory': typeof AuthInventoryRoute
   '/_auth/media': typeof AuthMediaRoute
   '/_auth/more': typeof AuthMoreRoute
@@ -1221,6 +1230,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/support'
     | '/chat'
+    | '/extensions'
     | '/inventory'
     | '/media'
     | '/more'
@@ -1350,6 +1360,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/support'
+    | '/extensions'
     | '/inventory'
     | '/media'
     | '/more'
@@ -1479,6 +1490,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/support'
     | '/_auth/chat'
+    | '/_auth/extensions'
     | '/_auth/inventory'
     | '/_auth/media'
     | '/_auth/more'
@@ -1677,6 +1689,13 @@ declare module '@tanstack/react-router' {
       path: '/chat'
       fullPath: '/chat'
       preLoaderRoute: typeof AuthChatRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/extensions': {
+      id: '/_auth/extensions'
+      path: '/extensions'
+      fullPath: '/extensions'
+      preLoaderRoute: typeof AuthExtensionsRouteImport
       parentRoute: typeof AuthRoute
     }
     '/_auth/inventory': {
@@ -2667,6 +2686,7 @@ const AuthSettingsRouteWithChildren = AuthSettingsRoute._addFileChildren(
 
 interface AuthRouteChildren {
   AuthChatRoute: typeof AuthChatRouteWithChildren
+  AuthExtensionsRoute: typeof AuthExtensionsRoute
   AuthInventoryRoute: typeof AuthInventoryRoute
   AuthMediaRoute: typeof AuthMediaRoute
   AuthMoreRoute: typeof AuthMoreRoute
@@ -2737,6 +2757,7 @@ interface AuthRouteChildren {
 
 const AuthRouteChildren: AuthRouteChildren = {
   AuthChatRoute: AuthChatRouteWithChildren,
+  AuthExtensionsRoute: AuthExtensionsRoute,
   AuthInventoryRoute: AuthInventoryRoute,
   AuthMediaRoute: AuthMediaRoute,
   AuthMoreRoute: AuthMoreRoute,
