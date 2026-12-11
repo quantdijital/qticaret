@@ -50,6 +50,25 @@ export function useInstallOffer(): boolean {
   )
 }
 
+/** Where the browser remembers the dashboard's install card was closed: once, for good. */
+export const INSTALL_CARD_KEY = "qt.panel.install.card.closed"
+
+export function installCardClosed(): boolean {
+  try {
+    return window.localStorage.getItem(INSTALL_CARD_KEY) === "1"
+  } catch {
+    return false
+  }
+}
+
+export function closeInstallCard(): void {
+  try {
+    window.localStorage.setItem(INSTALL_CARD_KEY, "1")
+  } catch {
+    // A browser that keeps nothing: closed for this visit only
+  }
+}
+
 /** Shows the browser's own install question; true when the member installed. */
 export async function promptInstall(): Promise<boolean> {
   const offer = held

@@ -153,6 +153,14 @@
   },
   "dashboard": {
     "title": "Genel bakış",
+    "install": {
+      "title": "Paneli telefona kur",
+      "text": "Ana ekrandaki simgeden tek dokunuşla açılır; anlık bildirimleri de telefonunuza alırsınız.",
+      "action": "Kur",
+      "android": "Chrome menüsünden (⋮) Uygulamayı yükle ya da Ana ekrana ekle seçeneğine dokunun.",
+      "ios": "Safari'de Paylaş › Ana Ekrana Ekle seçeneğine dokunun, sonra paneli oradaki simgeden açın.",
+      "close": "Kapat"
+    },
     "greeting": "Merhaba {{name}}",
     "greetingNoName": "Merhaba",
     "today": {

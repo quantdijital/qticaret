@@ -153,6 +153,14 @@
   },
   "dashboard": {
     "title": "Overview",
+    "install": {
+      "title": "Install the panel on your phone",
+      "text": "It opens in one tap from its home screen icon, and you get instant alerts on your phone.",
+      "action": "Install",
+      "android": "In the Chrome menu (⋮), tap Install app or Add to Home screen.",
+      "ios": "In Safari, tap Share › Add to Home Screen, then open the panel from its icon.",
+      "close": "Close"
+    },
     "greeting": "Hello {{name}}",
     "greetingNoName": "Hello",
     "today": {
