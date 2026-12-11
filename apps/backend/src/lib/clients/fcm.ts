@@ -3,6 +3,7 @@ import { registerProcessCache } from "../cache/process-caches"
 import { errorSummary, logger } from "../logging"
 import type { FcmAccount } from "../staff-push/fcm-account"
 import type { PushPayload } from "../staff-push/payload"
+import { readText } from "./transport"
 
 /**
  * App push to a staff member's phone (adr/0094 §9) through FCM's HTTP v1
@@ -66,9 +67,10 @@ const accountKey = (account: FcmAccount) =>
 
 const base64url = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url")
 
+// At most `BODY_MAX` read from the stream, never the whole answer (security review I2, PR #738)
 const bodyOf = async (response: Response): Promise<unknown> => {
   try {
-    return JSON.parse((await response.text()).slice(0, BODY_MAX)) as unknown
+    return JSON.parse(await readText(response, BODY_MAX)) as unknown
   } catch {
     return null
   }
@@ -101,7 +103,7 @@ async function mint(account: FcmAccount): Promise<{ token: string; seconds: numb
       redirect: "error",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
-    const body = (await response.json().catch(() => null)) as {
+    const body = (await bodyOf(response)) as {
       access_token?: unknown
       expires_in?: unknown
     } | null
