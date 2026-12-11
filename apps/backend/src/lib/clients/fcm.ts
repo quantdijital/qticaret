@@ -11,17 +11,29 @@ import type { PushPayload } from "../staff-push/payload"
  * an hour's access token (RFC 7523), as lib/auth/apple.ts signs Apple's;
  * firebase-admin would bring Firestore, Storage and their trees for one
  * POST. One try, a short timeout, as web push (lib/clients/web-push.ts): a
- * push lost is a bell alert still there. A log line names the service, the
- * status and FCM's error code, never the device's token.
+ * push lost is a bell alert still there. Redirects are refused (a Google
+ * API that redirects would carry the bearer token elsewhere). A log line
+ * names the service, the status and FCM's error code, never the device's
+ * token.
  */
 
 /**
  * `sent`; `gone`: the token is no more (the device is dropped); `failed`:
- * anything passing (counted, dropped at the limit); `unsent`: this
- * server's own fault (its account refused, a message FCM would not take),
- * nothing learnt of the device.
+ * an answer blaming nothing else (counted, dropped at the limit); `unsent`:
+ * nothing learnt of the device: this server's own fault (its account
+ * refused, a message FCM would not take) or FCM's passing trouble (quota,
+ * unavailable, internal, 5xx, a lost connection; security review L1).
  */
 export type FcmOutcome = "sent" | "gone" | "failed" | "unsent"
+
+/**
+ * A send's outcome; `backOff`: FCM asked to wait (429, `Retry-After`), so
+ * the device's next sends this round are skipped (security review L1).
+ */
+export interface FcmAnswer {
+  outcome: FcmOutcome
+  backOff: boolean
+}
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token"
 const SCOPE = "https://www.googleapis.com/auth/firebase.messaging"
@@ -40,6 +52,8 @@ const CODE = /^[A-Z_]{1,40}$/
 const GONE_CODES = new Set(["UNREGISTERED", "SENDER_ID_MISMATCH"])
 // This server's account or the project's APNs key: no device's fault
 const SERVER_CODES = new Set(["THIRD_PARTY_AUTH_ERROR", "PERMISSION_DENIED", "UNAUTHENTICATED"])
+// FCM's own passing trouble: no device's fault either (security review L1)
+const TRANSIENT_CODES = new Set(["QUOTA_EXCEEDED", "RESOURCE_EXHAUSTED", "UNAVAILABLE", "INTERNAL"])
 
 /** The access token being minted or held for one account; forgotten between test files. */
 let held: { account: string; until: number; token: Promise<string | null> } | null = null
@@ -51,6 +65,14 @@ const accountKey = (account: FcmAccount) =>
   `${account.projectId}/${account.clientEmail}/${account.keyId ?? ""}`
 
 const base64url = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url")
+
+const bodyOf = async (response: Response): Promise<unknown> => {
+  try {
+    return JSON.parse((await response.text()).slice(0, BODY_MAX)) as unknown
+  } catch {
+    return null
+  }
+}
 
 /** The signed assertion the token endpoint trades (Google's server-to-server OAuth). */
 export function assertionOf(account: FcmAccount, nowSeconds: number): string {
@@ -76,6 +98,7 @@ async function mint(account: FcmAccount): Promise<{ token: string; seconds: numb
         grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
         assertion: assertionOf(account, Math.floor(Date.now() / 1000)),
       }).toString(),
+      redirect: "error",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
     const body = (await response.json().catch(() => null)) as {
@@ -166,8 +189,10 @@ export function fcmErrorOf(body: unknown): { code: string | null; fields: string
 
 /**
  * What an answer says of the device. `INVALID_ARGUMENT` is a bad token
- * only while the message is sound (Firebase's own caveat): one naming
- * another field than the token is this server's message, not the device.
+ * only when it names the token (Firebase's own caveat: the message may be
+ * at fault); naming nothing or another field it is this server's message
+ * (security review I3). Refusals of this server and FCM's passing trouble
+ * say nothing of the device either.
  */
 export function fcmOutcomeOf(status: number, body: unknown): FcmOutcome {
   if (status >= 200 && status < 300) {
@@ -178,30 +203,25 @@ export function fcmOutcomeOf(status: number, body: unknown): FcmOutcome {
     return "gone"
   }
   if (code === "INVALID_ARGUMENT") {
-    return fields.length === 0 || fields.includes("message.token") ? "gone" : "unsent"
+    return fields.includes("message.token") ? "gone" : "unsent"
   }
-  if (status === 401 || status === 403 || (code !== null && SERVER_CODES.has(code))) {
-    return "unsent"
-  }
-  return "failed"
-}
-
-const bodyOf = async (response: Response): Promise<unknown> => {
-  try {
-    return JSON.parse((await response.text()).slice(0, BODY_MAX)) as unknown
-  } catch {
-    return null
-  }
+  const notTheDevice =
+    status === 401 ||
+    status === 403 ||
+    status === 429 ||
+    status >= 500 ||
+    (code !== null && (SERVER_CODES.has(code) || TRANSIENT_CODES.has(code)))
+  return notTheDevice ? "unsent" : "failed"
 }
 
 export async function sendFcm(
   account: FcmAccount,
   token: string,
   payload: PushPayload
-): Promise<FcmOutcome> {
+): Promise<FcmAnswer> {
   const access = await accessTokenOf(account)
   if (!access) {
-    return "unsent"
+    return { outcome: "unsent", backOff: false }
   }
   let response: Response
   try {
@@ -211,17 +231,19 @@ export async function sendFcm(
         method: "POST",
         headers: { authorization: `Bearer ${access}`, "content-type": "application/json" },
         body: JSON.stringify(fcmMessageOf(token, payload, Math.floor(Date.now() / 1000))),
+        redirect: "error",
         signal: AbortSignal.timeout(TIMEOUT_MS),
       }
     )
   } catch (error) {
+    // A lost connection or a timeout: nothing learnt of the device
     logger.warn({
       event: "staff_push.send_failed",
       service: "fcm",
       status: null,
       err: errorSummary(error),
     })
-    return "failed"
+    return { outcome: "unsent", backOff: false }
   }
   if (response.status === 401) {
     // The access token was refused: the next send mints another
@@ -229,13 +251,15 @@ export async function sendFcm(
   }
   const body = response.ok ? null : await bodyOf(response)
   const outcome = fcmOutcomeOf(response.status, body)
+  const backOff = response.status === 429 || Boolean(response.headers.get("retry-after"))
   if (outcome === "failed" || outcome === "unsent") {
     logger.warn({
       event: "staff_push.send_failed",
       service: "fcm",
       status: response.status,
       code: fcmErrorOf(body).code,
+      back_off: backOff,
     })
   }
-  return outcome
+  return { outcome, backOff: outcome !== "sent" && backOff }
 }

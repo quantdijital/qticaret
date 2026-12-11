@@ -1,7 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 import { sendFcm } from "../../lib/clients/fcm"
-import type { FcmOutcome } from "../../lib/clients/fcm"
+import type { FcmAnswer, FcmOutcome } from "../../lib/clients/fcm"
 import { sendWebPush } from "../../lib/clients/web-push"
 import { pushEndpointOf } from "../../lib/staff-push/endpoint"
 import { fcmAccountOf } from "../../lib/staff-push/fcm-account"
@@ -38,12 +38,43 @@ function sendable(subscription: PushSubscriptionValue | null): PushSubscriptionV
 }
 
 type DeviceRow = Pick<StaffPushDeviceRow, "id" | "sealed"> & { kind?: StaffPushDeviceRow["kind"] }
+type Sender = (payload: PushPayload) => Promise<FcmAnswer>
+
+const answered = async (outcome: Promise<FcmOutcome>): Promise<FcmAnswer> => ({
+  outcome: await outcome,
+  backOff: false,
+})
+
+/**
+ * One device's pushes, one after another: once FCM asks to wait (429,
+ * `Retry-After`) the rest are not sent this round, `unsent` (security
+ * review L1).
+ */
+async function sendInTurn(
+  device_id: string,
+  payloads: PushPayload[],
+  send: Sender
+): Promise<PushResult[]> {
+  const results: PushResult[] = []
+  let waiting = false
+  for (const payload of payloads) {
+    if (waiting) {
+      results.push({ device_id, outcome: "unsent" })
+      continue
+    }
+    const answer = await send(payload)
+    waiting = answer.backOff
+    results.push({ device_id, outcome: answer.outcome })
+  }
+  return results
+}
 
 /**
  * The pushes sent, each once: a browser's while this server has VAPID
  * keys, an app's while it has the FCM account (adr/0094 §9); a device whose
- * kind is off here is left alone. The subscription or token is opened here
- * and never leaves.
+ * kind is off here is left alone. Devices are sent to side by side, a
+ * device's pushes in turn. The subscription or token is opened here and
+ * never leaves.
  */
 export async function sendPushes(
   container: Pick<MedusaContainer, "resolve">,
@@ -62,10 +93,12 @@ export async function sendPushes(
   )) as DeviceRow[]
   // A seal that no longer opens (a changed key): the device cannot be reached again
   const senders = new Map(
-    rows.flatMap((row): [string, (payload: PushPayload) => Promise<FcmOutcome>][] => {
+    rows.flatMap((row): [string, Sender][] => {
       if (row.kind === "fcm") {
         const token = service.fcmTokenOf(row)?.token
-        return fcm ? [[row.id, (payload) => (token ? sendFcm(fcm, token, payload) : gone())]] : []
+        return fcm
+          ? [[row.id, (payload) => (token ? sendFcm(fcm, token, payload) : answered(gone()))]]
+          : []
       }
       const subscription = sendable(service.subscriptionOf(row))
       return vapid
@@ -73,25 +106,32 @@ export async function sendPushes(
             [
               row.id,
               (payload) =>
-                subscription ? sendWebPush(subscription, JSON.stringify(payload), vapid) : gone(),
+                answered(
+                  subscription ? sendWebPush(subscription, JSON.stringify(payload), vapid) : gone()
+                ),
             ],
           ]
         : []
     })
   )
   // A device removed meanwhile, or of a kind off here: nothing to send, nothing to record
-  const due = sends.filter((send) => senders.has(send.device_id))
+  const due = new Map<string, { send: Sender; payloads: PushPayload[] }>()
+  for (const { device_id, payload } of sends) {
+    const send = senders.get(device_id)
+    if (send) {
+      const entry = due.get(device_id) ?? { send, payloads: [] }
+      entry.payloads.push(payload)
+      due.set(device_id, entry)
+    }
+  }
+  const devices = [...due]
   const results: PushResult[] = []
-  for (let start = 0; start < due.length; start += CONCURRENCY) {
-    const batch = due.slice(start, start + CONCURRENCY)
-    results.push(
-      ...(await Promise.all(
-        batch.map(async ({ device_id, payload }): Promise<PushResult> => ({
-          device_id,
-          outcome: (await senders.get(device_id)?.(payload)) ?? "unsent",
-        }))
-      ))
+  for (let start = 0; start < devices.length; start += CONCURRENCY) {
+    const batch = devices.slice(start, start + CONCURRENCY)
+    const done = await Promise.all(
+      batch.map(([device_id, { send, payloads }]) => sendInTurn(device_id, payloads, send))
     )
+    results.push(...done.flat())
   }
   return results
 }
@@ -130,7 +170,8 @@ export function changesOf(results: PushResult[], rows: StaffPushDeviceRow[]): Ch
     if (mine.some((result) => result.outcome === "sent")) {
       return [{ id: row.id, action: "update", failure_count: 0, last_seen_at: new Date() }]
     }
-    const failures = row.failure_count + mine.length
+    // One failure a round at most: a burst of alerts does not drop a device at once (L1)
+    const failures = row.failure_count + 1
     return failures >= MAX_FAILURES
       ? [{ id: row.id, action: "delete" }]
       : [{ id: row.id, action: "update", failure_count: failures }]

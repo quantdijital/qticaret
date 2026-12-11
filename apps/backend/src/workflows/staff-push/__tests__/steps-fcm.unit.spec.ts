@@ -69,7 +69,7 @@ describe("sendPushes with app devices (adr/0094 §9)", () => {
     setEnv(VAPID_ENV, true)
     setEnv(FCM_ENV, true)
     sendNotification.mockResolvedValue({ statusCode: 201, body: "", headers: {} })
-    fcmSend.mockResolvedValue("sent")
+    fcmSend.mockResolvedValue({ outcome: "sent", backOff: false })
 
     await expect(sendPushes(containerFor(ROWS), SENDS)).resolves.toEqual([
       { device_id: "dev_web", outcome: "sent" },
@@ -92,7 +92,7 @@ describe("sendPushes with app devices (adr/0094 §9)", () => {
 
     setEnv(VAPID_ENV, false)
     setEnv(FCM_ENV, true)
-    fcmSend.mockResolvedValue("sent")
+    fcmSend.mockResolvedValue({ outcome: "sent", backOff: false })
     await expect(sendPushes(containerFor(ROWS), SENDS)).resolves.toEqual([
       { device_id: "dev_app", outcome: "sent" },
       { device_id: "dev_app_stale", outcome: "gone" },
@@ -101,21 +101,57 @@ describe("sendPushes with app devices (adr/0094 §9)", () => {
   })
 })
 
+describe("sendPushes when FCM asks to wait (security review L1)", () => {
+  it("sends a device's pushes in turn and skips the rest of the round after a back-off", async () => {
+    setEnv(FCM_ENV, true)
+    fcmSend.mockResolvedValueOnce({ outcome: "unsent", backOff: true })
+    const rows = [{ id: "dev_app", kind: "fcm" as const, sealed: "app" }]
+    const sends = [1, 2, 3].map(() => ({ device_id: "dev_app", payload: PAYLOAD }))
+    await expect(sendPushes(containerFor(rows), sends)).resolves.toEqual([
+      { device_id: "dev_app", outcome: "unsent" },
+      { device_id: "dev_app", outcome: "unsent" },
+      { device_id: "dev_app", outcome: "unsent" },
+    ])
+    expect(fcmSend).toHaveBeenCalledTimes(1)
+  })
+
+  it("keeps sending to a device FCM did not ask to wait for", async () => {
+    setEnv(FCM_ENV, true)
+    fcmSend
+      .mockResolvedValueOnce({ outcome: "unsent", backOff: false })
+      .mockResolvedValueOnce({ outcome: "sent", backOff: false })
+    const rows = [{ id: "dev_app", kind: "fcm" as const, sealed: "app" }]
+    const sends = [1, 2].map(() => ({ device_id: "dev_app", payload: PAYLOAD }))
+    await expect(sendPushes(containerFor(rows), sends)).resolves.toEqual([
+      { device_id: "dev_app", outcome: "unsent" },
+      { device_id: "dev_app", outcome: "sent" },
+    ])
+  })
+})
+
 describe("changesOf", () => {
+  const row: StaffPushDeviceRow = {
+    id: "dev_app",
+    user_id: "user_1",
+    kind: "fcm",
+    endpoint_hash: "h",
+    sealed: "s",
+    label: "iPhone",
+    groups: ["orders"],
+    last_seen_at: new Date(0),
+    registered_at: new Date(0),
+    failure_count: 3,
+  }
+
   it("learns nothing of a device from an unsent push (this server's own fault)", () => {
-    const row: StaffPushDeviceRow = {
-      id: "dev_app",
-      user_id: "user_1",
-      kind: "fcm",
-      endpoint_hash: "h",
-      sealed: "s",
-      label: "iPhone",
-      groups: ["orders"],
-      last_seen_at: new Date(0),
-      registered_at: new Date(0),
-      failure_count: 4,
-    }
     expect(changesOf([{ device_id: "dev_app", outcome: "unsent" }], [row])).toEqual([])
+  })
+
+  it("counts one failure a round at most, however many pushes failed (L1)", () => {
+    const failed = [1, 2, 3].map(() => ({ device_id: "dev_app", outcome: "failed" as const }))
+    expect(changesOf(failed, [row])).toEqual([
+      { id: "dev_app", action: "update", failure_count: 4 },
+    ])
   })
 })
 

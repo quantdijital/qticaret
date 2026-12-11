@@ -1,50 +1,9 @@
 import { verify } from "node:crypto"
 import { forgetProcessCaches } from "../../cache/process-caches"
 import { logger } from "../../logging"
-import { fcmAccountOf } from "../../staff-push/fcm-account"
-import { FCM_ENV, FCM_KEYS, FCM_TOKEN } from "../../staff-push/__tests__/fcm-fixtures"
+import { FCM_KEYS, FCM_TOKEN } from "../../staff-push/__tests__/fcm-fixtures"
 import { assertionOf, fcmMessageOf, fcmOutcomeOf, sendFcm } from "../fcm"
-
-const accountOrThrow = () => {
-  const account = fcmAccountOf(FCM_ENV)
-  if (!account) {
-    throw new Error("the fixture's key file did not read")
-  }
-  return account
-}
-const ACCOUNT = accountOrThrow()
-const PAYLOAD = {
-  title: "Yeni sipariş #1001",
-  body: "1.250 ₺",
-  url: "/orders/x",
-  tag: "orders.placed:o1",
-}
-const ACCESS = "ya29.access-token-secret"
-
-const json = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } })
-
-const fcmError = (status: number, name: string, errorCode?: string, fields?: string[]) =>
-  json(status, {
-    error: {
-      code: status,
-      message: `The registration token ${FCM_TOKEN} is not valid`,
-      status: name,
-      details: [
-        ...(errorCode
-          ? [{ "@type": "type.googleapis.com/google.firebase.fcm.v1.FcmError", errorCode }]
-          : []),
-        ...(fields
-          ? [
-              {
-                "@type": "type.googleapis.com/google.rpc.BadRequest",
-                fieldViolations: fields.map((field) => ({ field, description: "bad" })),
-              },
-            ]
-          : []),
-      ],
-    },
-  })
+import { ACCESS, ACCOUNT, GONE, PAYLOAD, SENT, UNSENT, fcmError, json, minted } from "./fcm-helpers"
 
 let fetchMock: jest.SpyInstance
 beforeEach(() => {
@@ -54,8 +13,6 @@ beforeEach(() => {
 afterEach(() => {
   jest.restoreAllMocks()
 })
-
-const minted = () => json(200, { access_token: ACCESS, expires_in: 3599, token_type: "Bearer" })
 
 describe("assertionOf", () => {
   it("signs Google's server-to-server claims with the account's key (RS256)", () => {
@@ -110,13 +67,14 @@ describe("fcmOutcomeOf", () => {
     )
   })
 
-  it("reads a bad token as gone, a bad message as this server's fault", async () => {
-    await expect(outcome(fcmError(400, "INVALID_ARGUMENT", "INVALID_ARGUMENT"))).resolves.toBe(
-      "gone"
-    )
+  it("reads only a bad token named as such as gone (review I3)", async () => {
     await expect(
       outcome(fcmError(400, "INVALID_ARGUMENT", "INVALID_ARGUMENT", ["message.token"]))
     ).resolves.toBe("gone")
+    // Naming no field, or another: this server's message, the device kept
+    await expect(outcome(fcmError(400, "INVALID_ARGUMENT", "INVALID_ARGUMENT"))).resolves.toBe(
+      "unsent"
+    )
     await expect(
       outcome(fcmError(400, "INVALID_ARGUMENT", "INVALID_ARGUMENT", ["message.android.ttl"]))
     ).resolves.toBe("unsent")
@@ -129,12 +87,18 @@ describe("fcmOutcomeOf", () => {
     await expect(outcome(fcmError(403, "PERMISSION_DENIED"))).resolves.toBe("unsent")
   })
 
-  it("reads a passing trouble as failed", async () => {
+  it("reads FCM's passing trouble as unsent, never counted against the device (review L1)", async () => {
     await expect(outcome(fcmError(429, "RESOURCE_EXHAUSTED", "QUOTA_EXCEEDED"))).resolves.toBe(
-      "failed"
+      "unsent"
     )
-    await expect(outcome(fcmError(503, "UNAVAILABLE", "UNAVAILABLE"))).resolves.toBe("failed")
-    expect(fcmOutcomeOf(500, null)).toBe("failed")
+    await expect(outcome(fcmError(503, "UNAVAILABLE", "UNAVAILABLE"))).resolves.toBe("unsent")
+    await expect(outcome(fcmError(500, "INTERNAL", "INTERNAL"))).resolves.toBe("unsent")
+    expect(fcmOutcomeOf(502, null)).toBe("unsent")
+  })
+
+  it("counts an answer blaming nothing else as failed", () => {
+    expect(fcmOutcomeOf(404, null)).toBe("failed")
+    expect(fcmOutcomeOf(400, { error: { status: "FAILED_PRECONDITION" } })).toBe("failed")
   })
 })
 
@@ -145,8 +109,8 @@ describe("sendFcm", () => {
       .mockResolvedValueOnce(json(200, { name: "projects/x/messages/1" }))
       .mockResolvedValueOnce(json(200, { name: "projects/x/messages/2" }))
 
-    await expect(sendFcm(ACCOUNT, FCM_TOKEN, PAYLOAD)).resolves.toBe("sent")
-    await expect(sendFcm(ACCOUNT, FCM_TOKEN, PAYLOAD)).resolves.toBe("sent")
+    await expect(sendFcm(ACCOUNT, FCM_TOKEN, PAYLOAD)).resolves.toEqual(SENT)
+    await expect(sendFcm(ACCOUNT, FCM_TOKEN, PAYLOAD)).resolves.toEqual(SENT)
 
     expect(fetchMock).toHaveBeenCalledTimes(3)
     const [tokenUrl, tokenInit] = fetchMock.mock.calls[0] as [string, RequestInit]
@@ -165,18 +129,18 @@ describe("sendFcm", () => {
     fetchMock
       .mockResolvedValueOnce(minted())
       .mockResolvedValueOnce(fcmError(404, "NOT_FOUND", "UNREGISTERED"))
-    await expect(sendFcm(ACCOUNT, FCM_TOKEN, PAYLOAD)).resolves.toBe("gone")
+    await expect(sendFcm(ACCOUNT, FCM_TOKEN, PAYLOAD)).resolves.toEqual(GONE)
     expect(warn).not.toHaveBeenCalled()
   })
 
-  it("counts a passing failure and a lost connection, logging the code alone", async () => {
+  it("answers unsent for FCM's trouble and a lost connection, logging the code alone", async () => {
     const warn = jest.spyOn(logger, "warn").mockImplementation(() => undefined)
     fetchMock
       .mockResolvedValueOnce(minted())
       .mockResolvedValueOnce(fcmError(503, "UNAVAILABLE", "UNAVAILABLE"))
       .mockRejectedValueOnce(new TypeError("fetch failed"))
-    await expect(sendFcm(ACCOUNT, FCM_TOKEN, PAYLOAD)).resolves.toBe("failed")
-    await expect(sendFcm(ACCOUNT, FCM_TOKEN, PAYLOAD)).resolves.toBe("failed")
+    await expect(sendFcm(ACCOUNT, FCM_TOKEN, PAYLOAD)).resolves.toEqual(UNSENT)
+    await expect(sendFcm(ACCOUNT, FCM_TOKEN, PAYLOAD)).resolves.toEqual(UNSENT)
     expect(warn.mock.calls[0]?.[0]).toMatchObject({
       event: "staff_push.send_failed",
       service: "fcm",
@@ -194,8 +158,8 @@ describe("sendFcm", () => {
       .mockResolvedValueOnce(json(400, { error: "invalid_grant" }))
       .mockResolvedValueOnce(minted())
       .mockResolvedValueOnce(json(200, { name: "projects/x/messages/3" }))
-    await expect(sendFcm(ACCOUNT, FCM_TOKEN, PAYLOAD)).resolves.toBe("unsent")
-    await expect(sendFcm(ACCOUNT, FCM_TOKEN, PAYLOAD)).resolves.toBe("sent")
+    await expect(sendFcm(ACCOUNT, FCM_TOKEN, PAYLOAD)).resolves.toEqual(UNSENT)
+    await expect(sendFcm(ACCOUNT, FCM_TOKEN, PAYLOAD)).resolves.toEqual(SENT)
     expect(warn.mock.calls[0]?.[0]).toMatchObject({
       event: "staff_push.fcm_auth_failed",
       status: 400,
