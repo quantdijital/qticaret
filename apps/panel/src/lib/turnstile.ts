@@ -72,6 +72,8 @@ export interface WidgetSetup {
   /** The gate's name (adr/0044 Ek): Cloudflare puts it in the token, the backend checks it. */
   action: string
   language?: string
+  /** Seen only when Cloudflare wants an interaction (the default), or always: a form that holds its room. */
+  appearance?: "interaction-only" | "always"
   theme?: "auto" | "light" | "dark"
   /** Cloudflare wants the visitor to do something (true), or no longer (false). */
   onInteractive?: (interactive: boolean) => void
@@ -110,7 +112,7 @@ export class TurnstileWidget {
     const id = this.api.render(this.container, {
       sitekey: this.setup.siteKey,
       action: this.setup.action,
-      appearance: "interaction-only",
+      appearance: this.setup.appearance ?? "interaction-only",
       execution: "execute",
       size: width >= FLEXIBLE_MIN_WIDTH ? "flexible" : "compact",
       theme: this.setup.theme ?? "auto",

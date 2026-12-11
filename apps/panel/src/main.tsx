@@ -1,3 +1,5 @@
+import "@fontsource-variable/geist"
+// The storefront's Inter, for the theme editor's sample looks (theme-sample-look.ts); loaded on use
 import "@fontsource-variable/inter"
 import "./styles/globals.css"
 import "./lib/i18n"

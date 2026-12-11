@@ -95,7 +95,7 @@ export function StatementChecksCard({ currencyCode }: { currencyCode: string }) 
   const { data } = useQuery(statementChecksQuery(useReportRange()))
   const recheck = useRecheckStatement()
   if (!data) {
-    return <Skeleton className="h-48 rounded-lg" />
+    return <Skeleton className="h-48 rounded-xl" />
   }
   const money = (amount: string) => formatMoney(amount, currencyCode)
   const problems = data.checks.filter((check) => check.status !== "matched")

@@ -263,7 +263,7 @@ export function StockReportPage() {
   return (
     <>
       <ReportTiles label={t(`${S}.tiles.label`)} tiles={tiles} />
-      {data ? <StockLists data={data} /> : <Skeleton className="h-96 rounded-lg" />}
+      {data ? <StockLists data={data} /> : <Skeleton className="h-96 rounded-xl" />}
     </>
   )
 }

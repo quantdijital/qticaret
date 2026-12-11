@@ -47,7 +47,8 @@ describe("Toaster", () => {
     expect(toastEl).toHaveClass(`bg-${token}-soft`, `border-${token}/45`)
     // The neutral surface would fight the tint: Sonner does not merge classes
     expect(toastEl).not.toHaveClass("bg-popover")
-    expect(toastEl?.className).toContain(`inset_3px_0_0_var(--${token})`)
+    // No accent bar down the left edge (the owner, 2026-12-11)
+    expect(toastEl?.className).not.toContain("inset_3px")
     // The filled icon takes the status colour; the words keep the text colours
     expect(toastEl?.querySelector("[data-icon]")?.className).toContain(
       `group-data-[type=${type}]:text-${token}`

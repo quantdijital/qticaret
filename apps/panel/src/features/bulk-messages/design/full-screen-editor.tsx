@@ -50,6 +50,7 @@ export function FullScreenEditor({
       }}
     >
       <DialogContent
+        placement="center"
         showCloseButton={false}
         className={WHOLE_SCREEN}
         // "Geri al" in a toast is outside the dialog: clicking it keeps the editor open

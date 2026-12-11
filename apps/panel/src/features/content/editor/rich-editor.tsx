@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import type { ExtraToken } from "@/features/settings/components/shop-token-menu"
 import { formatCount } from "@qticaret/admin-ui/lib/format"
+import { FieldCounter } from "@qticaret/admin-ui/patterns/field-counter"
 import { cn } from "@qticaret/admin-ui/lib/utils"
 import { CardDialog } from "./card-dialog"
 import type { CardKind } from "./card-nodes"
@@ -142,15 +143,15 @@ export function RichEditor({
         data-scroll-area="both"
         className="max-h-[min(70vh,48rem)] overflow-y-auto"
       />
-      <div
-        className={cn(
-          "flex justify-end border-t px-3 py-1.5 text-xs text-muted-foreground tabular-nums",
-          maxChars !== undefined && chars > maxChars && "text-destructive-text"
+      {/* The count in the editor's own frame, bottom right, no rule above it (field-counter.tsx) */}
+      <div className="flex justify-end px-3 pt-1 pb-2">
+        {maxChars === undefined ? (
+          <span className="text-xs leading-4 text-muted-foreground tabular-nums">
+            {t("content.editor.words", { count: words, words: formatCount(words) })}
+          </span>
+        ) : (
+          <FieldCounter count={chars} max={maxChars} />
         )}
-      >
-        {maxChars === undefined
-          ? t("content.editor.words", { count: words, words: formatCount(words) })
-          : t("content.editor.chars", { count: formatCount(chars), max: formatCount(maxChars) })}
       </div>
       <LinkDialog editor={editor} open={linking} onOpenChange={setLinking} short={short} />
       {media && !short && !bare ? (

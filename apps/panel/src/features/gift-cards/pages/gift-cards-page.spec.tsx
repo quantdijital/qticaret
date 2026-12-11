@@ -82,7 +82,8 @@ describe("GiftCardsPage", () => {
     renderPage()
     expect(await screen.findByText(MASKED)).toBeInTheDocument()
     expect(screen.queryByText(CARD.code)).toBeNull()
-    expect(screen.getByRole("link", { name: "Hediye kartları" })).toBeInTheDocument()
+    // The page names itself; its sister pages are under Kampanyalar in the menu
+    expect(screen.getByRole("heading", { level: 1, name: "Hediye kartları" })).toBeInTheDocument()
     expect(screen.getAllByRole("button", { name: "Hediye kartı oluştur" }).length).toBeGreaterThan(
       0
     )

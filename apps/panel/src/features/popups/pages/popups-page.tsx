@@ -61,7 +61,7 @@ function PopupList() {
   }
   const filtered = type !== "all" || q.trim() !== ""
   return (
-    <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+    <section className="overflow-hidden rounded-xl border bg-card shadow-card">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b pr-3 pb-2 sm:pb-0">
         <div className="min-w-0 flex-1 [&>[role=tablist]]:border-b-0">
           <FilterTabs

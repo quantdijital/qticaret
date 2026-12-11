@@ -29,7 +29,7 @@ import type { PanelScreen } from "@/features/panel-map/map"
 import { ScreenResults } from "@/features/panel-map/screen-results"
 import { SearchResults } from "@/features/search/search-results"
 import { useRecordSearch } from "@/features/search/use-record-search"
-import { ALL_NAV_ITEMS } from "./navigation"
+import { ALL_NAV_ITEMS, MENU_ITEMS } from "./navigation"
 import { usePageCommandList } from "./page-commands"
 import { useNavAccess } from "./use-nav-access"
 
@@ -168,7 +168,7 @@ export function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
         />
         {typing ? null : (
           <CommandGroup heading={t("command.pages")}>
-            {ALL_NAV_ITEMS.filter(allowed).map((item) => (
+            {MENU_ITEMS.filter(allowed).map((item) => (
               <CommandItem
                 key={item.key}
                 value={t(item.label)}

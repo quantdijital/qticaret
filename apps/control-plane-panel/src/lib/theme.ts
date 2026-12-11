@@ -35,6 +35,8 @@ export function toAppearance(settings: CpAppearanceSettings): AppearanceSettings
     sidebar: settings.sidebar,
     sidebar_mode: settings.sidebar_mode,
     surface: settings.surface,
+    // The operators' panel takes the 2026-12 ink buttons; the brand keeps links and accents
+    button: "ink",
     logo_light_url: url(settings.logo_light_id),
     logo_dark_url: url(settings.logo_dark_id),
     favicon_url: url(settings.favicon_id),

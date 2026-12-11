@@ -28,7 +28,8 @@ interface DetailDialogProps {
 
 /**
  * One record in full, opened from its list (docs/18 §7; the owner,
- * 2026-11-06: one standard dialog, never a side sheet): its facts, the
+ * 2026-11-06: one standard window; since 2026-12-11 that window is a side
+ * panel, `DialogContent`, a bottom sheet on a phone): its facts, the
  * parts that save on their own, its actions in the footer, and ‹ n / m ›
  * to walk the list without closing. A form that saves as one goes in
  * `FormDialog` instead.

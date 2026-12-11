@@ -218,7 +218,7 @@ export function ProductsTab({
           </div>
         ) : null}
       </div>
-      <div className="overflow-hidden rounded-lg border bg-card">
+      <div className="overflow-hidden rounded-xl border bg-card">
         <FilterTabs
           label={t(`${P}.filterLabel`)}
           value={filter.listed}

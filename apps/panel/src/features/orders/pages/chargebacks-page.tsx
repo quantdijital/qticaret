@@ -230,7 +230,7 @@ export function ChargebacksPage() {
         title={t(`${C}.queue`)}
         description={t(`${C}.queueDescription`)}
       />
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         <FilterTabs
           label={t(`${C}.queue`)}
           value={view}

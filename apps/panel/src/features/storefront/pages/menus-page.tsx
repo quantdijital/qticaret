@@ -77,8 +77,8 @@ export function MenusPage() {
         <ErrorState text={errorText(t, query.error)} onRetry={() => void query.refetch()} />
       ) : query.isPending ? (
         <div className="grid gap-[var(--grid-gap)] xl:grid-cols-12">
-          <Skeleton className="h-96 rounded-lg xl:col-span-4" />
-          <Skeleton className="h-96 rounded-lg xl:col-span-8" />
+          <Skeleton className="h-96 rounded-xl xl:col-span-4" />
+          <Skeleton className="h-96 rounded-xl xl:col-span-8" />
         </div>
       ) : (
         <PageGrid>

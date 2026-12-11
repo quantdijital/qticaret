@@ -153,7 +153,7 @@ describe("LoginPage", () => {
     expect(options).toMatchObject({
       sitekey: "1x00000000000000000000AA",
       action: "staff_login",
-      appearance: "interaction-only",
+      appearance: "always",
       execution: "execute",
     })
     const tokens = sent.map((each) => each.headers["x-turnstile-token"])
@@ -215,16 +215,39 @@ describe("LoginPage", () => {
     expect(sent[1]?.headers["x-challenge"]).toBeUndefined()
   })
 
-  it("puts the form first and the product's introduction beside it, with nothing to focus", () => {
+  it("puts the form first; the brand panel beside it is decoration, hidden and unfocusable", () => {
+    backend([])
+    const { container } = renderPage()
+
+    const main = screen.getByRole("main")
+    expect(
+      within(main).getByRole("heading", { level: 1, name: "Tekrar hoş geldiniz" })
+    ).toBeInTheDocument()
+    expect(within(main).getByText("Quant Ticaret")).toBeInTheDocument()
+    // The panel and the phone's band: out of the accessibility tree, nothing to tab to
+    expect(screen.queryByRole("complementary")).toBeNull()
+    const panels = container.querySelectorAll(".qt-auth-panel")
+    expect(panels).toHaveLength(2)
+    for (const panel of panels) {
+      expect(panel).toHaveAttribute("aria-hidden", "true")
+      expect(panel.querySelector("a, button, input, [tabindex]")).toBeNull()
+      expect(main.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_PRECEDING).toBe(0)
+    }
+  })
+
+  it("reaches the password field before the forgotten-password link, which sits on its label's row", async () => {
     backend([])
     renderPage()
 
-    const form = screen.getByRole("main")
-    const intro = screen.getByRole("complementary", { name: "Quant Ticaret" })
-    expect(form.compareDocumentPosition(intro) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(within(form).getByRole("heading", { level: 1, name: "Giriş yap" })).toBeInTheDocument()
-    expect(within(intro).queryAllByRole("link")).toEqual([])
-    expect(within(intro).queryAllByRole("button")).toEqual([])
+    await userEvent.click(screen.getByLabelText("E-posta"))
+    await userEvent.tab()
+    expect(screen.getByLabelText("Şifre")).toHaveFocus()
+    const link = screen.getByRole("link", { name: "Şifremi unuttum" })
+    expect(link).toHaveAttribute("href", "/reset-password")
+    expect(
+      screen.getByLabelText("Şifre").compareDocumentPosition(link) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
   })
 
   it("shows the typed password on request, and hides it again", async () => {

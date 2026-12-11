@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router"
 import { ArrowLeft } from "lucide-react"
-import { useLayoutEffect, useRef } from "react"
+import { Fragment, useLayoutEffect, useRef } from "react"
 import type { ReactNode } from "react"
 import { useDocumentTitle } from "../hooks/use-document-title"
 import { cn } from "../lib/utils"
@@ -9,6 +9,12 @@ interface PageHeaderProps {
   title: string
   /** One sentence; none when the title says it all. */
   description?: string | undefined
+  /**
+   * A short line of live data under the title instead of an explanation
+   * ("128 sipariş · 3'ü kargo bekliyor"): muted, one line, tabular figures.
+   * Several parts are joined with a middle dot.
+   */
+  meta?: ReactNode | ReactNode[]
   /** The page's one primary action; secondary ones belong in a menu. */
   action?: ReactNode
   /** Next to the title: a status badge. */
@@ -55,10 +61,34 @@ function useHeaderHeight(sticky: boolean) {
   return ref
 }
 
+/** The header's live-data line: its parts in one muted line, a middle dot between them. */
+function MetaLine({ meta }: { meta: PageHeaderProps["meta"] }) {
+  const parts = (Array.isArray(meta) ? meta : [meta]).filter(
+    (part) => part !== null && part !== undefined && part !== false && part !== ""
+  )
+  if (parts.length === 0) {
+    return null
+  }
+  return (
+    <p
+      data-slot="page-header-meta"
+      className="tabular flex min-w-0 flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground"
+    >
+      {parts.map((part, index) => (
+        <Fragment key={index}>
+          {index > 0 ? <span aria-hidden="true">·</span> : null}
+          <span className="min-w-0">{part}</span>
+        </Fragment>
+      ))}
+    </p>
+  )
+}
+
 /** Every page starts with it (docs/18 §7); its title is the browser tab's too. */
 export function PageHeader({
   title,
   description,
+  meta,
   action,
   badge,
   back,
@@ -124,7 +154,7 @@ export function PageHeader({
           <h1
             title={sticky ? title : undefined}
             className={cn(
-              "min-w-0 text-2xl leading-8 font-semibold tracking-[-0.015em]",
+              "min-w-0 text-[22px] leading-8 font-semibold tracking-[-0.025em]",
               sticky ? "truncate" : "wrap-anywhere"
             )}
           >
@@ -133,6 +163,7 @@ export function PageHeader({
           {sticky && badge ? <span className="flex shrink-0">{badge}</span> : badge}
         </div>
         {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
+        <MetaLine meta={meta} />
       </div>
       {action ? (
         <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{action}</div>
@@ -141,7 +172,7 @@ export function PageHeader({
   )
   if (!sticky) {
     return (
-      <header className="flex flex-col gap-3">
+      <header data-slot="page-header" className="flex flex-col gap-3">
         {backLink}
         {row}
       </header>
@@ -152,6 +183,7 @@ export function PageHeader({
       {backLink}
       <header
         ref={ref}
+        data-slot="page-header"
         data-page-header-sticky=""
         className="sticky top-[var(--layout-topbar-height)] z-10 -my-2 bg-background py-2"
       >

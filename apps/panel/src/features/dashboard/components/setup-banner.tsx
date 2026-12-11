@@ -74,7 +74,7 @@ export function SetupBanner() {
     return (
       <div
         role="alert"
-        className="flex flex-col gap-3 rounded-lg border bg-card px-5 py-4 shadow-card sm:flex-row sm:items-center sm:justify-between"
+        className="flex flex-col gap-3 rounded-xl border bg-card px-5 py-4 shadow-card sm:flex-row sm:items-center sm:justify-between"
       >
         <p className="text-[13px] text-muted-foreground">{t("dashboard.setup.failed")}</p>
         <Button
@@ -96,7 +96,7 @@ export function SetupBanner() {
   }
   const total = status.steps.length
   return (
-    <section className="flex flex-col gap-5 rounded-lg border bg-card p-5 shadow-card">
+    <section className="flex flex-col gap-5 rounded-xl border bg-card p-5 shadow-card">
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-1 flex-col gap-2">
           <div className="flex flex-col gap-0.5">

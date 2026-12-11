@@ -19,7 +19,10 @@ export function Pagination({ page, pageSize, count, onPageChange }: PaginationPr
   const from = count === 0 ? 0 : page * pageSize + 1
   const to = Math.min(count, (page + 1) * pageSize)
   return (
-    <div className="flex items-center justify-between gap-3 border-t px-5 py-3 text-sm text-muted-foreground">
+    <div
+      data-slot="pagination"
+      className="mt-auto flex items-center justify-between gap-3 border-t px-5 py-2.5 text-sm text-muted-foreground"
+    >
       <span className="tabular">
         {t("list.range", {
           from: formatCount(from),

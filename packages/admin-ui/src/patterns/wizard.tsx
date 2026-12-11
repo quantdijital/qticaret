@@ -31,7 +31,7 @@ export function Wizard({ steps, current, reached, onStepSelect, children, footer
   const step = steps[current]
   return (
     <div className="flex flex-col gap-6">
-      <div className="rounded-lg border bg-card px-5 py-5 shadow-card">
+      <div className="rounded-xl border bg-card px-5 py-5 shadow-card">
         <Stepper
           steps={steps.map((item, index) => ({
             key: item.key,

@@ -89,7 +89,7 @@ function Tile({ standing }: { standing: LimitStanding }) {
   return (
     <li
       aria-label={name}
-      className="flex min-w-0 flex-col gap-3 rounded-lg border bg-card p-4 text-card-foreground shadow-card"
+      className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-card"
     >
       <div className="flex min-w-0 items-center gap-2">
         <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-accent text-accent-foreground">

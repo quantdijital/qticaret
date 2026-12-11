@@ -35,7 +35,7 @@ export function FormSection({ title, description, children, className }: FormSec
           <p className="text-[13px] leading-5 text-muted-foreground">{description}</p>
         ) : null}
       </div>
-      <div className="flex min-w-0 flex-col gap-5 rounded-lg border bg-card p-5 shadow-card">
+      <div className="flex min-w-0 flex-col gap-5 rounded-xl border bg-card p-5 shadow-card">
         {children}
       </div>
     </section>
@@ -134,7 +134,7 @@ export function Field({
         {children}
         <HiddenHint id={hintId}>{hint}</HiddenHint>
         {error ? (
-          <p role="alert" className="text-xs text-destructive-text">
+          <p role="alert" className="-mt-0.5 text-xs text-destructive-text">
             {error}
           </p>
         ) : null}
@@ -152,12 +152,13 @@ export function Field({
         name
       )}
       {children}
+      {/* One 12 px line right under its control (6 px), as a counter sits in it (field-counter.tsx) */}
       {error ? (
-        <p role="alert" className="text-xs text-destructive-text">
+        <p role="alert" className="-mt-0.5 text-xs text-destructive-text">
           {error}
         </p>
       ) : hint ? (
-        <p className="text-xs text-muted-foreground">{hint}</p>
+        <p className="-mt-0.5 text-xs text-muted-foreground">{hint}</p>
       ) : null}
     </div>
   )

@@ -196,7 +196,7 @@ export function ReviewStep({
           </div>
         ) : null}
       </div>
-      <div className="overflow-hidden rounded-lg border bg-card">
+      <div className="overflow-hidden rounded-xl border bg-card">
         {items.isError ? (
           <ErrorState text={errorText(t, items.error)} onRetry={() => void items.refetch()} />
         ) : (
@@ -229,7 +229,7 @@ export function ReviewStep({
           />
         ) : null}
       </div>
-      <div className="flex flex-col-reverse items-stretch gap-3 rounded-lg border bg-card px-5 py-4 shadow-card sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col-reverse items-stretch gap-3 rounded-xl border bg-card px-5 py-4 shadow-card sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground" data-testid="import-ready-count">
           {ready > 0 ? t(`${M}.readyCount`, { count: ready }) : t(`${M}.nothingReady`)}
         </p>

@@ -25,7 +25,11 @@ import { useStoreName } from "@/features/settings/api/store"
 const SIDEBAR_STYLE = {
   "--sidebar-width": "var(--layout-sidebar-width)",
   "--sidebar-width-icon": "var(--layout-sidebar-width-icon)",
+  // The top bar inside the inset sheet: 56px, the menu's head and sticky bars below it alike
+  "--layout-topbar-height": "3.5rem",
 } as CSSProperties
+
+const LIGHT_FRAME_STYLE = { ...SIDEBAR_STYLE, "--sidebar": "var(--background)" } as CSSProperties
 
 /**
  * Menu, top bar and the page, which uses the whole width (docs/18 §2
@@ -79,10 +83,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     setPeek(false)
   }
   const peeking = mode === "auto" && peek && !pinned
+  // A light menu sits on the frame's own tone (the page's), the sheet raised on it
+  const tone = appearance?.values.sidebar ?? "light"
   return (
     <AssistantProvider>
       <SidebarProvider
-        style={SIDEBAR_STYLE}
+        data-sidebar-tone={tone}
+        style={tone === "light" ? LIGHT_FRAME_STYLE : SIDEBAR_STYLE}
         open={pinned || peeking}
         onOpenChange={(open) => {
           setPinned(open)
@@ -96,7 +103,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           {t("app.skipToContent")}
         </a>
         <AppSidebar peek={peeking} {...(mode === "auto" ? { onPeek: setPeek } : {})} />
-        <SidebarInset className="min-w-0 bg-background">
+        {/* The page on a raised sheet inset in the menu's frame (shadcn's inset sidebar, the
+            owner 2026-12-11): at least the window's height, the window the one that scrolls.
+            Inside it the page's ground is the sheet's, so sticky bars match it. A phone keeps
+            the page full-bleed. */}
+        <SidebarInset className="min-w-0 bg-background md:min-h-[calc(100svh-(--spacing(4)))] md:bg-card md:ring-1 md:ring-foreground/6 md:[--background:var(--card)] md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-0">
           <Topbar />
           <SupportSessionBanner />
           <PlanStatusBanner />
@@ -105,6 +116,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               phone's safe areas (notch, home bar) pad it in the installed panel (adr/0094 §2) */}
           <div
             id="content"
+            // A flex column as tall as the window: the page grows to its foot (admin-ui theme/page-fill.css)
+            data-page-fill=""
             tabIndex={-1}
             className="w-full flex-1 pt-6 pr-[max(var(--page-padding),var(--sar))] pb-[calc(1.5rem_+_var(--sab))] pl-[max(var(--page-padding),var(--sal))] outline-none lg:pt-8 lg:pr-[var(--page-padding-wide)] lg:pb-8 lg:pl-[var(--page-padding-wide)]"
           >

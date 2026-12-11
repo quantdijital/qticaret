@@ -55,7 +55,7 @@ export function SmsCounter({
   const exact = stored.parts !== null && typed !== "" && typed === stored.text ? stored.parts : null
   const over = (exact ?? length.parts) > SMS_MAX_PARTS
   return (
-    <div className="flex flex-col gap-1" aria-live="polite">
+    <div className="-mt-0.5 flex flex-col gap-1" aria-live="polite">
       <p
         className={cn(
           "text-xs tabular-nums",

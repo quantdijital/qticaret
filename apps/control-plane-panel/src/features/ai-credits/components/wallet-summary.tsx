@@ -18,7 +18,7 @@ function PlanCard({ wallet }: { wallet: AiWallet }) {
   const total = wallet.monthly_grant
   const percent = grantLeftPercent(wallet)
   return (
-    <div className="flex flex-col gap-1 rounded-lg border bg-card p-4">
+    <div className="flex flex-col gap-1 rounded-xl border bg-card p-4">
       <dt className="text-sm font-medium text-muted-foreground">{t("aiCredits.wallet.plan")}</dt>
       <dd className="flex flex-col gap-1">
         <span className="tabular text-2xl font-semibold leading-8 tracking-[-0.01em]">

@@ -59,7 +59,7 @@ export function SideCard({
       {/* SectionCard's look; the title and "Düzenle" stay on one line in the narrow column */}
       <section
         aria-label={title}
-        className="@container flex min-w-0 flex-col rounded-lg border bg-card text-card-foreground shadow-card"
+        className="@container flex min-w-0 flex-col rounded-xl border bg-card text-card-foreground shadow-card"
       >
         <header className="flex min-h-14 items-center justify-between gap-3 px-5 pt-4 pb-3">
           <h2 className="min-w-0 text-[15px] leading-6 font-semibold">{title}</h2>

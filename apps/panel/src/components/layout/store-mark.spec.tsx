@@ -69,8 +69,15 @@ describe("StoreMark (the shop at the top of the menu)", () => {
     expect(screen.getByText("Örnek Bıçak")).toBeInTheDocument()
   })
 
-  it("without a site icon, shows the logo as before", () => {
-    expect(renderMark({ logo_dark_url: LOGO }).picture()).toHaveAttribute("src", LOGO)
+  it("without a site icon, shows the logo as before (the dark-surface one on an ink menu)", () => {
+    expect(renderMark({ sidebar: "dark", logo_dark_url: LOGO }).picture()).toHaveAttribute(
+      "src",
+      LOGO
+    )
+  })
+
+  it("shows the light-surface logo on the light menu, the default (the owner, 2026-12-11)", () => {
+    expect(renderMark({ logo_light_url: LOGO }).picture()).toHaveAttribute("src", LOGO)
   })
 
   it("without a site icon or a logo, shows the name's initial", () => {

@@ -27,7 +27,7 @@ export function WooNotMoved({ report }: { report: WooReport }) {
       {rows.length > 0 ? (
         <>
           <h3 className="text-sm font-medium">{t(`${W}.notMoved.title`)}</h3>
-          <ul className="flex flex-col divide-y rounded-lg border bg-card shadow-card">
+          <ul className="flex flex-col divide-y rounded-xl border bg-card shadow-card">
             {rows.map(([kind, count]) => (
               <li
                 key={kind}

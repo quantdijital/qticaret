@@ -11,7 +11,7 @@ import {
 const FRAME_STYLE =
   "body{font:15px/1.6 system-ui,sans-serif;margin:24px;color:CanvasText;background:Canvas}" +
   "table{border-collapse:collapse}td,th{border:1px solid GrayText;padding:4px 8px;text-align:left}" +
-  "blockquote{margin:0 0 16px;padding:8px 12px;border-left:3px solid GrayText}"
+  "blockquote{margin:0 0 16px;padding:8px 12px;border:1px solid GrayText;border-radius:6px}"
 
 /**
  * The text as customers read it, its tokens filled (a contract with a

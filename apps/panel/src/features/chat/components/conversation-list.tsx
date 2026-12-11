@@ -54,8 +54,8 @@ function ConversationRow({
   return (
     <li
       className={cn(
-        "group relative flex items-center rounded-md transition-colors hover:bg-accent",
-        open && "bg-accent"
+        "group relative flex items-center rounded-md transition-colors hover:bg-muted",
+        open && "bg-background ring-1 ring-border hover:bg-background"
       )}
     >
       <button

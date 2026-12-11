@@ -24,7 +24,7 @@ function ReviewText({ review }: { review: ReviewRow }) {
         {review.reject_reason ? ` · ${review.reject_reason}` : ""}
       </span>
       {review.reply ? (
-        <span className="line-clamp-2 block border-l-2 pl-3 text-[13px] text-muted-foreground">
+        <span className="line-clamp-2 block text-[13px] text-muted-foreground">
           {t(`${R}.reply.preview`, { reply: review.reply })}
         </span>
       ) : null}

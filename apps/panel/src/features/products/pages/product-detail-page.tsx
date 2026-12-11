@@ -43,12 +43,12 @@ function DetailSkeleton() {
   return (
     <PageGrid>
       <div className="flex flex-col gap-[var(--grid-gap)] xl:col-span-8">
-        <Skeleton className="h-48 rounded-lg" />
-        <Skeleton className="h-80 rounded-lg" />
+        <Skeleton className="h-48 rounded-xl" />
+        <Skeleton className="h-80 rounded-xl" />
       </div>
       <div className="flex flex-col gap-[var(--grid-gap)] xl:col-span-4">
-        <Skeleton className="h-64 rounded-lg" />
-        <Skeleton className="h-64 rounded-lg" />
+        <Skeleton className="h-64 rounded-xl" />
+        <Skeleton className="h-64 rounded-xl" />
       </div>
     </PageGrid>
   )

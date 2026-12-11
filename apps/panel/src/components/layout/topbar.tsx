@@ -1,38 +1,26 @@
 import { useQuery } from "@tanstack/react-query"
-import { Link, useNavigate } from "@tanstack/react-router"
-import { ExternalLink, LogOut, Search, Settings, ShieldCheck } from "lucide-react"
+import { ExternalLink, Search } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Avatar, AvatarFallback } from "@qticaret/admin-ui/ui/avatar"
 import { Button } from "@qticaret/admin-ui/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@qticaret/admin-ui/ui/dropdown-menu"
 import { Kbd, KbdGroup } from "@qticaret/admin-ui/ui/kbd"
 import { Separator } from "@qticaret/admin-ui/ui/separator"
 import { SidebarTrigger } from "@qticaret/admin-ui/ui/sidebar"
 import { AssistantButton } from "@/features/assistant/assistant-button"
-import { useCurrentUser, useLogout } from "@/features/auth/api/me"
-import { useStaff } from "@/features/auth/api/staff"
-import { AppShopMenuItems } from "@/features/auth/components/app-shop-menu"
 import { NotificationBell } from "@/features/notifications/notification-bell"
 import { seoSettingsQuery } from "@/features/settings/api/seo"
 import { storefrontHome } from "@/features/storefront/layout/preview-url"
-import { isAppBuild } from "@/lib/connection"
 import { CommandMenu } from "./command-menu"
+import { QuickCreate } from "./quick-create"
+import { TopbarTrail } from "./topbar-trail"
 
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  const letters = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : parts
-  return letters.map((part) => (part ?? "").slice(0, 1).toLocaleUpperCase("tr")).join("")
-}
-
-/** Search, the shop's storefront, the assistant (adr/0079 §9) and the account, above every page. */
+/**
+ * Above every page (the owner, 2026-12-11: "header'ı zenginleştirebiliriz"):
+ * where the page is, search, "+ Yeni", the shop's storefront, the assistant
+ * (adr/0079 §9) and the bell; the account is at the menu's foot
+ * (nav-user.tsx). It answers its own width, not the window's (the menu
+ * open or folded): narrow, the trail goes and the rest are icons.
+ */
 export function Topbar() {
   const { t } = useTranslation()
   const [commandOpen, setCommandOpen] = useState(false)
@@ -40,32 +28,59 @@ export function Topbar() {
   // The bound domain, else the storefront address the backend gives (no domain yet);
   // none until the settings are read, so it never points elsewhere first
   const store = seo ? storefrontHome(seo.values.canonical_host, seo.storefront_url) : null
+  const openSearch = () => {
+    setCommandOpen(true)
+  }
 
   return (
-    // The installed panel's safe areas (notch, rounded corners) pad it; zero in a browser tab
-    <header className="sticky top-0 z-20 flex h-[calc(var(--layout-topbar-height)_+_var(--sat))] shrink-0 items-center gap-3 border-b bg-card pt-[var(--sat)] pr-[max(1rem,var(--sar))] pl-[max(1rem,var(--sal))] lg:pr-[var(--page-padding-wide)] lg:pl-[var(--page-padding-wide)]">
+    // The installed panel's safe areas (notch, rounded corners) pad it; zero in a browser tab.
+    // The sheet's own ground, a little see-through, the page blurred under it as it scrolls
+    <header className="@container/topbar sticky top-0 z-20 flex h-[calc(var(--layout-topbar-height)_+_var(--sat))] shrink-0 items-center gap-2 border-b bg-card/85 pt-[var(--sat)] pr-[max(1rem,var(--sar))] pl-[max(1rem,var(--sal))] backdrop-blur-md backdrop-saturate-150 md:rounded-t-xl lg:pr-[var(--page-padding-wide)] lg:pl-[var(--page-padding-wide)]">
       <SidebarTrigger
         aria-label={t("common.menu")}
-        className="-ml-1 size-9 text-muted-foreground"
+        className="-ml-1 size-8 shrink-0 text-muted-foreground"
       />
-      <Separator orientation="vertical" className="h-5" />
+      <Separator
+        orientation="vertical"
+        className="hidden data-[orientation=vertical]:h-4 @md/topbar:block"
+      />
+      <div className="flex min-w-0 flex-1 items-center">
+        <TopbarTrail />
+      </div>
+      {/* The field when there is room; a magnifier otherwise, ⌘K either way */}
       <button
         type="button"
-        onClick={() => {
-          setCommandOpen(true)
-        }}
-        className="flex h-9 w-full max-w-md min-w-0 items-center gap-2 rounded-md border bg-background px-3 text-sm text-muted-foreground transition-colors hover:border-input hover:text-foreground"
+        onClick={openSearch}
+        aria-keyshortcuts="Meta+K Control+K"
+        className="hidden h-8 w-64 min-w-0 shrink items-center gap-2 rounded-md border bg-background px-2.5 text-sm text-muted-foreground shadow-xs transition-colors outline-none hover:border-input hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring @4xl/topbar:flex @5xl/topbar:w-80"
       >
-        <Search className="size-4" />
+        <Search className="size-4 shrink-0" aria-hidden="true" />
         <span className="flex-1 truncate text-left">{t("command.trigger")}</span>
-        <KbdGroup className="hidden sm:inline-flex">
+        <KbdGroup aria-hidden="true">
           <Kbd>⌘</Kbd>
           <Kbd>K</Kbd>
         </KbdGroup>
       </button>
-      <div className="ml-auto flex items-center gap-2">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        onClick={openSearch}
+        aria-label={t("topbar.search")}
+        aria-keyshortcuts="Meta+K Control+K"
+        className="size-8 shrink-0 text-muted-foreground @4xl/topbar:hidden"
+      >
+        <Search />
+      </Button>
+      <div className="flex shrink-0 items-center gap-1.5">
+        <QuickCreate />
         {store ? (
-          <Button asChild variant="outline" className="hidden h-9 md:inline-flex">
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="hidden h-8 px-2 text-muted-foreground hover:text-foreground sm:inline-flex @5xl/topbar:px-2.5"
+          >
             <a
               href={store}
               target="_blank"
@@ -73,76 +88,18 @@ export function Topbar() {
               aria-label={t("topbar.viewStoreNewTab")}
             >
               <ExternalLink aria-hidden="true" />
-              {t("topbar.viewStore")}
+              <span className="hidden @5xl/topbar:inline">{t("topbar.viewStore")}</span>
             </a>
           </Button>
         ) : null}
+        <Separator
+          orientation="vertical"
+          className="mx-0.5 hidden data-[orientation=vertical]:h-4 sm:block"
+        />
         <AssistantButton />
         <NotificationBell />
-        <AccountMenu />
       </div>
       <CommandMenu open={commandOpen} onOpenChange={setCommandOpen} />
     </header>
-  )
-}
-
-function AccountMenu() {
-  const { t } = useTranslation()
-  const navigate = useNavigate()
-  const user = useCurrentUser()
-  const staff = useStaff()
-  const logout = useLogout(() => void navigate({ to: "/login" }))
-  const fullName = [user?.first_name, user?.last_name].filter(Boolean).join(" ")
-  const name = fullName !== "" ? fullName : (user?.email ?? "")
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-9 gap-2 px-1.5" aria-label={t("nav.account")}>
-          <Avatar className="size-7">
-            <AvatarFallback className="bg-primary text-[11px] font-semibold text-primary-foreground">
-              {initials(name)}
-            </AvatarFallback>
-          </Avatar>
-          <span className="hidden max-w-40 truncate text-sm font-medium lg:inline">{name}</span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
-        <DropdownMenuLabel className="font-normal">
-          <span className="block truncate text-sm font-medium">{name}</span>
-          <span className="block truncate text-xs text-muted-foreground">{user?.email}</span>
-          {staff?.role ? (
-            <span className="mt-1 block text-xs text-muted-foreground">
-              {t(`staff.roles.${staff.role}`)}
-            </span>
-          ) : null}
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link to="/settings/security">
-            <ShieldCheck />
-            {t("settings.sections.security")}
-          </Link>
-        </DropdownMenuItem>
-        {staff?.can.settings ? (
-          <DropdownMenuItem asChild>
-            <Link to="/settings">
-              <Settings />
-              {t("topbar.storeSettings")}
-            </Link>
-          </DropdownMenuItem>
-        ) : null}
-        {isAppBuild() ? <AppShopMenuItems /> : null}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onSelect={() => {
-            logout.mutate()
-          }}
-        >
-          <LogOut />
-          {t("nav.logout")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
   )
 }

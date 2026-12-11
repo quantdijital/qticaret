@@ -33,7 +33,7 @@ function Dates({ entry }: { entry: ContentDetail }) {
     ["revised", entry.revised_at],
   ] as const
   return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-lg border bg-card p-4 text-[13px] shadow-card">
+    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-xl border bg-card p-4 text-[13px] shadow-card">
       {rows.map(([key, value]) => (
         <div key={key} className="contents">
           <dt className="text-muted-foreground">{t(`content.dates.${key}`)}</dt>

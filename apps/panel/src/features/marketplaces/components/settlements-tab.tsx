@@ -155,7 +155,7 @@ export function SettlementsTab({ channel }: { channel: MarketplaceChannel }) {
         <>
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             {TOTALS.map((key) => (
-              <div key={key} className="rounded-lg border bg-card p-3 shadow-card">
+              <div key={key} className="rounded-xl border bg-card p-3 shadow-card">
                 <dt className="text-xs text-muted-foreground">{t(`${P}.totals.${key}`)}</dt>
                 <dd className="text-lg font-semibold tabular-nums">
                   {data ? money(data.totals[key]) : "—"}
@@ -163,7 +163,7 @@ export function SettlementsTab({ channel }: { channel: MarketplaceChannel }) {
               </div>
             ))}
           </dl>
-          <div className="overflow-hidden rounded-lg border bg-card">
+          <div className="overflow-hidden rounded-xl border bg-card">
             <DataTable
               columns={columns}
               rows={data?.orders}

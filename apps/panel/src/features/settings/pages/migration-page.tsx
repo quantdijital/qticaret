@@ -47,7 +47,7 @@ export function MigrationPage() {
         <CutoverCard className="h-full" step={2} />
         <InvitesCard className="h-full md:col-span-2 xl:col-span-1" step={3} />
       </div>
-      <details className="group/history rounded-lg border bg-card px-5 py-3.5 shadow-card">
+      <details className="group/history rounded-xl border bg-card px-5 py-3.5 shadow-card">
         <summary className="flex cursor-pointer list-none items-center gap-2 text-[15px] font-semibold [&::-webkit-details-marker]:hidden">
           <ChevronRight
             aria-hidden="true"

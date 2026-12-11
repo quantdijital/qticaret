@@ -1,5 +1,12 @@
 import type { Oklch } from "culori"
-import type { AppearanceSettings, ThemeDensity, ThemeMode, ThemeRadius } from "@qticaret/types"
+import { buttonForSavedLook } from "@qticaret/types"
+import type {
+  AppearanceSettings,
+  ThemeButton,
+  ThemeDensity,
+  ThemeMode,
+  ThemeRadius,
+} from "@qticaret/types"
 import { chartVars } from "./charts"
 import {
   AA_LARGE,
@@ -45,7 +52,8 @@ const STATUS = {
   info: { c: 0.17, h: 255 },
 } as const
 
-const RADIUS_PX: Record<ThemeRadius, number> = { sharp: 4, soft: 8, round: 12 }
+// `soft`, the default, is 10 px since the 2026-12 look (8 px before)
+const RADIUS_PX: Record<ThemeRadius, number> = { sharp: 4, soft: 10, round: 12 }
 const DENSITY_PX: Record<ThemeDensity, { control: number; row: number }> = {
   comfortable: { control: 36, row: 44 },
   compact: { control: 32, row: 38 },
@@ -80,9 +88,49 @@ function primaryText(brand: Brand, fill: Oklch, surface: Oklch): Oklch {
   return standOut(brand, surface, AA_TEXT, fill.l)
 }
 
-function lightVars(brand: Brand, g: Ground, n: Neutral, dark: Oklch): ThemeVariables {
-  const primary = readableFill(brand, [0.4, 0.62], dark)
-  const primaryCss = css(primary.color)
+/**
+ * The shop's colour as accents (2026-12 look): links (`--brand-text`, also
+ * `--primary-text`), the open menu item's icon, a selected count's tint
+ * (`--brand-soft`), the keyboard outline (`--ring`), the tiles' wash. The
+ * main buttons (`--primary`) take it only when the shop chose "Marka";
+ * otherwise they are the text's ink.
+ */
+function brandVars(
+  brand: Brand,
+  fill: Oklch,
+  text: Oklch,
+  dark: Oklch,
+  soft: number
+): ThemeVariables {
+  const fillCss = css(fill)
+  return {
+    "--brand": fillCss,
+    "--brand-foreground": css(textOn(fill, dark)),
+    "--brand-text": css(text),
+    "--brand-soft": cssAlpha(fill, soft),
+    "--primary-text": css(text),
+    "--ring": fillCss,
+  }
+}
+
+/** The main buttons: ink (the text's colour) or the brand fill, with what reads on it. */
+function primaryVars(button: ThemeButton, ink: Oklch, fill: Oklch, dark: Oklch): ThemeVariables {
+  const primary = button === "brand" ? fill : ink
+  return {
+    "--primary": css(primary),
+    "--primary-foreground": css(textOn(primary, dark)),
+  }
+}
+
+function lightVars(
+  brand: Brand,
+  g: Ground,
+  n: Neutral,
+  dark: Oklch,
+  button: ThemeButton
+): ThemeVariables {
+  const fill = readableFill(brand, [0.4, 0.62], dark).color
+  const shade = (alpha: number) => cssAlpha(tone(g, 0.2, 0.01), alpha)
   return {
     "--background": n(75),
     "--foreground": n(950),
@@ -90,27 +138,39 @@ function lightVars(brand: Brand, g: Ground, n: Neutral, dark: Oklch): ThemeVaria
     "--card-foreground": n(950),
     "--popover": css(WHITE),
     "--popover-foreground": n(950),
-    "--primary": primaryCss,
-    "--primary-foreground": css(textOn(primary.color, dark)),
-    "--primary-text": css(primaryText(brand, primary.color, tone(g, NEUTRAL[100]))),
+    ...primaryVars(button, tone(g, NEUTRAL[900]), fill, dark),
+    ...brandVars(brand, fill, primaryText(brand, fill, tone(g, NEUTRAL[100])), dark, 0.09),
     "--secondary": n(100),
     "--secondary-foreground": n(900),
     "--muted": n(100),
-    "--muted-foreground": n(600),
+    // A lighter grey than before (0.48), held at AA on the darkest light surface
+    "--muted-foreground": css(
+      standOut({ l: 0, c: g.c, h: g.h }, tone(g, NEUTRAL[100]), AA_TEXT, 0.54)
+    ),
     "--accent": css(tone(g, 0.955, g.accent)),
     "--accent-foreground": css(tone(g, 0.35, g.accentText)),
     "--border": n(200),
-    "--input": n(300),
-    "--ring": primaryCss,
-    "--shadow-card": `0 1px 2px 0 ${cssAlpha(tone(g, 0.145), 0.06)}`,
+    // Fields are drawn in the border's tone, their shadow lifts them
+    "--input": n(200),
+    "--shadow-card": `0 1px 2px 0 ${shade(0.05)}`,
+    "--shadow-raised": `0 1px 3px 0 ${shade(0.08)}, 0 1px 2px -1px ${shade(0.08)}`,
+    "--shadow-button": `inset 0 1px 0 0 ${cssAlpha(WHITE, 0.12)}, 0 1px 2px 0 ${shade(0.18)}`,
+    // A tile's ground: the card with a breath of the brand at its foot
+    "--surface-wash": `color-mix(in oklch, ${css(fill)} 4.5%, ${css(WHITE)})`,
   }
 }
 
-function darkVars(brand: Brand, g: Ground, n: Neutral, dark: Oklch): ThemeVariables {
+function darkVars(
+  brand: Brand,
+  g: Ground,
+  n: Neutral,
+  dark: Oklch,
+  button: ThemeButton
+): ThemeVariables {
   // On a dark page the fill must also stand out from the page itself
-  const primary = readableFill(brand, [0.58, 0.78], dark)
-  const primaryCss = css(primary.color)
+  const fill = readableFill(brand, [0.58, 0.78], dark).color
   const surface = (l: number) => css(tone(g, l))
+  const black = (alpha: number) => cssAlpha(oklch(0, 0, 0), alpha)
   return {
     "--background": surface(0.145),
     "--foreground": n(50),
@@ -118,9 +178,8 @@ function darkVars(brand: Brand, g: Ground, n: Neutral, dark: Oklch): ThemeVariab
     "--card-foreground": n(50),
     "--popover": surface(0.21),
     "--popover-foreground": n(50),
-    "--primary": primaryCss,
-    "--primary-foreground": css(textOn(primary.color, dark)),
-    "--primary-text": css(primaryText(brand, primary.color, tone(g, 0.24))),
+    ...primaryVars(button, tone(g, NEUTRAL[50]), fill, dark),
+    ...brandVars(brand, fill, primaryText(brand, fill, tone(g, 0.24)), dark, 0.16),
     "--secondary": surface(0.24),
     "--secondary-foreground": n(100),
     "--muted": surface(0.24),
@@ -128,11 +187,18 @@ function darkVars(brand: Brand, g: Ground, n: Neutral, dark: Oklch): ThemeVariab
     "--accent": css(tone(g, 0.29, g.accent)),
     "--accent-foreground": css(tone(g, 0.86, g.accentText)),
     "--border": surface(0.27),
-    "--input": surface(0.3),
-    "--ring": primaryCss,
-    "--shadow-card": `0 1px 0 0 ${cssAlpha(oklch(0, 0, 0), 0.3)}`,
+    "--input": surface(0.27),
+    "--shadow-card": `0 1px 0 0 ${black(0.3)}`,
+    "--shadow-raised": `0 1px 3px 0 ${black(0.4)}, 0 1px 2px -1px ${black(0.4)}`,
+    "--shadow-button": `0 1px 2px 0 ${black(0.4)}`,
+    // Plain in dark: a wash would only muddy the card
+    "--surface-wash": surface(0.19),
   }
 }
+
+/** A look saved or remembered (this browser's copy) before the choice reads as the server reads it. */
+const buttonOf = (button: ThemeButton | undefined, brandColor: string): ThemeButton =>
+  button ?? buttonForSavedLook(brandColor)
 
 /** Every token for one mode; `brandAdjusted` says whether the brand had to move for AA text. */
 export function resolveTheme(settings: AppearanceSettings, mode: ResolvedMode): ResolvedTheme {
@@ -140,7 +206,9 @@ export function resolveTheme(settings: AppearanceSettings, mode: ResolvedMode): 
   const g = groundOf(settings.surface, brand, mode)
   const dark = tone(g, NEUTRAL[950])
   const n: Neutral = (step) => css(tone(g, NEUTRAL[step]))
-  const colors = mode === "light" ? lightVars(brand, g, n, dark) : darkVars(brand, g, n, dark)
+  const button = buttonOf(settings.button, settings.brand_color)
+  const colors =
+    mode === "light" ? lightVars(brand, g, n, dark, button) : darkVars(brand, g, n, dark, button)
   const density = DENSITY_PX[settings.density]
   return {
     mode,

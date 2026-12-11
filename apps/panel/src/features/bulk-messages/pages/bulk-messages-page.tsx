@@ -61,7 +61,7 @@ function BulkList({ onNew }: { onNew: () => void }) {
   }
   const filtered = status !== "all" || channel !== "all"
   return (
-    <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+    <section className="overflow-hidden rounded-xl border bg-card shadow-card">
       <div className="flex flex-wrap items-center gap-x-3 border-b pr-3">
         {/* The tabs' own line gives way to the row's */}
         <div className="min-w-0 flex-1 [&>[role=tablist]]:border-b-0">

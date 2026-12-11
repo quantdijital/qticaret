@@ -79,7 +79,7 @@ export function LegalEditorCard({
           }}
         />
       </Field>
-      <div className="-mx-5 -mb-1">
+      <div>
         <RichEditor value={body ?? stored.body} onChange={setBody} label={t(`${E}.body`)} />
       </div>
     </CardForm>

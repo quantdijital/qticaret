@@ -95,7 +95,7 @@ export function LayoutTextsPane({
     return <ErrorState text={errorText(t, query.error)} onRetry={() => void query.refetch()} />
   }
   if (query.isPending) {
-    return <Skeleton className="m-4 h-64 rounded-lg" />
+    return <Skeleton className="m-4 h-64 rounded-xl" />
   }
   const labelOf = (part: LayoutTextPart) => {
     if (part.key === SETTINGS_PART) return t(`${T}.settingsPart`)

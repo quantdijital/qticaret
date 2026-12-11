@@ -196,5 +196,5 @@ export function BookingFlowCard() {
   if (!on) {
     return null
   }
-  return query.data ? <Form saved={query.data.values} /> : <Skeleton className="h-48 rounded-lg" />
+  return query.data ? <Form saved={query.data.values} /> : <Skeleton className="h-48 rounded-xl" />
 }

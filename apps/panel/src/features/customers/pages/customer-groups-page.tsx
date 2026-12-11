@@ -1,6 +1,5 @@
 import { useTranslation } from "react-i18next"
 import { PageHeader } from "@qticaret/admin-ui/patterns/page-header"
-import { CustomersNav } from "@/features/customers/components/customers-nav"
 import { GroupsCard } from "@/features/customers/components/groups-card"
 import { SegmentsCard } from "@/features/customers/components/segments-card"
 
@@ -16,7 +15,6 @@ export function CustomerGroupsPage() {
         title={t("customers.groupsPage.title")}
         description={t("customers.groupsPage.description")}
       />
-      <CustomersNav />
       <SegmentsCard />
       <GroupsCard />
     </div>

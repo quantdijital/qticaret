@@ -170,7 +170,7 @@ export function CatalogPanel({ productId }: { productId: string }) {
   }
   const badges = useQuery(productBadgesQuery())
   if (!catalog.data) {
-    return <Skeleton className="h-44 w-full rounded-lg" />
+    return <Skeleton className="h-44 w-full rounded-xl" />
   }
   // A field shows once the shop uses it, or this product already has it set
   const shown: CatalogShown = {

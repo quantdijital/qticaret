@@ -156,7 +156,7 @@ export function InvoicesPage() {
         title={t(`${V}.queue`)}
         description={t(`${V}.queueDescription`)}
       />
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         <FilterTabs
           label={t(`${V}.queue`)}
           value={view}

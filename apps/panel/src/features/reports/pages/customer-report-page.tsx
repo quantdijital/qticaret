@@ -150,7 +150,7 @@ export function CustomerReportPage() {
           <Skeleton className="h-72 w-full" />
         )}
       </SectionCard>
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         <header className="flex flex-col gap-1 px-5 pt-5 pb-3">
           <h2 className="text-base font-semibold">{t(`${C}.topTitle`)}</h2>
           <p className="text-sm text-muted-foreground">{t(`${C}.topHint`)}</p>

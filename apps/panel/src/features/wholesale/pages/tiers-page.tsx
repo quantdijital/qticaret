@@ -14,7 +14,6 @@ import { TIERS_PAGE_SIZE, tiersQuery } from "@/features/wholesale/api/tiers"
 import type { WholesaleTier } from "@/features/wholesale/api/types"
 import { TierDialog } from "@/features/wholesale/components/tier-dialog"
 import { WholesaleGate } from "@/features/wholesale/components/wholesale-gate"
-import { WholesaleNav } from "@/features/wholesale/components/wholesale-nav"
 import { ratePercent } from "@/features/wholesale/format"
 import { errorText } from "@/lib/errors"
 
@@ -69,7 +68,7 @@ function TiersList({ onAdd }: { onAdd: () => void }) {
     return <ErrorState text={errorText(t, list.error)} onRetry={() => void list.refetch()} />
   }
   return (
-    <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+    <section className="overflow-hidden rounded-xl border bg-card shadow-card">
       <DataTable
         columns={columns}
         rows={list.data?.tiers}
@@ -134,7 +133,6 @@ export function TiersPage() {
           ) : undefined
         }
       />
-      <WholesaleNav />
       <WholesaleGate>
         <TiersList onAdd={open} />
         <TierDialog tier={null} open={adding} onOpenChange={setAdding} />

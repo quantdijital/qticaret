@@ -64,7 +64,7 @@ export function AiSettingsPage() {
           }}
         />
       ) : (
-        <Skeleton className="h-64 rounded-lg" />
+        <Skeleton className="h-64 rounded-xl" />
       )}
     </div>
   )

@@ -96,7 +96,7 @@ export function AttributesPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t(`${A}.title`)} description={t(`${A}.subtitle`)} action={add} />
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         {query.isError ? (
           <div className="p-5">
             <ErrorState text={errorText(t, query.error)} onRetry={() => void query.refetch()} />

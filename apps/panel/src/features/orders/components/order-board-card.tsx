@@ -78,7 +78,7 @@ export function OrderBoardCard({
     (extraFilters?.filters ?? []).some((filter) => extraFilters?.values[filter.key] !== undefined)
   return (
     <>
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         <FilterTabs
           label={t("orders.views")}
           value={filters.stage}

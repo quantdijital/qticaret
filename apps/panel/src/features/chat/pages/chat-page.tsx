@@ -146,7 +146,7 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
   useDocumentTitle(named === "" ? t("ai.chat.title") : `${named} · ${t("ai.chat.title")}`)
 
   return (
-    <div className="flex h-[calc(100svh-var(--layout-topbar-height)-3rem)] min-h-[26rem] overflow-hidden rounded-xl border bg-card text-card-foreground shadow-xs lg:h-[calc(100svh-var(--layout-topbar-height)-4rem)]">
+    <div className="flex h-[calc(100svh-var(--layout-topbar-height)-3rem-var(--sab))] min-h-[26rem] grow-0 overflow-hidden rounded-xl border bg-card text-card-foreground md:h-[calc(100svh-var(--layout-topbar-height)-4rem-var(--sab))] lg:h-[calc(100svh-var(--layout-topbar-height)-5rem-var(--sab))]">
       {!history.docked ? (
         <Sheet open={drawer} onOpenChange={setDrawer}>
           <SheetContent side="left" className="w-[85%] gap-0 p-0 pt-12 sm:max-w-80">

@@ -2,6 +2,7 @@ import { Loader2, SendHorizontal } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { SUPPORT_BODY_MAX } from "@qticaret/types/control-plane"
 import { useFileDrop } from "@qticaret/admin-ui/hooks/use-file-drop"
+import { CountedField } from "@qticaret/admin-ui/patterns/field-counter"
 import { AttachImagesButton, ImageDraftList } from "@qticaret/admin-ui/patterns/image-attachments"
 import { cn } from "@qticaret/admin-ui/lib/utils"
 import { Button } from "@qticaret/admin-ui/ui/button"
@@ -54,24 +55,26 @@ export function ReplyComposer({ value, onChange, onSend, sending, images }: Repl
       <label htmlFor="support-reply" className="sr-only">
         {t(`${S}.thread.reply`)}
       </label>
-      <Textarea
-        id="support-reply"
-        rows={3}
-        value={value}
-        maxLength={SUPPORT_BODY_MAX}
-        placeholder={t(`${S}.thread.replyPlaceholder`)}
-        className="max-h-60 min-h-20 resize-y"
-        onPaste={onPaste}
-        onChange={(event) => {
-          onChange(event.target.value)
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && ready) {
-            event.preventDefault()
-            onSend()
-          }
-        }}
-      />
+      <CountedField count={value.length} max={SUPPORT_BODY_MAX}>
+        <Textarea
+          id="support-reply"
+          rows={3}
+          value={value}
+          maxLength={SUPPORT_BODY_MAX}
+          placeholder={t(`${S}.thread.replyPlaceholder`)}
+          className="max-h-60 min-h-20 resize-y"
+          onPaste={onPaste}
+          onChange={(event) => {
+            onChange(event.target.value)
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && ready) {
+              event.preventDefault()
+              onSend()
+            }
+          }}
+        />
+      </CountedField>
       <ImageDraftList drafts={images.drafts} onRemove={images.remove} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
@@ -80,16 +83,14 @@ export function ReplyComposer({ value, onChange, onSend, sending, images }: Repl
             onFiles={images.add}
             disabled={sending}
           />
-          <p className="text-xs text-muted-foreground tabular-nums">
-            {t(`${S}.thread.counter`, { count: value.length, max: SUPPORT_BODY_MAX })}
-          </p>
+          {/* What the button takes, beside it rather than alone at the form's foot */}
+          <p className="min-w-0 text-xs text-muted-foreground">{t(`${S}.images.hint`)}</p>
         </div>
         <Button type="submit" disabled={!ready}>
           {sending ? <Loader2 className="animate-spin" /> : <SendHorizontal />}
           {t(`${S}.thread.send`)}
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">{t(`${S}.images.hint`)}</p>
     </form>
   )
 }

@@ -21,7 +21,6 @@ import type { CustomerKind } from "@/features/customers/api/customers"
 import { ColumnOptions } from "@/features/customers/components/column-options"
 import { CustomerExportButton } from "@/features/customers/components/customer-export"
 import { useCustomerColumns } from "@/features/customers/components/customer-columns"
-import { CustomersNav } from "@/features/customers/components/customers-nav"
 import { STATS_COLUMNS, useHiddenColumns } from "@/features/customers/list-prefs"
 import { NewCustomerDialog } from "@/features/wholesale/components/new-customer-dialog"
 import { errorText } from "@/lib/errors"
@@ -78,8 +77,7 @@ export function CustomersPage() {
         }
       />
       {mayAdd ? <NewCustomerDialog open={adding} onOpenChange={setAdding} /> : null}
-      <CustomersNav />
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         <FilterTabs
           label={t("customers.views")}
           value={kind}

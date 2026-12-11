@@ -85,7 +85,7 @@ export function KpiRow({ query }: { query: UseQueryResult<DashboardOverview> }) 
   return (
     <section
       aria-label={t("dashboard.kpi.label")}
-      className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border shadow-card xl:grid-cols-4"
+      className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border shadow-card xl:grid-cols-4"
     >
       <AsyncBody query={query} skeleton={<TilesSkeleton />} className="contents">
         {(overview) => <Tiles overview={overview} />}

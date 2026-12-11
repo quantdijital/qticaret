@@ -10,12 +10,19 @@ import type { Span } from "../lib/page-spans"
  * to one height, and a column's last card grows so side-by-side columns end
  * on one line. A card that ends short of its neighbour leaves a gap the
  * eye reads as a mistake; `e2e/layout.e2e.ts` measures every page for it.
+ *
+ * Stretched to the window's foot (`theme/page-fill.css`), the room goes to
+ * the cards: side by side (from `xl`) the row grows and each column's last
+ * card with it; stacked, the last card grows. A grid with rows of its own
+ * (a full-width card over columns) keeps its rows' heights instead.
  */
 export function PageGrid({ className, children }: { className?: string; children: ReactNode }) {
   return (
     <div
+      data-slot="page-grid"
       className={cn(
-        "grid grid-cols-1 items-stretch gap-[var(--grid-gap)] xl:grid-cols-12",
+        "flex flex-col gap-[var(--grid-gap)] *:last:grow xl:grid xl:grid-cols-12 xl:items-stretch",
+        "xl:has-[>:not([data-page-column])]:content-start",
         className
       )}
     >
@@ -57,11 +64,16 @@ export function PageColumn({
   const body = useRef<HTMLDivElement>(null)
   useTwoWaySticky(cell, body, STICKY_ROOM, sticky)
   if (!sticky) {
-    return <div className={cn(COLUMN, SPANS[span], GROW_LAST, className)}>{children}</div>
+    return (
+      <div data-page-column="" className={cn(COLUMN, SPANS[span], GROW_LAST, className)}>
+        {children}
+      </div>
+    )
   }
   return (
     <div
       ref={cell}
+      data-page-column=""
       data-layout-free=""
       className={cn(
         COLUMN,

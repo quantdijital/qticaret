@@ -160,19 +160,12 @@ describe("WholesalersPage", () => {
     expect(listReads()).toHaveLength(0)
   })
 
-  it("gives owner and admin Toptancılar's three tabs, no longer under Müşteriler's (the owner, 2026-11-16)", async () => {
+  it("draws no tabs of its own: its sister pages are under Toptancılar in the menu (the owner, 2026-12-11)", async () => {
     serve([account()])
     renderWith(clientWith({ role: "admin" }), <WholesalersPage />)
-    const tabs = await screen.findByRole("navigation", { name: "Toptancılar bölümleri" })
-    expect(screen.queryByRole("navigation", { name: "Müşteri ekranları" })).not.toBeInTheDocument()
-    expect(within(tabs).getByRole("link", { name: "Toptancılar" })).toHaveAttribute(
-      "href",
-      "/wholesale"
-    )
-    expect(within(tabs).getByRole("link", { name: "Toptan seviyeleri" })).toBeInTheDocument()
-    expect(within(tabs).getByRole("link", { name: "Siparişler" })).toHaveAttribute(
-      "href",
-      "/wholesale/orders"
-    )
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Toptancılar" })
+    ).toBeInTheDocument()
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument()
   })
 })

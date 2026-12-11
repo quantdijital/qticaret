@@ -72,7 +72,7 @@ export function DesignCard(props: DesignCardProps) {
   return (
     <article
       aria-labelledby={`${ids}-title`}
-      className="flex min-w-0 flex-col gap-2 rounded-lg border bg-card p-2.5 shadow-card"
+      className="flex min-w-0 flex-col gap-2 rounded-xl border bg-card p-2.5 shadow-card"
     >
       <DesignFrame design={design} />
       <div className="flex items-start gap-1 px-0.5">

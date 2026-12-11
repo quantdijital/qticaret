@@ -78,7 +78,6 @@
       "sales": "Sales",
       "catalog": "Catalog",
       "storefront": "Storefront",
-      "content": "Content",
       "marketing": "Marketing"
     },
     "categories": "Categories",
@@ -98,10 +97,18 @@
     "collections": "Collections",
     "looks": "Looks",
     "pages": "Pages",
-    "chat": "Chat"
+    "chat": "Chat",
+    "sub": {
+      "allOrders": "All orders",
+      "allCustomers": "All customers",
+      "allWholesalers": "All wholesalers",
+      "allPromotions": "All promotions"
+    },
+    "moreBelow": "{{count}} below",
+    "moreBelowLabel": "{{count}} more lines below, scroll down"
   },
   "login": {
-    "title": "Sign in",
+    "title": "Welcome back",
     "subtitle": "Sign in to your shop's panel.",
     "email": "Email",
     "password": "Password",
@@ -112,7 +119,6 @@
       "title": "Two-step verification",
       "subtitle": "Enter the code from your authenticator app.",
       "code": "Verification code",
-      "codeHint": "The 6-digit code in the app.",
       "recoveryCode": "Recovery code",
       "recoveryHint": "One of the codes you kept at setup; each works once.",
       "submit": "Verify and sign in",
@@ -127,28 +133,20 @@
     "noAccount": "No account? Ask the shop's owner for an invitation.",
     "turnstile": {
       "label": "Security check",
-      "hint": "Complete the security check below to continue.",
+      "hint": "Complete the check to continue.",
       "failed": "The security check did not pass. Try again; if it keeps failing, reload the page."
     },
-    "intro": {
-      "promise": "Run your shop from one panel.",
-      "orders": {
-        "title": "Orders and shipping",
-        "text": "Every step from the order to its shipping label and return, in one flow."
-      },
-      "catalog": {
-        "title": "Catalog and SEO",
-        "text": "Get products, categories and brands ready to publish with SEO advice."
-      },
-      "marketing": {
-        "title": "Marketing and reports",
-        "text": "See how your promotions, coupons and bulk messages do in the reports."
-      },
-      "security": {
-        "title": "Security",
-        "text": "Two-step verification, role-based access and an audit log."
-      },
-      "footer": "For the shop team's authorised accounts only."
+    "showcase": {
+      "line": "Orders, stock, shipping and invoices.",
+      "lineMuted": "Your shop in one panel.",
+      "short": "Orders, stock, shipping. One panel.",
+      "sales": "Today's sales",
+      "orders": "{{count}} orders",
+      "conversion": "{{value}} conversion",
+      "newOrder": "New order",
+      "orderLine": "{{name}} · {{count}} items",
+      "shipped": "Shipped",
+      "shippedLine": "{{carrier}} · {{count}} parcels left today"
     }
   },
   "appEntry": {
@@ -505,6 +503,12 @@
         "neutral": "Neutral",
         "warm": "Warm",
         "cool": "Cool"
+      },
+      "button": "Button colour",
+      "buttonHint": "The fill of the main buttons. The brand colour stays on links, counts and charts either way.",
+      "buttonOptions": {
+        "ink": "Ink",
+        "brand": "Brand"
       }
     },
     "saved": "Settings saved.",
@@ -834,9 +838,9 @@
         "title": "Home page",
         "hint": "Your shop's home page shows with this title and description in search results and when shared.",
         "pageTitle": "Page title",
-        "pageTitleHint": "When empty, your shop's name is used. Search results show about 60 characters.",
+        "pageTitleHint": "When empty, your shop's name is used.",
         "description": "Description",
-        "descriptionHint": "When empty, no description is written and search engines pick a passage from the page. About 155 characters show."
+        "descriptionHint": "When empty, search engines pick a passage from the page."
       },
       "tabs": {
         "overview": "Overview",
@@ -4374,7 +4378,17 @@
   "topbar": {
     "viewStore": "View store",
     "storeSettings": "Store settings",
-    "viewStoreNewTab": "View store (opens in a new tab)"
+    "viewStoreNewTab": "View store (opens in a new tab)",
+    "trail": "You are here",
+    "search": "Search",
+    "create": {
+      "label": "New",
+      "open": "Create new",
+      "product": "Product",
+      "paymentLink": "Payment link",
+      "customer": "Customer",
+      "campaign": "Campaign"
+    }
   },
   "period": {
     "today": "Today",
@@ -4734,7 +4748,7 @@
       "descriptionHint": "Write with headings, lists, quotes and tables. Search engines favour at least {{suggested}} words.",
       "aiDescription": "Suggest a description with AI",
       "shortDescription": "Short description",
-      "shortDescriptionHint": "Shows as written under the product name, above the price. Optional, at most 1,500 characters. Without an SEO description of its own, the search result’s description is taken from it too.",
+      "shortDescriptionHint": "Shows as written under the product name, above the price. Without an SEO description of its own, the search result’s description is taken from it too.",
       "shortDescriptionPlaceholder": "E.g. Introduce the product in a few sentences: material, size, use.",
       "organize": "Categories, brand and VAT",
       "viewOnStore": "View on storefront",
@@ -6674,7 +6688,6 @@
       "empty": "No notes yet.",
       "new": "New note",
       "placeholder": "For example: the customer called and asked for the parcel to be left at the door.",
-      "length": "{{count}}/{{max}}",
       "add": "Add note",
       "remove": "Remove note",
       "removeTitle": "Remove this note?",
@@ -8554,9 +8567,8 @@
       },
       "noDescription": "No description; the search engine picks a snippet from the page.",
       "seoTitle": "SEO title",
-      "seoTitleHint": "Made from the template when empty. Search results show about 60 characters.",
+      "seoTitleHint": "Made from the template when empty.",
       "seoDescription": "Meta description",
-      "seoDescriptionHint": "The short text under the result; about 155 characters show.",
       "focusKeyword": "Focus keyword",
       "focusKeywordHint": "Used only in the panel and in suggestions; not shown in the shop. Add with Enter or a comma; the first is the main keyword (it belongs in the title), the others are secondary.",
       "robots": "Search engine indexing",
@@ -8846,7 +8858,6 @@
       "current": "Now: {{text}}",
       "currentEmpty": "Now empty",
       "candidates": "Candidates for {{name}}",
-      "length": "{{length}} characters (search shows up to {{shown}})",
       "field": "{{name}}, {{field}}",
       "useOne": "{{name}}, {{field}}: use the suggestion",
       "dismissOne": "{{name}}, {{field}}: dismiss the suggestion",
@@ -10071,7 +10082,6 @@
       "placeholder": "Start writing…",
       "words_one": "{{words}} word",
       "words_other": "{{words}} words",
-      "chars": "{{count}} / {{max}} characters",
       "blocks": {
         "paragraph": "Paragraph",
         "h2": "Heading 2",
@@ -10271,7 +10281,7 @@
       "nameRequired": "Enter the author's name.",
       "handleHint": "Left empty, it comes from the name. Changing the address of an author with live posts redirects the old address to the new one.",
       "jobTitleHint": "The author's expertise: “Knife maker”, “Chef”.",
-      "bioHint": "Shown on the author page and at the end of posts; search engines learn who the author is from it. A blank line starts a new paragraph.",
+      "bioHint": "Shown on the author page and at the end of posts. A blank line starts a new paragraph.",
       "links": "Links",
       "linksHint": "The author's own profiles; they tell search engines it is the same person.",
       "userHint": "If the author is on the shop's staff, choose their account; optional.",
@@ -10528,9 +10538,8 @@
     "dialogTitle": "{{author}}'s review",
     "reply": {
       "label": "Your reply",
-      "hint": "Plain text. Shown under the review on the storefront as “Shop's reply”, with your shop's name.",
+      "hint": "Shows under the review on the storefront as “The shop's reply”.",
       "placeholder": "E.g. Thank you for your review…",
-      "count": "{{used}} / {{max}} characters",
       "tooLong": "A reply can be at most {{max}} characters. Shorten it a little.",
       "send": "Reply",
       "update": "Update reply",
@@ -10663,12 +10672,12 @@
     },
     "noRole": {
       "title": "Your account has no role",
-      "text": "You have no role in this shop's panel, or you were removed from the team. Ask the shop's owner."
+      "text": "You have no role in this shop's panel. Ask the shop's owner."
     }
   },
   "invite": {
     "title": "Join the team",
-    "subtitle": "{{email}} was invited as {{role}}. Create your account.",
+    "subtitle": "You were invited as {{role}}.",
     "firstName": "First name",
     "lastName": "Last name",
     "passwordHint": "At least 10 characters.",
@@ -10727,11 +10736,10 @@
   },
   "reset": {
     "title": "Forgot password",
-    "subtitle": "Enter your panel account's e-mail address; we will send a reset link.",
+    "subtitle": "We will send you a link to reset your password.",
     "send": "Send link",
     "sent": "If an account uses this address, a reset link was sent. It works for 15 minutes.",
     "newTitle": "New password",
-    "newSubtitle": "Set a new password for your panel account.",
     "newPassword": "New password",
     "save": "Save password",
     "changed": "Your password changed. Sign in with the new one.",
@@ -14886,7 +14894,6 @@
       "subjectHint": "Use {ad} for the recipient's name.",
       "preheader": "Preview line",
       "preheaderHint": "Shown next to the subject in the inbox.",
-      "chars": "{{used}}/{{max}} characters.",
       "body": "E-mail text",
       "bodyHint_one": "Headings, paragraphs, lists, links, images and at most {{max}} product cards ({{count}} used). Tables and quotes go as plain paragraphs.",
       "bodyHint_other": "Headings, paragraphs, lists, links, images and at most {{max}} product cards ({{count}} used). Tables and quotes go as plain paragraphs."
@@ -14963,7 +14970,7 @@
       "title": "SMS",
       "description": "Plain text; at most 3 SMS long with the shop's name and the opt-out line.",
       "text": "SMS text",
-      "count": "About {{chars}} characters · {{parts}}/{{max}} SMS ({{perPart}} characters per SMS); the exact count comes with the save.",
+      "count": "About {{chars}} characters · {{parts}}/{{max}} SMS",
       "countStored": "The saved text is at most {{parts}}/{{max}} parts, counted with the longest first name and the links' campaign code.",
       "ucs2": "There is a character outside the Turkish alphabet (an emoji, say); only 70 characters fit in an SMS.",
       "footer": "Added to the end of every SMS",
@@ -16228,7 +16235,7 @@
     "invalid": "The confirmation link is not valid, has expired, was used or was replaced by a newer one. Open it signed in to the account that asked, or ask again from Settings > Security > My account.",
     "unavailable": "This e-mail address cannot be used. Try another from the panel.",
     "tooMany": "Too many tries; try again a little later.",
-    "subtitleAs": "You are signed in as {{email}}. Once confirmed, you sign in with your new address; your password stays the same.",
+    "subtitleAs": "You are signed in as {{email}}.",
     "signInFirst": "Sign in with the account that asked for the change; you come back to this page afterwards.",
     "signIn": "Sign in"
   },
@@ -16658,7 +16665,7 @@
       "label": "Wholesale sections",
       "accounts": "Wholesalers",
       "tiers": "Wholesale levels",
-      "orders": "Orders"
+      "orders": "Wholesale orders"
     },
     "orders": {
       "description": "Orders placed by wholesalers, kept apart from retail orders. Shipping, invoices and returns work the same for every order.",
@@ -17365,7 +17372,6 @@
         "placeholder": "on a pink blanket, soft daylight",
         "hint": "Describe the background only; the product stays as it is.",
         "privacy": "Do not write personal details.",
-        "count": "{{count}}/{{max}}",
         "keep": "Save to my scenes",
         "name": "Scene name",
         "namePlaceholder": "Scene name (first words if empty)",
@@ -17495,7 +17501,6 @@
       "wordTooLong": "A word can be {{max}} characters at most.",
       "wordsFull": "Up to {{max}} words can be added.",
       "removeWord": "Remove {{label}}",
-      "count": "{{count}}/{{max}}",
       "tooLong": "{{max}} characters at most.",
       "privacy": "Don't write personal details such as a phone or e-mail; they are taken out on save.",
       "tasks": {
@@ -17635,7 +17640,6 @@
       "privacy": "Do not write personal data such as a name, e-mail or phone; such a note is not saved.",
       "required": "Write the note.",
       "tooLong": "A note can be at most {{max}} characters.",
-      "count": "{{count}}/{{max}}",
       "counter": "{{count}}/{{max}} notes · {{chars}}/{{total}} characters",
       "full": "At most {{max}} notes can be kept.",
       "empty": "No notes yet. Start with an example:",
@@ -17893,7 +17897,7 @@
       "categoryPlaceholder": "Choose a category",
       "body": "Your message",
       "bodyPlaceholder": "Write what you did, what you expected and what happened, step by step. E.g. When I add a product and go to checkout, cash on delivery is not listed.",
-      "bodyHint": "{{count}} / {{max}} characters. Plain text only; never write a password or card details.",
+      "bodyHint": "Plain text only; never write a password or card details.",
       "submit": "Send request"
     },
     "issues": {
@@ -17907,7 +17911,6 @@
       "fromStaff": "{{name}} · Platform support",
       "reply": "Your reply",
       "replyPlaceholder": "E.g. I checked the setting; cash on delivery still does not show.",
-      "counter": "{{count}} / {{max}} characters",
       "send": "Send",
       "sent": "Your reply was sent",
       "close": "Close request",
@@ -18618,7 +18621,6 @@
       "answerTitle": "Answer the question",
       "answerLabel": "Your answer",
       "answerPlaceholder": "E.g. Hello, it is dishwasher safe; we recommend washing by hand.",
-      "length": "{{count}} characters (at least {{min}}, at most {{max}})",
       "contactWarning": "The answer contains {{kinds}}. Marketplaces forbid sending buyers elsewhere; it may be rejected.",
       "contact": {
         "phone": "a phone number",
@@ -18638,7 +18640,8 @@
       "eraseTitle": "Erase the question's text?",
       "eraseDescription": "The question's text, masked name and answer are erased for good (KVKK request). The question stays on the marketplace.",
       "erasedToast": "Question text erased.",
-      "empty": "No questions in this filter."
+      "empty": "No questions in this filter.",
+      "tooShort": "Write at least {{min}} characters."
     },
     "settlements": {
       "intro": "Read from Trendyol's settlement statement (daily and with Refresh). The commission and net are the marketplace's own figures; nothing is written to your books.",

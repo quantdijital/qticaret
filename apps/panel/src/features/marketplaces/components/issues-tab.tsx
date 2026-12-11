@@ -192,7 +192,7 @@ export function IssuesTab({
             </span>
           ) : null}
           {issue.text ? (
-            <blockquote className="border-l-2 pl-2 text-[13px] break-words whitespace-pre-wrap">
+            <blockquote className="rounded-md bg-muted/50 px-3 py-2 text-[13px] break-words whitespace-pre-wrap">
               <span className="sr-only">{t(`${I}.remoteText`)}: </span>
               {issue.text}
             </blockquote>
@@ -277,7 +277,7 @@ export function IssuesTab({
           </Button>
         }
       />
-      <div className="overflow-hidden rounded-lg border bg-card">
+      <div className="overflow-hidden rounded-xl border bg-card">
         <FilterTabs
           label={t(`${I}.stateLabel`)}
           value={status}

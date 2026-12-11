@@ -59,7 +59,7 @@ export function TranslationForm(props: FormProps) {
     return <p className="text-sm text-destructive-text">{errorText(t, failed.error)}</p>
   }
   if (parts.some((query) => !query.isSuccess) || !seo.data || !slugs.data) {
-    return <Skeleton className="h-72 w-full rounded-lg" />
+    return <Skeleton className="h-72 w-full rounded-xl" />
   }
   const stored: PartStored[] = screen.parts.map((part, index) => {
     const data = parts[index]?.data

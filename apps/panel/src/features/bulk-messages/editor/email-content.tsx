@@ -5,6 +5,7 @@ import { Controller, useWatch } from "react-hook-form"
 import type { UseFormReturn } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { Field } from "@qticaret/admin-ui/patterns/form-section"
+import { CountedField } from "@qticaret/admin-ui/patterns/field-counter"
 import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
 import { Input } from "@qticaret/admin-ui/ui/input"
 import { RichEditor } from "@/features/content/editor/rich-editor"
@@ -57,7 +58,7 @@ function LineField({
     <Field
       label={t(`${F}.${field}`)}
       htmlFor={id}
-      hint={`${t(`${F}.${field}Hint`)} ${t(`${F}.chars`, { used: formatCount(value.length), max: formatCount(max) })}`}
+      hint={t(`${F}.${field}Hint`)}
       error={error ? t(error, { limit: formatCount(max) }) : undefined}
       required={field === "subject" && locale === "tr"}
     >
@@ -68,14 +69,16 @@ function LineField({
           form.setValue(name, text, { shouldDirty: true, shouldValidate: true })
         }}
       >
-        <Input
-          placeholder={t(`bulkMessages.placeholders.${field}`)}
-          id={id}
-          maxLength={max}
-          className="pr-9"
-          aria-invalid={error ? true : undefined}
-          {...form.register(name)}
-        />
+        <CountedField count={value.length} max={max} beside>
+          <Input
+            placeholder={t(`bulkMessages.placeholders.${field}`)}
+            id={id}
+            maxLength={max}
+            className="pr-9"
+            aria-invalid={error ? true : undefined}
+            {...form.register(name)}
+          />
+        </CountedField>
       </TokenSlot>
     </Field>
   )

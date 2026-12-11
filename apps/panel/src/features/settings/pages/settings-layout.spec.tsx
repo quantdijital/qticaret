@@ -62,6 +62,16 @@ describe("Settings menu", () => {
     expect(shop).toHaveAttribute("aria-expanded", "false")
     expect(screen.queryByRole("link", { name: "Görünüm" })).toBeNull()
   })
+
+  // jsdom has no layout: this pins the classes that keep a banner over the page from making
+  // a short settings page scroll (the menu never sets the row's height) and hide its bar
+  it("never sets the page's height and scrolls without a bar", () => {
+    render(<SettingsLayout />)
+
+    const menu = screen.getByRole("navigation", { name: "Ayarlar" })
+    expect(menu).toHaveClass("lg:[contain:size]", "lg:self-stretch", "lg:scrollbar-none")
+    expect(menu).not.toHaveClass("lg:self-start")
+  })
 })
 
 describe("Settings home", () => {

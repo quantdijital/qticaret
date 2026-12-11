@@ -124,5 +124,5 @@ function Form({ saved }: { saved: ReturnsSettings }) {
  */
 export function ReturnsCard() {
   const query = useQuery(sectionQuery<ReturnsSettings>("returns"))
-  return query.data ? <Form saved={query.data.values} /> : <Skeleton className="h-64 rounded-lg" />
+  return query.data ? <Form saved={query.data.values} /> : <Skeleton className="h-64 rounded-xl" />
 }

@@ -26,7 +26,7 @@ export function ProductShortDescriptionCard({ product }: { product: ProductDetai
   const catalog = useQuery(productCatalogQuery(product.id))
   const save = useSaveCatalog(product.id)
   if (!catalog.data) {
-    return <Skeleton className="h-56 w-full rounded-lg" />
+    return <Skeleton className="h-56 w-full rounded-xl" />
   }
   return (
     <DocumentCard

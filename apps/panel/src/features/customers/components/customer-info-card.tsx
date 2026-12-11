@@ -234,7 +234,7 @@ export function CustomerInfoCard({ customer }: { customer: CustomerDetail }) {
   })
   return (
     <>
-      <section className="grid min-w-0 grid-cols-1 divide-y rounded-lg border bg-card text-card-foreground shadow-card md:grid-cols-3 md:divide-x md:divide-y-0">
+      <section className="grid min-w-0 grid-cols-1 divide-y rounded-xl border bg-card text-card-foreground shadow-card md:grid-cols-3 md:divide-x md:divide-y-0">
         <Contact
           customer={customer}
           {...(mayEdit

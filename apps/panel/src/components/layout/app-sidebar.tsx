@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { Link, useRouterState } from "@tanstack/react-router"
+import { useRouterState } from "@tanstack/react-router"
 import { useEffect, useRef } from "react"
 import { useTranslation } from "react-i18next"
 import {
@@ -11,71 +11,31 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
-  SidebarMenuBadge,
-  SidebarMenuButton,
-  SidebarMenuItem,
   SidebarRail,
+  SidebarSeparator,
   useSidebar,
 } from "@qticaret/admin-ui/ui/sidebar"
 import { pendingBadges, pendingQuery } from "@/features/dashboard/api/pending"
 import { tasksQuery } from "@/features/dashboard/api/tasks"
-import { formatCount } from "@qticaret/admin-ui/lib/format"
-import { cn } from "@qticaret/admin-ui/lib/utils"
-import { NAV_GROUPS, SETTINGS_ITEM, itemFor } from "./navigation"
-import type { NavItem } from "./navigation"
+import { NAV_GROUPS, SETTINGS_ITEM, childFor, itemFor } from "./navigation"
+import { NavLink, NavParent } from "./nav-entry"
+import { NavMorePill } from "./nav-more-pill"
+import { NavUser } from "./nav-user"
 import { StoreMark } from "./store-mark"
 import { useNavAccess } from "./use-nav-access"
+import { useOpenGroups } from "./use-open-groups"
+import { PeekHoldProvider, usePeek } from "./use-peek"
 
-// The active item: a raised surface, a brand-coloured icon and a marker bar
-const ITEM_CLASS = cn(
-  "relative h-9 gap-3 px-2.5 text-sidebar-foreground/90 [&>svg]:text-sidebar-muted-foreground",
-  "data-[active=true]:[&>svg]:text-sidebar-primary",
-  "before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-r-full before:bg-sidebar-primary before:opacity-0",
-  "data-[active=true]:before:opacity-100 group-data-[collapsible=icon]:before:hidden"
-)
-
-/** One menu item. On a phone the menu is a drawer: a choice closes it, so the page shows. */
-export function NavLink({
-  item,
-  active,
-  badge,
-}: {
-  item: NavItem
-  active: boolean
-  badge?: number | undefined
-}) {
-  const { t } = useTranslation()
-  const { setOpenMobile } = useSidebar()
-  const label = t(item.label)
-  return (
-    <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={active} tooltip={label} className={ITEM_CLASS}>
-        <Link
-          to={item.to}
-          onClick={() => {
-            setOpenMobile(false)
-          }}
-        >
-          <item.icon />
-          <span>{label}</span>
-        </Link>
-      </SidebarMenuButton>
-      {badge ? (
-        <SidebarMenuBadge className="top-2 rounded-full bg-sidebar-primary px-1.5 text-[11px] text-sidebar-primary-foreground peer-hover/menu-button:text-sidebar-primary-foreground peer-data-[active=true]/menu-button:text-sidebar-primary-foreground">
-          {formatCount(badge)}
-        </SidebarMenuBadge>
-      ) : null}
-    </SidebarMenuItem>
-  )
-}
-
-// A pointer sweeping across the menu does not open it; one stopping on it does, at once
-const PEEK_OPEN_MS = 50
-const PEEK_CLOSE_MS = 200
+export { NavLink } from "./nav-entry"
 
 /**
- * The menu. With `onPeek` (the "auto" behaviour) it opens over the page
- * while the pointer rests on it, and folds back once it leaves.
+ * The menu (the owner, 2026-12-11: "açıklayıcı ve kolay"): the shop on
+ * top, short groups of lines each with its icon, pages folding out under
+ * their item, the signed-in person at the foot. No scrollbar: a pill says
+ * how many lines are below. Folded to icons, the groups are thin lines and
+ * an item's pages open in a card beside its icon. With `onPeek` (the
+ * "auto" behaviour) it opens over the page while the pointer rests on it,
+ * and folds back once it leaves.
  */
 export function AppSidebar({
   peek = false,
@@ -85,9 +45,12 @@ export function AppSidebar({
   onPeek?: (open: boolean) => void
 }) {
   const { t } = useTranslation()
+  const { state } = useSidebar()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
-  // One item lit: Storefront settings, not Settings too, on its page
-  const active = itemFor(pathname)?.key
+  // One line lit: İade talepleri, not Siparişler too, on its page
+  const activeItem = itemFor(pathname)
+  const active = activeItem?.key
+  const activeChild = activeItem ? childFor(activeItem, pathname)?.key : undefined
   // What waits under an item: orders to ship, reviews and questions to approve, contact
   // messages not yet handled, sold-out stock (docs/06 "Dashboard")
   const { data: tasks } = useQuery(tasksQuery())
@@ -96,83 +59,104 @@ export function AppSidebar({
     ...pendingBadges(pending),
     orders: tasks?.to_ship,
   }
-  // An item behind a flag or a capability shows once both are known and allow it
+  // An item behind a flag or a capability shows once both are known and allow it;
+  // its pages hold its gate and their own
   const allowed = useNavAccess()
   const groups = NAV_GROUPS.map((group) => ({
     ...group,
-    items: group.items.filter(allowed),
+    items: group.items.filter(allowed).map((item) => ({
+      item,
+      pages: (item.children ?? []).filter(allowed),
+    })),
   })).filter((group) => group.items.length > 0)
-  const timer = useRef<number | undefined>(undefined)
-  useEffect(
-    () => () => {
-      window.clearTimeout(timer.current)
-    },
-    []
-  )
-  const hover = (open: boolean) => {
-    window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(
-      () => {
-        onPeek?.(open)
-      },
-      open ? PEEK_OPEN_MS : PEEK_CLOSE_MS
-    )
-  }
+  const [isOpen, setOpen] = useOpenGroups()
+  const content = useRef<HTMLDivElement | null>(null)
+  // Folded, the icons start at the top, wherever the open menu was scrolled to
+  useEffect(() => {
+    if (state === "collapsed" && content.current) {
+      content.current.scrollTop = 0
+    }
+  }, [state])
+  // Held open while its account menu or an item's card is open (their content is outside it)
+  const frame = useRef<HTMLDivElement | null>(null)
+  const hover = usePeek(onPeek, frame)
 
   return (
     <Sidebar
       collapsible="icon"
+      variant="inset"
       peek={peek}
       className="border-r-0"
-      {...(onPeek
-        ? {
-            onMouseEnter: () => {
-              hover(true)
-            },
-            onMouseLeave: () => {
-              hover(false)
-            },
-          }
-        : {})}
+      {...(onPeek ? { ref: frame, onMouseEnter: hover.enter, onMouseLeave: hover.leave } : {})}
     >
-      {/* Below the status bar in the store app, as the top bar (styles/globals.css --sat) */}
-      <SidebarHeader className="h-[calc(var(--layout-topbar-height)_+_var(--sat))] justify-center px-3 pt-[var(--sat)]">
-        <StoreMark />
-      </SidebarHeader>
-      {/* Folded, a menu taller than the window still scrolls to its last items; no bar in the icon strip (admin-ui theme/scrollbar.css) */}
-      <SidebarContent className="gap-0 px-1 pt-2 group-data-[collapsible=icon]:overflow-y-auto">
-        {/* A landmark screen readers list as the menu; `contents` keeps the sidebar's layout */}
-        <nav aria-label={t("nav.label")} className="contents">
-          {groups.map((group, index) => (
-            <SidebarGroup key={group.key ?? `main-${index}`} className="py-1.5">
-              {group.key ? (
-                // Collapsed, the label fades and slides over the item above it: it must not take its click
-                <SidebarGroupLabel className="h-7 text-[11px] font-medium tracking-wide text-sidebar-muted-foreground group-data-[collapsible=icon]:pointer-events-none">
-                  {t(`nav.groups.${group.key}`)}
-                </SidebarGroupLabel>
-              ) : null}
-              <SidebarGroupContent>
-                <SidebarMenu className="gap-0.5">
-                  {group.items.map((item) => (
-                    <NavLink
-                      key={item.key}
-                      item={item}
-                      active={item.key === active}
-                      badge={badges[item.key]}
-                    />
-                  ))}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-          ))}
-        </nav>
-      </SidebarContent>
-      <SidebarFooter className="gap-0.5 border-t border-sidebar-border px-3 pt-3 pb-[calc(0.75rem_+_var(--sab))]">
-        <SidebarMenu className="gap-0.5">
-          <NavLink item={SETTINGS_ITEM} active={active === SETTINGS_ITEM.key} />
-        </SidebarMenu>
-      </SidebarFooter>
-      <SidebarRail />
+      <PeekHoldProvider value={hover.hold}>
+        {/* Below the status bar in the store app, as the top bar (styles/globals.css --sat) */}
+        <SidebarHeader className="h-[calc(var(--layout-topbar-height)_+_var(--sat))] shrink-0 justify-center px-3 pt-[var(--sat)]">
+          <StoreMark />
+        </SidebarHeader>
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          {/* No scrollbar, open or folded (the owner, 2026-12-11): the pill below says what is out of sight */}
+          <SidebarContent
+            ref={content}
+            className="gap-0 px-1 pt-1 pb-2 group-data-[collapsible=icon]:overflow-y-auto"
+          >
+            {/* A landmark screen readers list as the menu; `contents` keeps the sidebar's layout */}
+            <nav aria-label={t("nav.label")} className="contents">
+              {groups.map((group, index) => (
+                <SidebarGroup key={group.key ?? `main-${index}`} className="py-1">
+                  {group.key ? (
+                    <>
+                      <SidebarGroupLabel className="h-7 text-[11px] font-medium tracking-wide text-sidebar-muted-foreground group-data-[collapsible=icon]:hidden">
+                        {t(`nav.groups.${group.key}`)}
+                      </SidebarGroupLabel>
+                      {/* Folded, a group's name is a thin line between the icons */}
+                      <SidebarSeparator
+                        aria-hidden="true"
+                        className="mx-1.5 mb-2 hidden group-data-[collapsible=icon]:block"
+                      />
+                    </>
+                  ) : null}
+                  <SidebarGroupContent>
+                    <SidebarMenu className="gap-0.5">
+                      {group.items.map(({ item, pages }) =>
+                        pages.length > 1 ? (
+                          <NavParent
+                            key={item.key}
+                            item={item}
+                            pages={pages}
+                            active={item.key === active}
+                            activeChild={item.key === active ? activeChild : undefined}
+                            open={isOpen(item.key, item.key === active)}
+                            onOpenChange={(open) => {
+                              setOpen(item.key, open)
+                            }}
+                            badge={badges[item.key]}
+                          />
+                        ) : (
+                          <NavLink
+                            key={item.key}
+                            item={item}
+                            active={item.key === active}
+                            badge={badges[item.key]}
+                          />
+                        )
+                      )}
+                    </SidebarMenu>
+                  </SidebarGroupContent>
+                </SidebarGroup>
+              ))}
+            </nav>
+          </SidebarContent>
+          <NavMorePill box={content} />
+        </div>
+        <SidebarFooter className="gap-1 px-3 pt-2 pb-[calc(0.25rem_+_var(--sab))]">
+          <SidebarMenu className="gap-0.5">
+            <NavLink item={SETTINGS_ITEM} active={active === SETTINGS_ITEM.key} />
+          </SidebarMenu>
+          <NavUser />
+        </SidebarFooter>
+        <SidebarRail />
+      </PeekHoldProvider>
     </Sidebar>
   )
 }

@@ -63,7 +63,7 @@ function LocationCard({
   const { t } = useTranslation()
   return (
     // On a phone the actions take a row of their own under the address
-    <li className="flex flex-wrap items-start gap-x-4 gap-y-3 rounded-lg border bg-card p-5 shadow-card">
+    <li className="flex flex-wrap items-start gap-x-4 gap-y-3 rounded-xl border bg-card p-5 shadow-card">
       <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted">
         <Warehouse className="size-5 text-muted-foreground" aria-hidden="true" />
       </span>

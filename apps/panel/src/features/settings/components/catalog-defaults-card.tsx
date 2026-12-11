@@ -188,6 +188,6 @@ export function CatalogDefaultsCard() {
   return query.data ? (
     <Form saved={query.data.values} shown={{ kinds, booking }} />
   ) : (
-    <Skeleton className="h-48 rounded-lg" />
+    <Skeleton className="h-48 rounded-xl" />
   )
 }

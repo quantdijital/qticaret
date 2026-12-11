@@ -1,4 +1,5 @@
 import { appearanceSection } from "../sections/appearance"
+import { parseStored } from "../sections/stored"
 
 const { patch } = appearanceSection
 
@@ -37,5 +38,43 @@ describe("appearance section: the surfaces' tone", () => {
 
   it("refuses a tone it does not know", () => {
     expect(patch.safeParse({ surface: "red" }).success).toBe(false)
+  })
+})
+
+describe("appearance section: the main buttons' fill", () => {
+  it("starts a new shop on ink buttons", () => {
+    expect(appearanceSection.defaults.button).toBe("ink")
+    expect(parseStored("appearance", undefined)).toMatchObject({ button: "ink" })
+  })
+
+  it.each(["ink", "brand"])("takes %s", (button) => {
+    expect(patch.safeParse({ button }).success).toBe(true)
+  })
+
+  it("refuses a fill it does not know", () => {
+    expect(patch.safeParse({ button: "red" }).success).toBe(false)
+  })
+
+  it("keeps the brand colour on the buttons of a shop that chose a colour of its own", () => {
+    expect(parseStored("appearance", { brand_color: "#b42318", radius: "soft" })).toMatchObject({
+      brand_color: "#b42318",
+      button: "brand",
+    })
+  })
+
+  it("gives the ink buttons to a saved look still on the default colour", () => {
+    expect(parseStored("appearance", { brand_color: "#2f6feb", mode: "dark" })).toMatchObject({
+      mode: "dark",
+      button: "ink",
+    })
+  })
+
+  it("leaves a saved choice as it is", () => {
+    expect(parseStored("appearance", { brand_color: "#b42318", button: "ink" })).toMatchObject({
+      button: "ink",
+    })
+    expect(parseStored("appearance", { brand_color: "#2f6feb", button: "brand" })).toMatchObject({
+      button: "brand",
+    })
   })
 })

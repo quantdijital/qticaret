@@ -17,7 +17,7 @@ function NoRolePage() {
         <AuthHeading title={t("staff.noRole.title")} subtitle={t("staff.noRole.text")} />
       </div>
       <Button
-        className="mt-8 w-full"
+        className="mt-6 w-full"
         variant="outline"
         onClick={() => {
           logout.mutate()

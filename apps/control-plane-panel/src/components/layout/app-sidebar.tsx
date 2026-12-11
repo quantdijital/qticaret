@@ -22,12 +22,10 @@ import { AttentionBadge } from "./attention-badge"
 import { activeKey, navFor } from "./navigation"
 import type { NavItem } from "./navigation"
 
-// The active item: a raised surface, a brand-coloured icon and a marker bar (the shop panel's)
+// The active item: a raised surface and a brand-coloured icon, no bar on its left edge
 const ITEM_CLASS = cn(
   "relative h-9 gap-3 px-2.5 text-sidebar-foreground/90 [&>svg]:text-sidebar-muted-foreground",
-  "data-[active=true]:[&>svg]:text-sidebar-primary",
-  "before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-r-full before:bg-sidebar-primary before:opacity-0",
-  "data-[active=true]:before:opacity-100 group-data-[collapsible=icon]:before:hidden"
+  "data-[active=true]:[&>svg]:text-sidebar-primary"
 )
 
 function NavEntry({ item, active }: { item: NavItem; active: boolean }) {
@@ -108,6 +106,7 @@ export function AppSidebar({
   return (
     <Sidebar
       collapsible="icon"
+      variant="inset"
       peek={peek}
       className="border-r-0"
       {...(onPeek

@@ -33,7 +33,7 @@ function PageSkeleton() {
       <span className="sr-only">{t("plan.loading")}</span>
       <PageGrid>
         <PageColumn span={8}>
-          <div className="flex flex-col gap-5 rounded-lg border bg-card p-6 shadow-card">
+          <div className="flex flex-col gap-5 rounded-xl border bg-card p-6 shadow-card">
             <div className="flex items-center gap-3">
               <Skeleton className="size-10 rounded-md" />
               <Skeleton className="h-8 w-40" />
@@ -54,7 +54,7 @@ function PageSkeleton() {
           </div>
         </PageColumn>
         <PageColumn span={4}>
-          <div className="flex flex-col gap-4 rounded-lg border bg-card p-5 shadow-card">
+          <div className="flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-card">
             <Skeleton className="h-6 w-32" />
             <Skeleton className="h-20 w-full rounded-md" />
             <Skeleton className="h-5 w-36" />
@@ -70,7 +70,7 @@ function PageSkeleton() {
           {Array.from({ length: group.count }, (_, index) => (
             <div
               key={index}
-              className="flex flex-col gap-3 rounded-lg border bg-card p-4 shadow-card"
+              className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-card"
             >
               <Skeleton className="h-7 w-28" />
               <Skeleton className="h-8 w-24" />

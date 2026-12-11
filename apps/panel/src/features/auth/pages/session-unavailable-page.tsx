@@ -20,7 +20,7 @@ export function SessionUnavailablePage({ reason }: { reason: SessionUnavailableE
         <AuthHeading title={t(`session.${reason}.title`)} subtitle={t(`session.${reason}.text`)} />
       </div>
       <Button
-        className="mt-8 w-full"
+        className="mt-6 w-full"
         variant="outline"
         onClick={() => {
           void router.invalidate()

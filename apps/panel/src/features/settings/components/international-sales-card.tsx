@@ -259,7 +259,7 @@ export function InternationalSalesCard() {
       {section.data && ready !== undefined ? (
         <Form saved={section.data.values} ready={ready} />
       ) : (
-        <Skeleton className="h-64 rounded-lg" />
+        <Skeleton className="h-64 rounded-xl" />
       )}
     </SectionCard>
   )

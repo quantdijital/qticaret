@@ -35,16 +35,18 @@ export function NotificationBell() {
         <Button
           variant="ghost"
           size="icon"
-          className="relative size-9"
+          className="relative size-8 text-muted-foreground hover:text-foreground"
           aria-label={
             unread > 0 ? t("notifications.openUnread", { count: unread }) : t("notifications.open")
           }
         >
           <Bell />
+          {/* A dot keeps the top bar quiet; the count is in the button's name */}
           {unread > 0 ? (
-            <span className="absolute top-1 right-1 flex min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] leading-4 font-semibold text-destructive-foreground">
-              {unread > 9 ? "9+" : unread}
-            </span>
+            <span
+              aria-hidden="true"
+              className="absolute top-1.5 right-1.5 size-2 rounded-full bg-destructive ring-2 ring-card"
+            />
           ) : null}
         </Button>
       </PopoverTrigger>

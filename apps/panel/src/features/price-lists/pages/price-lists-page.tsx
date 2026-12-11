@@ -12,7 +12,6 @@ import { Button } from "@qticaret/admin-ui/ui/button"
 import { priceListsQuery } from "@/features/price-lists/api/price-lists"
 import type { PriceList } from "@/features/price-lists/api/price-lists"
 import { ListBadge } from "@/features/price-lists/components/list-badge"
-import { PromotionsNav } from "@/features/promotions/components/promotions-nav"
 import { listSchedule, valuesOf } from "@/features/price-lists/form"
 import { errorText } from "@/lib/errors"
 import { formatCount, formatDate } from "@qticaret/admin-ui/lib/format"
@@ -117,12 +116,11 @@ export function PriceListsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title={t("nav.promotions")}
+        title={t("priceLists.sectionPriceLists")}
         description={t("priceLists.description")}
         action={add}
       />
-      <PromotionsNav />
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         <FilterTabs
           label={t("priceLists.views")}
           value={tab}

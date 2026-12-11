@@ -2,6 +2,7 @@ import { useId, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import { FormDialog } from "@qticaret/admin-ui/patterns/form-dialog"
+import { CountedField } from "@qticaret/admin-ui/patterns/field-counter"
 import { Label } from "@qticaret/admin-ui/ui/label"
 import { Textarea } from "@qticaret/admin-ui/ui/textarea"
 import type { MarketplaceChannel } from "@/features/marketplaces/channels"
@@ -71,25 +72,22 @@ export function AnswerDialog({
     >
       <div className="flex flex-col gap-2">
         <Label htmlFor={id}>{t(`${P}.answerLabel`)}</Label>
-        <Textarea
-          id={id}
-          rows={6}
-          value={text}
-          maxLength={max + 200}
-          placeholder={t(`${P}.answerPlaceholder`)}
-          onChange={(event) => {
-            setText(event.target.value)
-          }}
-        />
-        <p
-          className={
-            length > max || (length > 0 && length < min)
-              ? "text-xs text-destructive-text"
-              : "text-xs text-muted-foreground"
-          }
-        >
-          {t(`${P}.length`, { count: length, min, max })}
-        </p>
+        <CountedField count={length} max={max}>
+          <Textarea
+            id={id}
+            rows={6}
+            value={text}
+            maxLength={max + 200}
+            placeholder={t(`${P}.answerPlaceholder`)}
+            onChange={(event) => {
+              setText(event.target.value)
+            }}
+          />
+        </CountedField>
+        {/* The counter says the most; only a text short of the least needs words */}
+        {length > 0 && length < min ? (
+          <p className="-mt-0.5 text-xs text-destructive-text">{t(`${P}.tooShort`, { min })}</p>
+        ) : null}
         {warnings.length > 0 ? (
           <p className="text-xs text-warning-text" role="status">
             {t(`${P}.contactWarning`, {

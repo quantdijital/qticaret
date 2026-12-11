@@ -7,6 +7,8 @@
  */
 @import "./theme/tokens.css";
 @import "./theme/scrollbar.css";
+@import "./theme/page-fill.css";
+@import "./theme/panels.css";
 @import "./theme/ai.css";
 
 /* The package's own classes (components, patterns, charts) are generated too */
@@ -27,6 +29,10 @@
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-text: var(--primary-text);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-text: var(--brand-text);
+  --color-brand-soft: var(--brand-soft);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -88,9 +94,11 @@
 
   --shadow-overlay: var(--shadow-overlay);
   --shadow-card: var(--shadow-card);
-  /* docs/18 §4: the primitives' own scale reads the two theme shadows, light and dark alike */
+  --shadow-button: var(--shadow-button);
+  /* docs/18 §4: the primitives' scale reads the theme's steps, light and dark alike: a card or
+     field rests on `xs`, a lifted control on `sm`, anything floating on the overlay shadow */
   --shadow-xs: var(--shadow-card);
-  --shadow-sm: var(--shadow-card);
+  --shadow-sm: var(--shadow-raised);
   --shadow-md: var(--shadow-overlay);
   --shadow-lg: var(--shadow-overlay);
   --shadow-xl: var(--shadow-overlay);
@@ -103,10 +111,6 @@
 
   html {
     font-family: var(--font-sans);
-    /* Inter's open digits and tabular numbers for amounts and tables */
-    font-feature-settings:
-      "cv11" 1,
-      "ss01" 1;
   }
 
   body {

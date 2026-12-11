@@ -70,7 +70,7 @@ function PriceListForm({ existing }: { existing: PriceList | null }) {
           </PageColumn>
           <PageColumn span={4} sticky>
             {existing ? null : (
-              <p className="rounded-lg border bg-card px-4 py-3 text-[13px] text-muted-foreground shadow-card">
+              <p className="rounded-xl border bg-card px-4 py-3 text-[13px] text-muted-foreground shadow-card">
                 {t("priceLists.form.productsAfter")}
               </p>
             )}
@@ -175,7 +175,7 @@ export function PriceListPage() {
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("common.loading")} back={back} />
-        <Skeleton className="h-96 rounded-lg" />
+        <Skeleton className="h-96 rounded-xl" />
       </div>
     )
   }
