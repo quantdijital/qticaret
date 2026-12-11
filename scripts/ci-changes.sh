@@ -105,8 +105,8 @@ if [ "$ref" = "dev" ] || [ "$ref" = "main" ]; then
   full "branch $ref"
 fi
 
-git rev-parse --verify --quiet origin/dev >/dev/null || full "dev not fetched"
-base="$(git merge-base HEAD origin/dev)" || full "no merge base with dev"
+git rev-parse --verify --quiet origin/oguzhan/ci-deneme-taban >/dev/null || full "dev not fetched"
+base="$(git merge-base HEAD origin/oguzhan/ci-deneme-taban)" || full "no merge base with dev"
 files="$(changed "$base")"
 [ -z "$files" ] && full "no changed files"
 
