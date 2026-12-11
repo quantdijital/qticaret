@@ -170,7 +170,7 @@
     "back": "Geri",
     "unconfigured": "Uygulamanın giriş adresi ayarlanmamış.",
     "rateLimited": "Çok fazla deneme yapıldı; biraz sonra yeniden deneyin.",
-    "shopLine": "Mağaza: {{name}}",
+    "shopCode": "Mağaza kodu",
     "change": "Mağaza değiştir",
     "menuLabel": "Mağazalar",
     "menuAdd": "Mağaza ekle"

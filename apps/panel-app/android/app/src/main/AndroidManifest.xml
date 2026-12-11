@@ -33,9 +33,14 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+
+        <!-- Google's ready-made barcode scanner (Play services): no camera permission -->
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui"/>
     </application>
 
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- App lock with the fingerprint or face (@aparajita/capacitor-biometric-auth) -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 </manifest>

@@ -170,7 +170,7 @@
     "back": "Back",
     "unconfigured": "The app's entry address is not set.",
     "rateLimited": "Too many attempts; try again a little later.",
-    "shopLine": "Shop: {{name}}",
+    "shopCode": "Shop code",
     "change": "Change shop",
     "menuLabel": "Shops",
     "menuAdd": "Add shop"

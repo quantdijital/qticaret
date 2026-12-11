@@ -209,7 +209,7 @@ Dashboard, Siparişler (aşama sekmeleri + detay: kargoya ver, teslim edildi, ta
 - Aynı panel kodu iki derlemeyle çıkar: **web** (varsayılan, bugünkü gibi aynı köken + çerez) ve **app** (`pnpm --filter @qticaret/panel build:app`, Capacitor kabuğu `apps/panel-app`). Fark tek yerde: `apps/panel/src/lib/connection.ts`. Ham `fetch`/adres/indirme yazan her kod `apiFetch`, `apiUrl`, `apiOrigin`, `openDownload` kullanır; `window.location.origin` ya da çıplak `fetch("/admin/...")` yeni kodda yazılmaz.
 - Uygulamada giriş: e-posta → üst panelden tek kullanımlık kod → mağaza listesi → mağazanın kendi girişi (şifre + 2FA; Turnstile yok, iş kanıtı) → uygulama oturumu. Seçilen mağazalar cihazda hatırlanır; hesap menüsünde **Mağazalar** altında diğer mağazalar ve **Mağaza ekle** görünür. Mağaza değişince uygulama baştan açılır.
 - Belirteçler yalnız Keychain/Keystore'da (`lib/app/secure-storage.ts`); erişim belirteci süresi bitmeden ve 401'de tek uçuşta yenilenir (`lib/app/tokens.ts`). Çıkış sunucudaki oturumu da bitirir.
-- Yerel özellikler (push, barkod, Face ID) ayrı PR'larda; derleme ve imza notları `apps/panel-app/README.md`.
+- Yerel özellikler: barkod ve Face ID eklentileri `apps/panel-app`te kurulu, ekranları ayrı PR; push ayrı PR (FCM topic yok, dokunuşta yalnız `/` ile başlayan panel yolu). Derleme, imza ve dağıtım (yalnız Türkiye, başta yalnız iPhone) notları `apps/panel-app/README.md`.
 
 ## Kontrol listesi (her panel PR'ı)
 - [ ] docs/18 §9 listesi: yalnızca token, kara liste yok, tek birincil eylem, üç durum, sözlük, klavye/axe, mobil, açık/koyu

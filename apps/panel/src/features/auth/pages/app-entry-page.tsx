@@ -8,6 +8,7 @@ import { Label } from "@qticaret/admin-ui/ui/label"
 import { ENTRY_CODE_INVALID, entryShops, requestEntryCode } from "@/features/auth/api/app-entry"
 import type { EntryFailure } from "@/features/auth/api/app-entry"
 import { AuthHeading, AuthShell } from "@/features/auth/components/auth-shell"
+import { ShopIdentity } from "@/features/auth/components/shop-identity"
 import { rememberShops, rememberedShops } from "@/lib/app/shops"
 import type { AppShop } from "@/lib/app/shops"
 import { switchShop } from "@/lib/app/switch"
@@ -71,12 +72,7 @@ export function AppEntryPage({ onBack }: { onBack?: () => void }) {
                   }}
                 >
                   <Store aria-hidden />
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate font-medium">{shop.name}</span>
-                    <span className="truncate text-xs text-muted-foreground">
-                      {new URL(shop.panel_url).host}
-                    </span>
-                  </span>
+                  <ShopIdentity shop={shop} />
                   <ChevronRight aria-hidden />
                 </Button>
               </li>

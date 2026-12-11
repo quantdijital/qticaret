@@ -2,6 +2,7 @@ import { Store } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@qticaret/admin-ui/ui/button"
+import { ShopIdentity } from "@/features/auth/components/shop-identity"
 import { currentAppShop } from "@/lib/connection"
 import { AppEntryPage } from "./app-entry-page"
 import { LoginPage } from "./login-page"
@@ -33,9 +34,7 @@ export function AppLoginPage() {
       shopLine={
         <div className="mt-4 flex items-center gap-2 rounded-md border px-3 py-2 text-sm">
           <Store className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-          <span className="min-w-0 flex-1 truncate">
-            {t("appEntry.shopLine", { name: shop.name })}
-          </span>
+          <ShopIdentity shop={shop} />
           <Button
             variant="link"
             className="h-auto px-0 text-[13px]"
