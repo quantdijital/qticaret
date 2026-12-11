@@ -131,7 +131,7 @@ describe("POST /internal/control-plane/app-sign-in", () => {
   })
 
   it("keeps the shop's 2FA challenge and says the app will be asked for the code", async () => {
-    const { status, body } = await call({ success: false, mfaChallenge: CHALLENGE })
+    const { status, body } = await call({ success: true, mfaChallenge: CHALLENGE })
 
     expect(status).toBe(200)
     expect(body["mfa_required"]).toBe(true)
@@ -159,7 +159,7 @@ describe("POST /internal/control-plane/app-sign-in", () => {
   it("asks no code where 2FA is off (a developer's machine)", async () => {
     mfaAvailable.mockReturnValue(false)
 
-    const { body } = await call({ success: false, mfaChallenge: CHALLENGE })
+    const { body } = await call({ success: true, mfaChallenge: CHALLENGE })
 
     expect(body["mfa_required"]).toBe(false)
   })
@@ -170,13 +170,21 @@ describe("POST /internal/control-plane/app-sign-in", () => {
       success: true,
       authIdentity: { id: "authid_2", app_metadata: { customer_id: "cus_1" } },
     })
-    const challengedCustomer = await call({ success: false, mfaChallenge: CHALLENGE }, [
+    const challengedCustomer = await call({ success: true, mfaChallenge: CHALLENGE }, [
       { id: "authid_1", app_metadata: {} },
     ])
+    // A challenge beside a failure is no proof of the password (security review D3)
+    const failedWithChallenge = await call({ success: false, mfaChallenge: CHALLENGE })
     staffStanding.mockResolvedValue("not_staff")
     const noRole = await call({ success: true, authIdentity: STAFF })
 
-    for (const miss of [wrongPassword, customerOnly, challengedCustomer, noRole]) {
+    for (const miss of [
+      wrongPassword,
+      customerOnly,
+      challengedCustomer,
+      failedWithChallenge,
+      noRole,
+    ]) {
       expect([miss.status, miss.body]).toEqual([401, expect.objectContaining(FAILED)])
       expect(miss.body["handoff"]).toBeUndefined()
     }

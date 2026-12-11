@@ -12,6 +12,7 @@ import { CP_RATE_LIMIT_PROFILES } from "../../lib/rate-limit-profiles"
 import { withActiveSigner } from "../../lib/vault/signing"
 import { CP_AUDIT_MODULE } from "../../modules/cp-audit"
 import type CpAuditModuleService from "../../modules/cp-audit/service"
+import { APP_ENTRY_PROOF_HEADER, requireAppEntryProof } from "./app-entry-proof"
 import { keyed } from "./caller"
 import { rateLimit } from "./rate-limit"
 import { loggerOf, rejectRequest } from "./request"
@@ -72,7 +73,7 @@ export function appEntryGate(
     }
     if (req.method === "OPTIONS") {
       res.setHeader("Access-Control-Allow-Methods", "POST")
-      res.setHeader("Access-Control-Allow-Headers", "content-type")
+      res.setHeader("Access-Control-Allow-Headers", `content-type, ${APP_ENTRY_PROOF_HEADER}`)
       res.setHeader("Access-Control-Max-Age", String(PREFLIGHT_MAX_AGE_S))
       res.status(204).end()
       return
@@ -88,13 +89,15 @@ export function appEntryEmailOf(req: MedusaRequest): string | undefined {
 }
 
 /**
- * The gate's middlewares, in order: the switch and CORS, then the limits
- * (adr/0094 Ek 2026-12-11b): per address (20 in 15 minutes) and per e-mail
- * from every address (10 an hour, 30 a day), counted for every request
- * whether or not the address is anyone's: a 429 only staff addresses reach
- * would tell them apart. They bound password guessing at the gate on top of
- * each shop's own lockout; a store that fails refuses (503), never lets a
- * try through uncounted (PR #746 review).
+ * The gate's middlewares, in order: the switch and CORS, the limit per
+ * address (20 in 15 minutes), the proof of work (app-entry-proof.ts), then
+ * the limits per e-mail from every address (10 an hour, 30 a day; adr/0094
+ * Ek 2026-12-11b), counted for every proven request whether or not the
+ * address is anyone's: a 429 only staff addresses reach would tell them
+ * apart. They bound password guessing at the gate on top of each shop's
+ * own lockout; a store that fails refuses (503), never lets a try through
+ * uncounted (PR #746 review). The proof comes before the e-mail limits so
+ * that spending a stranger's tries costs work too.
  */
 const perEmail = { identity: appEntryEmailOf, failClosed: true }
 
@@ -106,6 +109,7 @@ export const APP_ENTRY_ROUTE_MIDDLEWARES = [
     methods: ["POST" as const],
     middlewares: [
       rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_sign_in, { failClosed: true }),
+      requireAppEntryProof(),
       rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_sign_in_email, perEmail),
       rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_sign_in_email_daily, perEmail),
     ],

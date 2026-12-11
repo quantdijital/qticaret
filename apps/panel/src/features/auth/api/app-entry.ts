@@ -1,6 +1,8 @@
 import { APP_ENTRY_PATHS, APP_ENTRY_SIGN_IN_FAILED } from "@qticaret/types/control-plane"
 import type { AppEntrySignedInShop } from "@qticaret/types/control-plane"
 import { shopOrigin } from "@/lib/app/shops"
+import { challengeHeader, solveChallenge } from "@/lib/challenge"
+import type { Challenge } from "@/lib/challenge"
 import { answerKey } from "./gated-post"
 
 /**
@@ -42,25 +44,42 @@ export function entryBase(configured = import.meta.env.VITE_APP_ENTRY_URL): stri
   }
 }
 
+// The gate asks one proof per request; a second ask means the first did not count
+const MAX_PROOFS = 2
+
+/**
+ * A gate request: the gate first asks a proof of work (428 with a
+ * challenge, security review H1), solved here and sent again in
+ * `X-Challenge`.
+ */
 async function post<T>(path: string, body: unknown, fetcher: typeof fetch): Promise<T> {
   const base = entryBase()
   if (!base) {
     throw new EntryFailure(0, "app.entry_unconfigured")
   }
-  const response = await fetcher(`${base}${path}`, {
-    method: "POST",
-    credentials: "omit",
-    headers: { "content-type": "application/json", accept: "application/json" },
-    body: JSON.stringify(body),
-  })
-  const answer = (await response.json().catch(() => ({}))) as T & {
-    message?: unknown
-    code?: unknown
+  let proof: Record<string, string> = {}
+  for (let round = 0; ; round++) {
+    const response = await fetcher(`${base}${path}`, {
+      method: "POST",
+      credentials: "omit",
+      headers: { "content-type": "application/json", accept: "application/json", ...proof },
+      body: JSON.stringify(body),
+    })
+    const answer = (await response.json().catch(() => ({}))) as T & {
+      message?: unknown
+      code?: unknown
+      challenge?: Challenge
+    }
+    if (response.status === 428 && answer.challenge && round < MAX_PROOFS) {
+      const nonce = await solveChallenge(answer.challenge)
+      proof = challengeHeader(answer.challenge.token, nonce)
+      continue
+    }
+    if (!response.ok) {
+      throw new EntryFailure(response.status, answerKey(answer))
+    }
+    return answer
   }
-  if (!response.ok) {
-    throw new EntryFailure(response.status, answerKey(answer))
-  }
-  return answer
 }
 
 const isSignedInShop = (value: unknown): value is Candidate => {

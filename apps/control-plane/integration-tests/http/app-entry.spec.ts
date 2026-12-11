@@ -7,9 +7,10 @@ import {
   MemoryNonceStore,
   parsePublicKeys,
   signRequest,
+  solveChallenge,
   verifySignedRequest,
 } from "@qticaret/server-kit"
-import type { Ed25519Signer } from "@qticaret/server-kit"
+import type { Challenge, Ed25519Signer } from "@qticaret/server-kit"
 import {
   APP_ENTRY_PATHS,
   APP_ENTRY_SIGN_IN_FAILED,
@@ -163,15 +164,32 @@ medusaIntegrationTestRunner({
       headers: Record<string, string> = signedPut(shop, body)
     ) => http.put<{ message?: string }>(DIRECTORY, body, { ...anyStatus, headers })
 
-    const signIn = async (email: string, password = PASSWORD, origin?: string) => {
-      const startedAt = Date.now()
-      const answer = await http.post<SignInAnswer>(
+    /**
+     * A gate request as the app sends it: the first answer asks a proof of
+     * work (428, a challenge bound to this client), solved and sent again;
+     * `ms` times the proven request alone.
+     */
+    const provenPost = async (body: unknown, headers: Record<string, string> = {}) => {
+      const first = await http.post<SignInAnswer & { challenge?: Challenge }>(
         APP_ENTRY_PATHS.signIn,
-        { email, password },
-        { ...anyStatus, headers: origin === undefined ? {} : { origin } }
+        body,
+        { ...anyStatus, headers }
       )
-      return { ...answer, ms: Date.now() - startedAt }
+      const challenge = first.data.challenge
+      if (first.status !== 428 || !challenge) {
+        return { ...first, ms: 0, asked: false }
+      }
+      const proof = `${challenge.token}.${solveChallenge(challenge.salt, challenge.bits)}`
+      const startedAt = Date.now()
+      const answer = await http.post<SignInAnswer>(APP_ENTRY_PATHS.signIn, body, {
+        ...anyStatus,
+        headers: { ...headers, "x-challenge": proof },
+      })
+      return { ...answer, ms: Date.now() - startedAt, asked: true }
     }
+
+    const signIn = (email: string, password = PASSWORD, origin?: string) =>
+      provenPost({ email, password }, origin === undefined ? {} : { origin })
 
     /** The gate's audit rows (written after the answer): waits up to three seconds for `count`. */
     const rowsOnce = async (action: string, email: string, count: number) => {
@@ -252,6 +270,14 @@ medusaIntegrationTestRunner({
         const typed = shop === second ? email.toUpperCase() : email
         expect((await report(shop, reportBody(shop.id, [typed]))).status).toBe(200)
       }
+      // An address already another shop's staff is counted in the report's audit row
+      const updates = async (tenantId: string) =>
+        (await auditRows(getContainer(), {
+          action: "cp.staff_directory.updated",
+          resource_id: tenantId,
+        })) as unknown as { changes: { shared?: number } }[]
+      expect((await updates(first.id))[0]?.changes.shared).toBe(0)
+      expect((await updates(third.id))[0]?.changes.shared).toBe(1)
       const answer = await signIn(email)
       expect(answer.status).toBe(200)
       const byCode = new Map(answer.data.shops?.map((row) => [row.code, row.mfa_required]))
@@ -290,8 +316,43 @@ medusaIntegrationTestRunner({
         { email, password: "" },
         { email, password: "x", extra: 1 },
       ]) {
-        expect((await http.post(APP_ENTRY_PATHS.signIn, body, anyStatus)).status).toBe(400)
+        expect((await provenPost(body)).status).toBe(400)
       }
+    })
+
+    it("asks a proof of work first, bound to the client and good once", async () => {
+      const shop = await openShop(9283)
+      const email = freshEmail("kanit")
+      behaviour.set(shop.id, "yes")
+      expect((await report(shop, reportBody(shop.id, [email]))).status).toBe(200)
+      asked.length = 0
+      const body = { email, password: PASSWORD }
+
+      const bare = await http.post<{ message?: string; challenge?: Challenge }>(
+        APP_ENTRY_PATHS.signIn,
+        body,
+        anyStatus
+      )
+      expect([bare.status, bare.data.message]).toEqual([428, "fraud.challenge_required"])
+      expect(bare.data.challenge?.bits).toBe(21)
+      if (!bare.data.challenge) {
+        throw new Error("no challenge asked")
+      }
+      const challenge = bare.data.challenge
+      const proof = `${challenge.token}.${solveChallenge(challenge.salt, challenge.bits)}`
+      const send = (value: string) =>
+        http.post<SignInAnswer>(APP_ENTRY_PATHS.signIn, body, {
+          ...anyStatus,
+          headers: { "x-challenge": value },
+        })
+
+      // Nothing was asked of any shop before the proof
+      expect(asked).toHaveLength(0)
+      expect((await send(`${challenge.token}.0`)).status).toBe(428)
+      expect((await send(proof)).status).toBe(200)
+      // Once only
+      expect((await send(proof)).status).toBe(428)
+      expect(asked).toHaveLength(1)
     })
 
     it("stops asking a shop once its next report leaves the address out", async () => {
@@ -318,11 +379,12 @@ medusaIntegrationTestRunner({
         headers: {
           origin: APP_ORIGINS[0],
           "access-control-request-method": "POST",
-          "access-control-request-headers": "content-type",
+          "access-control-request-headers": "content-type, x-challenge",
         },
       })
       expect(preflight.status).toBe(204)
       expect(preflight.headers["access-control-allow-origin"]).toBe(APP_ORIGINS[0])
+      expect(preflight.headers["access-control-allow-headers"]).toContain("x-challenge")
 
       for (const origin of ["https://evil.example", "null", "http://localhost"]) {
         const refused = await signIn(email, PASSWORD, origin)

@@ -52,8 +52,9 @@ async function proveLogin(
     body: { email: body.email, password: body.password },
   })
   // With 2FA on, Medusa answers the right password with `success`, the identity
-  // and a challenge together (`applyMfaRequirement_`): a challenge always wins
-  const challenge = result.mfaChallenge
+  // and a challenge together (`applyMfaRequirement_`): a challenge always wins; one
+  // beside a failure is never taken for a right password
+  const challenge = result.success ? result.mfaChallenge : undefined
   let identityId: string | undefined
   let userId: string | null = null
   if (result.success && result.authIdentity) {

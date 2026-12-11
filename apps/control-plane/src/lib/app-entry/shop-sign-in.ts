@@ -3,6 +3,7 @@ import type { Ed25519Signer } from "@qticaret/server-kit"
 import { SHOP_APP_SIGN_IN_PATH, STAFF_APP_HANDOFF } from "@qticaret/types/control-plane"
 import { pushTargetProblem } from "../fleet/push-target"
 import type { PushPolicy } from "../fleet/push-target"
+import { readCapped } from "../read-capped"
 import type { EntryTarget } from "./shops"
 
 /**
@@ -105,6 +106,12 @@ const refusalOf = (raw: string): string | null => {
 }
 
 /** One shop asked; never throws. */
+/** The shop's answer as text, read no further than its cap (a larger one: null). */
+const answerText = async (response: Response): Promise<string | null> => {
+  const bytes = await readCapped(response, ANSWER_MAX_BYTES).catch(() => null)
+  return bytes === null ? null : bytes.toString("utf8")
+}
+
 export async function askShop(call: SignedShopCall, fetcher: Fetch = fetch): Promise<ShopAnswer> {
   if (call.url === null) {
     return { outcome: "error", reason: call.problem ?? "no_target" }
@@ -128,8 +135,8 @@ export async function askShop(call: SignedShopCall, fetcher: Fetch = fetch): Pro
   }
   if (response.status === 401) {
     // The member's "no", told apart from a signature the shop refused (a key or clock to fix)
-    const text = await response.text().catch(() => "")
-    return refusalOf(text) === SHOP_SIGN_IN_FAILED
+    const text = await answerText(response)
+    return text !== null && refusalOf(text) === SHOP_SIGN_IN_FAILED
       ? { outcome: "refused" }
       : { outcome: "error", reason: "signature_refused" }
   }
@@ -137,7 +144,7 @@ export async function askShop(call: SignedShopCall, fetcher: Fetch = fetch): Pro
     await response.body?.cancel().catch(() => undefined)
     return { outcome: "error", reason: `http_${String(response.status)}` }
   }
-  const text = await response.text().catch(() => "")
-  const answer = text.length <= ANSWER_MAX_BYTES ? signedInOf(text) : null
+  const text = await answerText(response)
+  const answer = text === null ? null : signedInOf(text)
   return answer ? { outcome: "signed_in", ...answer } : { outcome: "error", reason: "malformed" }
 }

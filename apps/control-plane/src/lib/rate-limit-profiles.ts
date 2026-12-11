@@ -52,8 +52,9 @@ export const CP_RATE_LIMIT_PROFILES = {
   app_entry_sign_in: { name: "cp_app_entry_sign_in", perIp: { max: 20, windowMs: 15 * MINUTE } },
   // …and per e-mail from every address, ten an hour and thirty a day: a guesser spread over many
   // addresses meets this before any shop's lockout. Counted for every request, never only for
-  // staff addresses (a 429 only they reach would tell them apart). Spending a stranger's tries
-  // only delays their app sign-in; their web panel and open sessions are untouched (adr/0094 §7)
+  // staff addresses (a 429 only they reach would tell them apart). Each try costs a proof of work
+  // first (app-entry-proof.ts); the tries also count in each shop's own lockout, so spending a
+  // stranger's delays their web panel sign-in too; open sessions are untouched (adr/0094 Ek b §2)
   app_entry_sign_in_email: {
     name: "cp_app_entry_sign_in_email",
     perIdentityAnyIp: { max: 10, windowMs: HOUR },
