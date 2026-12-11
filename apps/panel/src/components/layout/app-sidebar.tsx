@@ -17,7 +17,8 @@ import {
 } from "@qticaret/admin-ui/ui/sidebar"
 import { pendingBadges, pendingQuery } from "@/features/dashboard/api/pending"
 import { tasksQuery } from "@/features/dashboard/api/tasks"
-import { NAV_GROUPS, SETTINGS_ITEM, childFor, itemFor } from "./navigation"
+import { useExtensionAttention } from "@/features/extensions/use-extensions"
+import { EXTENSIONS_ITEM, FOOTER_ITEMS, NAV_GROUPS, childFor, itemFor } from "./navigation"
 import { NavLink, NavParent } from "./nav-entry"
 import { NavMorePill } from "./nav-more-pill"
 import { NavUser } from "./nav-user"
@@ -55,9 +56,12 @@ export function AppSidebar({
   // messages not yet handled, sold-out stock (docs/06 "Dashboard")
   const { data: tasks } = useQuery(tasksQuery())
   const { data: pending } = useQuery(pendingQuery())
+  // Eklentiler: how many need the shop (an account to finish, barcodes running out)
+  const waiting = useExtensionAttention()
   const badges: Record<string, number | undefined> = {
     ...pendingBadges(pending),
     orders: tasks?.to_ship,
+    [EXTENSIONS_ITEM.key]: waiting,
   }
   // An item behind a flag or a capability shows once both are known and allow it;
   // its pages hold its gate and their own
@@ -151,7 +155,14 @@ export function AppSidebar({
         </div>
         <SidebarFooter className="gap-1 px-3 pt-2 pb-[calc(0.25rem_+_var(--sab))]">
           <SidebarMenu className="gap-0.5">
-            <NavLink item={SETTINGS_ITEM} active={active === SETTINGS_ITEM.key} />
+            {FOOTER_ITEMS.filter(allowed).map((item) => (
+              <NavLink
+                key={item.key}
+                item={item}
+                active={active === item.key}
+                badge={badges[item.key]}
+              />
+            ))}
           </SidebarMenu>
           <NavUser />
         </SidebarFooter>

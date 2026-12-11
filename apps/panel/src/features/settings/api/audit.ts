@@ -76,6 +76,20 @@ export const auditQuery = (search: AuditSearch, page: number) =>
     placeholderData: keepPreviousData,
   })
 
+/**
+ * One thing's last changes (a flag, a provider account, a settings
+ * section), newest first: `resource_type` and `resource_id` as the log
+ * names them (`feature` + `catalog.booking`).
+ */
+export const resourceAuditQuery = (type: string, id: string, limit = 3) =>
+  queryOptions({
+    queryKey: ["settings", "audit", "resource", type, id, limit],
+    queryFn: () =>
+      sdk.client.fetch<{ audit_entries: AuditEntry[]; count: number }>("/admin/audit-log", {
+        query: { limit, offset: 0, kind: "mutation", resource_type: type, resource_id: id },
+      }),
+  })
+
 /** The kinds of thing the log has entries for, for the resource filter. */
 export const auditResourceTypesQuery = () =>
   queryOptions({

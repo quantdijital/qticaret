@@ -70,6 +70,21 @@ describe("the menu on a phone (a drawer)", () => {
   })
 })
 
+describe("Eklentiler at the menu's foot", () => {
+  it("says how many extensions wait for the shop", () => {
+    render(
+      <SidebarProvider>
+        <SidebarMenu>
+          <NavLink item={navItem("extensions")} active={false} badge={2} />
+        </SidebarMenu>
+      </SidebarProvider>
+    )
+    const link = screen.getByRole("link", { name: "Eklentiler" })
+    expect(link).toHaveAttribute("href", "/extensions")
+    expect(link.closest("li")).toHaveTextContent("2")
+  })
+})
+
 const orders = navItem("orders")
 const pages = orders.children ?? []
 

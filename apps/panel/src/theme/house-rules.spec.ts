@@ -42,6 +42,8 @@ const ALLOWED: Record<string, string> = {
   "features/storefront/gallery/design-thumb.tsx bg-white": "look miniature",
   "features/storefront/gallery/thumb-blocks.tsx bg-white": "look miniature",
   "features/storefront/gallery/design-frame.tsx bg-white": "storefront page behind a look preview",
+  // A provider's own mark sits on white, as its usage rules ask (public/marks/README.md)
+  "features/extensions/components/extension-mark.tsx bg-white": "brand mark tile",
   // The browser's colour input takes a hex value only
   "features/settings/components/appearance-fields.tsx #000000": "colour input",
   // A value saved for the shop's e-mails (their colour), never the panel's look
@@ -174,6 +176,8 @@ describe("the panel's house rules (docs/18 §9)", () => {
       // the chat page on a phone: its list of conversations slides in like the menu (no record)
       "features/chat/pages/chat-page.tsx",
       "features/products/layout/layout-sheet.tsx",
+      // Eklentiler's detail: the side panel the panel's dialogs are moving to (2026-12-12)
+      "features/extensions/components/extension-sheet.tsx",
     ])
     expect(breaches(/from "@qticaret\/admin-ui\/ui\/sheet"/g, (file) => drawers.has(file))).toEqual(
       []
