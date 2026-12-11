@@ -13,7 +13,7 @@ export function UnlinkedPlanCard() {
   return (
     <section
       aria-label={t("plan.package.label")}
-      className="flex min-w-0 items-start gap-4 rounded-lg border bg-card p-5 text-card-foreground shadow-card sm:p-6"
+      className="flex min-w-0 items-start gap-4 rounded-xl border bg-card p-5 text-card-foreground shadow-card sm:p-6"
     >
       <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-accent text-accent-foreground">
         <Package className="size-5" aria-hidden="true" />

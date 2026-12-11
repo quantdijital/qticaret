@@ -105,6 +105,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               phone's safe areas (notch, home bar) pad it in the installed panel (adr/0094 §2) */}
           <div
             id="content"
+            // A flex column as tall as the window: the page grows to its foot (admin-ui theme/page-fill.css)
+            data-page-fill=""
             tabIndex={-1}
             className="w-full flex-1 pt-6 pr-[max(var(--page-padding),var(--sar))] pb-[calc(1.5rem_+_var(--sab))] pl-[max(var(--page-padding),var(--sal))] outline-none lg:pt-8 lg:pr-[var(--page-padding-wide)] lg:pb-8 lg:pl-[var(--page-padding-wide)]"
           >

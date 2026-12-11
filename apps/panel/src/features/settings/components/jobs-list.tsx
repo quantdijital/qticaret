@@ -96,7 +96,7 @@ export function JobsList() {
   const jobs = useQuery(jobsQuery(page))
   const columns = useColumns()
   return (
-    <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+    <section className="overflow-hidden rounded-xl border bg-card shadow-card">
       {jobs.isError ? (
         <div className="p-5">
           <ErrorState text={errorText(t, jobs.error)} onRetry={() => void jobs.refetch()} />

@@ -122,7 +122,7 @@ export function PriceListsPage() {
         action={add}
       />
       <PromotionsNav />
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         <FilterTabs
           label={t("priceLists.views")}
           value={tab}

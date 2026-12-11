@@ -106,8 +106,8 @@ function WholesalerBody({ id }: { id: string }) {
     return (
       <>
         <PageHeader title={t("common.loading")} back={back} />
-        <Skeleton className="h-48 rounded-lg" />
-        <Skeleton className="h-72 rounded-lg" />
+        <Skeleton className="h-48 rounded-xl" />
+        <Skeleton className="h-72 rounded-xl" />
       </>
     )
   }

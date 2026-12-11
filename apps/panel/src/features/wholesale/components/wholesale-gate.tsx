@@ -21,7 +21,7 @@ export function WholesaleGate({ children }: { children: ReactNode }) {
     return <LoadingRows rows={6} />
   }
   return (
-    <section className="flex flex-col items-center gap-3 rounded-lg border bg-card p-8 text-center shadow-card">
+    <section className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-card">
       <Store className="size-8 text-muted-foreground" aria-hidden="true" />
       <p className="max-w-md text-sm text-muted-foreground">
         {t(gate.access === "off" ? "wholesale.gate.off" : "wholesale.gate.denied")}

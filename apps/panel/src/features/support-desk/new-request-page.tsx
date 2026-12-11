@@ -93,7 +93,7 @@ export function NewRequestPage() {
         aria-label={t(`${S}.new.title`)}
         {...drop.dropProps}
         className={cn(
-          "flex flex-col gap-5 rounded-lg border bg-card p-5 shadow-card",
+          "flex flex-col gap-5 rounded-xl border bg-card p-5 shadow-card",
           drop.dragging && "outline-2 outline-offset-2 outline-primary outline-dashed"
         )}
         onSubmit={(event) => {

@@ -177,7 +177,7 @@ export function ContactMessagesPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title={t(`${M}.title`)} description={t(`${M}.description`)} />
       <CustomersNav />
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         <FilterTabs
           label={t(`${M}.views`)}
           value={status}

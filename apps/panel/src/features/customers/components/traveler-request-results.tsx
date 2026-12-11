@@ -70,7 +70,7 @@ export function TravelerRequestResults({
   const tripOf = (row: FoundTraveler) =>
     [row.product_title ?? "—", row.starts_at ? formatDateTime(row.starts_at) : "—"].join(" · ")
   return (
-    <section className="flex flex-col gap-3 rounded-lg border bg-card shadow-card">
+    <section className="flex flex-col gap-3 rounded-xl border bg-card shadow-card">
       <div className="flex flex-wrap items-center gap-2 px-5 pt-4">
         <p className="mr-auto text-sm text-muted-foreground">
           {t(`${R}.found`, { count: rows.length })}

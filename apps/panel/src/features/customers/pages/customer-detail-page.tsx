@@ -178,8 +178,8 @@ export function CustomerDetailPage() {
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("common.loading")} back={back} />
-        <Skeleton className="h-40 rounded-lg" />
-        <Skeleton className="h-60 rounded-lg" />
+        <Skeleton className="h-40 rounded-xl" />
+        <Skeleton className="h-60 rounded-xl" />
       </div>
     )
   }

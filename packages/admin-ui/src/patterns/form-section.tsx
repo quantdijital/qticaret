@@ -35,7 +35,7 @@ export function FormSection({ title, description, children, className }: FormSec
           <p className="text-[13px] leading-5 text-muted-foreground">{description}</p>
         ) : null}
       </div>
-      <div className="flex min-w-0 flex-col gap-5 rounded-lg border bg-card p-5 shadow-card">
+      <div className="flex min-w-0 flex-col gap-5 rounded-xl border bg-card p-5 shadow-card">
         {children}
       </div>
     </section>

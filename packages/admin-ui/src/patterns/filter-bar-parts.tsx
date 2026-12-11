@@ -18,7 +18,7 @@ import { DaysPane, NumberPane } from "./filter-bar-inputs"
 
 // A row of the menu: the height and hover of a dropdown's item, a keyboard user's thin outline
 const ROW =
-  "flex min-h-9 w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground"
+  "flex min-h-9 w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-foreground/6 dark:hover:bg-foreground/10 hover:text-foreground"
 
 // Above this many choices the list gets a box to narrow it (a category tree)
 const SEARCH_FROM = 9

@@ -38,7 +38,7 @@ export function FileStep({ draft, problem, onChange }: FileStepProps) {
   }
   const { source } = draft
   return (
-    <div className="flex max-w-3xl flex-col gap-4 rounded-lg border bg-card px-5 py-5 shadow-card">
+    <div className="flex max-w-3xl flex-col gap-4 rounded-xl border bg-card px-5 py-5 shadow-card">
       {source === "shopify" ? <ShopifyConnection /> : null}
       {source === "woocommerce" ? (
         <>

@@ -71,7 +71,7 @@ export function PresetCard({ family, onPreview, onApply, busy }: PresetCardProps
   return (
     <article
       aria-labelledby={`${ids}-title`}
-      className="flex min-w-0 flex-col gap-2.5 rounded-lg border bg-card p-2.5 shadow-card"
+      className="flex min-w-0 flex-col gap-2.5 rounded-xl border bg-card p-2.5 shadow-card"
     >
       <PresetPicture preset={preset} />
       <div className="flex flex-1 flex-col gap-1.5 px-0.5">

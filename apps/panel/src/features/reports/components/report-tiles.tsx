@@ -15,7 +15,7 @@ export interface ReportTile {
   hint?: string
 }
 
-const ROW = "grid gap-px overflow-hidden rounded-lg border bg-border shadow-card xl:grid-cols-4"
+const ROW = "grid gap-px overflow-hidden rounded-xl border bg-border shadow-card xl:grid-cols-4"
 
 /**
  * A report's four headline numbers in one row of tiles, as the summary's

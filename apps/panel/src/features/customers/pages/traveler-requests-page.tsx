@@ -71,7 +71,7 @@ export function TravelerRequestsPage() {
       ) : (
         <>
           <form
-            className="flex flex-col gap-4 rounded-lg border bg-card p-5 shadow-card"
+            className="flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-card"
             noValidate
             onSubmit={(event) => {
               void submit(event)

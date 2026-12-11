@@ -94,7 +94,7 @@ export function LatestRunCard({ run }: { run: Run | null }) {
   return (
     <section
       aria-label={t("run.label", { kind: kindName(t, run.kind) })}
-      className="flex min-w-0 flex-col rounded-lg border bg-card text-card-foreground shadow-card"
+      className="flex min-w-0 flex-col rounded-xl border bg-card text-card-foreground shadow-card"
     >
       <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b px-5 pt-4 pb-3.5">
         <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-0.5">

@@ -14,7 +14,7 @@ export function ThreadSkeleton() {
             <Skeleton className="h-4 w-11/12" />
             <Skeleton className="h-4 w-4/5" />
             <Skeleton className="h-4 w-3/5" />
-            {each === 0 ? <Skeleton className="mt-2 h-40 w-full rounded-lg" /> : null}
+            {each === 0 ? <Skeleton className="mt-2 h-40 w-full rounded-xl" /> : null}
           </div>
         </div>
       ))}

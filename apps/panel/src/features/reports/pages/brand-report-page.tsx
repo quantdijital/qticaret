@@ -76,7 +76,7 @@ export function BrandReportPage() {
           empty={t(`${B}.empty`)}
         />
       ) : (
-        <Skeleton className="h-96 rounded-lg" />
+        <Skeleton className="h-96 rounded-xl" />
       )}
     </>
   )

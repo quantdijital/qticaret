@@ -29,7 +29,7 @@ export function LooksGate({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t(`${G}.title`)} />
-      <section className="flex flex-col items-center gap-3 rounded-lg border bg-card p-8 text-center shadow-card">
+      <section className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-card">
         <LayoutTemplate className="size-8 text-muted-foreground" aria-hidden="true" />
         <p className="max-w-md text-sm text-muted-foreground">{t(`${G}.noAccess`)}</p>
       </section>

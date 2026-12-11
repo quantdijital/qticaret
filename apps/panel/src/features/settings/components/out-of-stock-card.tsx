@@ -87,7 +87,7 @@ export function OutOfStockCard() {
   // An answer without values (a failed or odd read) waits as loading, never breaks the page
   const values = (query.data as { values?: InventorySettings } | undefined)?.values
   if (!values) {
-    return <Skeleton className="h-40 rounded-lg" />
+    return <Skeleton className="h-40 rounded-xl" />
   }
   return <Form saved={{ out_of_stock_listing: values.out_of_stock_listing ?? "show" }} />
 }

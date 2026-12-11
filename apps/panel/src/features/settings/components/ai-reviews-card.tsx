@@ -31,7 +31,7 @@ export function AiReviewsCard() {
   const hintId = useId()
   const title = t(`${R}.settingTitle`)
   return (
-    <section className="flex min-h-14 items-center gap-4 rounded-lg border bg-card px-5 py-3 text-card-foreground shadow-card">
+    <section className="flex min-h-14 items-center gap-4 rounded-xl border bg-card px-5 py-3 text-card-foreground shadow-card">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <h2 className="flex items-center gap-1.5 text-[15px] leading-6 font-semibold">
           {title}

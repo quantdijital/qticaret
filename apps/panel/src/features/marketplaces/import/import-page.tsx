@@ -145,7 +145,7 @@ export function ImportPage({
   return (
     <div className="flex flex-col gap-6">
       {header}
-      <div className="rounded-lg border bg-card px-5 py-5 shadow-card">
+      <div className="rounded-xl border bg-card px-5 py-5 shadow-card">
         <Stepper
           steps={order.map((key, index) => ({
             key,

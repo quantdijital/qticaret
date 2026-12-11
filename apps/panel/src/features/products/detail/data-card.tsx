@@ -104,7 +104,7 @@ export function DataCard({
     <section
       id={DATA_CARD_ID}
       aria-labelledby="product-data-title"
-      className="@container/data flex min-w-0 scroll-mt-20 flex-col rounded-lg border bg-card text-card-foreground shadow-card"
+      className="@container/data flex min-w-0 scroll-mt-20 flex-col rounded-xl border bg-card text-card-foreground shadow-card"
     >
       <header className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b px-5 py-3">
         <h2 id="product-data-title" className="text-[15px] leading-6 font-semibold">

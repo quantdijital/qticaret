@@ -22,11 +22,10 @@ interface KpiTileProps {
 export function KpiTile({ icon: Icon, label, value, delta, hint, trend, className }: KpiTileProps) {
   return (
     <div className={cn("flex min-w-0 flex-col gap-3 p-5", className)}>
-      <div className="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
-        <span className="flex size-7 items-center justify-center rounded-md bg-accent text-accent-foreground">
-          <Icon className="size-4" aria-hidden="true" />
-        </span>
-        {label}
+      {/* shadcn's dashboard tile: a quiet label with its icon, no tinted chip */}
+      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Icon className="size-4 shrink-0" aria-hidden="true" />
+        <span className="min-w-0 truncate">{label}</span>
       </div>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <span className="truncate text-[28px] leading-9 font-semibold tracking-[-0.02em]">

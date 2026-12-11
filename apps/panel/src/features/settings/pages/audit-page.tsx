@@ -230,7 +230,7 @@ function AuditLog() {
 
   return (
     <>
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         <AuditFilters search={search} onChange={change}>
           {({ trigger, chips }) => (
             <>

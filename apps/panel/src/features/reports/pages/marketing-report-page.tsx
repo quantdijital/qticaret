@@ -111,7 +111,7 @@ export function MarketingReportPage() {
           />
         </div>
       ) : (
-        <Skeleton className="h-96 rounded-lg" />
+        <Skeleton className="h-96 rounded-xl" />
       )}
     </>
   )

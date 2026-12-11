@@ -59,7 +59,7 @@ function WholesalersList({ onAdd }: { onAdd: () => void }) {
   }
   const filtered = q !== "" || status !== "all"
   return (
-    <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+    <section className="overflow-hidden rounded-xl border bg-card shadow-card">
       <FilterTabs
         label={t(`${W}.views`)}
         value={status}

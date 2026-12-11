@@ -39,7 +39,7 @@ export function KindsStep({
   if (!job || job.status === "queued" || job.status === "running") {
     const progress = Math.round(job?.progress ?? 0)
     return (
-      <div className="flex max-w-3xl flex-col gap-2 rounded-lg border bg-card px-5 py-5 shadow-card">
+      <div className="flex max-w-3xl flex-col gap-2 rounded-xl border bg-card px-5 py-5 shadow-card">
         <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
           <Loader2 className="size-4 animate-spin" aria-hidden="true" />
           {t("settings.migration.wizard.reading")}
@@ -80,7 +80,7 @@ export function KindsStep({
         {t(woo ? "settings.migration.woocommerce.rule" : "settings.migration.overview.rule")}
       </p>
       <ul
-        className="flex flex-col divide-y rounded-lg border bg-card shadow-card"
+        className="flex flex-col divide-y rounded-xl border bg-card shadow-card"
         data-testid="migration-kinds"
       >
         {found.map((kind) => {

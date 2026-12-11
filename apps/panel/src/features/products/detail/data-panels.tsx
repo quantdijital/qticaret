@@ -131,7 +131,7 @@ export function DataPanel({
   if (simple === "loading" && (tab === "pricing" || tab === "stock")) {
     return (
       <Pad>
-        <Skeleton className="h-40 rounded-lg" />
+        <Skeleton className="h-40 rounded-xl" />
       </Pad>
     )
   }

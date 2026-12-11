@@ -101,7 +101,7 @@ function PromotionForm({ existing }: { existing: Promotion | null }) {
             {existing ? null : (
               <label
                 htmlFor="promotion-activate"
-                className="flex cursor-pointer items-start justify-between gap-4 rounded-lg border bg-card px-4 py-3 shadow-card"
+                className="flex cursor-pointer items-start justify-between gap-4 rounded-xl border bg-card px-4 py-3 shadow-card"
               >
                 <span className="flex flex-col gap-0.5">
                   <span className="text-sm font-medium">{t("promotions.form.activate")}</span>
@@ -226,7 +226,7 @@ export function PromotionPage() {
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("common.loading")} back={back} />
-        <Skeleton className="h-96 rounded-lg" />
+        <Skeleton className="h-96 rounded-xl" />
       </div>
     )
   }

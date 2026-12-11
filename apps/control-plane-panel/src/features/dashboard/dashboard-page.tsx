@@ -40,10 +40,10 @@ function Loading() {
   return (
     <PageGrid>
       <PageColumn span={8}>
-        <Skeleton className="h-80 rounded-lg" />
+        <Skeleton className="h-80 rounded-xl" />
       </PageColumn>
       <PageColumn span={4}>
-        <Skeleton className="h-80 rounded-lg" />
+        <Skeleton className="h-80 rounded-xl" />
       </PageColumn>
     </PageGrid>
   )
@@ -107,7 +107,7 @@ export function DashboardPage() {
               operations.data ? (
                 <OperationsCard operations={operations.data} />
               ) : (
-                <Skeleton className="h-64 rounded-lg" />
+                <Skeleton className="h-64 rounded-xl" />
               )
             ) : null}
             <MoneyCard dashboard={board} />

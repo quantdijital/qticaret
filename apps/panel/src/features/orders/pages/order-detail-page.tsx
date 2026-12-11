@@ -95,10 +95,10 @@ export function OrderDetailPage() {
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("common.loading")} back={back} />
-        <Skeleton className="h-28 rounded-lg" />
+        <Skeleton className="h-28 rounded-xl" />
         <div className="grid gap-[var(--grid-gap)] xl:grid-cols-12">
-          <Skeleton className="h-80 rounded-lg xl:col-span-8" />
-          <Skeleton className="h-80 rounded-lg xl:col-span-4" />
+          <Skeleton className="h-80 rounded-xl xl:col-span-8" />
+          <Skeleton className="h-80 rounded-xl xl:col-span-4" />
         </div>
       </div>
     )

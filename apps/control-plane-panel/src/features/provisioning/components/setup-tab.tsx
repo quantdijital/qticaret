@@ -48,7 +48,7 @@ export function SetupTab({ shop }: { shop: TenantDetail }) {
     return <ErrorState text={errorText(t, query.error)} onRetry={() => void query.refetch()} />
   }
   if (!state) {
-    return <Skeleton className="h-64 rounded-lg" />
+    return <Skeleton className="h-64 rounded-xl" />
   }
   const port = state.provisioner === "local" ? portOf(state) : null
   return (

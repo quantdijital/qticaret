@@ -63,7 +63,7 @@ export function DailyReportPage() {
     <>
       <ReportTiles label={t("reports.daily.tiles.label")} tiles={tiles} />
       <SalesChartCard query={report} />
-      {report.data ? <DailyTable report={report.data} /> : <Skeleton className="h-96 rounded-lg" />}
+      {report.data ? <DailyTable report={report.data} /> : <Skeleton className="h-96 rounded-xl" />}
     </>
   )
 }

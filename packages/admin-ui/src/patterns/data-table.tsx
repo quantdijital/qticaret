@@ -112,9 +112,12 @@ function RowCheckbox<T>({
 }
 
 /**
- * A list of records (docs/18 §7 DataTable): sticky header, comfortable rows
- * from the density token, right-aligned numbers, skeleton rows while
- * loading and an empty state. Paging, search and filters live above it.
+ * A list of records (docs/18 §7 DataTable): a quiet muted header row (as
+ * shadcn's dashboard table), comfortable rows from the density token,
+ * right-aligned numbers, skeleton rows while loading and an empty state.
+ * Paging, search and filters live around it. In a card stretched to the
+ * window's foot (`theme/page-fill.css`) it takes the room, so the pager
+ * sits at the card's foot and an empty list is centred in it.
  */
 export function DataTable<T>({
   columns,
@@ -132,9 +135,12 @@ export function DataTable<T>({
     index === 0 && !selection ? "pl-5" : index === columns.length - 1 ? "pr-5" : ""
   const boxCell = "w-10 pr-0 pl-5"
   return (
-    <div className={cn("transition-opacity", stale && "opacity-60")}>
+    <div
+      data-slot="data-table"
+      className={cn("flex grow flex-col transition-opacity", stale && "opacity-60")}
+    >
       <Table>
-        <TableHeader className="sticky top-0 z-10 bg-card">
+        <TableHeader className="sticky top-0 z-10 bg-muted">
           <TableRow className="hover:bg-transparent">
             {selection ? (
               <TableHead className={boxCell}>
@@ -207,7 +213,9 @@ export function DataTable<T>({
               ))}
         </TableBody>
       </Table>
-      {!loading && rows?.length === 0 ? <div className="border-t px-5 py-12">{empty}</div> : null}
+      {!loading && rows?.length === 0 ? (
+        <div className="flex grow flex-col justify-center border-t px-5 py-12">{empty}</div>
+      ) : null}
     </div>
   )
 }

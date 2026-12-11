@@ -39,6 +39,23 @@ describe("PageHeader", () => {
     expect(actions).toHaveClass("max-w-full", "flex-wrap")
   })
 
+  it("shows a live-data line under the title, its parts joined by a dot", () => {
+    const { container } = render(
+      <PageHeader title="Siparişler" meta={["128 sipariş", null, "3 kargo bekliyor"]} />
+    )
+
+    const line = container.querySelector('[data-slot="page-header-meta"]')
+    expect(line).toHaveTextContent("128 sipariş·3 kargo bekliyor")
+    expect(line).toHaveClass("text-muted-foreground", "tabular")
+    expect(container.querySelector('[data-slot="page-header"]')).not.toBeNull()
+  })
+
+  it("draws no live-data line when there is none", () => {
+    const { container } = render(<PageHeader title="Stok" meta={[null, ""]} />)
+
+    expect(container.querySelector('[data-slot="page-header-meta"]')).toBeNull()
+  })
+
   it("renders no action wrapper when there is no action", () => {
     render(<PageHeader title="Stok" />)
 

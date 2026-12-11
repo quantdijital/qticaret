@@ -93,7 +93,7 @@ export function NoteSuggestionView({ text }: { text: string }) {
     <section
       aria-label={t(`${N}.label`)}
       data-note-suggestion=""
-      className="flex flex-col gap-2 rounded-lg border bg-card px-3 py-2.5 text-sm"
+      className="flex flex-col gap-2 rounded-xl border bg-card px-3 py-2.5 text-sm"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <AiSparkle className="size-4 shrink-0" />
