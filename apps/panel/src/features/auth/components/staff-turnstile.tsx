@@ -143,15 +143,34 @@ export function useStaffTurnstile(
     }
   }, [siteKey, start])
 
+  // Hidden, the slot keeps the box's full width out of the flow: the widget measures it when it is
+  // drawn and picks `flexible` (300 px and up) or `compact` by it (`lib/turnstile.ts`), so a hidden
+  // slot of no width would always draw the small box. Shown, it holds the widget's whole height
+  // (65 px; `compact` grows it), centred, never wider than the form, in whatever state Cloudflare's
+  // box is (loading, error, expired). It goes under the send button: a box that appears or goes
+  // moves nothing the person is about to press.
   const slot = active ? (
     <div
       data-turnstile=""
-      className={interactive ? "flex flex-col gap-2" : "absolute size-0 overflow-hidden"}
+      data-interactive={interactive ? "" : undefined}
+      className={
+        interactive
+          ? "flex w-full min-w-0 flex-col items-center gap-2"
+          : "pointer-events-none absolute inset-x-0 top-0 h-0 overflow-hidden"
+      }
     >
-      <p role="status" className={interactive ? "text-sm" : "sr-only"}>
+      <p
+        role="status"
+        className={interactive ? "text-center text-sm text-muted-foreground" : "sr-only"}
+      >
         {interactive ? t("login.turnstile.hint") : null}
       </p>
-      <div ref={place} role="group" aria-label={t("login.turnstile.label")} />
+      <div
+        ref={place}
+        role="group"
+        aria-label={t("login.turnstile.label")}
+        className="min-h-[65px] w-full [&_iframe]:mx-auto [&_iframe]:block [&_iframe]:max-w-full"
+      />
     </div>
   ) : null
 
