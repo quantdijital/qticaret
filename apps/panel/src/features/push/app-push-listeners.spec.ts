@@ -12,7 +12,14 @@ const plugin = vi.hoisted(() => ({
   }),
 }))
 
+const env = vi.hoisted(() => ({ platform: "ios" }))
+const show = vi.hoisted(() => vi.fn(() => Promise.resolve()))
+
 vi.mock("@capacitor-firebase/messaging", () => ({ FirebaseMessaging: plugin }))
+// The open app's own notifications share the listener map: their event names differ
+vi.mock("@capacitor/local-notifications", () => ({ LocalNotifications: plugin }))
+vi.mock("@/features/native/platform", () => ({ nativePlatform: () => env.platform }))
+vi.mock("./app-push-display", () => ({ showOpenAppPush: show }))
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
@@ -22,19 +29,48 @@ const tap = (data: unknown, actionId = "tap") => {
 
 describe("store app notification listeners (adr/0094 §9)", () => {
   beforeEach(() => {
+    env.platform = "ios"
     listeners.clear()
     removed.mockReset()
+    show.mockClear()
     plugin.addListener.mockClear()
   })
 
-  it("refreshes the bell when a push comes while the app is open", async () => {
+  it("refreshes the bell and shows a push that comes while the app is open", async () => {
     const onAlert = vi.fn()
     const onOpen = vi.fn()
     listenAppPush({ onAlert, onOpen })
     await flush()
-    listeners.get("notificationReceived")?.({ notification: { data: { url: "/orders" } } })
+    const notification = { title: "Yeni sipariş", body: "#1001", data: { url: "/orders" } }
+    listeners.get("notificationReceived")?.({ notification })
     expect(onAlert).toHaveBeenCalledTimes(1)
+    expect(show).toHaveBeenCalledWith(notification)
     expect(onOpen).not.toHaveBeenCalled()
+  })
+
+  it("listens to no local notification on iPhone (it shows the push itself)", async () => {
+    listenAppPush({ onAlert: vi.fn(), onOpen: vi.fn() })
+    await flush()
+    expect(listeners.has("localNotificationActionPerformed")).toBe(false)
+  })
+
+  it("opens the page of a tapped local notification on Android, a panel path only", async () => {
+    env.platform = "android"
+    const onAlert = vi.fn()
+    const onOpen = vi.fn()
+    const stop = listenAppPush({ onAlert, onOpen })
+    await flush()
+    const tapLocal = (extra: unknown, actionId = "tap") => {
+      listeners.get("localNotificationActionPerformed")?.({ actionId, notification: { extra } })
+    }
+    tapLocal({ url: "/orders/order_1" })
+    tapLocal({ url: "//evil.example" })
+    tapLocal({ url: "/orders" }, "dismiss")
+    expect(onOpen.mock.calls).toEqual([["/orders/order_1"], ["/"]])
+    expect(onAlert).toHaveBeenCalledTimes(3)
+    stop()
+    expect(removed).toHaveBeenCalledWith("localNotificationActionPerformed")
+    expect(removed).toHaveBeenCalledWith("notificationReceived")
   })
 
   it("opens a tapped notification's panel path", async () => {

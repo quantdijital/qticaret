@@ -12,10 +12,11 @@ loads a remote page (no `server.url`).
   Android `@capacitor-mlkit/barcode-scanning` 8.2.2 (Google's code scanner), on iPhone the app's
   own `CameraBarcode` plugin (see "Barcodes" below), Face ID / fingerprint app lock
   `@aparajita/capacitor-biometric-auth` 10.0.0, push `@capacitor-firebase/messaging` 8.6.0
-  (8.7.0 is younger than `minimumReleaseAge`), `@capacitor/app` 8.1.2, `@capacitor/preferences`
-  8.0.1.
+  (8.7.0 is younger than `minimumReleaseAge`), an open app's push on Android
+  `@capacitor/local-notifications` 8.3.1 (9.x wants Capacitor 9), `@capacitor/app` 8.1.2,
+  `@capacitor/preferences` 8.0.1.
 - **iOS takes an allowlist of npm plugins** (`ios.includePlugins` in `capacitor.config.ts`):
-  everything but ML Kit. A plugin added to `package.json` must be added there too, or `cap sync`
+  everything but ML Kit and local notifications (Android only). A plugin added to `package.json` must be added there too, or `cap sync`
   leaves it out of the iPhone app.
 - Origins the backend must allow (`STAFF_APP_ORIGINS`): `capacitor://localhost` (iOS),
   `https://localhost` (Android), Capacitor's defaults; do not set `server.hostname`/schemes.
@@ -77,8 +78,22 @@ Without the files the app builds and runs; push stays off and the setting says i
 in this version. iOS: the app's `Push Notifications` capability is the `aps-environment`
 entitlement (`App/App.entitlements`; Xcode signs it as `production` for App Store builds), and
 `remote-notification` is in Info.plist's background modes. `FirebaseApp.configure()` runs only
-when the plist is in the bundle. Android 13+ asks `POST_NOTIFICATIONS` on the tap; notifications
-use FCM's default channel.
+when the plist is in the bundle. Android 13+ asks `POST_NOTIFICATIONS` on the tap.
+
+- **Android channel:** the app makes `shop_alerts` ("Mağaza bildirimleri", high importance: a
+  heads-up banner) as it starts, and the backend sends every push to it
+  (`android.notification.channel_id`, `apps/backend/src/lib/clients/fcm.ts`). An app that has not
+  made it yet gets FCM's default channel.
+- **While the app is open:** iOS shows the push itself (`presentationOptions` in
+  `capacitor.config.ts`). Android's FCM shows nothing then, so the app posts it as a local
+  notification on the same channel, its page kept for the tap (`app-push-display.ts`). In the
+  background the phone shows the push and the app is not told, so nothing shows twice. The local
+  notification's small icon is the plugin's default until a monochrome notification icon lands
+  (then set it for both: `LocalNotifications.smallIcon` and FCM's
+  `default_notification_icon` meta-data).
+- **A session that ends without a sign-out** (it ran out, was ended elsewhere, or 2FA asks for a
+  new sign-in) drops the FCM token too (`forgetSession` → `forgetEndedAppSession`); there is no
+  session left to remove the server's record with, so the server's next send fails and removes it.
 
 ### Rules
 

@@ -2353,7 +2353,9 @@
           "denied": "Bu uygulamanın bildirim izni kapalı. Telefonun Ayarlar bölümünden bildirimlere izin verip bu ekrana dönün.",
           "openSettings": "Telefon ayarlarını aç",
           "noStorage": "Bu telefon uygulamanın verisini saklayamadı, bu yüzden bildirimler açılamadı. Yeniden deneyin.",
-          "failed": "Bu telefon bildirim için kaydedilemedi; internet bağlantınızı denetleyip yeniden deneyin."
+          "failed": "Bu telefon bildirim için kaydedilemedi; internet bağlantınızı denetleyip yeniden deneyin.",
+          "channelName": "Mağaza bildirimleri",
+          "channelDescription": "Siparişler, stok ve mağazanızdaki diğer olaylar için uyarılar."
         }
       },
       "templates": {
