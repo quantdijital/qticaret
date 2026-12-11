@@ -23,17 +23,19 @@ function loadWorker(open: Window[] = []) {
   const listeners = new Map<string, Listener>()
   const showNotification = vi.fn(() => Promise.resolve())
   const openWindow = vi.fn(() => Promise.resolve(null))
+  const fetch = vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({}) }))
+  const subscribe = vi.fn(() => Promise.resolve(subscriptionStub(NEW_ENDPOINT)))
   const scope = {
     location: { origin: ORIGIN },
     navigator: { userAgent: "test" },
     addEventListener: (type: string, listener: Listener) => listeners.set(type, listener),
     skipWaiting: vi.fn(),
-    registration: { showNotification, pushManager: {} },
+    registration: { showNotification, pushManager: { subscribe } },
     clients: { matchAll: vi.fn(() => Promise.resolve(open)), openWindow, claim: vi.fn() },
   }
   // eslint-disable-next-line @typescript-eslint/no-implied-eval -- the file under test, as a worker runs it
   const run = new Function("self", "fetch", SOURCE) as (self: unknown, fetch: unknown) => void
-  run(scope, vi.fn())
+  run(scope, fetch)
   /** Dispatches an event; resolves once the worker's waitUntil work is done. */
   const fire = async (type: string, event: Record<string, unknown>) => {
     let work: Promise<unknown> = Promise.resolve()
@@ -45,7 +47,18 @@ function loadWorker(open: Window[] = []) {
     })
     await work
   }
-  return { listeners, fire, showNotification, openWindow }
+  return { listeners, fire, showNotification, openWindow, fetch, subscribe }
+}
+
+const OLD_ENDPOINT = "https://fcm.googleapis.com/fcm/send/old"
+const NEW_ENDPOINT = "https://fcm.googleapis.com/fcm/send/new"
+
+function subscriptionStub(endpoint: string) {
+  return {
+    endpoint,
+    options: { applicationServerKey: new Uint8Array([4, 1, 2]).buffer },
+    toJSON: () => ({ endpoint, expirationTime: null, keys: { p256dh: "p", auth: "a" } }),
+  }
 }
 
 const pushOf = (data: unknown) => ({ data: { json: () => data } })
@@ -124,8 +137,78 @@ describe("the panel's service worker (adr/0094 §2)", () => {
   it("opens the panel at the page when none is open", async () => {
     const { fire, openWindow } = loadWorker([])
     await fire("notificationclick", {
+      notification: { close: vi.fn(), data: { url: "/orders/order_1?tab=items" } },
+    })
+    await fire("notificationclick", {
       notification: { close: vi.fn(), data: { url: "https://evil.example/" } },
     })
-    expect(openWindow).toHaveBeenCalledWith("/notifications")
+    // A full address of this origin: never a bare path a browser could read as another host
+    expect(openWindow.mock.calls).toEqual([
+      [`${ORIGIN}/orders/order_1?tab=items`],
+      [`${ORIGIN}/notifications`],
+    ])
+  })
+
+  // Security review (PR #734): a path starting "//" names another host once used alone
+  it.each([
+    `${ORIGIN}//evil.com`,
+    `${ORIGIN}//evil.com/x?y=1`,
+    "/.//evil.com",
+    "/./..//evil.com",
+    "//evil.com",
+    "/\\evil.com",
+    "\\\\evil.com",
+    "/x?next=\\\\evil.com",
+    "javascript:alert(1)",
+  ])("never opens another site for %s", async (url) => {
+    const open = windowStub()
+    const shown = loadWorker([open])
+    await shown.fire("push", pushOf({ title: "x", url }))
+    const [[, options]] = shown.showNotification.mock.calls as unknown as [
+      [string, { data: { url: string } }],
+    ]
+    expect(options.data.url).toBe("/notifications")
+
+    const closed = loadWorker([])
+    await closed.fire("notificationclick", { notification: { close: vi.fn(), data: { url } } })
+    expect(closed.openWindow).toHaveBeenCalledWith(`${ORIGIN}/notifications`)
+
+    await shown.fire("notificationclick", { notification: { close: vi.fn(), data: { url } } })
+    expect(open.postMessage).toHaveBeenCalledWith({ type: "qt-push:open", url: "/notifications" })
+  })
+
+  it("saves a renewed subscription in the old one's place, naming the old address", async () => {
+    const { fire, fetch } = loadWorker()
+    await fire("pushsubscriptionchange", {
+      oldSubscription: subscriptionStub(OLD_ENDPOINT),
+      newSubscription: subscriptionStub(NEW_ENDPOINT),
+    })
+    expect(fetch).toHaveBeenCalledTimes(1)
+    const [path, init] = fetch.mock.calls[0] as unknown as [
+      string,
+      { method: string; body: string },
+    ]
+    expect(path).toBe("/admin/staff/me/push-devices")
+    expect(init.method).toBe("POST")
+    expect(JSON.parse(init.body)).toMatchObject({
+      subscription: { endpoint: NEW_ENDPOINT },
+      old_endpoint: OLD_ENDPOINT,
+    })
+  })
+
+  it("subscribes again with the old key when the browser gave no new subscription", async () => {
+    const { fire, fetch, subscribe } = loadWorker()
+    await fire("pushsubscriptionchange", { oldSubscription: subscriptionStub(OLD_ENDPOINT) })
+    expect(subscribe).toHaveBeenCalledWith(expect.objectContaining({ userVisibleOnly: true }))
+    const [, init] = fetch.mock.calls[0] as unknown as [string, { body: string }]
+    expect(JSON.parse(init.body)).toMatchObject({ old_endpoint: OLD_ENDPOINT })
+  })
+
+  it("sends nothing without the old subscription: whoever is signed in gets no device", async () => {
+    const { fire, fetch, subscribe } = loadWorker()
+    await fire("pushsubscriptionchange", { newSubscription: subscriptionStub(NEW_ENDPOINT) })
+    await fire("pushsubscriptionchange", { oldSubscription: null })
+    expect(fetch).not.toHaveBeenCalled()
+    expect(subscribe).not.toHaveBeenCalled()
   })
 })

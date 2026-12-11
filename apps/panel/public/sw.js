@@ -21,14 +21,29 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(self.clients.claim())
 })
 
-/** A path of this panel, or the alerts page: never another site. */
+/**
+ * A path of this panel, or the alerts page: never another site. A path
+ * starting `//` (`https://<panel>//evil.com`, `/.//evil.com`) reads as
+ * another host once used alone, and a backslash is read as a slash, so
+ * neither is taken (security review, PR #734).
+ */
 function panelPath(value) {
   try {
     const url = new URL(typeof value === "string" ? value : FALLBACK_URL, self.location.origin)
-    return url.origin === self.location.origin ? url.pathname + url.search + url.hash : FALLBACK_URL
+    const path = url.pathname + url.search + url.hash
+    return url.origin === self.location.origin &&
+      !url.pathname.startsWith("//") &&
+      !path.includes("\\")
+      ? path
+      : FALLBACK_URL
   } catch {
     return FALLBACK_URL
   }
+}
+
+/** The panel's page as a full address of this origin: what a new window opens. */
+function panelHref(path) {
+  return new URL(panelPath(path), self.location.origin).href
 }
 
 function payloadOf(event) {
@@ -76,7 +91,7 @@ self.addEventListener("notificationclick", (event) => {
         open.postMessage({ type: "qt-push:open", url })
         return
       }
-      await self.clients.openWindow(url)
+      await self.clients.openWindow(panelHref(url))
     })()
   )
 })
@@ -127,15 +142,22 @@ function deviceLabel(agent, touchPoints) {
 
 /**
  * The push service renewed or dropped the subscription: subscribe again
- * and save it for the member signed in here (best effort; without a
- * session the server refuses, and the setting offers it again).
+ * and save it in the old one's place (best effort). The old address goes
+ * with it, and the server takes the new one only for the member the old
+ * one was saved for (security review, PR #734): whoever is signed in
+ * here now never gets another member's device. Without the old address
+ * nothing is sent; the panel renews it on its next start for the member
+ * it was turned on for, or the setting offers it again.
  */
 self.addEventListener("pushsubscriptionchange", (event) => {
   event.waitUntil(
     (async () => {
       try {
         const old = event.oldSubscription
-        const key = (old && old.options && old.options.applicationServerKey) || (await serverKey())
+        if (!old || typeof old.endpoint !== "string" || !old.endpoint) {
+          return
+        }
+        const key = (old.options && old.options.applicationServerKey) || (await serverKey())
         if (!key) {
           return
         }
@@ -151,6 +173,7 @@ self.addEventListener("pushsubscriptionchange", (event) => {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
             subscription: fresh.toJSON(),
+            old_endpoint: old.endpoint,
             label: deviceLabel(self.navigator.userAgent, self.navigator.maxTouchPoints || 0),
           }),
         })
