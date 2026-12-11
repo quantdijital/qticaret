@@ -38,6 +38,7 @@
 - [ ] ⛔ Yedek zamanlayıcısı etkinleştirilir (`infra/backup/systemd/qt-backup.timer`, `backup.env`).
 - [ ] ⛔ Sertifikalar: platform için joker (`<platform>`, `*.<platform>`), `mylarte.com` için Cloudflare kaynak sertifikası ya da HTTP-01 (`infra/nginx/README.md`).
 - [ ] ⛔ Cloudflare Access `cp.<platform>` önünde. SES açılınca `/hooks/ses` ve `/hooks/ses-inbound` için atlama kuralı gerekir.
+- [ ] ⚠ Üst panel telefonda (PWA ve push, adr/0094 Ek 2026-12-11): `cp-allow.conf` IP listesi mobil ağdaki telefonu dışarıda bırakır, bildirime dokununca panel açılmaz. Karar: Access personel kimliğiyle açılıp IP listesi Cloudflare aralıklarına gevşetilir ya da personel VPN'le gelir. Access arkasında manifest, ikonlar ve `sw.js`'in kurulumu ve service worker yenilemesi gerçek telefonda denenir; sunucunun push servislerine (FCM, Apple, Mozilla, Windows) çıkışı doğrulanır; `CP_PUSH_VAPID_*` çifti üretilip üst panel ortamına girilir. doğrulanmadı.
 
 ### 1.3 Hesaplar ve erişimler (sohbete yazılmaz; doğrudan sunucuya ya da panele girilir)
 - Cloudflare: DNS, Turnstile widget'ı (panel ve vitrin adları için), Access.
