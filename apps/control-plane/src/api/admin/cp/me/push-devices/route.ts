@@ -47,6 +47,11 @@ export async function POST(
       ? null
       : await checkRenewal(req.scope, userId, subscription.endpoint, old_endpoint)
   const role = await cpStaff(req).roleOf(userId)
+  const allowed = visibleGroups(role)
+  // As the device's groups route: only among the groups the role sees
+  if (groups?.some((group) => !allowed.includes(group))) {
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "cp.push_groups_invalid")
+  }
   const { result } = await registerPushDeviceWorkflow(req.scope).run({
     input: {
       user_id: userId,
@@ -57,7 +62,7 @@ export async function POST(
       }),
       label,
       groups,
-      default_groups: visibleGroups(role),
+      default_groups: allowed,
       replaces_id: replacesId,
     },
   })
