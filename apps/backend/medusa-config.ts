@@ -12,6 +12,7 @@ import { backendUrl, isLocalEnv, parseEnv, s3Settings, sharedFileOrigins } from 
 import { s3FileProvider } from "./src/lib/file-storage"
 import { assertTurnstileConfigured } from "./src/lib/security/turnstile/env"
 import { sessionCookie } from "./src/lib/session-cookie"
+import { withAppOrigins } from "./src/lib/staff/app-session/origins"
 import { warnFakeProviders } from "./src/lib/fake-providers"
 import { DEFAULT_LOG_LEVEL, MedusaPinoLogger, baseLogger, logger } from "./src/lib/logging"
 import {
@@ -106,8 +107,9 @@ module.exports = defineConfig({
     sessionOptions,
     http: {
       storeCors: env.STORE_CORS,
-      adminCors: env.ADMIN_CORS,
-      authCors: env.AUTH_CORS,
+      // adr/0094 Ek 2026-12-11 §3: the staff app's origins (bearer only; CSRF never takes them)
+      adminCors: withAppOrigins(env.ADMIN_CORS, env.STAFF_APP_ORIGINS),
+      authCors: withAppOrigins(env.AUTH_CORS, env.STAFF_APP_ORIGINS),
       jwtSecret: env.JWT_SECRET,
       cookieSecret: env.COOKIE_SECRET,
       // adr/0037 §1: a customer's e-mail login works once the address is
@@ -285,6 +287,8 @@ module.exports = defineConfig({
       resolve: "./src/modules/staff-roles",
       options: { redisUrl: env.REDIS_URL, versionKey: `qt:staff-roles:${namespace}:version` },
     },
+    // adr/0094 Ek 2026-12-11: the staff app's sessions, checked on every app request
+    { resolve: "./src/modules/staff-app-session" },
     // F11.8 (adr/0039 §8): storefront search terms by day, counts only, 180 days
     { resolve: "./src/modules/search-terms" },
     // adr/0056: site search and listings in PostgreSQL full text, synonyms shared by processes

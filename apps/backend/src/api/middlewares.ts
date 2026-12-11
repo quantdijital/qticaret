@@ -153,6 +153,8 @@ import { rejectSensitiveFields } from "./validation/sensitive-fields"
 import { guardApiKeys } from "./http/api-key-guard"
 import { hidePrivateAttributes } from "./http/attribute-visibility"
 import { guardStaffRoles } from "./http/staff-guard"
+import { STAFF_APP_ROUTES } from "./http/staff-app-routes"
+import { guardAppSession } from "./http/staff-app-session"
 import { guardPlanStatus } from "./http/plan-guard"
 import { recordSearchTerms } from "./http/search-terms"
 import { closePresignedUploads, hideJobResultFiles } from "./validation/upload-routes"
@@ -220,6 +222,8 @@ export default defineMiddlewares({
       middlewares: [
         rateLimit(() => RATE_LIMIT_PROFILES.admin_default),
         adminLimitGuard,
+        // adr/0094 Ek 2026-12-11: an app token passes only while its session is open
+        guardAppSession,
         guardApiKeys,
         guardStaffRoles,
         guardPlanStatus,
@@ -232,6 +236,8 @@ export default defineMiddlewares({
     // adr/0044 Ek 2026-11-24: Cloudflare Turnstile at the risky gates, right after the
     // rate limits: a bot is turned away before anything works for it
     ...TURNSTILE_ROUTES,
+    // adr/0094 Ek 2026-12-11: the staff app's sign-in, refresh and sign-out
+    ...STAFF_APP_ROUTES,
     // `catalog.collections` off: collection writes and the Store API's collections are missing
     ...COLLECTION_GATES,
     // F3.1: handles are storefront slugs. Without `methods` this runs before
