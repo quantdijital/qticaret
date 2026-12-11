@@ -149,8 +149,9 @@ export function InsetValueRow({
 export type StepState = "done" | "current" | "todo"
 
 /**
- * How far a record has come (spec §7): a strip of steps, done ones in ink,
- * the current one in the brand, the rest faint, each named under its bar.
+ * How far a record has come (spec §7): a strip of steps, done and current
+ * ones in ink (the current one's name set heavier), the rest faint, each
+ * named under its bar. No brand here: it stays for the screen's tiny accents.
  * The steps are the caller's, from the record's real state.
  */
 export function StepStrip({
@@ -172,15 +173,15 @@ export function StepStrip({
             aria-hidden="true"
             className={cn(
               "h-1 rounded-full",
-              step.state === "done" && "bg-foreground",
-              step.state === "current" && "bg-brand",
-              step.state === "todo" && "bg-border"
+              step.state === "todo" ? "bg-border" : "bg-foreground"
             )}
           />
           <span
             className={cn(
               "truncate text-[13px] leading-[18px]",
-              step.state === "todo" ? "text-muted-foreground" : "font-medium text-foreground"
+              step.state === "todo" && "text-muted-foreground",
+              step.state === "done" && "text-foreground",
+              step.state === "current" && "font-semibold text-foreground"
             )}
           >
             {step.label}
