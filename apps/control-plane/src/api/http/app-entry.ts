@@ -101,6 +101,9 @@ export function appEntryEmailOf(req: MedusaRequest): string | undefined {
  */
 const perEmail = { identity: appEntryEmailOf, failClosed: true }
 
+/** The gate's proof of work (app-entry-proof.ts), one instance for the route. */
+export const appEntryProof = requireAppEntryProof()
+
 export const APP_ENTRY_ROUTE_MIDDLEWARES = [
   // Global (no `methods`): before every route middleware, a preflight too
   { matcher: `${APP_ENTRY_PATH}/*`, middlewares: [appEntryGate()] },
@@ -109,7 +112,7 @@ export const APP_ENTRY_ROUTE_MIDDLEWARES = [
     methods: ["POST" as const],
     middlewares: [
       rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_sign_in, { failClosed: true }),
-      requireAppEntryProof(),
+      appEntryProof,
       rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_sign_in_email, perEmail),
       rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_sign_in_email_daily, perEmail),
     ],
