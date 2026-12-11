@@ -63,6 +63,8 @@
     "loadingMore": "Loading…",
     "next": "Next page",
     "page": "Page {{page}} of {{pages}}",
+    "pick": "Select",
+    "pickDone": "Done",
     "previous": "Previous page",
     "range": "{{from}}–{{to}} of {{total}}",
     "selectPage": "Select every row on this page",

@@ -1,6 +1,10 @@
 import { useCallback, useEffect } from "react"
+import { useTranslation } from "react-i18next"
+import { ADMIN_UI_NS } from "../i18n"
 import { cn } from "../lib/utils"
 import { setMobileBar, useMobileBar } from "../hooks/use-mobile-bar"
+import { setSelectMode, useSelectMode } from "../hooks/use-select-mode"
+import { Button } from "../ui/button"
 
 /**
  * The phone's top app bar (spec §4), under 768 px only: a 44 px row under
@@ -9,10 +13,13 @@ import { setMobileBar, useMobileBar } from "../hooks/use-mobile-bar"
  * under it; once that has scrolled under the bar, the bar shows the title
  * small, centred, and its hairline fades in (150 ms). A pushed screen has
  * its back link and title in the bar from the start. Solid, no blur.
- * It holds no app data: the panel mounts it in its shell.
+ * A root list that can pick several has "Seç" at its start ("Bitti" while
+ * picking, spec §5). It holds no app data: the panel mounts it in its shell.
  */
 export function MobileTopBar({ className }: { className?: string }) {
+  const { t } = useTranslation(ADMIN_UI_NS)
   const { collapsed, pushed } = useMobileBar()
+  const select = useSelectMode()
   const leading = useCallback((el: HTMLDivElement | null) => {
     setMobileBar({ leading: el })
   }, [])
@@ -41,6 +48,19 @@ export function MobileTopBar({ className }: { className?: string }) {
     >
       <div className="relative flex h-(--mobile-bar-height) items-center gap-1 pr-[max(0.5rem,var(--sar,0px))] pl-[max(0.5rem,var(--sal,0px))]">
         <div ref={leading} className="flex min-w-0 shrink-0 items-center empty:hidden" />
+        {select.available && !pushed ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn("h-11 px-2 text-[17px]", select.active && "font-semibold")}
+            aria-pressed={select.active}
+            onClick={() => {
+              setSelectMode(!select.active)
+            }}
+          >
+            {select.active ? t("list.pickDone") : t("list.pick")}
+          </Button>
+        ) : null}
         {/* A root's: centred over the whole row, clear of the buttons on both sides. A pushed
             screen's: between its back link and its actions, so a long name never runs under
             the back link's words; it truncates instead */}

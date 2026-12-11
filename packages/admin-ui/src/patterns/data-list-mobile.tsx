@@ -6,7 +6,10 @@ import { ADMIN_UI_NS } from "../i18n"
 import { Button } from "../ui/button"
 import { Skeleton } from "../ui/skeleton"
 import { cn } from "../lib/utils"
-import type { Column } from "./data-table"
+import type { Column, RowSelection } from "./data-table"
+import { MobileRow } from "./mobile-row"
+import type { SwipeAction } from "./mobile-row"
+import { setSelectMode, useSelectableList } from "../hooks/use-select-mode"
 
 /** Skeleton rows wait this long: a quick answer never flashes them (spec §5). */
 const SKELETON_DELAY_MS = 200
@@ -26,6 +29,10 @@ interface MobileListProps<T> {
   /** Grouped cards on the page's ground, the list's own card dropped (the main lists). */
   inset?: boolean | undefined
   more?: LoadMore | undefined
+  /** Picking several: a long press starts it, then a tap picks (spec §5); no checkboxes. */
+  selection?: RowSelection<T> | undefined
+  /** The actions behind a row, shown by dragging it left. */
+  swipe?: ((row: T) => SwipeAction[]) | undefined
 }
 
 /** Whether `on` has held for the delay: false again as soon as it drops. */
@@ -133,8 +140,9 @@ function MoreFoot({ more }: { more: LoadMore }) {
  * A list on a phone (spec §5, prototype 02): rows of a title, a line under
  * it and the amount and state at the end, under day headings when the list
  * runs by time; a tap opens the record. Skeleton rows only after 200 ms;
- * the next page comes as the end nears. No checkboxes: picking several is
- * a long press (later).
+ * the next page comes as the end nears. No checkboxes: picking several
+ * starts with a long press (or "Seç" in the top bar), a row's safe actions
+ * are behind it, dragged left.
  */
 export function MobileList<T>({
   columns,
@@ -148,7 +156,27 @@ export function MobileList<T>({
   mobileGroup,
   inset,
   more,
+  selection,
+  swipe,
 }: MobileListProps<T>) {
+  const { active: picking } = useSelectableList(Boolean(selection), () => {
+    if (selection && selection.selected.size > 0) {
+      selection.onChange(new Set())
+    }
+  })
+  const toggle = (row: T) => {
+    if (!selection) {
+      return
+    }
+    const key = rowKey(row)
+    const next = new Set(selection.selected)
+    if (next.has(key)) {
+      next.delete(key)
+    } else {
+      next.add(key)
+    }
+    selection.onChange(next)
+  }
   const skeleton = useDelayed(Boolean(loading), SKELETON_DELAY_MS)
   const list = cn("flex flex-col divide-y bg-card", inset && "overflow-hidden rounded-xl border")
   if (loading) {
@@ -213,23 +241,32 @@ export function MobileList<T>({
           ) : null}
           <ul className={list}>
             {group.rows.map((row) => (
-              <li
+              <MobileRow
                 key={rowKey(row)}
-                data-slot="mobile-row"
-                onClick={
+                onOpen={
                   onRowClick
                     ? () => {
                         onRowClick(row)
                       }
                     : undefined
                 }
-                className={cn(
-                  "flex min-h-15 items-center gap-3 px-4 py-2.5",
-                  onRowClick && "cursor-pointer active:bg-muted"
-                )}
+                picking={picking}
+                picked={selection?.selected.has(rowKey(row))}
+                onPick={() => {
+                  toggle(row)
+                }}
+                onLongPress={
+                  selection
+                    ? () => {
+                        setSelectMode(true)
+                        toggle(row)
+                      }
+                    : undefined
+                }
+                actions={swipe?.(row)}
               >
                 {mobileRow ? mobileRow(row) : <FallbackRow row={row} columns={columns} />}
-              </li>
+              </MobileRow>
             ))}
           </ul>
         </section>

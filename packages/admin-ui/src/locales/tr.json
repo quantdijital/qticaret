@@ -63,6 +63,8 @@
     "loadingMore": "Yükleniyor…",
     "next": "Sonraki sayfa",
     "page": "Sayfa {{page}} / {{pages}}",
+    "pick": "Seç",
+    "pickDone": "Bitti",
     "previous": "Önceki sayfa",
     "range": "{{total}} kayıttan {{from}}–{{to}} arası",
     "selectPage": "Bu sayfadaki tüm satırları seç",

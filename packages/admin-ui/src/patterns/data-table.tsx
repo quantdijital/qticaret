@@ -8,6 +8,7 @@ import { Skeleton } from "../ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table"
 import { cn } from "../lib/utils"
 import { MobileList } from "./data-list-mobile"
+import type { SwipeAction } from "./mobile-row"
 
 export interface Column<T> {
   key: string
@@ -64,6 +65,8 @@ interface DataTableProps<T> {
   mobileInset?: boolean
   /** On a phone, the next page under the rows instead of a pager (`usePhoneList`). */
   more?: LoadMore | undefined
+  /** On a phone, a row's safe actions behind it, shown by dragging it left. */
+  swipe?: ((row: T) => SwipeAction[]) | undefined
 }
 
 function PageCheckbox<T>({
@@ -151,6 +154,7 @@ export function DataTable<T>({
   mobileGroup,
   mobileInset,
   more,
+  swipe,
 }: DataTableProps<T>) {
   const phone = useIsMobile()
   if (phone) {
@@ -169,6 +173,8 @@ export function DataTable<T>({
           mobileGroup={mobileGroup}
           inset={mobileInset}
           more={more}
+          selection={selection}
+          swipe={swipe}
         />
       </div>
     )
