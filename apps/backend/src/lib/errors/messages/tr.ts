@@ -773,6 +773,13 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "webhook.url_port": "Adres yalnızca 443 numaralı bağlantı noktasını kullanabilir.",
   "summary_email.nothing_to_save": "Kaydedilecek bir değişiklik yok.",
   "summary_email.not_sent": "Örnek özet gönderilemedi; e-posta ayarlarını kontrol edin.",
+  "staff_push.unknown": "Cihaz bulunamadı.",
+  "staff_push.disabled": "Bildirimler bu sunucuda kapalı.",
+  "staff_push.endpoint_invalid":
+    "Bu tarayıcının bildirim adresi kabul edilmedi; başka bir tarayıcıyla deneyin.",
+  "staff_push.keys_invalid": "Bu tarayıcının bildirim anahtarları geçersiz; izni yeniden verin.",
+  "staff_push.label_invalid": "Cihaz adı geçersiz.",
+  "staff_push.groups_invalid": "Bildirim grupları geçersiz.",
   "staff.no_role": "Hesabınızın bu mağazada bir rolü yok; mağaza sahibine başvurun.",
   "staff.unknown": "Ekip üyesi bulunamadı.",
   "staff.remove_self": "Kendinizi ekipten çıkaramazsınız.",
