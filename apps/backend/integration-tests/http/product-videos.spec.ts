@@ -75,15 +75,15 @@ function privateTemp() {
   let before: string | undefined
   let root = ""
   beforeAll(() => {
-    before = process.env.TMPDIR
+    before = process.env["TMPDIR"]
     root = mkdtempSync(join(tmpdir(), "qt-videos-it-"))
-    process.env.TMPDIR = root
+    process.env["TMPDIR"] = root
   })
   afterAll(() => {
     if (before === undefined) {
-      delete process.env.TMPDIR
+      delete process.env["TMPDIR"]
     } else {
-      process.env.TMPDIR = before
+      process.env["TMPDIR"] = before
     }
     rmSync(root, { recursive: true, force: true })
   })
