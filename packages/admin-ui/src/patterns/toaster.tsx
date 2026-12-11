@@ -28,13 +28,11 @@ const TOAST_CLASSES = {
   description: "text-muted-foreground",
   default: "border-border bg-popover shadow-[var(--shadow-overlay)]",
   loading: "border-border bg-popover shadow-[var(--shadow-overlay)]",
-  success:
-    "border-success/45 bg-success-soft shadow-[inset_3px_0_0_var(--success),var(--shadow-overlay)]",
-  error:
-    "border-destructive/45 bg-destructive-soft shadow-[inset_3px_0_0_var(--destructive),var(--shadow-overlay)]",
-  warning:
-    "border-warning/45 bg-warning-soft shadow-[inset_3px_0_0_var(--warning),var(--shadow-overlay)]",
-  info: "border-info/45 bg-info-soft shadow-[inset_3px_0_0_var(--info),var(--shadow-overlay)]",
+  // The tint and its border carry the status; no coloured bar down the left edge
+  success: "border-success/45 bg-success-soft shadow-[var(--shadow-overlay)]",
+  error: "border-destructive/45 bg-destructive-soft shadow-[var(--shadow-overlay)]",
+  warning: "border-warning/45 bg-warning-soft shadow-[var(--shadow-overlay)]",
+  info: "border-info/45 bg-info-soft shadow-[var(--shadow-overlay)]",
   actionButton: `${ROW_CONTROL} bg-secondary px-2 text-xs font-medium text-secondary-foreground hover:bg-secondary/80`,
   cancelButton: `${ROW_CONTROL} px-2 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground`,
   closeButton: `${ROW_CONTROL} order-last -me-1 w-6 text-muted-foreground hover:bg-accent hover:text-accent-foreground`,

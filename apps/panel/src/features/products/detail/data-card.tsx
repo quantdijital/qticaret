@@ -164,7 +164,7 @@ export function DataCard({
                 className={cn(
                   "flex min-h-9 items-center gap-2 rounded-full border px-3 text-[13px] outline-none focus-visible:outline-2 focus-visible:outline-ring [html[data-input=pointer]_&]:outline-none",
                   "@xl/data:-mb-px @xl/data:min-h-11 @xl/data:gap-1.5 @xl/data:rounded-none @xl/data:border-0 @xl/data:border-b-2 @xl/data:border-transparent @xl/data:px-2.5",
-                  "@4xl/data:mb-0 @4xl/data:min-h-10 @4xl/data:gap-2 @4xl/data:border-b-0 @4xl/data:border-l-2 @4xl/data:px-4 @4xl/data:text-left",
+                  "@4xl/data:mb-0 @4xl/data:min-h-10 @4xl/data:gap-2 @4xl/data:rounded-md @4xl/data:border-b-0 @4xl/data:px-4 @4xl/data:text-left",
                   selected
                     ? "border-primary bg-primary/10 font-medium text-foreground @xl/data:border-primary @xl/data:bg-transparent @4xl/data:bg-card"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground @xl/data:hover:bg-transparent @4xl/data:hover:bg-muted"
