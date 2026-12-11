@@ -1,6 +1,8 @@
 import type { QueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { clearSession } from "@/features/assistant/storage"
+import { isNativeApp } from "@/features/native/platform"
+import { forgetEndedAppSession } from "@/features/push/app-push"
 import { i18next } from "@/lib/i18n"
 import { USER_STALE_MS, currentUserQuery } from "./me"
 import type { CurrentUser } from "./me"
@@ -52,11 +54,17 @@ const sleep = (ms: number) =>
 /**
  * The session is over, however it ended (expired, 2FA required, signed
  * out elsewhere): nothing read is kept, nor the assistant's conversation
- * in the tab (adr/0079 §6; review O1).
+ * in the tab (adr/0079 §6; review O1). In the store app, this phone stops
+ * getting the member's pushes too (its FCM token dropped; security review
+ * D2, PR #750): the one place every such end passes, the sign-out button
+ * aside (`useLogout`, which forgets the device itself).
  */
 export function forgetSession(client: QueryClient): void {
   client.clear()
   clearSession()
+  if (isNativeApp()) {
+    void forgetEndedAppSession()
+  }
 }
 
 /** Whether what was read at `updatedAt` still stands: no older than its staleness and the grace. */

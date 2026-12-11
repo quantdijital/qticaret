@@ -3,7 +3,7 @@ import { act, renderHook } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ALERTS_KEY } from "@/features/notifications/api"
-import { isPanelPath, usePushMessages } from "./use-push-messages"
+import { usePushMessages } from "./use-push-messages"
 
 const navigate = vi.hoisted(() => vi.fn())
 
@@ -73,20 +73,34 @@ describe("usePushMessages (adr/0094 §2)", () => {
     expect(invalidate).not.toHaveBeenCalled()
   })
 
+  it("refuses what a URL parser would turn into another host, and an over-long path", () => {
+    const { invalidate } = renderWithClient()
+    for (const url of [
+      "/\\evil.example",
+      "/\t/evil.example",
+      "/\n/evil.example",
+      "/ /evil.example",
+      "javascript:alert(1)",
+      `/${"a".repeat(2048)}`,
+      42,
+    ]) {
+      send({ type: "qt-push:open", url })
+    }
+    expect(navigate).not.toHaveBeenCalled()
+    // The bell still reads again: a push came
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ALERTS_KEY })
+  })
+
+  it("keeps a panel path with its search and hash", () => {
+    renderWithClient()
+    send({ type: "qt-push:open", url: "/orders?payment=paid,refunded#top" })
+    expect(navigate).toHaveBeenCalledWith({ href: "/orders?payment=paid,refunded#top" })
+  })
+
   it("stops listening when the panel leaves", () => {
     const { invalidate, view } = renderWithClient()
     view.unmount()
     send({ type: "qt-push:alert" })
     expect(invalidate).not.toHaveBeenCalled()
-  })
-})
-
-describe("isPanelPath", () => {
-  it("takes a panel path only", () => {
-    expect(isPanelPath("/orders?x=1")).toBe(true)
-    expect(isPanelPath("/")).toBe(true)
-    for (const value of ["//x.com", "/\\x.com", "https://x.com", "orders", "", null, 3]) {
-      expect(isPanelPath(value)).toBe(false)
-    }
   })
 })

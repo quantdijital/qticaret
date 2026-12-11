@@ -15,12 +15,22 @@ const config: CapacitorConfig = {
   webDir: "../panel/dist-app",
   // Console lines stay in debug builds; a release logs nothing
   loggingBehavior: "debug",
+  plugins: {
+    FirebaseMessaging: {
+      // A push arriving while the app is open shows on iPhone as in the background:
+      // banner, badge, sound (iOS only; the plugin's default, kept on purpose). Android's
+      // FCM shows nothing then: the app posts it itself as a local notification
+      // (apps/panel/src/features/push/app-push-display.ts)
+      presentationOptions: ["alert", "badge", "sound"],
+    },
+  },
   ios: {
     // Every npm plugin but `@capacitor-mlkit/barcode-scanning`: Google ML Kit ships no
     // arm64 simulator build, so with it the app cannot run on an Apple Silicon simulator.
     // iPhone barcodes come from the app's own AVFoundation plugin (`CameraBarcode`,
-    // ios/App/App/CameraBarcodePlugin.swift); Android keeps ML Kit. A plugin added to
-    // package.json must be added here too, or iOS never gets it.
+    // ios/App/App/CameraBarcodePlugin.swift); Android keeps ML Kit. Nor
+    // `@capacitor/local-notifications`: only Android needs it (an open app's push, shown
+    // above). A plugin added to package.json must be added here too, or iOS never gets it.
     includePlugins: [
       "@aparajita/capacitor-biometric-auth",
       "@capacitor-firebase/messaging",

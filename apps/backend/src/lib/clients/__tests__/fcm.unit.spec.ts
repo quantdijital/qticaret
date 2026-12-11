@@ -44,7 +44,10 @@ describe("fcmMessageOf", () => {
         token: FCM_TOKEN,
         notification: { title: PAYLOAD.title, body: PAYLOAD.body },
         data: { url: PAYLOAD.url },
-        android: { ttl: "86400s", notification: { tag: PAYLOAD.tag } },
+        android: {
+          ttl: "86400s",
+          notification: { tag: PAYLOAD.tag, channel_id: "shop_alerts" },
+        },
         apns: {
           headers: { "apns-expiration": String(1_000 + 86_400) },
           payload: {

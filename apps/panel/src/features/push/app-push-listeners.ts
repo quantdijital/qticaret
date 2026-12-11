@@ -1,9 +1,12 @@
 import type {
-  FirebaseMessagingPlugin,
   NotificationActionPerformedEvent,
+  NotificationReceivedEvent,
   TokenReceivedEvent,
 } from "@capacitor-firebase/messaging"
+import type { ActionPerformed } from "@capacitor/local-notifications"
 import type { PluginListenerHandle } from "@capacitor/core"
+import { nativePlatform } from "@/features/native/platform"
+import { showOpenAppPush } from "./app-push-display"
 import { panelPathOf } from "./panel-path"
 
 /**
@@ -14,9 +17,15 @@ import { panelPathOf } from "./panel-path"
  * the panel's shell is up.
  */
 
-type Attach = (plugin: FirebaseMessagingPlugin) => Promise<PluginListenerHandle>[]
-
-function listen(attach: Attach): () => void {
+/**
+ * Listens through a plugin's module. The module is a promise's value, never
+ * the plugin: Capacitor's plugin object answers every name, `then` too, so
+ * a promise resolved with it never settles (app-push.ts).
+ */
+function listen<M>(
+  load: () => Promise<M>,
+  attach: (module: M) => Promise<PluginListenerHandle>[]
+): () => void {
   let stopped = false
   let handles: PluginListenerHandle[] = []
   // Read through a call: the stop below changes it while the loading awaits
@@ -27,11 +36,11 @@ function listen(attach: Attach): () => void {
     }
   }
   void (async () => {
-    const { FirebaseMessaging } = await import("@capacitor-firebase/messaging")
+    const module = await load()
     if (isStopped()) {
       return
     }
-    handles = await Promise.all(attach(FirebaseMessaging))
+    handles = await Promise.all(attach(module))
     if (isStopped()) {
       removeAll()
     }
@@ -44,6 +53,9 @@ function listen(attach: Attach): () => void {
   }
 }
 
+const messaging = () => import("@capacitor-firebase/messaging")
+const local = () => import("@capacitor/local-notifications")
+
 export interface AppPushHandlers {
   /** A push came (the app open, or one tapped): the bell reads again. */
   onAlert: () => void
@@ -52,16 +64,21 @@ export interface AppPushHandlers {
 }
 
 /**
- * A push arriving while the app is open refreshes the bell; a tapped one
+ * A push arriving while the app is open refreshes the bell and shows (on
+ * Android, as a local notification: app-push-display.ts); a tapped one
  * opens its page in the panel (`data.url`, a panel path only; anything
  * else opens the home). Nothing from a notification leaves the app.
  */
 export function listenAppPush({ onAlert, onOpen }: AppPushHandlers): () => void {
-  return listen((plugin) => [
-    plugin.addListener("notificationReceived", () => {
-      onAlert()
-    }),
-    plugin.addListener(
+  const stopPush = listen(messaging, ({ FirebaseMessaging }) => [
+    FirebaseMessaging.addListener(
+      "notificationReceived",
+      ({ notification }: NotificationReceivedEvent) => {
+        onAlert()
+        void showOpenAppPush(notification)
+      }
+    ),
+    FirebaseMessaging.addListener(
       "notificationActionPerformed",
       ({ actionId, notification }: NotificationActionPerformedEvent) => {
         onAlert()
@@ -72,12 +89,31 @@ export function listenAppPush({ onAlert, onOpen }: AppPushHandlers): () => void 
       }
     ),
   ])
+  if (nativePlatform() !== "android") {
+    return stopPush
+  }
+  // The open app's own notifications (Android): their page kept in `extra`
+  const stopLocal = listen(local, ({ LocalNotifications }) => [
+    LocalNotifications.addListener(
+      "localNotificationActionPerformed",
+      ({ actionId, notification }: ActionPerformed) => {
+        onAlert()
+        if (actionId !== "dismiss") {
+          onOpen(panelPathOf(notification.extra))
+        }
+      }
+    ),
+  ])
+  return () => {
+    stopPush()
+    stopLocal()
+  }
 }
 
 /** FCM handed this phone a new token. */
 export function listenAppToken(onToken: (token: string) => void): () => void {
-  return listen((plugin) => [
-    plugin.addListener("tokenReceived", ({ token }: TokenReceivedEvent) => {
+  return listen(messaging, ({ FirebaseMessaging }) => [
+    FirebaseMessaging.addListener("tokenReceived", ({ token }: TokenReceivedEvent) => {
       onToken(token)
     }),
   ])

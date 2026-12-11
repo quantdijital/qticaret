@@ -2353,7 +2353,9 @@
           "denied": "Notifications are turned off for this app. Allow them in your phone's Settings, then come back to this screen.",
           "openSettings": "Open phone settings",
           "noStorage": "This phone could not keep the app's data, so notifications could not be turned on. Try again.",
-          "failed": "This phone could not be registered for notifications; check your internet connection and try again."
+          "failed": "This phone could not be registered for notifications; check your internet connection and try again.",
+          "channelName": "Shop notifications",
+          "channelDescription": "Alerts for orders, stock and other events in your shop."
         }
       },
       "templates": {

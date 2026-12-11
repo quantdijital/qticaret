@@ -4,14 +4,11 @@ import { useEffect } from "react"
 import { isNativeApp } from "@/features/native/platform"
 import { ALERTS_KEY } from "@/features/notifications/api"
 import { listenAppPush } from "./app-push-listeners"
+import { isAppPanelPath } from "./panel-path"
 
 /** What the panel's service worker tells an open panel (public/sw.js). */
 export const PUSH_ALERT = "qt-push:alert"
 export const PUSH_OPEN = "qt-push:open"
-
-/** A path of this panel ("/orders/…"), never another site's address ("//x", "https://…"). */
-export const isPanelPath = (value: unknown): value is string =>
-  typeof value === "string" && /^\/(?![/\\])/.test(value)
 
 /**
  * The open panel hears its service worker (adr/0094 §2): a push came, so
@@ -49,7 +46,8 @@ export function usePushMessages() {
         return
       }
       void client.invalidateQueries({ queryKey: ALERTS_KEY })
-      if (data.type === PUSH_OPEN && isPanelPath(data.url)) {
+      // A page of this panel only, as the app's taps (panel-path.ts)
+      if (data.type === PUSH_OPEN && isAppPanelPath(data.url)) {
         void router.navigate({ href: data.url })
       }
     }
