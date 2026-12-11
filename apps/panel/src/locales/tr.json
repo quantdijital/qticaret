@@ -19068,20 +19068,26 @@
     }
   },
   "mobile": {
+    "more": {
+      "title": "Daha fazla",
+      "search": "Ara ya da bir sayfaya git"
+    },
+    "orderViews": {
+      "all": "Tümü",
+      "open": "Açık",
+      "shipped": "Kargoda",
+      "done": "Biten"
+    },
+    "overview": {
+      "title": "Özet",
+      "account": "Hesabım"
+    },
     "tabs": {
       "overview": "Özet",
       "orders": "Siparişler",
       "products": "Ürünler",
       "customers": "Müşteriler",
       "more": "Daha fazla"
-    },
-    "more": {
-      "title": "Daha fazla",
-      "search": "Ara ya da bir sayfaya git"
-    },
-    "overview": {
-      "title": "Özet",
-      "account": "Hesabım"
     }
   },
   "extensions": {

@@ -59,6 +59,8 @@
       "hint": "Türkiye saatiyle; bir uç boş kalabilir.",
       "range": "{{from}} – {{to}}"
     },
+    "loadMore": "Daha fazla yükle",
+    "loadingMore": "Yükleniyor…",
     "next": "Sonraki sayfa",
     "page": "Sayfa {{page}} / {{pages}}",
     "previous": "Önceki sayfa",

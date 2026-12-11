@@ -21,6 +21,8 @@ import { useQuickEdit } from "@/features/products/quick-edit/use-quick-edit"
 import { QuickEditDialog } from "@/features/products/quick-edit/quick-edit-dialog"
 import { ProductsHeaderActions } from "@/features/products/components/products-header-actions"
 import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
+import { usePhoneList } from "@qticaret/admin-ui/hooks/use-phone-list"
+import { ProductMobileRow } from "@/features/products/components/product-mobile-row"
 import { useRecordWalk } from "@qticaret/admin-ui/hooks/use-record-walk"
 import type { ProductFilters } from "@/features/products/api/products"
 import { BulkBar } from "@/features/products/bulk/bulk-bar"
@@ -116,6 +118,19 @@ export function ProductsPage() {
   const filterBar = useProductFilters(values, (next) => {
     setSearch({ ...next, page: 1 })
   })
+  // A phone reads the list as one, the next page under it (spec §5)
+  const phoneList = usePhoneList({
+    rows: list.data?.products,
+    page,
+    pageSize: prefs.pageSize,
+    count: list.data?.count,
+    stale: list.isPlaceholderData,
+    resetKey: JSON.stringify(filters),
+    rowKey: (product) => product.id,
+    onPage: (next) => {
+      setSearch({ page: next + 1 })
+    },
+  })
 
   return (
     <div className="flex flex-col gap-6">
@@ -164,7 +179,7 @@ export function ProductsPage() {
           setSelected(new Set())
         }}
       />
-      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card" data-list-inset="">
         <FilterTabs
           label={t("products.views")}
           value={status}
@@ -247,8 +262,13 @@ export function ProductsPage() {
           <>
             <DataTable
               columns={columns}
-              rows={list.data?.products}
+              rows={phoneList.rows}
               rowKey={(product) => product.id}
+              mobileRow={(product) => (
+                <ProductMobileRow product={product} onOpen={quickWindow.show} />
+              )}
+              mobileInset
+              more={phoneList.more}
               loading={list.isPending}
               stale={list.isPlaceholderData}
               selection={{
@@ -281,7 +301,7 @@ export function ProductsPage() {
                 </div>
               }
             />
-            {list.data && list.data.count > 0 ? (
+            {list.data && list.data.count > 0 && !phoneList.more ? (
               <Pagination
                 page={page}
                 pageSize={prefs.pageSize}

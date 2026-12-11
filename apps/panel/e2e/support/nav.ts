@@ -43,3 +43,9 @@ export async function openNav(page: Page, label: string): Promise<void> {
   }
   await link.click()
 }
+
+/** A list's rows on any screen: a table's rows, or a phone's list rows (DataTable `mobileRow`). */
+export const LIST_ROWS = "main table tbody tr, main [data-slot=mobile-row]"
+
+/** The links that open a list's records, on any screen. */
+export const RECORD_LINKS = "main table tbody tr a, main [data-slot=mobile-row] a"

@@ -18,7 +18,7 @@ export function TopbarTrail() {
   const { t } = useTranslation()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const title = usePageTitle()
-  const steps = trailFor(pathname, title)
+  const steps = trailFor(pathname, title, (key) => t(key))
   if (steps.length === 0) {
     return null
   }
