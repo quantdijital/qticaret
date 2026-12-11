@@ -120,6 +120,7 @@ repo/
 │   └── testing/                     # sahte sağlayıcı sunucuları (PayTR; iyzico V8; Aras, Yurtiçi F7), TR fixture'ları (geçerli sahte TCKN/VKN), her çalıştırmada üretilen test sırları
 ├── infra/
 │   ├── docker/                      # Dockerfile'lar, compose (dev)
+│   ├── deploy/                      # canlıya yayın: Mac'te derle (qt-yayinla), sunucuda qt-guncelle, qt-web-derle
 │   ├── tenant/                      # tenant şablonu, provisioning scriptleri
 │   ├── tenants/local/<slug>/        # yerel provisioner'ın mağaza klasörü (git dışı, 0700; `.env` 0600, logs/, pid; adr/0061 Ek C10)
 │   └── observability/

@@ -255,6 +255,7 @@ F16'da aynı workflow `DockerProvisioner` ile çalışır; imaj `NODE_OPTIONS=--
 
 ## Sürüm yayma
 
+- **Canlı sunucuya yayın (2026-12-11):** imajlar ve paneller sahibin Mac'inde derlenir (`infra/deploy/qt-yayinla <YIL.AYGÜN.SIRA>`), ssh tüneliyle sunucunun yerel registry'sine itilir; sunucu yalnız çeker, üst panelin migration'ını koşar ve yeniden başlatır (`qt-guncelle --images`). Mac kapalıysa `qt-guncelle <sürüm>` sunucuda derler (yedek yol; sunucuda ~12 dk derleme + ~3 dk panel). Kurulum ve ayrıntı: `infra/deploy/README.md`.
 - Migration'lar geri uyumlu (expand → migrate → contract).
 - Önce canary tenant (kendi demo mağazamız), sonra dalgalar halinde diğerleri.
 - Geri alma: önceki imaj + migration'lar geri uyumlu olduğu için güvenli. Tek mağaza için yapıldı (yukarıda "Yükseltme", "Kendiliğinden geri dönüş", "Elle geri alma"); veritabanı hiçbir zaman kendiliğinden geri yüklenmez.

@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Builds the two static panels nginx serves (infra/nginx/README.md) and swaps
+# them into QT_WEB_DIR atomically: panel/ (shop panel) and cp-panel/ (control
+# plane + the panel.<domain> redirect page).
+#
+#   qt-web-derle                    build here from /opt/qticaret, then swap
+#   qt-web-derle --web-from <dir>   no build: swap in <dir>/panel and
+#                                   <dir>/cp-panel (built on the Mac by
+#                                   qt-yayinla); /var/tmp/qt-web-* upload
+#                                   directories are removed afterwards
+#
+# Installed copy: /usr/local/bin/qt-web-derle (infra/deploy/README.md).
+# Log: /var/log/qticaret/web-derle.log. Run as oguzhan or deniz.
+set -euo pipefail
+
+from=""
+case "${1:-}" in
+  "") ;;
+  --web-from) from=${2:?usage: qt-web-derle [--web-from <dir>]} ;;
+  *) echo "usage: qt-web-derle [--web-from <dir>]"; exit 1 ;;
+esac
+exec > >(tee -a /var/log/qticaret/web-derle.log) 2>&1
+
+repo=/opt/qticaret
+env_file=/etc/qticaret/compose.env
+domain=$(sudo grep -E '^QT_DOMAIN=' "$env_file" | cut -d= -f2-)
+web=$(sudo grep -E '^QT_WEB_DIR=' "$env_file" | cut -d= -f2-)
+web=${web:-/opt/qticaret/web}
+
+case "$domain" in
+  ""|*.invalid|*.example) echo "QT_DOMAIN is not set ($domain)"; exit 1 ;;
+esac
+
+if [ -n "$from" ]; then
+  from=$(cd "$from" && pwd)
+  echo "== $(date '+%F %T') from=$from domain=$domain web=$web"
+  [ -f "$from/BUILD-INFO" ] && sed 's/^/   /' "$from/BUILD-INFO"
+  panel_src=$from/panel
+  cp_src=$from/cp-panel
+else
+  cd "$repo"
+  # tsc on the shop panel needs more than node's default ~2 GB heap
+  export NODE_OPTIONS="--max-old-space-size=${QT_WEB_HEAP_MB:-4096}"
+  echo "== $(date '+%F %T') commit=$(git rev-parse --short HEAD) domain=$domain web=$web"
+
+  # The whole workspace, as CI does: the panels compile some packages
+  # (themes) through tsconfig paths, outside the dependency graph
+  pnpm install --frozen-lockfile
+
+  # Workspace packages the panels import first (their dist/); the panels
+  # themselves are built outside turbo so VITE_* reach vite (turbo strict env)
+  pnpm turbo run build --concurrency=1 \
+    --filter='@qticaret/panel^...' --filter='@qticaret/control-plane-panel^...'
+
+  # Keep in step with build_panels in qt-yayinla (same VITE_* values)
+  pnpm --filter @qticaret/panel build
+  VITE_SHOP_PANEL_URL_TEMPLATE="https://{code}.${domain}" \
+  VITE_CP_ENVIRONMENT=production \
+    pnpm --filter @qticaret/control-plane-panel build
+  panel_src=$repo/apps/panel/dist
+  cp_src=$repo/apps/control-plane-panel/dist
+fi
+
+sudo install -d -m 755 -o root -g root "$web"
+stamp=$(date +%Y%m%d-%H%M%S)
+for spec in "panel:$panel_src" "cp-panel:$cp_src"; do
+  name=${spec%%:*}; src=${spec#*:}
+  [ -f "$src/index.html" ] || { echo "missing $src/index.html"; exit 1; }
+  sudo rm -rf "$web/.$name.new"
+  sudo cp -a "$src" "$web/.$name.new"
+  sudo chown -R root:root "$web/.$name.new"
+  sudo chmod -R a+rX,go-w "$web/.$name.new"
+  if [ -d "$web/$name" ]; then sudo mv "$web/$name" "$web/.$name.old-$stamp"; fi
+  sudo mv "$web/.$name.new" "$web/$name"
+  # keep only the newest previous copy
+  { ls -1d "$web/.$name.old-"* 2>/dev/null || true; } | sort | head -n -1 | xargs -r sudo rm -rf
+  echo "== $name -> $web/$name"
+done
+# only qt-yayinla's upload directories are removed, never an arbitrary path
+case "$from" in /var/tmp/qt-web-?*) rm -rf -- "$from" ;; esac
+echo "== $(date '+%F %T') DONE"
