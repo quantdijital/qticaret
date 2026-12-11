@@ -51,18 +51,41 @@ const sleep = (ms: number) =>
     setTimeout(resolve, ms)
   })
 
+// A 403 that says the session itself is over (staff-guard.ts: 2FA asked
+// again, removed from the staff); any other 403 is one refusal, not an end
+const ENDED_403 = new Set(["staff.mfa_required", "staff.no_role"])
+
+/**
+ * Whether a refusal says the session is over: a 401, or a 403 naming why
+ * (its `code` on a cookie session, its `message` key on the app's bearer).
+ */
+export function sessionEnded(error: unknown): boolean {
+  const { status, code, message } = (error ?? {}) as {
+    status?: unknown
+    code?: unknown
+    message?: unknown
+  }
+  if (status === 401) {
+    return true
+  }
+  const key = typeof code === "string" ? code : message
+  return status === 403 && typeof key === "string" && ENDED_403.has(key)
+}
+
 /**
  * The session is over, however it ended (expired, 2FA required, signed
  * out elsewhere): nothing read is kept, nor the assistant's conversation
  * in the tab (adr/0079 §6; review O1). In the store app, this phone stops
  * getting the member's pushes too (its FCM token dropped; security review
  * D2, PR #750): the one place every such end passes, the sign-out button
- * aside (`useLogout`, which forgets the device itself).
+ * aside (`useLogout`, which forgets the device itself). `cause`, the
+ * refusal that ended it: only one that says so (`sessionEnded`) drops the
+ * push; none given, the caller ended it itself (2FA asked again).
  */
-export function forgetSession(client: QueryClient): void {
+export function forgetSession(client: QueryClient, cause?: unknown): void {
   client.clear()
   clearSession()
-  if (isNativeApp()) {
+  if (isNativeApp() && (cause === undefined || sessionEnded(cause))) {
     void forgetEndedAppSession()
   }
 }
@@ -89,20 +112,20 @@ export const signInPage = {
 }
 
 /** Signed out for the API: nothing read is kept, and the browser goes to sign-in. */
-function signOutHere(client: QueryClient): void {
-  forgetSession(client)
+function signOutHere(client: QueryClient, cause: unknown): void {
+  forgetSession(client, cause)
   const back = `${window.location.pathname}${window.location.search}`
   signInPage.open(`/login?redirect=${encodeURIComponent(back)}`)
 }
 
-type Read = { user: CurrentUser } | { failure: SessionFailure; wait: number | null }
+type Read = { user: CurrentUser } | { failure: SessionFailure; wait: number | null; error: unknown }
 
 async function read(client: QueryClient): Promise<Read> {
   try {
     return { user: await client.query(currentUserQuery()) }
   } catch (error) {
     const failure = sessionFailure(error)
-    return { failure, wait: failure === "rateLimited" ? retryWait(error) : null }
+    return { failure, wait: failure === "rateLimited" ? retryWait(error) : null, error }
   }
 }
 
@@ -122,7 +145,7 @@ export async function loadCurrentUser(client: QueryClient): Promise<CurrentUser 
     return first.user
   }
   if (first.failure === "signedOut") {
-    forgetSession(client)
+    forgetSession(client, first.error)
     return null
   }
   const known = recentUser(client)
@@ -134,7 +157,7 @@ export async function loadCurrentUser(client: QueryClient): Promise<CurrentUser 
         setTimeout(() => {
           void read(client).then((later) => {
             if ("failure" in later && later.failure === "signedOut") {
-              signOutHere(client)
+              signOutHere(client, later.error)
             }
           })
         }, wait)
@@ -151,7 +174,7 @@ export async function loadCurrentUser(client: QueryClient): Promise<CurrentUser 
     return second.user
   }
   if (second.failure === "signedOut") {
-    forgetSession(client)
+    forgetSession(client, second.error)
     return null
   }
   throw new SessionUnavailableError(second.failure)
@@ -169,7 +192,7 @@ export async function loadStaff(client: QueryClient): Promise<StaffMe | null> {
   } catch (error) {
     const failure = sessionFailure(error)
     if (failure === "signedOut") {
-      forgetSession(client)
+      forgetSession(client, error)
       return null
     }
     const known = recentStaff(client)
