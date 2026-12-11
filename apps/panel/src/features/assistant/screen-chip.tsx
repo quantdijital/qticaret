@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router"
-import { CornerDownRight } from "lucide-react"
+import { ArrowUpRight } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { PANEL_MAP, trailOf } from "@/features/panel-map/map"
 import type { PanelScreen } from "@/features/panel-map/map"
@@ -34,12 +34,12 @@ export function ScreenChip({ screenKey, className }: { screenKey: string; classN
         })
       }}
       className={cn(
-        "mx-0.5 inline-flex max-w-full items-center gap-1 rounded-md border bg-background px-2 py-0.5 align-baseline text-[13px] font-medium text-primary-text",
+        "mx-0.5 inline-flex max-w-full items-center gap-1.5 rounded-full border bg-background py-0.5 pr-2.5 pl-2 align-baseline text-[13px] leading-5 font-medium text-foreground",
         "transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         className
       )}
     >
-      <CornerDownRight aria-hidden="true" className="size-3.5 shrink-0" />
+      <ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
       <span className="truncate">{name}</span>
     </button>
   )
