@@ -158,6 +158,30 @@ describe("the staff app's fallback (adr/0094 Ek 2026-12-11 §3, hardened)", () =
   })
 })
 
+describe("the app path's proof is answered with no less than its start", () => {
+  it("refuses a cheaper proof from Cloudflare's stand-in carried to the app path", async () => {
+    resetTurnstile(
+      createTurnstileClient({
+        sleep: () => Promise.resolve(),
+        transport: () => Promise.reject(new Error("timeout")),
+      })
+    )
+    const gate = requireTurnstile("staff_login")
+    mockBucket = "198.51.100.8"
+    const cheap = (await run(gate, { "x-turnstile-token": "tok-3" })).body.challenge
+    if (!cheap) {
+      throw new Error("no challenge")
+    }
+    expect(cheap.bits).toBeLessThan(APP_FALLBACK_BITS)
+    const answer = `${cheap.token}.${solveChallenge(cheap.salt, cheap.bits)}`
+
+    // Claiming the app's origin: 18 bits are not enough there
+    expect((await run(gate, { origin: APP, "x-turnstile-fallback": answer })).status).toBe(428)
+    // The same proof without that claim still counts, once
+    expect((await run(gate, { "x-turnstile-fallback": answer })).status).toBe(0)
+  })
+})
+
 describe("the fallback's proof is bound to the address it was given to", () => {
   it("passes from the asking address, never from another", async () => {
     resetTurnstile(
