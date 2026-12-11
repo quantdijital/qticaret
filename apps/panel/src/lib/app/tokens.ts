@@ -121,11 +121,13 @@ export function createTokenStore(deps: TokenStoreDeps) {
     }
   }
 
+  // Sent to the origin given, never to whatever `deps.origin()` reads now: a
+  // session's tokens only ever go back to the origin that issued them
   const post = async (
+    origin: string | null,
     path: string,
     init: { method: string; body?: string; authorization?: string }
   ): Promise<Response | null> => {
-    const origin = deps.origin()
     if (!origin) {
       return null
     }
@@ -150,7 +152,7 @@ export function createTokenStore(deps: TokenStoreDeps) {
       }
       let response: Response | null
       try {
-        response = await post("/auth/app-refresh", {
+        response = await post(current.origin, "/auth/app-refresh", {
           method: "POST",
           body: JSON.stringify({ refresh_token: current.refresh_token }),
         })
@@ -222,7 +224,7 @@ export function createTokenStore(deps: TokenStoreDeps) {
     /** Medusa's sign-in token (password and 2FA passed) traded for the app's session. */
     async open(medusaToken: string, deviceLabel: string | null): Promise<void> {
       const origin = deps.origin()
-      const response = await post("/auth/app-session", {
+      const response = await post(origin, "/auth/app-session", {
         method: "POST",
         authorization: `Bearer ${medusaToken}`,
         body: JSON.stringify(deviceLabel ? { device_label: deviceLabel.slice(0, 60) } : {}),
@@ -245,8 +247,9 @@ export function createTokenStore(deps: TokenStoreDeps) {
     async end(): Promise<void> {
       try {
         const token = await this.accessToken()
-        if (token) {
-          await post("/auth/app-session", {
+        const current = await load()
+        if (token && current?.access_token === token) {
+          await post(current.origin, "/auth/app-session", {
             method: "DELETE",
             authorization: `Bearer ${token}`,
           })
