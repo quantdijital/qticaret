@@ -5,38 +5,47 @@ import { useTranslation } from "react-i18next"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { Input } from "@qticaret/admin-ui/ui/input"
 import { Label } from "@qticaret/admin-ui/ui/label"
-import { ENTRY_CODE_INVALID, entryShops, requestEntryCode } from "@/features/auth/api/app-entry"
-import type { EntryFailure } from "@/features/auth/api/app-entry"
+import { ENTRY_SIGN_IN_FAILED, appEntrySignIn } from "@/features/auth/api/app-entry"
+import type { EntryFailure, SignedInShop } from "@/features/auth/api/app-entry"
 import { AuthHeading, AuthShell } from "@/features/auth/components/auth-shell"
+import { PasswordInput } from "@/features/auth/components/password-input"
 import { ShopIdentity } from "@/features/auth/components/shop-identity"
-import { rememberShops, rememberedShops } from "@/lib/app/shops"
-import type { AppShop } from "@/lib/app/shops"
+import { stashHandoff } from "@/lib/app/handoff"
+import { rememberShops } from "@/lib/app/shops"
 import { switchShop } from "@/lib/app/switch"
-
-type Step = { at: "shops" } | { at: "email" } | { at: "code"; email: string }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+/** Starts the app on the shop, its handoff waiting for the fresh start (`AppLoginPage`). */
+function enter(shop: SignedInShop): void {
+  stashHandoff(shop.code, shop.handoff, shop.mfa_required)
+  switchShop(shop.code)
+}
+
 /**
- * The app's first screens (adr/0094 Ek 2026-12-11 §5): the shops already
- * known, or the e-mail, a one-time code from the control plane and the
- * shops that e-mail works for. Choosing one starts the app on it; its
- * sign-in follows (`AppLoginPage`).
+ * The app's one sign-in screen (adr/0094 Ek 2026-12-11b): e-mail and
+ * password, once, at the control plane's entry gate. One shop opened: the
+ * app enters it without asking; several: the person picks one. The shop
+ * then redeems the handoff (and asks its 2FA code when it is on).
  */
 export function AppEntryPage({ onBack }: { onBack?: () => void }) {
   const { t } = useTranslation()
-  const [shops, setShops] = useState<AppShop[]>(rememberedShops)
-  const [step, setStep] = useState<Step>(shops.length > 0 ? { at: "shops" } : { at: "email" })
   const [email, setEmail] = useState("")
-  const [code, setCode] = useState("")
+  const [password, setPassword] = useState("")
+  const [choices, setChoices] = useState<SignedInShop[] | null>(null)
 
-  const send = useMutation({ mutationFn: (address: string) => requestEntryCode(address) })
-  const verify = useMutation({
-    mutationFn: (input: { email: string; code: string }) => entryShops(input.email, input.code),
-    onSuccess: (list) => {
-      setShops(rememberShops(list))
-      setStep({ at: "shops" })
-      setCode("")
+  const signIn = useMutation({
+    mutationFn: (input: { email: string; password: string }) =>
+      appEntrySignIn(input.email, input.password),
+    onSuccess: (shops) => {
+      setPassword("")
+      rememberShops(shops)
+      const [only] = shops
+      if (shops.length === 1 && only) {
+        enter(only)
+      } else {
+        setChoices(shops)
+      }
     },
   })
 
@@ -45,8 +54,8 @@ export function AppEntryPage({ onBack }: { onBack?: () => void }) {
       return null
     }
     const failure = error as Partial<EntryFailure>
-    if (failure.code === ENTRY_CODE_INVALID) {
-      return t("appEntry.codeInvalid")
+    if (failure.code === ENTRY_SIGN_IN_FAILED || failure.status === 401) {
+      return t("appEntry.signInFailed")
     }
     if (failure.code === "app.entry_unconfigured") {
       return t("appEntry.unconfigured")
@@ -54,21 +63,21 @@ export function AppEntryPage({ onBack }: { onBack?: () => void }) {
     return failure.status === 429 ? t("appEntry.rateLimited") : t("errors.generic")
   }
 
-  if (step.at === "shops") {
+  if (choices) {
     return (
       <AuthShell>
         <AuthHeading title={t("appEntry.shopsTitle")} subtitle={t("appEntry.shopsSubtitle")} />
-        {shops.length === 0 ? (
+        {choices.length === 0 ? (
           <p className="mt-6 text-sm text-muted-foreground">{t("appEntry.noShops")}</p>
         ) : (
           <ul className="mt-6 flex flex-col gap-2">
-            {shops.map((shop) => (
+            {choices.map((shop) => (
               <li key={shop.code}>
                 <Button
                   variant="outline"
                   className="h-auto w-full justify-start gap-3 py-3 text-left"
                   onClick={() => {
-                    switchShop(shop.code)
+                    enter(shop)
                   }}
                 >
                   <Store aria-hidden />
@@ -79,88 +88,22 @@ export function AppEntryPage({ onBack }: { onBack?: () => void }) {
             ))}
           </ul>
         )}
-        <div className="mt-6 flex flex-col gap-2">
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setStep({ at: "email" })
-            }}
-          >
-            {t("appEntry.addShop")}
-          </Button>
-          {onBack ? (
-            <Button variant="ghost" onClick={onBack}>
-              {t("appEntry.back")}
-            </Button>
-          ) : null}
-        </div>
-      </AuthShell>
-    )
-  }
-
-  if (step.at === "code") {
-    const ready = /^\d{6}$/.test(code)
-    const failure = failureText(verify.error)
-    return (
-      <AuthShell>
-        <AuthHeading
-          title={t("appEntry.codeTitle")}
-          subtitle={t("appEntry.codeSubtitle", { email: step.email })}
-        />
-        <form
-          className="mt-6 flex flex-col gap-4"
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (ready) {
-              verify.mutate({ email: step.email, code })
-            }
+        <Button
+          variant="ghost"
+          className="mt-6 w-full"
+          onClick={() => {
+            signIn.reset()
+            setChoices(null)
           }}
         >
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="entry-code">{t("appEntry.code")}</Label>
-            <Input
-              // placeholder-exempt: a one-time code has no example
-              id="entry-code"
-              autoFocus
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              aria-describedby="entry-code-hint"
-              value={code}
-              onChange={(event) => {
-                setCode(event.target.value.replace(/\D/g, ""))
-              }}
-            />
-            <p id="entry-code-hint" className="text-xs text-muted-foreground">
-              {t("appEntry.codeHint")}
-            </p>
-          </div>
-          {failure ? (
-            <p role="alert" className="text-sm text-destructive">
-              {failure}
-            </p>
-          ) : null}
-          <Button type="submit" disabled={!ready || verify.isPending}>
-            {t("appEntry.verify")}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => {
-              verify.reset()
-              setStep({ at: "email" })
-            }}
-          >
-            {t("appEntry.otherEmail")}
-          </Button>
-        </form>
+          {t("appEntry.back")}
+        </Button>
       </AuthShell>
     )
   }
 
-  const valid = EMAIL.test(email.trim())
-  const failure = failureText(send.error)
+  const ready = EMAIL.test(email.trim()) && password !== ""
+  const failure = failureText(signIn.error)
   return (
     <AuthShell>
       <AuthHeading title={t("appEntry.title")} subtitle={t("appEntry.subtitle")} />
@@ -169,13 +112,8 @@ export function AppEntryPage({ onBack }: { onBack?: () => void }) {
         noValidate
         onSubmit={(event) => {
           event.preventDefault()
-          const address = email.trim().toLowerCase()
-          if (valid) {
-            send.mutate(address, {
-              onSuccess: () => {
-                setStep({ at: "code", email: address })
-              },
-            })
+          if (ready && !signIn.isPending) {
+            signIn.mutate({ email: email.trim().toLowerCase(), password })
           }
         }}
       >
@@ -192,22 +130,27 @@ export function AppEntryPage({ onBack }: { onBack?: () => void }) {
             }}
           />
         </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="entry-password">{t("appEntry.password")}</Label>
+          <PasswordInput
+            id="entry-password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => {
+              setPassword(event.target.value)
+            }}
+          />
+        </div>
         {failure ? (
           <p role="alert" className="text-sm text-destructive">
             {failure}
           </p>
         ) : null}
-        <Button type="submit" disabled={!valid || send.isPending}>
-          {t("appEntry.sendCode")}
+        <Button type="submit" disabled={!ready || signIn.isPending}>
+          {t("appEntry.submit")}
         </Button>
-        {shops.length > 0 ? (
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => {
-              setStep({ at: "shops" })
-            }}
-          >
+        {onBack ? (
+          <Button type="button" variant="ghost" onClick={onBack}>
             {t("appEntry.back")}
           </Button>
         ) : null}

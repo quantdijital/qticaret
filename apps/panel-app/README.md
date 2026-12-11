@@ -117,7 +117,7 @@ when the plist is in the bundle. Android 13+ asks `POST_NOTIFICATIONS` on the ta
 ## Build
 
 ```sh
-# The control plane's entry gate (e-mail code → shop list); baked into the build
+# The control plane's entry gate (e-mail + password → the shops it opens); baked into the build
 export VITE_APP_ENTRY_URL=https://cp.<platform>
 pnpm --filter @qticaret/panel-app build:app   # panel app build + cap sync
 pnpm --filter @qticaret/panel-app open:ios     # Xcode
