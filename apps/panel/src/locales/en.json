@@ -4340,7 +4340,7 @@
     "description": "Your shop's products, prices and stock",
     "add": "Add product",
     "views": "Product views",
-    "search": "Search by name or SKU",
+    "search": "Search by name, SKU or barcode",
     "empty": "No products yet. Your first one is ready in a few steps.",
     "noMatch": "No products match your search.",
     "inStock_one": "{{formatted}} unit",
@@ -7814,7 +7814,7 @@
       "low": "Low",
       "out": "Sold out"
     },
-    "search": "Search by product name or SKU",
+    "search": "Search by product name, SKU or barcode",
     "columns": {
       "item": "Product",
       "available": "Sellable",

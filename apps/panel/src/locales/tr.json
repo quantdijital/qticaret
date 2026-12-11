@@ -4340,7 +4340,7 @@
     "description": "Mağazanızdaki ürünler, fiyatları ve stokları",
     "add": "Ürün ekle",
     "views": "Ürün görünümleri",
-    "search": "Ürün adı ya da stok kodu ile ara",
+    "search": "Ürün adı, stok kodu ya da barkod ile ara",
     "empty": "Henüz ürün eklemediniz. İlk ürününüz birkaç adımda hazır.",
     "noMatch": "Aramanızla eşleşen ürün yok.",
     "inStock_one": "{{formatted}} adet",
@@ -7814,7 +7814,7 @@
       "low": "Azalan",
       "out": "Tükenen"
     },
-    "search": "Ürün adı ya da stok kodu ile ara",
+    "search": "Ürün adı, stok kodu ya da barkod ile ara",
     "columns": {
       "item": "Ürün",
       "available": "Satılabilir",
