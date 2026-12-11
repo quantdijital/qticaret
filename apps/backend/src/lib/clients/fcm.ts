@@ -154,10 +154,18 @@ async function accessTokenOf(account: FcmAccount): Promise<string | null> {
 }
 
 /**
+ * The store app's Android notification channel (`apps/panel/src/features/push/app-push-channel.ts`
+ * creates it as the app starts): high importance, so a push shows as a
+ * heads-up banner. Before the app has made it, Android falls back to
+ * FCM's own default channel.
+ */
+export const FCM_ANDROID_CHANNEL = "shop_alerts"
+
+/**
  * The FCM message a push sends: the same title, line, page and tag as a
  * browser's, no one's personal data (lib/staff-push/payload.ts). The tag
  * groups an iPhone's notifications (`thread-id`) and replaces an older one
- * on Android (`notification.tag`).
+ * on Android (`notification.tag`); Android posts it to the app's channel.
  */
 export function fcmMessageOf(token: string, payload: PushPayload, nowSeconds: number) {
   return {
@@ -165,7 +173,10 @@ export function fcmMessageOf(token: string, payload: PushPayload, nowSeconds: nu
       token,
       notification: { title: payload.title, body: payload.body },
       data: { url: payload.url },
-      android: { ttl: `${String(TTL_SECONDS)}s`, notification: { tag: payload.tag } },
+      android: {
+        ttl: `${String(TTL_SECONDS)}s`,
+        notification: { tag: payload.tag, channel_id: FCM_ANDROID_CHANNEL },
+      },
       apns: {
         headers: { "apns-expiration": String(nowSeconds + TTL_SECONDS) },
         payload: {
