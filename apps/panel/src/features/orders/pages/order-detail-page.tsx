@@ -2,9 +2,9 @@ import { useQuery } from "@tanstack/react-query"
 import { getRouteApi } from "@tanstack/react-router"
 import { Printer } from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { openPrint } from "@/features/orders/print/open-print"
-import { PageColumn, PageGrid } from "@qticaret/admin-ui/patterns/page-grid"
 import { PageHeader } from "@qticaret/admin-ui/patterns/page-header"
 import { ErrorState } from "@qticaret/admin-ui/patterns/states"
 import { Skeleton } from "@qticaret/admin-ui/ui/skeleton"
@@ -18,18 +18,9 @@ import { orderPaymentDetailsQuery } from "@/features/orders/api/payments"
 import { returnRequestsQuery } from "@/features/orders/api/returns"
 import { StageBadge } from "@/features/orders/components/stage-badge"
 import { StockShortBadge } from "@/features/orders/components/stock-short-badge"
-import { BookingCancelCard } from "@/features/orders/detail/booking-cancel-card"
-import { CustomerNoteCard } from "@/features/orders/detail/customer-note"
-import { ItemsCard } from "@/features/orders/detail/items-card"
-import { NotesCard } from "@/features/orders/detail/notes-card"
 import { OrderActions } from "@/features/orders/detail/order-actions"
-import { PaymentCard } from "@/features/orders/detail/payment-card"
-import { InvoiceSection } from "@/features/orders/detail/invoice-card"
+import { OrderDetailCards } from "@/features/orders/detail/order-detail-cards"
 import { OrderTabs } from "@/features/orders/detail/order-tabs"
-import { CustomerCard } from "@/features/orders/detail/people-cards"
-import { CustomerHistoryCard } from "@/features/orders/detail/customer-history-card"
-import { MarketplacePackageCard } from "@/features/orders/detail/marketplace-package-card"
-import { OriginCard } from "@/features/orders/detail/origin-card"
 import { ProgressCard } from "@/features/orders/detail/progress-card"
 import { ReturnsCard } from "@/features/orders/detail/returns-card"
 import { StockShortAlert } from "@/features/orders/detail/stock-short-alert"
@@ -62,6 +53,8 @@ function buyerOf(order: OrderDetail): string {
 export function OrderDetailPage() {
   const { t } = useTranslation()
   const { id } = route.useParams()
+  // A phone (< 768 px, adr/0094 §8): one column of cards and the actions in a bar at the bottom
+  const phone = useIsMobile()
   const query = useQuery(orderQuery(id))
   const state = useQuery(orderStateQuery(id))
   // The page does not wait for it: lines show Medusa's totals until it comes
@@ -110,6 +103,15 @@ export function OrderDetailPage() {
       </div>
     )
   }
+  const actions = {
+    order,
+    state: state.data,
+    money: money.data,
+    testPaid: hosted?.test_mode === true,
+  }
+  const printSlip = () => {
+    openPrint("slip", [order.id])
+  }
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -130,24 +132,16 @@ export function OrderDetailPage() {
         }
         back={back}
         action={
-          <>
-            {/* The order's packing slip on A4, in a new tab that prints itself */}
-            <Button
-              variant="outline"
-              onClick={() => {
-                openPrint("slip", [order.id])
-              }}
-            >
-              <Printer />
-              {t("orders.print.button")}
-            </Button>
-            <OrderActions
-              order={order}
-              state={state.data}
-              money={money.data}
-              testPaid={hosted?.test_mode === true}
-            />
-          </>
+          phone ? undefined : (
+            <>
+              {/* The order's packing slip on A4, in a new tab that prints itself */}
+              <Button variant="outline" onClick={printSlip}>
+                <Printer />
+                {t("orders.print.button")}
+              </Button>
+              <OrderActions {...actions} />
+            </>
+          )
         }
       />
       <ChargebackAlert orderId={order.id} />
@@ -168,39 +162,21 @@ export function OrderDetailPage() {
       <ProgressCard order={order} stage={state.data.stage} />
       {/* A request waiting for a decision first, the width of the page */}
       <ReturnsCard orderId={order.id} />
-      <PageGrid>
-        <PageColumn span={8}>
-          <ItemsCard order={order} {...(money.data ? { money: money.data } : {})} />
-          <BookingCancelCard orderId={order.id} />
-          <PaymentCard
-            order={order}
-            {...(money.data ? { money: money.data } : {})}
-            {...(money.error ? { moneyError: { onRetry: () => void money.refetch() } } : {})}
-            hosted={hosted}
-            invoice={<InvoiceSection orderId={order.id} orderNumber={order.display_id} />}
-          />
-        </PageColumn>
-        <PageColumn span={4}>
-          {/* T-P7a: a marketplace order's package on the marketplace, first: its deadline runs */}
-          <MarketplacePackageCard
-            orderId={order.id}
-            titles={Object.fromEntries(order.items.map((item) => [item.id, item.title]))}
-          />
-          <CustomerCard order={order} editable={state.data.cancelable} />
-          {/* The shopper's own words at checkout, read before packing */}
-          <CustomerNoteCard metadata={order.metadata} />
-          <CustomerHistoryCard customerId={order.customer?.id} />
-          <OriginCard orderId={order.id} />
-          {/* Last: the column's last card grows, and the note box sits at its foot */}
-          <NotesCard orderId={order.id} />
-        </PageColumn>
-      </PageGrid>
+      <OrderDetailCards
+        order={order}
+        state={state.data}
+        money={money}
+        hosted={hosted}
+        phone={phone}
+      />
       <OrderTabs
         orderId={order.id}
         currency={order.currency_code}
         refunds={refunds}
         hasReturns={hasReturns}
       />
+      {/* On a phone the actions stand in a bar at the screen's bottom, in the thumb's reach */}
+      {phone ? <OrderActions placement="bar" onPrint={printSlip} {...actions} /> : null}
     </div>
   )
 }
