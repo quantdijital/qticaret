@@ -1,4 +1,5 @@
 import { expect, pageHeading, test } from "./support/guard"
+import { openNav } from "./support/nav"
 import { SECTIONS, SETTINGS } from "./support/screens"
 
 // A page takes a few seconds on a CI runner: a test that walks many gets that much per page
@@ -56,4 +57,22 @@ test("fits every page on a phone", async ({ page, guard }) => {
     })
   }
   expect(wide).toEqual({})
+})
+
+/** The phone app's way around (spec §2–3): a tab for the four daily screens, the rest in Daha fazla. */
+test("reaches the sections from the tab bar and Daha fazla", async ({ page, guard }) => {
+  await page.setViewportSize(PHONE)
+  await page.goto("/")
+  await expect(pageHeading(page)).toBeVisible()
+  for (const [label, url] of [
+    ["Siparişler", /\/orders/],
+    ["Yorumlar", /\/reviews/],
+    ["İade talepleri", /\/orders\/returns/],
+    ["Ayarlar", /\/settings/],
+  ] as const) {
+    await openNav(page, label)
+    await expect(page).toHaveURL(url)
+    await expect(pageHeading(page)).toBeVisible()
+  }
+  await guard.assertHealthy()
 })

@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test"
 import { expect, pageHeading, test } from "./support/guard"
+import { HEADER_SELECTOR, pageActions } from "./support/nav"
 
 // A phone and a small laptop: where headers and toolbars ran out of room (2026-11-26 audit)
 const WIDTHS = [
@@ -34,9 +35,10 @@ interface Room {
 }
 
 function room(page: Page): Promise<Room> {
-  return page.evaluate(() => {
+  return page.evaluate((selector) => {
     const root = document.scrollingElement ?? document.documentElement
-    const header = document.querySelector("#content header")
+    // On a phone the header's actions sit in the bar at the top
+    const header = document.querySelector(selector)
     const edge = header?.getBoundingClientRect().right ?? window.innerWidth
     const outside = header
       ? Array.from(header.querySelectorAll("a, button, h1, p"))
@@ -54,7 +56,7 @@ function room(page: Page): Promise<Room> {
       ),
       search: search ? Math.round(search.getBoundingClientRect().width) : null,
     }
-  })
+  }, HEADER_SELECTOR)
 }
 
 /**
@@ -111,7 +113,7 @@ test("puts the orders' queues in the header's menu", async ({ page, guard }) => 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("/orders")
   await expect(pageHeading(page)).toBeVisible()
-  const header = page.locator("#content header")
+  const header = pageActions(page)
   // Not side by side any more: none of the queues is a button of its own
   await expect(header.getByRole("link", { name: "İade talepleri" })).toHaveCount(0)
   await header.getByRole("button", { name: "Diğer işlemler" }).click()
