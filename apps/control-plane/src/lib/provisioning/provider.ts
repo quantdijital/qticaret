@@ -37,6 +37,7 @@ export function provisioner(): TenantProvisioner {
     // The Docker shops' panel and storefront domains (review L1)
     env.PLATFORM_DOMAIN,
     env.STOREFRONT_DOMAIN,
+    env.STAFF_APP_ORIGINS,
     JSON.stringify(roleLimitsOf(env)),
     JSON.stringify(Object.entries(env).filter(([name]) => name.startsWith("CP_DOCKER_"))),
   ].join("|")
@@ -52,6 +53,7 @@ export function provisioner(): TenantProvisioner {
         redisUrl: env.REDIS_URL ?? null,
         mailpitUrl: env.EMAIL_TRANSPORT === "mailpit" ? (env.MAILPIT_URL ?? null) : null,
         controlPlaneUrl: new URL(env.CP_LOCAL_CONTROL_PLANE_URL ?? LOCAL_CONTROL_PLANE_URL).origin,
+        staffAppOrigins: env.STAFF_APP_ORIGINS ?? null,
         // Audit 3.2: backups go to the same offline keys as the escrow
         backupRecipients: parseAgeRecipients(env.CP_ESCROW_RECIPIENTS, "CP_ESCROW_RECIPIENTS"),
         pgExec: env.CP_LOCAL_PG_EXEC ?? null,
@@ -97,6 +99,8 @@ function dockerProvisioner(env: ReturnType<typeof parseEnv>): DockerProvisioner 
     storefrontDomain: env.STOREFRONT_DOMAIN ?? null,
     controlPlaneUrl: new URL(required(env.CP_DOCKER_CONTROL_PLANE_URL)).origin,
     sharedEnvFile: env.CP_DOCKER_SHOP_ENV_FILE ?? null,
+    // adr/0094 Ek 2026-12-11: the staff app's origins, every shop's CORS
+    staffAppOrigins: env.STAFF_APP_ORIGINS ?? null,
     pgTls: env.CP_DOCKER_PG_TLS !== "off",
     pooler: env.CP_DOCKER_PG_POOLER ?? null,
     layout: env.CP_DOCKER_SHOP_LAYOUT ?? "shared",

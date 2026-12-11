@@ -14,7 +14,9 @@ import { mergeShopEnv } from "./shop-env"
 export class DockerStore {
   constructor(
     private readonly stateDir: string,
-    private readonly sharedEnvFile: string | null
+    private readonly sharedEnvFile: string | null,
+    /** The control plane's own values for every shop (shop-env.ts `platformShopEnv`). */
+    private readonly platformEnv: Record<string, string> = {}
   ) {}
 
   paths(shop: DockerShop) {
@@ -48,7 +50,7 @@ export class DockerStore {
     if (shared === null) {
       throw new ProvisioningError("provisioning.docker_shared_env_missing")
     }
-    return mergeShopEnv(await this.read(shop), shared)
+    return mergeShopEnv(await this.read(shop), shared, this.platformEnv)
   }
 
   /** A new store only: a folder already there (any shop's, or none's) is not written into. */

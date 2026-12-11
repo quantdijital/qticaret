@@ -29,6 +29,7 @@ import {
   dockerDatabaseUrl,
   mergeShopEnv,
   panelOrigin,
+  platformShopEnv,
   storefrontOrigin,
 } from "../docker/shop-env"
 import { ProvisioningError } from "../provisioner"
@@ -239,6 +240,36 @@ describe("the Docker shop's env (F16.4)", () => {
         "provisioning.docker_shared_env_invalid"
       )
     }
+  })
+
+  it("gives every shop the staff app's origins at each start, beside its own CORS (adr/0094 Ek)", () => {
+    const origins = platformShopEnv("capacitor://localhost, https://localhost")
+    expect(origins).toEqual({ STAFF_APP_ORIGINS: "capacitor://localhost,https://localhost" })
+    const merged = mergeShopEnv(store, { S3_ENDPOINT: "https://files.platform.example" }, origins)
+    expect(merged["STAFF_APP_ORIGINS"]).toBe("capacitor://localhost,https://localhost")
+    // ADMIN_CORS and AUTH_CORS keep the shop's own panel alone (http(s) only); its
+    // medusa-config adds the app's origins from STAFF_APP_ORIGINS
+    expect(merged["ADMIN_CORS"]).toBe("https://atolye-bicak.platform.example")
+    expect(merged["AUTH_CORS"]).toBe("https://atolye-bicak.platform.example")
+    expect(store["STAFF_APP_ORIGINS"]).toBeUndefined()
+    // Off: nothing given
+    expect(platformShopEnv(null)).toEqual({})
+    expect(mergeShopEnv(store, {}, platformShopEnv(null))).toEqual(store)
+    for (const bad of [
+      "*",
+      "http://localhost",
+      "capacitor://evil",
+      "https://localhost,https://localhost",
+    ]) {
+      expect(codeOf(() => platformShopEnv(bad))).toBe("provisioning.docker_settings_invalid")
+    }
+    // Never through the shared settings, and never over a name the store or the CLI owns
+    expect(codeOf(() => mergeShopEnv(store, { STAFF_APP_ORIGINS: "https://localhost" }))).toBe(
+      "provisioning.docker_shared_env_invalid"
+    )
+    expect(codeOf(() => mergeShopEnv(store, {}, { ADMIN_CORS: "capacitor://localhost" }))).toBe(
+      "provisioning.env_value_invalid"
+    )
   })
 
   it("derives the database URL: no query from the store, the pooler's host, TLS off when asked", () => {

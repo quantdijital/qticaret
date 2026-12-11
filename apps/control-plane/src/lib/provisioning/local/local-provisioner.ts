@@ -27,6 +27,7 @@ import { startCompanions, stopCompanions } from "./companions"
 import { healthOf, isPortFree } from "./process"
 import { SPLIT_COMMAND_ENV, pairState, pairUp, startPair, stopPair } from "./shop-processes"
 import { localPanelOrigin, localStorefrontOrigin } from "./storefront"
+import { platformShopEnv } from "../docker/shop-env"
 
 export interface LocalProvisionerOptions {
   nodeEnv: string | undefined
@@ -36,6 +37,8 @@ export interface LocalProvisionerOptions {
   redisUrl: string | null
   mailpitUrl: string | null
   controlPlaneUrl: string
+  /** `STAFF_APP_ORIGINS` (adr/0094 Ek): given to every shop at each start; null or omitted: none. */
+  staffAppOrigins?: string | null
   /** `CP_ESCROW_RECIPIENTS`: the age public keys backups are encrypted to (audit 3.2). */
   backupRecipients?: readonly string[]
   /** `CP_LOCAL_PG_EXEC`: how the backup script reaches the dev Postgres's tools, when set. */
@@ -120,6 +123,8 @@ export class LocalProvisioner implements TenantProvisioner {
       // without them gets them at its next start
       BACKEND_URL: `http://localhost:${String(t.port)}`,
       PANEL_URL: localPanelOrigin(t.port),
+      // adr/0094 Ek 2026-12-11: the staff app's origins, as a Docker shop's (docker/shop-env.ts)
+      ...platformShopEnv(this.options.staffAppOrigins ?? null),
       PATH: process.env["PATH"] ?? "/usr/bin:/bin",
       HOME: process.env["HOME"] ?? layout.dir,
       // The compiled backend loads the shared packages' dist (Ek C10), no ts-node needed
