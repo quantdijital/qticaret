@@ -39,6 +39,15 @@ function cancelKeys(tree: Tree, prefix = ""): string[] {
   })
 }
 
+/**
+ * Texts handed to the phone's own biometric prompt (Face ID / fingerprint):
+ * the system draws that button, not the panel, so there is no variant to set.
+ */
+const SYSTEM_PROMPT_FILES = new Set([
+  "features/native/app-lock-card.tsx",
+  "features/native/app-lock-gate.tsx",
+])
+
 const uiTr = JSON.parse(readFileSync(join(SHARED, "locales/tr.json"), "utf8")) as Tree
 const KEYS = new Set([...cancelKeys(tr), ...cancelKeys(uiTr)])
 
@@ -55,6 +64,9 @@ function tagEnd(text: string, start: number): number {
 
 function breaches(root: string): string[] {
   return sources(root).flatMap((path) => {
+    if (SYSTEM_PROMPT_FILES.has(relative(root, path))) {
+      return []
+    }
     const text = readFileSync(path, "utf8")
     // `const S = "customers.segments"` lets t(`${S}.cancel`) be read
     const names: Record<string, string> = Object.fromEntries(
