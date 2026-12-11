@@ -30,6 +30,27 @@
     --bottom-chrome: 0px;
   }
 
+  /*
+   * A main list on a phone (spec §5, prototype 02): its card drops, so the
+   * views, the search and the rows' grouped cards stand on the page's ground
+   * (DataTable `mobileInset`). Unlayered: it wins over the card's utilities.
+   */
+  [data-list-inset] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  [data-list-inset] [data-filter-segments],
+  [data-list-inset] [data-filter-bar] {
+    padding: 0;
+    border-bottom: 0;
+  }
+
   /* A finger, not a pointer: no grey flash on tap, no double-tap zoom wait */
   :root {
     -webkit-tap-highlight-color: transparent;

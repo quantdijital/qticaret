@@ -320,6 +320,30 @@ export const MENU_ENTRIES = [
     },
   },
   {
+    // Every optional capability in one place, each switched where it is listed (2026-12-12)
+    key: "extensions",
+    path: "/extensions",
+    needs: "settings",
+    label: "nav.extensions",
+    keywords: {
+      tr: [
+        "eklenti",
+        "entegrasyon",
+        "uygulama",
+        "bağlantı",
+        "özellik",
+        "ödeme yöntemi",
+        "kargo firması",
+        "pazaryeri",
+      ],
+      en: ["extension", "integration", "app", "connection", "feature", "add-on", "plugin"],
+    },
+    help: {
+      tr: "Ödeme, kargo, fatura, pazaryeri ve diğer eklentileri tek yerden açar, bağlar ve yönetirsiniz.",
+      en: "Turn on, connect and manage payment, shipping, invoicing, marketplace and other extensions in one place.",
+    },
+  },
+  {
     key: "settings",
     path: "/settings",
     label: "nav.settings",

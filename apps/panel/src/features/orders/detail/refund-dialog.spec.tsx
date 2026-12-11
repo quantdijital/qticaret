@@ -125,11 +125,13 @@ describe("RefundDialog", () => {
         />
       </QueryClientProvider>
     )
-    // The panel's one column never grows to the name's width: the name truncates instead; its
-    // body scrolls between the header and the footer (a pane, 2026-11-05)
+    // The box's one column never grows to the name's width: the name truncates instead; its
+    // body scrolls between the header and the footer (a pane, 2026-11-05). Since the side
+    // panel (2026-12-11) the box is a column of the window's own width: its parts stretch to
+    // that width (a column's cross axis) and nothing reaches past it
     const box = screen.getByRole("dialog")
-    expect(box).toHaveClass("overflow-hidden")
-    expect(box.querySelector("[data-slot=dialog-scroll]")).toHaveClass("w-full")
+    expect(box).toHaveClass("flex-col", "w-full", "overflow-hidden")
+    expect(box.querySelector("[data-slot=dialog-scroll]")).toHaveClass("w-full", "min-h-0")
     expect(box.querySelector("[data-slot=dialog-body]")).toHaveClass(
       "group-data-[pane]/pane:overflow-y-auto"
     )

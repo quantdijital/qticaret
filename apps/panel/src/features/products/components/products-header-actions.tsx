@@ -29,7 +29,7 @@ export function ProductsHeaderActions({
       <SheetExportMenu />
       <Button variant="outline" onClick={onImport}>
         <Upload />
-        {t("products.sheets.import")}
+        <span className="max-md:sr-only">{t("products.sheets.import")}</span>
       </Button>
       {productsFull || restricted ? (
         // At the package's limit the notice below says why (adr/0061 Ek C14); while the

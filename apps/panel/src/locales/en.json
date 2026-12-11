@@ -70,6 +70,7 @@
     "orders": "Orders",
     "customers": "Customers",
     "wholesale": "Wholesalers",
+    "extensions": "Extensions",
     "settings": "Settings",
     "account": "Account",
     "logout": "Sign out",
@@ -19067,16 +19068,15 @@
     }
   },
   "mobile": {
-    "tabs": {
-      "overview": "Summary",
-      "orders": "Orders",
-      "products": "Products",
-      "customers": "Customers",
-      "more": "More"
-    },
     "more": {
       "title": "More",
       "search": "Search or jump to a page"
+    },
+    "orderViews": {
+      "all": "All",
+      "open": "Open",
+      "shipped": "Shipped",
+      "done": "Done"
     },
     "overview": {
       "title": "Summary",
@@ -19085,6 +19085,13 @@
       "average": "avg. basket {{amount}}",
       "all": "All",
       "noOrders": "No orders yet"
+    },
+    "tabs": {
+      "overview": "Summary",
+      "orders": "Orders",
+      "products": "Products",
+      "customers": "Customers",
+      "more": "More"
     },
     "order": {
       "stepsLabel": "Steps",
@@ -19111,6 +19118,374 @@
         "approved": "Approved",
         "received": "Received",
         "refunded": "Refunded"
+      }
+    }
+  },
+  "extensions": {
+    "title": "Extensions",
+    "summary": {
+      "on": "{{count}} extensions on",
+      "attention": "{{count}} need your attention"
+    },
+    "package": {
+      "name": "{{name}} package",
+      "outside": "{{count}} extensions not in your package",
+      "see": "See packages",
+      "support": "Ask support about packages"
+    },
+    "search": "Search, e.g. shipping or installments",
+    "all": "All",
+    "categoriesLabel": "Sections",
+    "categories": {
+      "payments": "Payments",
+      "shipping": "Shipping",
+      "invoicing": "Invoicing",
+      "marketplaces": "Marketplaces",
+      "marketing": "Marketing",
+      "messaging": "Messaging",
+      "ai": "AI",
+      "catalog": "Catalog",
+      "migration": "Migration"
+    },
+    "categoryCount": "{{on}} / {{total}} on",
+    "connected": {
+      "title": "Connected services",
+      "count": "{{count}} connected"
+    },
+    "attentionLabel": "Waiting for you",
+    "noMatch": "No extension matches “{{search}}”",
+    "controls": {
+      "connect": "Connect",
+      "complete": "Finish",
+      "manage": "Manage",
+      "upgrade": "Upgrade",
+      "start": "Start"
+    },
+    "ownerTag": "owner",
+    "lock": {
+      "platform": "Usable once the platform opens it",
+      "owner_only": "Only the shop owner changes this"
+    },
+    "requires": "{{name}} must be on first",
+    "requiresCard": "Works once a card provider is connected",
+    "notInPackage": "Not in your package",
+    "toggled": {
+      "on": "{{name}} turned on",
+      "off": "{{name}} turned off"
+    },
+    "live": {
+      "on": "On",
+      "off": "Off",
+      "connected": "Connected",
+      "notConnected": "Not connected",
+      "testMode": "In test mode",
+      "sender": "Sender name {{name}}",
+      "platformMail": "Sent from the platform's server",
+      "barcodes": "{{count}} barcodes left",
+      "googleSync": "{{count}} products in the last upload",
+      "accountMissing": "Seller account not connected",
+      "installments": "Up to {{count}} installments",
+      "installmentsAll": "As many installments as the provider offers",
+      "noAccount": "No bank account entered",
+      "bank": "{{bank}} · {{hours}} hour window",
+      "currency": "Selling in {{code}}",
+      "legalPending": "Waiting for the legal steps",
+      "feeds": "{{targets}} channels · {{count}} products",
+      "sent30": "{{count}} e-mails in the last 30 days",
+      "someOf": "{{on}} of {{total}} automations on",
+      "tokenMissing": "Connection password needed",
+      "lastPull": "Last pull {{when}}",
+      "loading": "Reading"
+    },
+    "attention": {
+      "rejected": "The provider refused the stored details",
+      "unreadable": "The stored details cannot be read",
+      "unverified": "Account not verified",
+      "search_console_not_granted": "Search Console access not granted",
+      "search_console_no_site": "No Search Console site chosen",
+      "merchant_not_chosen": "No Merchant Center account chosen",
+      "merchant_sync_failed": "The last product upload had errors",
+      "no_storefront": "The shop's address is not set",
+      "pttLow": "{{count}} numbers left in the barcode range",
+      "accountMissing": "Seller account not connected",
+      "tokenMissing": "No connection password made",
+      "parasutBroken": "The Paraşüt connection broke"
+    },
+    "actions": {
+      "fixAccount": "Update account",
+      "addRange": "Add a range",
+      "connectAccount": "Connect account",
+      "finish": "Finish"
+    },
+    "states": {
+      "connected": "Connected",
+      "unverified": "Not verified",
+      "rejected": "Refused",
+      "unreadable": "Unreadable"
+    },
+    "mode": {
+      "test": "Test",
+      "live": "Live"
+    },
+    "facts": {
+      "state": "State",
+      "mode": "Mode",
+      "verified": "Verified",
+      "updated": "Last change",
+      "barcodes": "Barcodes left",
+      "sent": "Products sent",
+      "failed": "Failed",
+      "lastSync": "Last upload",
+      "targets": "Channels",
+      "items": "Products",
+      "built": "Last built",
+      "sent30": "Last 30 days",
+      "running": "Automations on",
+      "lastPull": "Last pull",
+      "orders": "Orders pulled",
+      "who": "Who changes it",
+      "owner": "The shop owner",
+      "staff": "Anyone with settings access",
+      "package": "Package",
+      "inPackage": "In your package",
+      "fields": {
+        "merchant_id": "Merchant No",
+        "customer_code": "Customer code",
+        "customer_id": "Customer No",
+        "msgheader": "Sender name",
+        "pixel_id": "Pixel ID",
+        "measurement_id": "Measurement ID",
+        "host": "Server",
+        "email": "Google account",
+        "site": "Search Console site",
+        "bank": "Bank",
+        "holder": "Account holder",
+        "company": "Company ID"
+      }
+    },
+    "sheet": {
+      "tabs": {
+        "general": "General",
+        "connection": "Connection",
+        "errors": "Errors"
+      },
+      "related": "Related settings",
+      "history": "Recent activity",
+      "auditLink": "Audit log",
+      "noErrors": "No recorded errors",
+      "openSettings": "Open in settings",
+      "accountSettings": "Open account settings",
+      "test": "Test",
+      "historyActions": {
+        "saved": "Account saved",
+        "removed": "Connection removed",
+        "checked": "Connection tested",
+        "turnedOn": "Turned on",
+        "turnedOff": "Turned off",
+        "changed": "Settings changed",
+        "refused": "{{action}} (refused)"
+      }
+    },
+    "items": {
+      "paytr": {
+        "name": "PayTR",
+        "text": "Card payments, 3D Secure and installments"
+      },
+      "iyzico": {
+        "name": "iyzico",
+        "text": "Card payments, also as a second provider"
+      },
+      "installments": {
+        "name": "Installments",
+        "text": "Installment options on card payments"
+      },
+      "bank_transfer": {
+        "name": "Bank transfer",
+        "text": "Payment to your bank account, confirmed on arrival"
+      },
+      "cash_on_delivery": {
+        "name": "Cash on delivery",
+        "text": "Paid to the courier on delivery"
+      },
+      "payment_links": {
+        "name": "Payment links",
+        "text": "You prepare the order, the customer pays by link"
+      },
+      "international": {
+        "name": "Selling abroad",
+        "text": "Foreign-currency prices and an English storefront"
+      },
+      "aras": {
+        "name": "Aras Kargo",
+        "text": "Shipments, labels and tracking"
+      },
+      "yurtici": {
+        "name": "Yurtiçi Kargo",
+        "text": "Shipments, labels and tracking"
+      },
+      "ptt": {
+        "name": "PTT Kargo",
+        "text": "Shipments and tracking, with a barcode range"
+      },
+      "surat": {
+        "name": "Sürat Kargo",
+        "text": "Shipments, labels and tracking"
+      },
+      "dhlecommerce": {
+        "name": "DHL eCommerce",
+        "text": "Formerly MNG Kargo"
+      },
+      "birfatura": {
+        "name": "BirFatura",
+        "text": "Pulls orders, issues e-Archive and e-Invoices"
+      },
+      "parasut": {
+        "name": "Paraşüt",
+        "text": "Invoices are issued in Paraşüt"
+      },
+      "accounting_package": {
+        "name": "Accountant package",
+        "text": "Monthly sales and returns for your accountant"
+      },
+      "trendyol": {
+        "name": "Trendyol",
+        "text": "Products, stock, prices and orders in sync"
+      },
+      "n11": {
+        "name": "n11",
+        "text": "Products, stock, prices and orders in sync"
+      },
+      "google": {
+        "name": "Google",
+        "text": "Merchant Center and Search Console"
+      },
+      "meta": {
+        "name": "Meta pixel",
+        "text": "Purchase events to your ad account"
+      },
+      "ga4": {
+        "name": "Google Analytics 4",
+        "text": "Visit and purchase events"
+      },
+      "product_feeds": {
+        "name": "Product feeds",
+        "text": "Google, Meta, Cimri and Akakçe listings"
+      },
+      "abandoned_cart": {
+        "name": "Cart reminder",
+        "text": "An e-mail for a cart left behind"
+      },
+      "automations": {
+        "name": "Automatic e-mails",
+        "text": "Welcome, review request, win-back, price drop"
+      },
+      "bulk_messages": {
+        "name": "Bulk e-mail and SMS",
+        "text": "Campaigns to customers who agreed"
+      },
+      "popups": {
+        "name": "Pop-ups",
+        "text": "Announcements, coupon codes, newsletter sign-up"
+      },
+      "gift_cards": {
+        "name": "Gift cards",
+        "text": "Gift cards and store credit"
+      },
+      "indexnow": {
+        "name": "IndexNow",
+        "text": "Tells Bing and Yandex about changed pages"
+      },
+      "netgsm": {
+        "name": "Netgsm",
+        "text": "Order and shipping texts"
+      },
+      "smtp": {
+        "name": "Your own mail server",
+        "text": "E-mails from your own SMTP server"
+      },
+      "mailboxes": {
+        "name": "Business e-mail",
+        "text": "Mailboxes on your domain"
+      },
+      "ai_credits": {
+        "name": "AI credits",
+        "text": "Product copy, images and SEO suggestions"
+      },
+      "ai_reviews": {
+        "name": "Reviews and questions",
+        "text": "Review summaries and reply drafts"
+      },
+      "ai_assistant": {
+        "name": "Panel assistant",
+        "text": "Say what you want to do, the screen opens"
+      },
+      "ai_storefront_search": {
+        "name": "Search in their own words",
+        "text": "Shoppers describe what they look for"
+      },
+      "ai_own_keys": {
+        "name": "Your own keys",
+        "text": "DeepSeek, Gemini, Qwen and others"
+      },
+      "restricted": {
+        "name": "Age-restricted products",
+        "text": "Marked products stay out of feeds"
+      },
+      "age_verification": {
+        "name": "Age verification",
+        "text": "An age statement before payment"
+      },
+      "addons": {
+        "name": "Product add-ons",
+        "text": "Paid extras such as engraving"
+      },
+      "collections": {
+        "name": "Collections",
+        "text": "Product selections with a page of their own"
+      },
+      "product_videos": {
+        "name": "Product videos",
+        "text": "Videos and YouTube links"
+      },
+      "publish_gate": {
+        "name": "SEO publish gate",
+        "text": "A product with a critical gap is not published"
+      },
+      "preorder": {
+        "name": "Pre-orders",
+        "text": "A sold-out variant sells as a pre-order"
+      },
+      "non_physical": {
+        "name": "Digital and service products",
+        "text": "Products without shipping: e-books, codes, courses"
+      },
+      "booking": {
+        "name": "Dated products",
+        "text": "Workshops, courses and tours with seats"
+      },
+      "wholesale": {
+        "name": "Wholesale",
+        "text": "Prices before VAT and orders for wholesalers"
+      },
+      "marketing_sections": {
+        "name": "Showcase sections",
+        "text": "Packages, a comparison table, a logo wall"
+      },
+      "woocommerce": {
+        "name": "WooCommerce",
+        "text": "Products, customers and past orders"
+      },
+      "shopify": {
+        "name": "Shopify",
+        "text": "Products, customers and orders"
+      },
+      "wordpress": {
+        "name": "WordPress posts",
+        "text": "Blog posts and their images, by file"
+      },
+      "migration_files": {
+        "name": "Product and customer file",
+        "text": "An XML feed or a CSV"
       }
     }
   }

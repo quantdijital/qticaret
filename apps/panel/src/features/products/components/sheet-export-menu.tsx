@@ -57,7 +57,8 @@ export function SheetExportMenu() {
       <DropdownMenuTrigger asChild>
         <Button variant="outline" disabled={running}>
           {running ? <Loader2 className="animate-spin" /> : <Download />}
-          {t("products.sheets.export")}
+          {/* A phone: the icon alone, beside "Ürün ekle" in the top bar */}
+          <span className="max-md:sr-only">{t("products.sheets.export")}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

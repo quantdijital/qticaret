@@ -144,7 +144,19 @@ export function FilterBar({
       }}
     >
       <ListFilter aria-hidden="true" />
-      {compact ? <span className="max-sm:sr-only">{label}</span> : label}
+      {/* On a phone an icon beside the full-width search, how many are set in its dot */}
+      <span className={compact ? "max-sm:sr-only" : "max-md:sr-only"}>{label}</span>
+      {set.length > 0 ? (
+        <span
+          aria-hidden="true"
+          className={cn(
+            "grid h-[18px] min-w-[18px] place-items-center rounded-full bg-primary px-1 text-[11px] font-medium text-primary-foreground tabular-nums",
+            compact ? "sm:hidden" : "md:hidden"
+          )}
+        >
+          {set.length}
+        </span>
+      ) : null}
     </Button>
   )
 

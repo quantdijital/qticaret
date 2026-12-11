@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test"
 import { dialogIssues } from "./support/dialog"
 import { expect, pageHeading, test } from "./support/guard"
-import { pageActions } from "./support/nav"
+import { LIST_ROWS, RECORD_LINKS, pageActions } from "./support/nav"
 
 // Docs/18 §9: the narrowest phone the panel is drawn for (adr/0094 §8: orders on a phone)
 const PHONE = { width: 375, height: 812 }
@@ -13,7 +13,7 @@ async function openFirstOrder(page: Page, stage?: string): Promise<boolean> {
   await page.goto(stage ? `/orders?stage=${stage}` : "/orders")
   await page.waitForLoadState("networkidle")
   const row = page
-    .locator("main table tbody tr")
+    .locator(LIST_ROWS)
     .filter({ has: page.locator("a") })
     .first()
   if ((await row.count()) === 0) {
@@ -35,11 +35,11 @@ test("reads each order row at a glance on a phone", async ({ page, guard }) => {
   await page.goto("/orders")
   await page.waitForLoadState("networkidle")
   const row = page
-    .locator("main table tbody tr")
+    .locator(LIST_ROWS)
     .filter({ has: page.locator("a") })
     .first()
   test.skip((await row.count()) === 0, "no order in this database")
-  // Number and time on one line, the customer under them; the stage and the total beside
+  // Number and time together, the customer by them; the stage and the total beside
   await expect(row.locator("a").first()).toHaveText(/^#\d+$/)
   await expect(row.locator("time").first()).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
@@ -112,7 +112,7 @@ for (const action of ["Siparişi iptal et", "Para iadesi", "İade ya da değişi
     await page.goto("/orders")
     await page.waitForLoadState("networkidle")
     const links = await page
-      .locator("main table tbody tr a")
+      .locator(RECORD_LINKS)
       .evaluateAll((anchors) => anchors.slice(0, 10).map((anchor) => anchor.getAttribute("href")))
     let opened = false
     for (const href of links) {

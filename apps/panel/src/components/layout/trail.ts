@@ -11,12 +11,30 @@ export interface TrailStep {
   words?: true
 }
 
+/** A tab title without the section names after it ("Kasım satış özeti · Sohbet" → the first). */
+function ownTitle(title: string, sections: string[]): string {
+  let own = title
+  for (;;) {
+    const cut = sections.find((section) => section && own.endsWith(` · ${section}`))
+    if (!cut) {
+      return own
+    }
+    own = own.slice(0, own.length - cut.length - 3)
+  }
+}
+
 /**
  * Where the page is in the menu: group › item › page, a record's own
  * title last when the page gave one ("Sipariş #1042"); without one the
- * trail ends at the record's section.
+ * trail ends at the record's section. A tab title naming its section after
+ * the record ("Kasım satış özeti · Sohbet") ends with the record alone:
+ * the trail already names the section (`name` turns a step's key to words).
  */
-export function trailFor(pathname: string, title: string | undefined): TrailStep[] {
+export function trailFor(
+  pathname: string,
+  title: string | undefined,
+  name: (key: string) => string = (key) => key
+): TrailStep[] {
   const item = itemFor(pathname)
   if (!item) {
     return title ? [{ label: title, words: true }] : []
@@ -32,8 +50,14 @@ export function trailFor(pathname: string, title: string | undefined): TrailStep
     steps.push({ label: page.label, to: page.to })
   }
   const deeper = pathname.replace(/\/$/, "") !== at.to
-  if (deeper && title) {
-    steps.push({ label: title, words: true })
+  const record = title
+    ? ownTitle(
+        title,
+        steps.map((step) => name(step.label))
+      )
+    : undefined
+  if (deeper && record) {
+    steps.push({ label: record, words: true })
   }
   // The page itself is no link
   return steps.map((step, index) =>
