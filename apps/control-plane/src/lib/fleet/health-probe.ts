@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { HealthTarget } from "../../modules/fleet/models/health"
 import type { TenantRecord } from "../../modules/tenants/types"
 import { isVerifiedDomain } from "../tenants/kinds"
+import { notifyStaff } from "../cp-push/notify"
 import type { TenantStatus } from "@qticaret/types/control-plane"
 import { fleetIn, tenantsIn } from "../../workflows/modules"
 import { eachBounded } from "./bounded"
@@ -184,6 +185,12 @@ export async function probeFleet(
       logger.warn(
         `cp.shop_unhealthy ${JSON.stringify({ tenant_id: job.tenant.id, target: job.target, error: result.error })}`
       )
+      // adr/0094 Ek 2026-12-11: sustained (three failures in a row), once per episode
+      await notifyStaff(container, {
+        kind: "shop.unhealthy",
+        tenant_id: job.tenant.id,
+        detail: job.target,
+      })
     } else if (to === "healthy" && from === "unhealthy") {
       logger.info(
         `cp.shop_recovered ${JSON.stringify({ tenant_id: job.tenant.id, target: job.target })}`
