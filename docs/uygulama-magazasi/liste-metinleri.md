@@ -88,7 +88,7 @@ Mağazan ayrı sunucuda, yalnız senin. Uygulama da öyle.
 | Telif hakkı | `2026 [GELİŞTİRİCİ ADI SOYADI]` (bireysel hesap: satıcı adı kişinin adıdır) |
 | Yaş sınıflandırması | Anketteki her soruya "Hayır/Yok" → en düşük sınıf (4+) |
 | Fiyat | Ücretsiz; uygulama içi satın alma yok |
-| Bulunabilirlik | Yalnız Türkiye (önerilen; bkz. `gonderim-adimlari.md` §AB tacir bilgisi) |
+| Bulunabilirlik | Yalnız Türkiye (önerilen; bkz. `gonderim-adimlari.md` §5.4) |
 
 ### English (secondary)
 

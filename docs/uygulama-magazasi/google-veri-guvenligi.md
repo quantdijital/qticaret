@@ -42,7 +42,7 @@ Her satır için ortak yanıtlar: **Toplanıyor: evet · Paylaşılıyor: hayır
 5. **Bağımsız güvenlik incelemesi** (MASA) yapılmadı: "Bağımsız güvenlik incelemesi" rozeti işaretlenmez.
 6. **Formun önizlemesi** yayımlanmadan önce Play Console'daki "Önizleme"de görülür; Apple etiketiyle aynı türleri gösterdiği kontrol edilir.
 
-## 4. Uygulama erişimi (App access) bölümü
+## 4. Giriş bilgileri (Sign-in details) bölümü
 
 Veri güvenliğiyle aynı "Uygulama içeriği" sayfasındadır: **"Tüm işlevler veya bazı işlevler kısıtlı"** seçilir, inceleme hesabı talimatı `inceleme-notlari.md` §Google'dan yapıştırılır.
 
