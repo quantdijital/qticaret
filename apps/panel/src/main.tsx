@@ -2,6 +2,7 @@ import "@fontsource-variable/geist"
 // The storefront's Inter, for the theme editor's sample looks (theme-sample-look.ts); loaded on use
 import "@fontsource-variable/inter"
 import "./styles/globals.css"
+import "./styles/phone-motion.css"
 import "./lib/i18n"
 import { SectionOwner } from "@qticaret/admin-ui/hooks/use-section-open"
 import { trackInputMode } from "@qticaret/admin-ui/lib/input-mode"
@@ -21,6 +22,8 @@ import { startAppPush } from "./features/push/app-push-start"
 import { captureInstallPrompt } from "./features/push/install-prompt"
 import { stringifySearch } from "./lib/search-params"
 import { routeTree } from "./routeTree.gen"
+import { phoneTransition } from "./components/layout/phone-transitions"
+import { startBackButton } from "./features/native/back-button"
 
 // In the store app: its styles act like an app's (no selection on a long press)
 markNativeApp()
@@ -35,6 +38,8 @@ captureInstallPrompt()
 followTopSurface()
 // In the store app: the shop's Android channel before any push lands, and a left token dropped
 startAppPush()
+// In the store app: Android's back closes an open sheet first, then goes back (spec §6)
+startBackButton()
 // Staff push's service worker: push and notification taps only, no cache (public/sw.js)
 if (import.meta.env.PROD) {
   void registerPanelWorker()
@@ -58,6 +63,8 @@ const router = createRouter({
   context: { queryClient },
   defaultPreload: "intent",
   scrollRestoration: true,
+  // A phone: a deeper screen slides in, a shallower one back (spec §6); none elsewhere
+  defaultViewTransition: { types: phoneTransition },
   // A filter's several choices read `?payment=paid,refunded` in the address
   stringifySearch,
 })

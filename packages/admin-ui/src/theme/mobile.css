@@ -51,6 +51,13 @@
     border-bottom: 0;
   }
 
+  /* The shell never rubber-bands, nor reloads on the browser's own pull: a tab's
+     screen has its own (PullToRefresh), the page scrolls inside the bars */
+  html,
+  body {
+    overscroll-behavior-y: none;
+  }
+
   /* A finger, not a pointer: no grey flash on tap, no double-tap zoom wait */
   :root {
     -webkit-tap-highlight-color: transparent;

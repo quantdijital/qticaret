@@ -12,6 +12,7 @@ import { returnRequestsQuery } from "@/features/orders/api/returns"
 import { MOBILE_TABS, tabFor } from "./mobile-tabs"
 import type { TabKey } from "./mobile-tabs"
 import { navItem } from "./navigation"
+import { restoreTabScroll, saveTabScroll, savedTabScroll, usePhoneBack } from "./tab-scroll"
 import { useNavAccess } from "./use-nav-access"
 
 const STACK_KEY = "qt.tab."
@@ -63,6 +64,7 @@ export function PanelTabBar() {
   useEffect(() => {
     remember(current, href)
   }, [current, href])
+  usePhoneBack()
 
   const badges: Partial<Record<TabKey, number | undefined>> = {
     orders: ordersOpen ? tasks.data?.to_ship : undefined,
@@ -95,6 +97,16 @@ export function PanelTabBar() {
         if (item.key === current && location.pathname === root) {
           window.scrollTo({ top: 0, behavior: "smooth" })
           return
+        }
+        // Each tab keeps its place: this one's is kept, the next one's comes back
+        saveTabScroll(current, href)
+        const y = item.key === current ? null : savedTabScroll(item.key, item.href)
+        if (y !== null) {
+          // After the router has drawn the screen and set its own scroll (the top, a new entry)
+          const off = router.subscribe("onRendered", () => {
+            off()
+            restoreTabScroll(y)
+          })
         }
         router.history.push(item.href)
       }}
