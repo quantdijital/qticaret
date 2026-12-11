@@ -11,8 +11,10 @@ const LOOK = "sfd_01JLOOK"
 let storefrontUrl: string | null = "https://magaza.example"
 
 jest.mock("../../../../lib/orders/access-token", () => ({ orderAccessKey: () => KEY }))
-jest.mock("../../../../workflows/messaging/brand", () => ({
-  brandOf: () => Promise.resolve({ storefrontUrl }),
+// Where the link opens is `previewLink`'s (lib/storefront/__tests__/home.unit.spec.ts)
+jest.mock("../../../../lib/storefront/home", () => ({
+  previewLink: (_scope: unknown, path: string) =>
+    Promise.resolve({ url: storefrontUrl ? `${storefrontUrl}${path}` : path, path }),
 }))
 jest.mock("../../../../workflows/storefront/layout-row", () => ({
   layouts: () => ({

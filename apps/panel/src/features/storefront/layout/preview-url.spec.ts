@@ -47,6 +47,26 @@ describe("where 'Mağazayı görüntüle' goes", () => {
   })
 })
 
+describe("the preview's address as the server signs it, no origin configured in the panel", () => {
+  const path = "/onizleme/sfl_abc.x.y"
+
+  it("opens the shop's domain when one is bound", () => {
+    expect(previewAddress({ path, url: `https://magaza.example.com${path}` }, null)).toBe(
+      `https://magaza.example.com${path}`
+    )
+  })
+
+  it("opens the platform storefront the server names while no domain is bound", () => {
+    expect(previewAddress({ path, url: `https://vitrin.example.net${path}` }, null)).toBe(
+      `https://vitrin.example.net${path}`
+    )
+  })
+
+  it("has none when the server knows no address either (the 'address needed' message)", () => {
+    expect(previewAddress({ path, url: path }, null)).toBeNull()
+  })
+})
+
 describe("the preview's address in a storefront language (adr/0089 Ek C5)", () => {
   const SIGNED = {
     path: "/onizleme/sfs_abc.x.y",

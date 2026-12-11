@@ -4,12 +4,13 @@ import { PREVIEW_PATH, previewToken } from "../../../../../lib/content/preview-t
 import { orderAccessKey } from "../../../../../lib/orders/access-token"
 import { CONTENT_MODULE } from "../../../../../modules/content"
 import type ContentModuleService from "../../../../../modules/content/service"
-import { brandOf } from "../../../../../workflows/messaging/brand"
+import { previewLink } from "../../../../../lib/storefront/home"
 
 /**
  * POST /admin/content/:id/preview (F18): a link that shows the entry, draft
  * or not, on the storefront for a day and until it is saved again; the
- * address is the shop's own once its canonical host is set, else the path.
+ * address is the shop's own once its canonical host is set, else its
+ * platform storefront's (`previewLink`), else the path.
  */
 export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse): Promise<void> {
   const id = req.params["id"] ?? ""
@@ -20,7 +21,5 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "content.unknown")
   }
   const { token, expires_at } = previewToken(orderAccessKey(), entry)
-  const { storefrontUrl } = await brandOf(req.scope)
-  const path = `${PREVIEW_PATH}/${token}`
-  res.json({ url: storefrontUrl ? `${storefrontUrl}${path}` : path, path, expires_at })
+  res.json({ ...(await previewLink(req.scope, `${PREVIEW_PATH}/${token}`)), expires_at })
 }

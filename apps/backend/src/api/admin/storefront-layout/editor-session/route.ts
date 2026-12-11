@@ -8,7 +8,7 @@ import {
   editorSessionStore,
   openEditorSession,
 } from "../../../../lib/storefront/editor-session"
-import { brandOf } from "../../../../workflows/messaging/brand"
+import { previewLink } from "../../../../lib/storefront/home"
 import { layoutRow } from "../../../../workflows/storefront/layout"
 import { currentStaffSession } from "../../../http/staff-sessions"
 
@@ -30,12 +30,9 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
     throw new ValidationError("storefront_layout.nothing_to_preview", { field: "document" })
   }
   const opened = await openEditorSession(editorSessionStore(), orderAccessKey(), current)
-  const { storefrontUrl } = await brandOf(req.scope)
-  const path = `${PREVIEW_PATH}/${opened.token}`
   res.json({
     id: opened.id,
-    url: storefrontUrl ? `${storefrontUrl}${path}` : path,
-    path,
+    ...(await previewLink(req.scope, `${PREVIEW_PATH}/${opened.token}`)),
     expires_at: opened.expires_at,
     idle_ms: SESSION_IDLE_MS,
   })
