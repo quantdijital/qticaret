@@ -175,7 +175,7 @@ export function OrderActions({
       {/* The page's last child, held to the screen's bottom while the page scrolls under it */}
       <div
         data-testid="order-action-bar"
-        className="sticky bottom-0 z-20 -mx-[var(--page-padding)] -mb-6 flex items-center gap-2 border-t bg-card/95 px-[var(--page-padding)] pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm"
+        className="sticky bottom-0 z-20 -mx-[var(--page-padding)] -mb-6 flex items-center gap-2 border-t bg-card/95 px-[var(--page-padding)] pt-3 pb-[max(0.75rem,var(--sab))] backdrop-blur-sm"
       >
         <NextStepButton model={model} className="h-11 min-w-0 flex-1" />
         {all.length > 0 ? (

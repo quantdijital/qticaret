@@ -3,6 +3,20 @@
 @import "@qticaret/admin-ui/styles.css";
 
 /*
+ * The device's safe area (notch, status bar, home bar), one name for every
+ * platform: `env(safe-area-inset-*)` in browsers and on iOS; in the Android
+ * app Capacitor's SystemBars (insetsHandling "css", its default) injects
+ * `--safe-area-inset-*`, because Android WebView before 140 reports 0 in
+ * `env()` while the app draws edge to edge under the status bar.
+ */
+:root {
+  --sat: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --sar: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --sal: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+}
+
+/*
  * The sign-in pages' introduction (features/auth/components/auth-intro.tsx;
  * the owner, 2026-11-04): hairlines in the menu's border colour fading out
  * from the top right, and the brand's colour faint in the bottom right,
