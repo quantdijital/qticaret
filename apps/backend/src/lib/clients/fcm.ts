@@ -154,7 +154,7 @@ async function accessTokenOf(account: FcmAccount): Promise<string | null> {
 }
 
 /**
- * The store app's Android notification channel (`apps/panel/src/features/push/app-push-channel.ts`
+ * The store app's Android notification channel (`apps/panel/src/features/push/app-push-display.ts`
  * creates it as the app starts): high importance, so a push shows as a
  * heads-up banner. Before the app has made it, Android falls back to
  * FCM's own default channel.
