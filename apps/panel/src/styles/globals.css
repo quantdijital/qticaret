@@ -1,4 +1,11 @@
 @import "tailwindcss";
+/*
+ * The enter/exit motion the admin-ui components name (animate-in, fade-in,
+ * slide-in-from-left, zoom-in…): without it the menu drawer, sheets,
+ * dialogs and menus appeared and vanished with no motion. Reduced motion
+ * still wins (admin-ui styles.css).
+ */
+@import "tw-animate-css";
 /* Tokens, theme, base and focus rules: shared with the control plane's panel */
 @import "@qticaret/admin-ui/styles.css";
 
