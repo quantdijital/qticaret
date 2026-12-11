@@ -44,6 +44,11 @@ const DECISIONS: Record<string, Decision> = {
   // A platform support session (adr/0061 Ek "Destek erişimi"): a suspended shop is where
   // support is needed most; once in, its writes meet the plan guard on /admin like anyone's
   "POST /auth/support-access": "open",
+  // The staff app's sign-in, refresh and sign-out (adr/0094 Ek 2026-12-11): the panel's own
+  // sign-in is open in any status too; once in, the app's calls meet the plan guard on /admin
+  "POST /auth/app-session": "open",
+  "POST /auth/app-refresh": "open",
+  "DELETE /auth/app-session": "open",
   // Payment, shipping and mail providers' callbacks settle what already started (§5.5)
   "POST /hooks/iyzico/callback": "open",
   "POST /hooks/paytr": "open",

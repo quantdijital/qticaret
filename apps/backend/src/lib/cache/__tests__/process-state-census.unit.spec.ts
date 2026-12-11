@@ -60,6 +60,7 @@ const NEED_NOT_FORGET: ReadonlyMap<string, string> = new Map([
   ["lib/media/video/transcode.ts", "the machine's nice"],
   ["lib/search/normalize.ts", "character classes, the same for every input"],
   ["lib/security/upload/drain.ts", IN_FLIGHT],
+  ["lib/staff/app-session/tokens.ts", ENV],
   ["lib/staff/permissions.ts", "route patterns compiled from the code's own rules"],
   ["workflows/files/public-upload.ts", ENV],
   ["workflows/media/video/transcode.ts", IN_FLIGHT],
