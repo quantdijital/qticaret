@@ -146,6 +146,53 @@ describe("requireTurnstile (adr/0044 Ek 2026-11-24)", () => {
     expect((await run(gate, { "x-challenge": answer })).status).toBe(428)
   })
 
+  it("asks the staff app's sign-in for the fallback proof, only from a listed app origin", async () => {
+    process.env["TURNSTILE_SITE_KEY"] = SITE
+    process.env["TURNSTILE_SECRET_KEY"] = SECRET
+    process.env["STAFF_APP_ORIGINS"] = "capacitor://localhost,https://localhost"
+    const gate = requireTurnstile("staff_login")
+
+    const asked = await run(gate, { origin: "capacitor://localhost" })
+    expect([asked.status, asked.body]).toEqual([
+      428,
+      expect.objectContaining({
+        message: "fraud.challenge_required",
+        fallback: "turnstile_unavailable",
+      }),
+    ])
+    const challenge = asked.body.challenge
+    if (!challenge) {
+      throw new Error("no challenge")
+    }
+    // The same proof as Cloudflare's stand-in: this gate's scope, the base difficulty
+    expect(challenge.token.startsWith("ts_staff_login.")).toBe(true)
+    expect(challenge.bits).toBe(fallbackBits(1))
+    const answer = `${challenge.token}.${solveChallenge(challenge.salt, challenge.bits)}`
+    expect((await run(gate, { "x-turnstile-fallback": answer })).status).toBe(0)
+    expect((await run(gate, { origin: "https://localhost" })).body.challenge).toBeDefined()
+
+    // Another origin, or a customer's gate from the app's origin: Turnstile, no proof offered
+    for (const [other, origin] of [
+      [gate, "https://magaza.example"],
+      [gate, "capacitor://evil"],
+      [requireTurnstile("login"), "capacitor://localhost"],
+      [requireTurnstile("staff_password_reset"), "capacitor://localhost"],
+    ] as const) {
+      const refused = await run(other, { origin })
+      expect([refused.status, refused.body.message, refused.body.challenge]).toEqual([
+        428,
+        "fraud.turnstile_required",
+        undefined,
+      ])
+    }
+
+    // No app origins configured: the app's origin is just another one
+    delete process.env["STAFF_APP_ORIGINS"]
+    expect((await run(gate, { origin: "capacitor://localhost" })).body.message).toBe(
+      "fraud.turnstile_required"
+    )
+  })
+
   it("makes the fallback harder for one address the more it asks: 18, 20, then 22 bits", async () => {
     process.env["TURNSTILE_SITE_KEY"] = SITE
     process.env["TURNSTILE_SECRET_KEY"] = SECRET
