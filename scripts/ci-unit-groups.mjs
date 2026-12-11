@@ -20,8 +20,8 @@ import { pathToFileURL } from "node:url"
 // are cut in three again. "storefront+packages" is one job for two groups,
 // a couple of minutes each, which leaves a job slot for the integration
 // shards (adr/0081 Ek 2026-12-02)
-const GROUPS = ["backend 1/3", "backend 2/3", "backend 3/3", "panel", "storefront+packages"]
-const OWN_GROUP = {
+export const GROUPS = ["backend 1/3", "backend 2/3", "backend 3/3", "panel", "storefront+packages"]
+export const OWN_GROUP = {
   "@qticaret/backend": "backend",
   "@qticaret/panel": "panel",
   "@qticaret/storefront": "storefront",
@@ -50,6 +50,10 @@ export function readWorkspaces(root) {
           dir: `${parent}/${entry.name}/`,
           name: json.name,
           tested: Boolean(json.scripts?.test),
+          // Its unit tests run on jest (ci-test-only.mjs passes it exact paths)
+          jest: [json.scripts?.test, json.scripts?.["test:unit"]].some((script) =>
+            /\bjest\b/.test(script ?? "")
+          ),
           uses: DEPENDENCY_FIELDS.flatMap((field) => Object.keys(json[field] ?? {})),
         })
       }

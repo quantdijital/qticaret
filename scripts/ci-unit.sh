@@ -6,7 +6,8 @@
 set -euo pipefail
 
 # "backend 2/3": a shard of the backend's tests, a job each
-# (scripts/ci-unit-groups.mjs). "storefront+packages": two groups in one job
+# (scripts/ci-unit-groups.mjs). "storefront+packages": two groups in one job.
+# "<group> changed": only the test files a test-only branch changed (CI_ONLY)
 group="${1%% *}"
 shard=""
 [ "$1" != "$group" ] && shard="${1#* }"
@@ -22,7 +23,9 @@ if [ "$group" = "backend" ]; then
   export TEST_UNIT_WORKERS="${TEST_UNIT_WORKERS:-3}"
   extra+=("--cacheDirectory=$HOME/.cache/jest-backend")
 fi
-[ -n "$shard" ] && extra+=("--shard=$shard")
+if [ -n "$shard" ] && [ "$shard" != "changed" ]; then
+  extra+=("--shard=$shard")
+fi
 
 # shellcheck disable=SC2086
 all="$(pnpm --silent turbo run test $filter --dry=json | node -e '
@@ -73,6 +76,30 @@ if [ "${#args[@]}" -eq 0 ]; then
   echo "ci-unit: nothing of '$group' is touched by this push"
   exit 0
 fi
+# "backend changed": the branch changed only tests (CI_ONLY, the plan of
+# scripts/ci-test-only.mjs); each package runs its changed test files, or all
+# of its tests when a helper of unknown readers changed
+if [ "$shard" = "changed" ]; then
+  status=0
+  for package in "${args[@]#--filter=}"; do
+    tests=()
+    while IFS= read -r line; do
+      [ -n "$line" ] && tests+=("$line")
+    done < <(node "$(dirname "$0")/ci-test-only.mjs" --args unit "$package")
+    [ "${#tests[@]}" -eq 0 ] && continue
+    [ "${tests[0]}" = "all" ] && tests=()
+    echo "ci-unit: $package -> ${tests[*]:-all of its tests}"
+    # The backend's jest cache (extra); its workers come from the environment
+    [ "$package" = "@qticaret/backend" ] && tests+=("${extra[@]}")
+    if [ "${#tests[@]}" -gt 0 ]; then
+      pnpm turbo run test --filter="$package" -- "${tests[@]}" || status=1
+    else
+      pnpm turbo run test --filter="$package" || status=1
+    fi
+  done
+  exit "$status"
+fi
+
 echo "ci-unit: $group${shard:+ (shard $shard)} -> ${args[*]}"
 # One package's tests at a time: side by side they starved the UI suites
 # past their per-test timeout on a four-core runner

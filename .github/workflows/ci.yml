@@ -45,6 +45,7 @@ jobs:
       e2e: ${{ steps.changes.outputs.e2e }}
       filter: ${{ steps.changes.outputs.filter }}
       unit: ${{ steps.changes.outputs.unit }}
+      only: ${{ steps.changes.outputs.only }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -61,9 +62,29 @@ jobs:
           sha="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=$GITHUB_REF_NAME&status=success&per_page=1" \
             -q '.workflow_runs[0].head_sha // ""' || true)"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      # On main: main is moved to dev's commits (a dev -> main pull request),
+      # whose CI already ran in full on dev. Main's head, or a parent with the
+      # same tree (a merge commit), that has a green push run on dev: the
+      # jobs skip (adr/0081 Ek 2026-12-11). None: everything runs as before
+      - id: dev_green
+        if: github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          for sha in $(git rev-parse HEAD 'HEAD^@'); do
+            [ "$(git rev-parse "$sha^{tree}")" = "$tree" ] || continue
+            count="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=dev&event=push&status=success&head_sha=$sha&per_page=1" \
+              -q '.total_count' || echo 0)"
+            if [ "${count:-0}" -gt 0 ]; then
+              echo "sha=$sha" >> "$GITHUB_OUTPUT"
+              break
+            fi
+          done
       - id: changes
         env:
           CI_LAST_GREEN: ${{ steps.green.outputs.sha }}
+          CI_DEV_GREEN: ${{ steps.dev_green.outputs.sha }}
         run: bash scripts/ci-changes.sh
 
   static:
@@ -237,6 +258,8 @@ jobs:
         env:
           TURBO_FILTER: ${{ needs.changes.outputs.filter }}
           GROUP: ${{ matrix.group }}
+          # "<group> changed": the test files a test-only branch changed
+          CI_ONLY: ${{ needs.changes.outputs.only }}
         run: bash scripts/ci-unit.sh "$GROUP"
       - name: Drop week-old turbo and jest entries
         if: always()
@@ -349,23 +372,42 @@ jobs:
           # HTTP spec files share one Medusa boot eight at a time; the modules
           # suite ignores it (apps/backend/integration-tests/bundle/README.md)
           QT_IT_BUNDLE: "8"
+          # "... changed files": the spec files a test-only branch changed
+          # (scripts/ci-test-only.mjs), in one job, a boot each
+          CI_ONLY: ${{ needs.changes.outputs.only }}
         run: |
           set -o pipefail
           # Runners differ (the same files took up to 1.75 times as long on
           # some, adr/0081 Ek 2026-12-02): the log says which this one was
           echo "runner: $(nproc) cores,$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2)"
+          # The jest arguments: a shard of the suite, or the changed files
+          part=""
+          args=()
           case "$SUITE" in
-            modules)
-              pnpm --filter @qticaret/backend test:integration:modules 2>&1 | tee suite.log
+            "modules changed files") part=modules ;;
+            "HTTP changed files") part=http ;;
+            "control plane changed files") part=control-plane ;;
+          esac
+          if [ -n "$part" ]; then
+            mapfile -t args < <(node scripts/ci-test-only.mjs --args "$part")
+            echo "changed files: ${args[*]}"
+            # Bundles take the whole folder; a few files run one boot each
+            export QT_IT_BUNDLE=off
+          fi
+          case "$SUITE" in
+            modules*)
+              pnpm --filter @qticaret/backend test:integration:modules "${args[@]}" 2>&1 | tee suite.log
               ;;
             "control plane "*)
+              [ -z "$part" ] && args=(--shard="${SUITE#control plane }")
               REDIS_URL=redis://localhost:6379 ADMIN_CORS=http://localhost:5174 \
                 AUTH_CORS=http://localhost:5174 CP_PANEL_URL=http://localhost:5174 \
                 PLATFORM_DOMAIN=localhost \
-                pnpm --filter @qticaret/control-plane test:integration:http --shard="${SUITE#control plane }" 2>&1 | tee suite.log
+                pnpm --filter @qticaret/control-plane test:integration:http "${args[@]}" 2>&1 | tee suite.log
               ;;
             *)
-              pnpm --filter @qticaret/backend test:integration:http --shard="${SUITE#HTTP }" 2>&1 | tee suite.log
+              [ -z "$part" ] && args=(--shard="${SUITE#HTTP }")
+              pnpm --filter @qticaret/backend test:integration:http "${args[@]}" 2>&1 | tee suite.log
               ;;
           esac
       # A test that passed only on its second try (the backend's
@@ -382,10 +424,11 @@ jobs:
           fi
 
   e2e:
-    name: Panel e2e (smoke, accessibility ${{ matrix.group }}/2)
+    name: Panel e2e (${{ matrix.group == 'changed' && 'changed files' || format('smoke, accessibility {0}/2', matrix.group) }})
     needs: changes
-    # Skipped on a branch that touches only the storefront and its theme packages
-    if: needs.changes.outputs.e2e == 'true'
+    # Skipped on a branch that touches only the storefront and its theme
+    # packages; on a test-only branch one job runs the changed files
+    if: needs.changes.outputs.e2e != '[]'
     runs-on: ubuntu-24.04
     # In one job the 132 tests took 11.6 minutes on two workers after ~3 minutes
     # of setup, the longest link of a full run (adr/0081 Ek). Two jobs, the
@@ -397,7 +440,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: ["1", "2"]
+        group: ${{ fromJSON(needs.changes.outputs.e2e) }}
     # A real backend on a fresh database with the demo shop; the panel, built and
     # served by `vite preview`, proxies to it (apps/panel/e2e)
     services:
@@ -533,9 +576,21 @@ jobs:
           done
           tail -n 100 panel.log
           exit 1
-      - run: pnpm --filter @qticaret/panel test:e2e
+      # "changed": the e2e files a test-only branch changed, every group's
+      # (E2E_GROUP unset); setup and teardown run with them (their project
+      # is a dependency)
+      - name: Run the e2e tests
         env:
-          E2E_GROUP: ${{ matrix.group }}
+          GROUP: ${{ matrix.group }}
+          CI_ONLY: ${{ needs.changes.outputs.only }}
+        run: |
+          if [ "$GROUP" = changed ]; then
+            mapfile -t files < <(node scripts/ci-test-only.mjs --args e2e)
+            echo "changed files: ${files[*]}"
+            pnpm --filter @qticaret/panel test:e2e "${files[@]}"
+          else
+            E2E_GROUP="$GROUP" pnpm --filter @qticaret/panel test:e2e
+          fi
       - name: Keep the report of a failed run
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
