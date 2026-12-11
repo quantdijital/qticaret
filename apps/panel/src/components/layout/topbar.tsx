@@ -42,7 +42,8 @@ export function Topbar() {
   const store = seo ? storefrontHome(seo.values.canonical_host, seo.storefront_url) : null
 
   return (
-    <header className="sticky top-0 z-20 flex h-[var(--layout-topbar-height)] shrink-0 items-center gap-3 border-b bg-card px-4 lg:px-[var(--page-padding-wide)]">
+    // The installed panel's safe areas (notch, rounded corners) pad it; zero in a browser tab
+    <header className="sticky top-0 z-20 flex h-[calc(var(--layout-topbar-height)_+_env(safe-area-inset-top))] shrink-0 items-center gap-3 border-b bg-card pt-[env(safe-area-inset-top)] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] lg:pr-[var(--page-padding-wide)] lg:pl-[var(--page-padding-wide)]">
       <SidebarTrigger
         aria-label={t("common.menu")}
         className="-ml-1 size-9 text-muted-foreground"

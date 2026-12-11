@@ -13,6 +13,7 @@ import { SalesChartCard } from "@/features/dashboard/components/sales-chart-card
 import { SeoScoreCard } from "@/features/dashboard/components/seo-score-card"
 import { SetupBanner } from "@/features/dashboard/components/setup-banner"
 import { AssistantInvite } from "@/features/assistant/assistant-invite"
+import { InstallCard } from "@/features/push/install-card"
 import { AiCreditsLowBanner } from "@/features/ai/components/ai-credits-low-banner"
 import { TasksCard } from "@/features/dashboard/components/tasks-card"
 import { TopProductsCard } from "@/features/dashboard/components/top-products-card"
@@ -41,6 +42,7 @@ export function DashboardPage({ period, onPeriodChange }: DashboardPageProps) {
       <SetupBanner />
       <AiCreditsLowBanner />
       <AssistantInvite />
+      <InstallCard />
       <KpiRow query={overview} />
       <OtherCurrencies rows={overview.data?.other_currencies} />
       {/* On a phone the day's orders come first, then what waits (adr/0094 §8): the cards

@@ -4,6 +4,7 @@ import { errorSummary, logger } from "../../lib/logging"
 import { notificationText } from "../../lib/notifications/messages"
 import { formatLira } from "../../lib/payment-links/share"
 import { linkNumber } from "../../lib/payment-links/snapshot"
+import { createFeedAlerts } from "../../lib/notifications/feed-alerts"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -64,10 +65,7 @@ export async function alertLink(
   try {
     const number = linkNumber(link.number)
     const total = formatLira(link.items_total - link.discount_total)
-    await container.resolve(Modules.NOTIFICATION).createNotifications({
-      to: "",
-      channel: "feed",
-      template: "admin-ui",
+    await createFeedAlerts(container, {
       trigger_type: `payment_links.${kind}`,
       resource_id: link.id,
       resource_type: "payment_link",

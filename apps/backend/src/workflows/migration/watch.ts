@@ -1,5 +1,4 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { Modules } from "@medusajs/framework/utils"
 import { errorSummary, logger } from "../../lib/logging"
 import { notificationText } from "../../lib/notifications/messages"
 import { CATALOG_LOCALE } from "../../lib/seo/locales"
@@ -7,6 +6,7 @@ import { MIGRATION_MODULE } from "../../modules/migration"
 import type MigrationModuleService from "../../modules/migration/service"
 import { SEO_REDIRECTS_MODULE } from "../../modules/seo-redirects"
 import type SeoRedirectsModuleService from "../../modules/seo-redirects/service"
+import { createFeedAlerts } from "../../lib/notifications/feed-alerts"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -56,24 +56,18 @@ export async function watchNotFound(container: Container, now: Date = new Date()
     await migration.addUrls(
       seen.map((row) => ({ address: row.path, path: row.path, query: null, origin: "not_found" }))
     )
-    await container
-      .resolve(Modules.NOTIFICATION)
-      .createNotifications({
-        to: "",
-        channel: "feed",
-        template: "admin-ui",
-        trigger_type: "migration.not_found_seen",
-        resource_id: cutover.id,
-        data: {
-          kind: "migration_not_found",
-          count: seen.length,
-          known,
-          ...notificationText("migration.not_found_seen", { count: seen.length, known }),
-        },
-      })
-      .catch((error: unknown) => {
-        logger.warn({ event: "migration.watch_alert_failed", err: errorSummary(error) })
-      })
+    await createFeedAlerts(container, {
+      trigger_type: "migration.not_found_seen",
+      resource_id: cutover.id,
+      data: {
+        kind: "migration_not_found",
+        count: seen.length,
+        known,
+        ...notificationText("migration.not_found_seen", { count: seen.length, known }),
+      },
+    }).catch((error: unknown) => {
+      logger.warn({ event: "migration.watch_alert_failed", err: errorSummary(error) })
+    })
   }
   await migration.updateMigrationCutovers({ id: cutover.id, watched_at: now })
   return { paths: seen.length, known }

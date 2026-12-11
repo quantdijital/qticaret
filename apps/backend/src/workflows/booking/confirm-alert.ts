@@ -1,9 +1,10 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { errorSummary, logger } from "../../lib/logging"
 import { toMedusaAmount } from "../../lib/money"
 import type { Kurus } from "../../lib/money"
 import { notificationText } from "../../lib/notifications/messages"
+import { createFeedAlerts } from "../../lib/notifications/feed-alerts"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -42,10 +43,7 @@ async function ringOrderBell(
       filters: { id: orderId },
     })
     const order = String((data[0] as { display_id?: number } | undefined)?.display_id ?? "")
-    await container.resolve(Modules.NOTIFICATION).createNotifications({
-      to: "",
-      channel: "feed",
-      template: "admin-ui",
+    await createFeedAlerts(container, {
       trigger_type: `booking.${alert}`,
       resource_id: orderId,
       ...(key ? { idempotency_key: key } : {}),

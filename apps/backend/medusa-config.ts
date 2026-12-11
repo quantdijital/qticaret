@@ -380,6 +380,11 @@ module.exports = defineConfig({
       resolve: "./src/modules/messaging",
       options: { hashKey: env.PII_HASH_KEY, encryptionKey: env.PII_ENCRYPTION_KEY },
     },
+    // adr/0094 §4: staff members' push devices, the subscription sealed and found by a hash
+    {
+      resolve: "./src/modules/staff-push",
+      options: { hashKey: env.PII_HASH_KEY, encryptionKey: env.PII_ENCRYPTION_KEY },
+    },
     // Locks shared by every process of the tenant (adr/0020)
     ...lockingModules(env.REDIS_URL, namespace),
     // F16: events, workflows and cache shared by the shop's server and worker,

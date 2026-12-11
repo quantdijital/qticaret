@@ -26,6 +26,7 @@ import { REAUTH_ROUTES } from "./http/reauth-routes"
 import { STAFF_ROUTES } from "./http/staff-routes"
 import { STAFF_ACCOUNT_ROUTES } from "./http/staff-account-routes"
 import { SUMMARY_EMAIL_ROUTES } from "./http/summary-email-routes"
+import { PUSH_DEVICE_ROUTES } from "./http/push-device-routes"
 import { WEBHOOK_ROUTES } from "./http/webhook-routes"
 import { AdminPostProductAttributes } from "./admin/products/[id]/attributes/validators"
 import { AdminPostDescriptionFactsPreview } from "./admin/description-facts/preview/validators"
@@ -398,6 +399,8 @@ export default defineMiddlewares({
     ...STAFF_ROUTES,
     ...STAFF_ACCOUNT_ROUTES,
     ...SUMMARY_EMAIL_ROUTES,
+    // adr/0094 §4: a member's own push devices
+    ...PUSH_DEVICE_ROUTES,
     ...REAUTH_ROUTES,
     // Locally with ADMIN_MFA=off: a login with a factor set up asks no code
     ...MFA_OFF_LOGIN_ROUTES,

@@ -1,5 +1,5 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { errorSummary, logger } from "../lib/logging"
 import { notificationText } from "../lib/notifications/messages"
 import { STOCK_LEDGER_MODULE } from "../modules/stock-ledger"
@@ -8,6 +8,7 @@ import { TENANT_WEBHOOKS_MODULE } from "../modules/tenant-webhooks"
 import type TenantWebhooksModuleService from "../modules/tenant-webhooks/service"
 import type { DueDelivery } from "../modules/tenant-webhooks/service"
 import { deliverWebhookWorkflow } from "../workflows/webhooks/deliver"
+import { createFeedAlerts } from "../lib/notifications/feed-alerts"
 
 const STOCK_FEED = "stock_ledger"
 // How long the delivery log keeps what is done with
@@ -73,23 +74,17 @@ export async function queueStockChanges(container: MedusaContainer): Promise<num
 
 /** Tells every admin, in the panel's bell, that a subscription was turned off. */
 async function alertDisabled(container: MedusaContainer, delivery: DueDelivery) {
-  await container
-    .resolve(Modules.NOTIFICATION)
-    .createNotifications({
-      to: "",
-      channel: "feed",
-      template: "admin-ui",
-      trigger_type: "webhooks.disabled",
-      resource_id: delivery.subscription_id,
-      data: {
-        kind: "webhook_disabled",
-        host: new URL(delivery.url).host,
-        ...notificationText("webhooks.disabled", { host: new URL(delivery.url).host }),
-      },
-    })
-    .catch((error: unknown) => {
-      logger.warn({ event: "webhooks.alert_failed", err: errorSummary(error) })
-    })
+  await createFeedAlerts(container, {
+    trigger_type: "webhooks.disabled",
+    resource_id: delivery.subscription_id,
+    data: {
+      kind: "webhook_disabled",
+      host: new URL(delivery.url).host,
+      ...notificationText("webhooks.disabled", { host: new URL(delivery.url).host }),
+    },
+  }).catch((error: unknown) => {
+    logger.warn({ event: "webhooks.alert_failed", err: errorSummary(error) })
+  })
 }
 
 interface Counts {

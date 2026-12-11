@@ -66,6 +66,7 @@ const NEED_NOT_FORGET: ReadonlyMap<string, string> = new Map([
   ["workflows/search/drain.ts", IN_FLIGHT],
   ["workflows/seo/listing.ts", ONCE],
   ["workflows/seo/payload-sources.ts", ENV],
+  ["workflows/staff-push/send-feed-push.ts", ONCE],
 ])
 
 function sourceFiles(dir: string): string[] {
