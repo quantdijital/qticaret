@@ -32,7 +32,7 @@ export function AuthIntro({ className }: { className?: string }) {
     >
       <div aria-hidden="true" className="qt-auth-lines absolute inset-0 -z-10" />
       <div aria-hidden="true" className="qt-auth-wash absolute inset-0 -z-10 hidden lg:block" />
-      <div className="flex h-full flex-col gap-12 px-6 py-4 sm:px-10 lg:justify-between lg:p-12 xl:p-16">
+      <div className="flex h-full flex-col gap-12 px-6 pt-[calc(1rem_+_var(--sat))] pb-4 sm:px-10 lg:justify-between lg:p-12 xl:p-16">
         <div className="flex items-center gap-3">
           <span
             aria-hidden="true"
