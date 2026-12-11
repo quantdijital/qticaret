@@ -7,6 +7,7 @@ import { useDocumentTitle } from "@qticaret/admin-ui/hooks/use-document-title"
 import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
 import { EmptyState, ErrorState } from "@qticaret/admin-ui/patterns/states"
 import { Button } from "@qticaret/admin-ui/ui/button"
+import { cn } from "@qticaret/admin-ui/lib/utils"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@qticaret/admin-ui/ui/sheet"
 import { AiCreditsLeft } from "@/features/ai/components/ai-credits-left"
 import { AI_ASSISTANT_FLAG } from "@/features/assistant/assistant-state"
@@ -15,6 +16,7 @@ import { useStoreName } from "@/features/settings/api/store"
 import { ChatActionsContext } from "../actions/chat-actions-context"
 import { conversationQuery, conversationsQuery, loadedConversations } from "../api/queries"
 import { ChatComposer } from "../components/chat-composer"
+import { ChatPhoneBar } from "../components/chat-phone-bar"
 import { ChatEmpty } from "../components/chat-empty"
 import { ChatThread } from "../components/chat-thread"
 import { ConversationList } from "../components/conversation-list"
@@ -146,12 +148,41 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
   useDocumentTitle(named === "" ? t("ai.chat.title") : `${named} · ${t("ai.chat.title")}`)
 
   return (
-    <div className="flex h-[calc(100svh-var(--layout-topbar-height)-3rem-var(--sab))] min-h-[26rem] grow-0 overflow-hidden rounded-xl border bg-card text-card-foreground md:h-[calc(100svh-var(--layout-topbar-height)-4rem-var(--sab))] lg:h-[calc(100svh-var(--layout-topbar-height)-5rem-var(--sab))]">
+    <div
+      className={cn(
+        "flex h-[calc(100svh-var(--layout-topbar-height)-3rem-var(--sab))] min-h-[26rem] grow-0 overflow-hidden rounded-xl border bg-card text-card-foreground md:h-[calc(100svh-var(--layout-topbar-height)-4rem-var(--sab))] lg:h-[calc(100svh-var(--layout-topbar-height)-5rem-var(--sab))]",
+        // A phone: everything between the top bar and the keyboard (or the screen's foot), no
+        // frame, the box at its foot (spec §9; `--kb` from the shell's keyboard hook)
+        "max-md:fixed max-md:inset-x-0 max-md:top-[calc(var(--mobile-bar-height)+var(--sat,0px))] max-md:bottom-(--kb) max-md:z-10 max-md:h-auto max-md:min-h-0 max-md:rounded-none max-md:border-0 max-md:bg-background"
+      )}
+    >
+      {mobile ? (
+        <ChatPhoneBar
+          title={title === "" ? t("ai.chat.title") : title}
+          onHistory={() => {
+            setDrawer(true)
+          }}
+          onNew={startNew}
+        />
+      ) : null}
       {!history.docked ? (
         <Sheet open={drawer} onOpenChange={setDrawer}>
-          <SheetContent side="left" className="w-[85%] gap-0 p-0 pt-12 sm:max-w-80">
+          {/* A phone's history rises from the bottom (spec §17), its planned actions above it */}
+          <SheetContent
+            side={mobile ? "bottom" : "left"}
+            className={
+              mobile
+                ? "h-[85dvh] gap-0 rounded-t-xl p-0 pt-10 pb-(--sab)"
+                : "w-[85%] gap-0 p-0 pt-12 sm:max-w-80"
+            }
+          >
             <SheetTitle className="sr-only">{t("ai.chat.list")}</SheetTitle>
             <SheetDescription className="sr-only">{t("ai.chat.greetingText")}</SheetDescription>
+            {mobile ? (
+              <div className="flex shrink-0 justify-end px-3 pb-2 empty:hidden">
+                <PlannedButton compact={false} />
+              </div>
+            ) : null}
             {list}
           </SheetContent>
         </Sheet>
@@ -159,45 +190,48 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
         <aside className="w-64 shrink-0 border-r bg-muted/30 xl:w-72">{list}</aside>
       ) : null}
       <section aria-label={t("ai.chat.title")} className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2 md:px-3">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className="text-muted-foreground"
-            aria-label={
-              history.docked
-                ? t(history.open ? "ai.chat.history.hide" : "ai.chat.history.show")
-                : t("ai.chat.openList")
-            }
-            aria-expanded={history.docked ? history.open : undefined}
-            onClick={() => {
-              if (history.docked) {
-                history.setOpen(!history.open)
-              } else {
-                setDrawer(true)
-              }
-            }}
-          >
-            <PanelLeft aria-hidden="true" />
-          </Button>
-          <h2 className="min-w-0 flex-1 truncate px-1 text-sm font-medium">{title}</h2>
-          <PlannedButton compact={mobile} />
-          {!drawn && openId !== null ? (
+        {/* The phone's bar holds these (ChatPhoneBar); hidden by CSS before the width is known */}
+        {mobile ? null : (
+          <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2 max-md:hidden md:px-3">
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label={t("ai.chat.newChat")}
+              className="text-muted-foreground"
+              aria-label={
+                history.docked
+                  ? t(history.open ? "ai.chat.history.hide" : "ai.chat.history.show")
+                  : t("ai.chat.openList")
+              }
+              aria-expanded={history.docked ? history.open : undefined}
               onClick={() => {
-                turn.forget()
-                open(null)
+                if (history.docked) {
+                  history.setOpen(!history.open)
+                } else {
+                  setDrawer(true)
+                }
               }}
             >
-              <SquarePen aria-hidden="true" />
+              <PanelLeft aria-hidden="true" />
             </Button>
-          ) : null}
-        </header>
+            <h2 className="min-w-0 flex-1 truncate px-1 text-sm font-medium">{title}</h2>
+            <PlannedButton compact={mobile} />
+            {!drawn && openId !== null ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t("ai.chat.newChat")}
+                onClick={() => {
+                  turn.forget()
+                  open(null)
+                }}
+              >
+                <SquarePen aria-hidden="true" />
+              </Button>
+            ) : null}
+          </header>
+        )}
         <div className="relative flex min-h-0 flex-1 flex-col">
           <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
             {fresh ? (

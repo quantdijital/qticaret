@@ -84,7 +84,11 @@ export function ChatComposer({
   }
 
   return (
-    <PromptInput onSubmit={submit} className="mx-auto max-w-[760px] px-4 pt-2 pb-3 md:px-6 md:pb-4">
+    <PromptInput
+      onSubmit={submit}
+      // A phone: clear of the home indicator, right on the keyboard while it is up (spec §9)
+      className="mx-auto max-w-[760px] px-4 pt-2 pb-3 max-md:pb-[max(0.75rem,var(--sab,0px))] md:px-6 md:pb-4 [[data-keyboard]_&]:pb-2"
+    >
       <PromptInputTextarea
         ref={box}
         value={draft}

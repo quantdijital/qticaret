@@ -63,7 +63,7 @@ export function PromptInputTextarea({
       data-slot="prompt-input-textarea"
       rows={1}
       className={cn(
-        "max-h-52 min-h-11 resize-none rounded-none border-0 bg-transparent px-3.5 pt-3 pb-1 text-[15px] leading-6 shadow-none focus-visible:ring-0 disabled:opacity-60 md:text-[15px] dark:bg-transparent",
+        "max-h-52 min-h-11 resize-none rounded-none border-0 bg-transparent px-3.5 pt-3 pb-1 text-base leading-6 shadow-none focus-visible:ring-0 disabled:opacity-60 md:text-[15px] dark:bg-transparent",
         className
       )}
       onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
