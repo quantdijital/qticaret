@@ -11,6 +11,16 @@ dist/
 .env
 .env.*
 
+# Signing and push keys (adr/0094): Apple's APNs/App Store Connect keys, Google
+# service account key files, Android keystores. They live outside the repo.
+*.p8
+*.p12
+*.jks
+*.keystore
+*-firebase-adminsdk-*.json
+quant-ticaret-panel-*.json
+*service-account*.json
+
 # Logs
 *.log
 
