@@ -1,4 +1,6 @@
 import { z } from "@medusajs/framework/zod"
+import { APP_REVIEW_ENV, checkAppReviewEnv } from "./app-entry/review"
+import { CP_PUSH_ENV, checkCpPushEnv } from "./cp-push/vapid"
 import { parseTenantApiHosts } from "./fleet/push-target"
 import { parseRoutingTarget } from "./domains/verification"
 import { SHOP_DOMAINS_ENV, checkShopDomainsEnv } from "./tenants/domain-env"
@@ -22,6 +24,7 @@ import {
   secret,
 } from "@qticaret/server-kit"
 import { EscrowError, parseAgeRecipients } from "@qticaret/server-kit/escrow"
+import { parseStaffAppOrigins } from "@qticaret/types/control-plane"
 
 /**
  * The control plane's environment (adr/0061), validated once at startup: a
@@ -157,6 +160,22 @@ const envSchema = z.object({
   ...MAILBOX_ENV,
   ...EMAIL_FORWARDING_ENV,
   ...DOCKER_PROVISIONER_ENV,
+  // adr/0094 Ek 2026-12-11: the staff app's origins (`capacitor://localhost`,
+  // `https://localhost`, nothing else). Set: every shop is given them at its
+  // next start (their CORS) and the entry gate (`/public/app-entry/*`)
+  // answers them. Unset: the app's sign-in is off (the gate answers 404)
+  STAFF_APP_ORIGINS: z
+    .string()
+    .max(200)
+    .refine(
+      (value) => parseStaffAppOrigins(value) !== null,
+      "must list capacitor://localhost and/or https://localhost"
+    )
+    .optional(),
+  // adr/0094 Ek 2026-12-11: platform staff push, the control plane's own VAPID pair
+  ...CP_PUSH_ENV,
+  // adr/0094 Ek §8: App Review's fixed entry code (lib/app-entry/review.ts); unset: off
+  ...APP_REVIEW_ENV,
 })
 
 export type Env = z.infer<typeof envSchema>
@@ -270,6 +289,12 @@ const deployedEnvSchema = envSchema.superRefine((env, ctx) => {
     ctx.addIssue({ code: "custom", path: [path], message })
   })
   checkMailboxEnv(env, (path, message) => {
+    ctx.addIssue({ code: "custom", path: [path], message })
+  })
+  checkCpPushEnv(env, (path, message) => {
+    ctx.addIssue({ code: "custom", path: [path], message })
+  })
+  checkAppReviewEnv(env, (path, message) => {
     ctx.addIssue({ code: "custom", path: [path], message })
   })
   provisionerIssues(env, (path, message) => {

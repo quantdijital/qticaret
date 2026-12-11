@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { usePlan } from "@/features/settings/api/plan"
+import { apiOrigin } from "@/lib/connection"
 
 /** One read-only value with a copy button, in the page header's row. */
 function CopyChip({
@@ -93,7 +94,7 @@ export function ShopNoChip() {
         testId="panel-address"
         label={t("supportNo.address")}
         value={window.location.host}
-        copyValue={window.location.origin}
+        copyValue={apiOrigin()}
         hint={t("supportNo.addressHint")}
         copyLabel={t("supportNo.addressCopy")}
         copied={t("supportNo.addressCopied")}

@@ -127,6 +127,14 @@ export const NOTIFICATION_MESSAGES: Readonly<
       title: "Yeni sipariş: #{{number}}",
       description: "{{total}} tutarında. Siparişler'de görün.",
     },
+    "orders.canceled": {
+      title: "Sipariş iptal edildi: #{{number}}",
+      description: "{{total}} tutarında. Kargolamayın; ödeme alındıysa iadesini kontrol edin.",
+    },
+    "returns.requested": {
+      title: "Yeni iade talebi: #{{number}}",
+      description: "Siparişler > İadeler'de inceleyip onaylayın ya da reddedin.",
+    },
     "wholesale.order_placed": {
       title: "Yeni toptan sipariş: #{{number}}",
       description: "{{total}} tutarında. Müşteriler > Toptancılar > Siparişler'de görün.",
@@ -374,6 +382,14 @@ export const NOTIFICATION_MESSAGES: Readonly<
     "orders.new_order": {
       title: "New order: #{{number}}",
       description: "For {{total}}. See it under Orders.",
+    },
+    "orders.canceled": {
+      title: "Order cancelled: #{{number}}",
+      description: "For {{total}}. Do not ship it; if it was paid, check its refund.",
+    },
+    "returns.requested": {
+      title: "New return request: #{{number}}",
+      description: "Review it under Orders > Returns, then approve or refuse it.",
     },
     "wholesale.order_placed": {
       title: "New wholesale order: #{{number}}",

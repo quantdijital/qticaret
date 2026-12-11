@@ -72,6 +72,26 @@ describe("proof-of-work challenge", () => {
     })
   })
 
+  it("checks a bound challenge only for the address it was bound to", () => {
+    const challenge = issueChallenge("ts_staff_login", KEY, 10, NOW, "198.51.100.7")
+    const header = `${challenge.token}.${solveChallenge(challenge.salt, challenge.bits)}`
+    const check = (bind?: string) =>
+      checkChallenge(header, "ts_staff_login", KEY, NOW, undefined, bind)
+
+    expect(check("198.51.100.7")).toMatchObject({ ok: true })
+    expect(check("203.0.113.0")).toEqual({ ok: false, reason: "forged" })
+    expect(check("2001:db8:1:2::/64")).toEqual({ ok: false, reason: "forged" })
+    // Unbound it does not check either, nor does an unbound one check bound
+    expect(check()).toEqual({ ok: false, reason: "forged" })
+    const loose = solved()
+    expect(checkChallenge(loose.header, "register", KEY, NOW, undefined, "x")).toEqual({
+      ok: false,
+      reason: "forged",
+    })
+    // The token's own shape is unchanged: six parts with the nonce
+    expect(header.split(".")).toHaveLength(6)
+  })
+
   it("holds the difficulty to its bounds", () => {
     expect(issueChallenge("login", KEY, 2, NOW).bits).toBe(10)
     expect(issueChallenge("login", KEY, 40, NOW).bits).toBe(24)

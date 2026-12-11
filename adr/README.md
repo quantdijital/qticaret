@@ -1,6 +1,6 @@
 # ADR listesi ve numara ayırma
 
-Yeni ADR açmadan önce numarasını burada **ayır**: `dev`'i çek, tablonun sonuna bir satır ekle (`Ayrıldı`, adın, tarih), yalnız bu satırla commit et ve hemen `dev`'e push et (CLAUDE.md "Ortak çalışma"). Push çakışırsa `dev`'i yeniden çek: numara alınmışsa sıradakini al. ADR dosyası kendi dalında yazılır; birleşince satırdaki "Ayrıldı" başlıkla değişir. Vazgeçilen numara "Kullanılmadı" olarak kalır, yeniden verilmez.
+Yeni ADR açmadan önce numarasını burada **ayır**: `dev`'e doğrudan commit yok (CLAUDE.md "Ortak çalışma"), numara da kısa ömürlü bir dalla girer. `dev`'i çek, `dev`'den kısa bir dal aç (`<kişi>/adr-<no>`), tablonun sonuna bir satır ekle (`Ayrıldı`, adın, tarih), yalnız bu satırla commit et, push et, PR aç ve `CI` yeşil olunca hemen birleştir (yalnız not değişen PR'da CI iş koşmaz, adr/0081). PR çakışırsa ya da birleşmeden önce aynı numara `dev`'e girdiyse `dev`'i yeniden çek: numara alınmışsa sıradakini al. Numara `dev`'e girmeden ADR dalında o numarayla dosya açma. ADR dosyası kendi dalında yazılır; birleşince satırdaki "Ayrıldı" başlıkla değişir. Vazgeçilen numara "Kullanılmadı" olarak kalır, yeniden verilmez.
 
 Şablon: [0000-sablon.md](0000-sablon.md).
 
@@ -99,3 +99,4 @@ Yeni ADR açmadan önce numarasını burada **ayır**: `dev`'i çek, tablonun so
 | 0091 | [Canlı mimari, Mağaza No ve panel girişi](0091-canli-mimari-ve-panel-girisi.md) | Deniz (kabul, 2026-11-29) |
 | 0092 | [Pazaryeri entegrasyonu: ortak çekirdek, sipariş açma yolu ve tutar istisnası, stok tek kaynak, webhook güvenliği](0092-pazaryeri-entegrasyonu.md) | Oğuzhan (önerildi, 2026-12-01) |
 | 0093 | [Yapay zekâ sohbet sayfası: mağaza verisini okuyan araçlar, yapılı bloklar, kayıtlı konuşmalar](0093-yapay-zeka-sohbet-sayfasi.md) | Oğuzhan (önerildi, 2026-12-02) |
+| 0094 | [Mobil yönetim: panel PWA, personel push bildirimi, uygulama kabuğu](0094-mobil-yonetim.md) | Oğuzhan (ayrıldı, 2026-12-11) |

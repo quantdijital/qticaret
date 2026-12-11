@@ -12,6 +12,7 @@ import {
 import type { ChatTurnRequest } from "./chat"
 import { stepOf } from "./read"
 import type { ChatStep, ChatTurnAnswer } from "./types"
+import { apiFetch } from "@/lib/connection"
 
 /**
  * A turn with its live steps (`POST /admin/ai/chat/turns/stream`,
@@ -78,7 +79,7 @@ export async function streamChatTurn(
   try {
     let response: Response
     try {
-      response = await fetch(`${BASE}/turns/stream`, {
+      response = await apiFetch(`${BASE}/turns/stream`, {
         method: "POST",
         credentials: "same-origin",
         headers: { "content-type": "application/json", accept: "text/event-stream" },

@@ -2,6 +2,18 @@
 
 > Yalnız Oğuzhan'ın oturumlarının notları; en yeni en üstte. Ortak durum `PROGRESS.md`'de.
 
+## Sıradaki işler (2026-12-11 öğle): mobil yönetim, adr/0094
+
+1. Üçüncü takip PR'ı (düşükler, #745/#746 yorumları): uygulama yenileme isteğini oturumun kendi kökenine gönder, `authHeaders(target)`, FCM başarılı yanıt gövdesini kapat, Turnstile anahtarı yokken uygulama kökenine baştan 21 bit; giriş kapısında `take`/`drop` yarışı (Lua'da sil), günlük kilitleme ADR notu, kontrol düzlemi hız sınırı deposu çökünce kapalı kal.
+2. Ürün kararı bekleyenler: sahibin personelin uygulama oturumlarını bitirmesi (#735 d), üst panelde PoW yedeği (#736 D3), sahibin ekip adına bildirim kuralı ("şimdilik hayır").
+3. Uygulamada açık kalanlar: Google OAuth kartları, indirmenin WKWebView'da kaydı (yerel paylaşım), şifre sıfırlama/davet web'den, inceleyici demo girişi (ayrı PR), App Attest / Play Integrity (herkese açık yayından önce).
+4. Kullanıcının yapacakları: VAPID anahtarı, Firebase projesi + yalnız `cloudmessaging.messages.create` yetkili servis hesabı, APNs .p8, `STAFF_APP_ORIGINS` (#743 girdi) + `TRUST_CF_CONNECTING_IP=on`, üst panel için Cloudflare Tunnel, TestFlight ve Android iç test, 12 kişilik kapalı test, KVKK danışmanı.
+
+## 2026-12-11: mobil yönetim 1. ve 2. aşama (adr/0094), #731–#746
+
+- **Birleşenler:** #731 personel push (web push, VAPID, `createFeedAlerts`), #732 telefonda sipariş, #733 telefonda ürün/özet, #734 panel PWA + bildirim ayarı, #735 uygulama girişi (15 dk erişim, dönen yenileme, 30 gün kayan oturum, `opened_at`), #736 kontrol düzleminde uygulama giriş kapısı, #737 personel dizini, #738 FCM push, #739 mağaza belgeleri, #740 üst panel PWA ve bildirim, #741 barkod ve Face ID, #742 Capacitor uygulaması (Quant Ticaret Panel, iOS CocoaPods, yalnız iPhone), #743 uygulama kökenine PoW yedeği, #744 gitleaks Podfile.lock, #745/#746 takip (düşük bulgular, kararsız testler: control-plane-plan önbelleği, trendyol kuyruğu yola hedefli, rate-limit anahtarı sessizce açık kalmıyor, marketplace-core stok işi; personelin `/auth/token/refresh` ucu kapalı; giriş kapısında sabit süreli yanıt ve adres başına günlük sınırlar).
+- **Açık:** product-videos'un #738 dalındaki tekrar eden düşüşünün nedeni bulunamadı; geçici klasörlere ayrı önek verildi, tekrar ederse klasör adı kaynağı gösterecek. `CLAUDE.md`'deki ADR satırı "numara hemen dev'e push edilir" diyor; `adr/README.md` PR kuralına çekildi, `CLAUDE.md` sahibin kararı.
+
 ## 2026-12-03: pano "Öne çıkanlar" (kurallı içgörüler, kredisiz)
 
 - **Dal:** `oguzhan/pano-icgoruler`. `GET /admin/dashboard/insights`: `lib/insights/` saf kurallar (ciro, sipariş, sepet, ürün artış/düşüş, tükenecek çok satan, bekleyen stok, iade oranı normun üstünde, sonuçsuz aramalar, ödeme yöntemi / trafik kaynağı payı, tekrar alan müşteri payı), eşikler `thresholds.ts`; her kural rolün okuyabildiği rapora bağlı; mağaza başına 15 dk. Panelde KPI altında kart, "Sohbette sor" `/chat?q=<anahtar>` (kapalı liste, bir kez), "Bu hafta gösterme" localStorage; sohbetin ilk iki örnek sorusu içgörülerden.

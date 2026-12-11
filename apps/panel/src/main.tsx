@@ -11,12 +11,29 @@ import { createRoot } from "react-dom/client"
 import { CURRENT_USER_KEY } from "./features/auth/api/me"
 import { refreshStandingAfter } from "./features/auth/api/staff"
 import type { CurrentUser } from "./features/auth/api/me"
+import { registerPanelWorker } from "./features/push/browser"
+import { playIntro } from "./features/native/intro/intro"
+import { followTopSurface } from "./features/native/system-bars"
+import { startAppPush } from "./features/push/app-push-start"
+import { captureInstallPrompt } from "./features/push/install-prompt"
 import { stringifySearch } from "./lib/search-params"
 import { routeTree } from "./routeTree.gen"
 
+// The store app's opening on a launch: "Q/" opens into the wordmark while the app boots
+playIntro()
 // Before the first paint: the remembered colours, or the defaults
 bootTheme()
 trackInputMode()
+// The browser's install offer comes early; the dashboard's card shows it (adr/0094 §2)
+captureInstallPrompt()
+// In the store app: the status bar's icons follow the surface beneath them
+followTopSurface()
+// In the store app: the shop's Android channel before any push lands, and a left token dropped
+startAppPush()
+// Staff push's service worker: push and notification taps only, no cache (public/sw.js)
+if (import.meta.env.PROD) {
+  void registerPanelWorker()
+}
 
 const queryClient: QueryClient = new QueryClient({
   // adr/0061 Ek C15: a refused write reads the role and the shop's status again

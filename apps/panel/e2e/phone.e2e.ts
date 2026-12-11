@@ -48,6 +48,10 @@ test("fits every page on a phone", async ({ page, guard }) => {
         return
       }
       await link.click()
+      if (list === "/products") {
+        // On a phone a product opens its quick edit window first (adr/0094 §8); its link goes on
+        await page.getByRole("dialog").getByRole("link", { name: "Ürünün tüm ayrıntıları" }).click()
+      }
       await measure(page.url())
     })
   }

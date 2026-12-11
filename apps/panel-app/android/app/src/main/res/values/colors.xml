@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand orange (docs/marka): tints the notification icon in the shade -->
+    <color name="notification_accent">#EE4E29</color>
+</resources>

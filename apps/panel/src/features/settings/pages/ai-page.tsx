@@ -28,6 +28,7 @@ import { mayReadCredits } from "@/features/ai/api/credits"
 import { useCan, useStaff } from "@/features/auth/api/staff"
 import { SettingsTabs } from "@/features/settings/components/settings-tabs"
 import { errorText } from "@/lib/errors"
+import { purchasesAllowed } from "@/lib/connection"
 
 /**
  * Settings > Yapay zekâ (adr/0071 §13): the AI services the shop can
@@ -89,11 +90,13 @@ function AiServicesTab() {
             <Alert role="status" className="border-warning/40 [&>svg]:text-warning-text">
               <Gauge aria-hidden="true" />
               <AlertDescription className="text-foreground">{t("ai.noCredits")}</AlertDescription>
-              <AlertAction>
-                <Button asChild size="sm" variant="outline">
-                  <Link to="/settings/subscription">{t("plan.view")}</Link>
-                </Button>
-              </AlertAction>
+              {purchasesAllowed() ? (
+                <AlertAction>
+                  <Button asChild size="sm" variant="outline">
+                    <Link to="/settings/subscription">{t("plan.view")}</Link>
+                  </Button>
+                </AlertAction>
+              ) : null}
             </Alert>
           ) : null}
           {keyTable === "stored" ? (

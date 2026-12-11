@@ -43,7 +43,7 @@ Medusa 2.21.2'de doğrulananlar (v2.21.2 kaynağı ve docs.medusajs.com; Context
    - **Panel bilgisi:** Panel kullanıcının rolünü ve yetenek listesini `GET /admin/staff/me`'den alır. Yetkisiz düğmeler gizlenir; API her durumda yeniden denetler.
 2. **2FA: Medusa'nın yerleşik MFA'sı; ekip için zorunluluk sahibin anahtarı (kullanıcı kararı, 2026-10-29: "aç kapa şeklinde yap").**
    - **Anahtarlar (Ayarlar > Güvenlik):**
-     - "Ekip için zorunlu" yalnızca sahibin anahtarıdır (`security.staff_mfa_required`, varsayılan açık); her iki yönde onay ister, denetim kaydına düşer.
+     - "Ekip için zorunlu" yalnızca sahibin anahtarıdır (`security.staff_mfa_required`, varsayılan kapalı: sahiplerin 2026-12-11 kararı, yaşlı ve teknolojiyle arası iyi olmayan mağaza sahipleri doğrulama uygulamasıyla uğraşmasın; isteyen açar); her iki yönde onay ister, denetim kaydına düşer.
      - Kapalıyken 2FA kurmamış personel şifreyle girer; kuranlardan Medusa yine kod ister.
      - Her kişi kendi 2FA'sını aynı sayfadan açar (kurulum) ya da kapatır. Zorunluluk açıkken kendi 2FA'sını kapatamaz.
    - **Sunucu betikleri:** sahip panele giremezse zorunluluk `set-staff-mfa.ts on|off`, bir kişinin 2FA'sı `reset-staff-mfa.ts <email>` ile değiştirilir.

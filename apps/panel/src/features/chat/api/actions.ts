@@ -4,6 +4,7 @@ import { actionOf, rowsPageOf } from "./read-action"
 import type { ActionRowsPage } from "./read-action"
 import { messageOf } from "./read"
 import type { ActionBlock, ChatMessage } from "./types"
+import { apiFetch } from "@/lib/connection"
 
 /**
  * The action card's routes (`/admin/ai/chat/actions/:id…`, adr/0093 Ek
@@ -31,7 +32,7 @@ const path = (id: string) => `${BASE}/actions/${encodeURIComponent(id)}`
 
 /** A GET that keeps the key of a failure, as `postAi` does for a POST. */
 async function read(url: string): Promise<unknown> {
-  const response = await fetch(url, {
+  const response = await apiFetch(url, {
     credentials: "same-origin",
     headers: { accept: "application/json" },
   })

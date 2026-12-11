@@ -17,7 +17,12 @@ export function useStockColumns(
   locationId: string | null,
   drafts: Drafts,
   setDraft: (id: string, text: string) => void,
-  onHistory: (item: StockItem) => void
+  onHistory: (item: StockItem) => void,
+  /**
+   * On a phone a tap on the row (its name too) opens the count in a window
+   * (adr/0094 §8): the shelf shows as a number, no small field in the row.
+   */
+  onOpen?: (item: StockItem) => void
 ): Column<StockItem>[] {
   const { t } = useTranslation()
   const shelf = (item: StockItem) => item.levels.find((level) => level.location_id === locationId)
@@ -41,6 +46,13 @@ export function useStockColumns(
                   params={{ id: product.id }}
                   title={product.title}
                   className="truncate font-medium hover:underline"
+                  onClick={(event) => {
+                    if (onOpen) {
+                      event.preventDefault()
+                      event.stopPropagation()
+                      onOpen(item)
+                    }
+                  }}
                 >
                   {product.title}
                 </Link>
@@ -85,6 +97,18 @@ export function useStockColumns(
         const current = String(shelf(item)?.stocked_quantity ?? 0)
         const text = drafts[item.id] ?? current
         const invalid = !DIGITS.test(text)
+        if (onOpen) {
+          return (
+            <span
+              className={cn(
+                "font-medium tabular-nums",
+                drafts[item.id] !== undefined && drafts[item.id] !== current && "text-primary-text"
+              )}
+            >
+              {DIGITS.test(text) ? formatCount(Number(text)) : text}
+            </span>
+          )
+        }
         return (
           <NumberField
             size="compact"

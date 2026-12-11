@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Quant Ticaret Panel: master icon (full-bleed; the store applies the corner mask) -->
+  <rect width="1024" height="1024" fill="#2f6feb"/>
+  <g fill="none" stroke="#ffffff" stroke-width="98" stroke-linecap="round">
+    <circle cx="499.5" cy="499.5" r="225"/>
+    <line x1="603.5" y1="603.5" x2="749.5" y2="749.5"/>
+  </g>
+</svg>

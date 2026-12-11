@@ -2,7 +2,9 @@ import { fileURLToPath } from "node:url"
 import tailwindcss from "@tailwindcss/vite"
 import { tanstackRouter } from "@tanstack/router-plugin/vite"
 import react from "@vitejs/plugin-react"
+import type { Plugin } from "vite"
 import { defineConfig } from "vitest/config"
+import { INTRO_HTML } from "./src/features/native/intro/intro-markup"
 
 /**
  * The panel is served from the backend's own host (adr/0022 §4): in
@@ -21,9 +23,51 @@ const BACKEND_PATHS = ["/admin", "/auth", "/store", "/static", "/health", "/goog
 // (a key starting with `^` is a pattern to Vite; a plain one matches any prefix)
 const segment = (path: string) => `^${path}(?:[/?]|$)`
 
-export default defineConfig({
-  plugins: [tanstackRouter({ target: "react", autoCodeSplitting: true }), react(), tailwindcss()],
-  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+/**
+ * `--mode app`: the Capacitor app's build (adr/0094 Ek 2026-12-11), its
+ * own output for `apps/panel-app` to bundle. The same code; the build
+ * target is fixed here, not in an env file.
+ */
+const APP_MODE = "app"
+
+/**
+ * The app's opening (`src/features/native/intro`): its overlay goes into
+ * the page itself, so the first paint already matches the native splash.
+ */
+function appIntro(): Plugin {
+  return {
+    name: "qticaret-app-intro",
+    transformIndexHtml(html) {
+      if (!html.includes("<body>")) {
+        throw new Error("index.html has no <body> for the app's opening")
+      }
+      return html.replace("<body>", `<body>${INTRO_HTML}`)
+    },
+  }
+}
+
+export default defineConfig(({ mode }) => ({
+  plugins: [
+    tanstackRouter({ target: "react", autoCodeSplitting: true }),
+    react(),
+    tailwindcss(),
+    ...(mode === APP_MODE ? [appIntro()] : []),
+  ],
+  resolve: {
+    alias: {
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
+      // The FCM plugin's web fallback only (never run: the app alone calls it); no Firebase SDK
+      "firebase/messaging": fileURLToPath(
+        new URL("./src/lib/firebase-messaging-stub.ts", import.meta.url)
+      ),
+    },
+  },
+  ...(mode === APP_MODE
+    ? {
+        define: { "import.meta.env.VITE_TARGET": JSON.stringify(APP_MODE) },
+        build: { outDir: "dist-app" },
+      }
+    : {}),
   server: {
     port: PORT,
     proxy: Object.fromEntries(
@@ -42,4 +86,4 @@ export default defineConfig({
     // does: the same tests, more room (the default 5 s stays everywhere else)
     testTimeout: process.env["CI"] ? 15_000 : 5_000,
   },
-})
+}))

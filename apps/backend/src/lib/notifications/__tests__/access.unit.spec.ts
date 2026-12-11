@@ -21,7 +21,7 @@ function sources(dir: string): string[] {
 /**
  * What each writer of the feed sets as `trigger_type`: literal strings, a
  * constant's value, or a template's fixed start (`payments.${…}`). Files
- * that write to the feed only (`channel: "feed"` beside `createNotifications`).
+ * that write to the feed only (they call `createFeedAlerts`, feed-alerts.ts).
  */
 function feedTriggers(): { literal: string[]; templated: string[]; named: string[] } {
   const literal: string[] = []
@@ -29,7 +29,7 @@ function feedTriggers(): { literal: string[]; templated: string[]; named: string
   const named: string[] = []
   for (const path of sources(SRC)) {
     const text = readFileSync(path, "utf8")
-    if (!text.includes("createNotifications") || !text.includes('channel: "feed"')) {
+    if (!text.includes("createFeedAlerts(") || path.endsWith("feed-alerts.ts")) {
       continue
     }
     for (const [, value] of text.matchAll(/trigger_type:\s*([^,\n]+)/g)) {

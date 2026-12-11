@@ -136,8 +136,24 @@ class ControlPlaneModuleService extends MedusaService({ ControlPlanePlan, Contro
     await this.cache.invalidate()
   }
 
-  /** What the control plane says now (cached); unmanaged: `active`, no limits. */
+  /**
+   * What the control plane says now (cached); unmanaged: `active`, no
+   * limits. Whether the shop is managed is read from the env on every
+   * call, never from the cache: a state cached while the keys were set
+   * (or before they were) is not given once that has changed (the
+   * plan spec's "unmanaged without the public keys" got a cached
+   * `managed: true` a minute job had just loaded).
+   */
   async planState(): Promise<PlanState> {
+    const config = controlPlaneConfig()
+    if (!config.managed || config.tenantId === null) {
+      return DEFAULT_PLAN_STATE(config.managed)
+    }
+    const state = await this.cache.get()
+    if (state.managed) {
+      return state
+    }
+    await this.cache.invalidate()
     return await this.cache.get()
   }
 

@@ -5,6 +5,7 @@ import { StatusBadge } from "@qticaret/admin-ui/patterns/status-badge"
 import { Avatar, AvatarFallback } from "@qticaret/admin-ui/ui/avatar"
 import { Skeleton } from "@qticaret/admin-ui/ui/skeleton"
 import { formatDate } from "@qticaret/admin-ui/lib/format"
+import { CustomerRowFacts } from "@/features/customers/components/customer-row-facts"
 import type { CustomerListItem, CustomerStatsAnswer } from "@/features/customers/api/customers"
 import { figureText } from "@/features/customers/figures"
 import type { CustomerFigure } from "@/features/customers/figures"
@@ -65,6 +66,7 @@ export function useCustomerColumns(
   stats: PageStats
 ): Column<CustomerListItem>[] {
   const { t } = useTranslation()
+  const byId = new Map(stats?.stats.map((row) => [row.customer_id, row]))
   const shown = (column: OptionalColumn) => !hidden.includes(column)
   const figures = (["orders", "spent", "average", "lastOrder", "city"] as const)
     .filter(shown)
@@ -92,6 +94,14 @@ export function useCustomerColumns(
               {customerName(customer) ?? t("orders.noName")}
             </Link>
             <span className="truncate text-xs text-muted-foreground">{customer.email}</span>
+            {/* On a phone the orders and the last one sit here, the kind beside them;
+                their own columns come back from sm up (adr/0094 §8) */}
+            <span className="mt-1 flex min-w-0 items-center gap-2 text-xs text-muted-foreground sm:hidden">
+              <StatusBadge tone={customer.has_account ? "info" : "neutral"}>
+                {t(customer.has_account ? "customers.kind.registered" : "customers.kind.guest")}
+              </StatusBadge>
+              <CustomerRowFacts row={byId.get(customer.id)} />
+            </span>
           </div>
         </div>
       ),
@@ -99,6 +109,7 @@ export function useCustomerColumns(
     {
       key: "kind",
       header: t("customers.columns.kind"),
+      className: "hidden sm:table-cell",
       cell: (customer) => (
         <StatusBadge tone={customer.has_account ? "info" : "neutral"}>
           {t(customer.has_account ? "customers.kind.registered" : "customers.kind.guest")}

@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query"
 import { passwordRuleText } from "../password-rule"
 import { answerKey, isTurnstileRefusal, postGated } from "./gated-post"
 import type { StaffGate } from "./gated-post"
+import { apiFetch } from "@/lib/connection"
 
 /** What an invitation is for: the address it was sent to and the role it gives. */
 export interface InviteInfo {
@@ -25,7 +26,7 @@ async function call<T>(
   path: string,
   init: { method?: string; body?: string; authorization?: string } = {}
 ): Promise<T> {
-  const response = await fetch(path, {
+  const response = await apiFetch(path, {
     method: init.method ?? "GET",
     headers: {
       "content-type": "application/json",

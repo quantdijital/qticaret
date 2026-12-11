@@ -17,6 +17,7 @@ import { jobResultUrl } from "@/features/settings/api/activity"
 import { useJobsMessage } from "@/features/settings/use-jobs-message"
 import { errorText } from "@/lib/errors"
 import { sdk } from "@/lib/sdk"
+import { openDownload } from "@/lib/connection"
 
 const E = "customers.export"
 
@@ -43,7 +44,7 @@ export function CustomerExportButton({ q, kind }: { q: string; kind: CustomerKin
       )
       const job = await finishedJob(started.id)
       if (job.status === "succeeded") {
-        window.location.assign(new URL(await jobResultUrl(job.id), window.location.origin).href)
+        await openDownload(await jobResultUrl(job.id))
       } else if (job.status === "queued" || job.status === "running") {
         toast.info(t(jobs(`${E}.later`)))
       } else {

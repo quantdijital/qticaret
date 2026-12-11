@@ -4,6 +4,7 @@ import type { ActionRow } from "../../../lib/ai/chat/actions/block"
 import { ACTION_TITLES } from "../../../lib/ai/chat/actions/texts"
 import { errorSummary, logger } from "../../../lib/logging"
 import { notificationText } from "../../../lib/notifications/messages"
+import { createFeedAlerts } from "../../../lib/notifications/feed-alerts"
 
 /**
  * A planned action's outcome told to its approver alone (adr/0093 Ek
@@ -44,10 +45,7 @@ async function write(
   >
 ): Promise<void> {
   try {
-    await container.resolve(Modules.NOTIFICATION).createNotifications({
-      to: "",
-      channel: "feed",
-      template: "admin-ui",
+    await createFeedAlerts(container, {
       resource_type: "ai_chat_action",
       resource_id: row.id,
       ...notification,

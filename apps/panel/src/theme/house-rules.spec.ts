@@ -46,6 +46,9 @@ const ALLOWED: Record<string, string> = {
   "features/settings/components/appearance-fields.tsx #000000": "colour input",
   // A value saved for the shop's e-mails (their colour), never the panel's look
   "features/bulk-messages/design/brand.ts #111827": "e-mail colour value",
+  // The store app's opening animation draws the platform's own mark (docs/marka), not a shop's theme
+  "features/native/intro/intro-markup.ts #131311": "brand mark ink",
+  "features/native/intro/intro-markup.ts #EE4E29": "brand mark slash",
 }
 
 function breaches(pattern: RegExp, skip: (path: string) => boolean = () => false): string[] {

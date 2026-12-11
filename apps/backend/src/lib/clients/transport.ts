@@ -31,8 +31,11 @@ export class ResponseTooLarge extends Error {
   override readonly name = "ResponseTooLarge"
 }
 
-// fetch would buffer any size; read the stream and stop at the limit
-async function readText(response: Response, maxBytes: number): Promise<string> {
+/**
+ * A response's text, read from the stream and stopped at `maxBytes` (fetch
+ * would buffer any size): `ResponseTooLarge` past it.
+ */
+export async function readText(response: Response, maxBytes: number): Promise<string> {
   const declared = Number(response.headers.get("content-length"))
   if (Number.isFinite(declared) && declared > maxBytes) {
     await response.body?.cancel()

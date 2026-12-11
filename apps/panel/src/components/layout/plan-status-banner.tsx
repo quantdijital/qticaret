@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { cn } from "@qticaret/admin-ui/lib/utils"
 import { useCan, usePlanStatus } from "@/features/auth/api/staff"
 import { PaymentStrip } from "./payment-strip"
+import { purchasesAllowed } from "@/lib/connection"
 
 /** The strip's id, for a button its status holds back to point to (`aria-describedby`). */
 export const PLAN_STRIP_ID = "plan-status-strip"
@@ -42,7 +43,7 @@ export function PlanStatusBanner() {
         {t(`plan.strip.${status}`)}
         {readsPlan ? null : ` ${t("plan.strip.askOwner")}`}
       </span>
-      {readsPlan ? (
+      {readsPlan && purchasesAllowed() ? (
         <Link to="/settings/subscription" className="font-medium underline underline-offset-4">
           {t("plan.view")}
         </Link>

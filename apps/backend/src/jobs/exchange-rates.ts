@@ -1,5 +1,4 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { Modules } from "@medusajs/framework/utils"
 import { errorSummary, logger } from "../lib/logging"
 import { notificationText } from "../lib/notifications/messages"
 import { planModeFor } from "../lib/plan-guard"
@@ -13,25 +12,20 @@ import {
 } from "../workflows/international/gate"
 import { refreshExchangePricesWorkflow } from "../workflows/international/exchange-prices"
 import { forgetStoreMarkets } from "../workflows/international/markets"
+import { createFeedAlerts } from "../lib/notifications/feed-alerts"
 
 /** Tells every admin, in the panel's bell, that today's rate was not taken: yesterday's prices stay. */
 async function alertFailed(container: MedusaContainer, currency: string): Promise<void> {
-  await container
-    .resolve(Modules.NOTIFICATION)
-    .createNotifications({
-      to: "",
-      channel: "feed",
-      template: "admin-ui",
-      trigger_type: "exchange_rates.refresh_failed",
-      data: {
-        kind: "exchange_rates",
-        currency,
-        ...notificationText("exchange_rates.refresh_failed", { currency: currency.toUpperCase() }),
-      },
-    })
-    .catch((error: unknown) => {
-      logger.warn({ event: "exchange_rates.alert_failed", err: errorSummary(error) })
-    })
+  await createFeedAlerts(container, {
+    trigger_type: "exchange_rates.refresh_failed",
+    data: {
+      kind: "exchange_rates",
+      currency,
+      ...notificationText("exchange_rates.refresh_failed", { currency: currency.toUpperCase() }),
+    },
+  }).catch((error: unknown) => {
+    logger.warn({ event: "exchange_rates.alert_failed", err: errorSummary(error) })
+  })
 }
 
 /**

@@ -19,7 +19,7 @@
 ## 1. Sahibin yapacakları
 
 ### 1.1 Kararlar
-- [ ] ⛔ Platform alan adı (`<platform>`). Joker DNS, platform sertifikası ve test sunucusunun adı buna bağlı.
+- [x] Platform alan adı: **`qticaret.net`** (sahip kararı 2026-12-11). Üst panel `cp.qticaret.net`, mağazalar `<mağaza>.qticaret.net`; mağaza uygulamasının giriş kapısı (`VITE_APP_ENTRY_URL`) `https://cp.qticaret.net`. Joker DNS, platform sertifikası ve test sunucusunun adı buna bağlı.
 - [ ] ⛔ `mylarte.com` `www`'lu mu, `www`'suz mu (eski siteyle aynı olmalı; `canonical_host`).
 - [ ] ⛔ Yasal metinler avukatsız taslakla mı yayımlanır, yoksa eski metinler mi uyarlanır (`docs/gecis/mylarte/eski-yasal-metinler/`).
 - [ ] ⛔ Kesimde hangi taşıyıcı: Aras, Yurtiçi ya da BirFatura kargo modu.
@@ -38,6 +38,9 @@
 - [ ] ⛔ Yedek zamanlayıcısı etkinleştirilir (`infra/backup/systemd/qt-backup.timer`, `backup.env`).
 - [ ] ⛔ Sertifikalar: platform için joker (`<platform>`, `*.<platform>`), `mylarte.com` için Cloudflare kaynak sertifikası ya da HTTP-01 (`infra/nginx/README.md`).
 - [ ] ⛔ Cloudflare Access `cp.<platform>` önünde. SES açılınca `/hooks/ses` ve `/hooks/ses-inbound` için atlama kuralı gerekir.
+- [ ] ⛔ Personel uygulaması açılınca (adr/0094 Ek 2026-12-11): Cloudflare Access'te `cp.<platform>/public/app-entry/*` için atlama (Bypass) kuralı; üst panelin `control-plane.env`'ine `STAFF_APP_ORIGINS=capacitor://localhost,https://localhost` (boşken kapı 404, mağazalara değer gitmez). nginx bu yolu kendisi açar (`20-control-plane.conf.template`, yalnız POST ve OPTIONS). **Bu değişken, uygulama yolunun iş kanıtı önlemleri (`fix(backend): harden the staff-app PoW fallback`, docs/04 §Kimlik doğrulama) `dev`'e ve canlıya girmeden canlıda tanımlanmaz:** tanımlıyken her betik uygulama kökenini yazıp personel girişinde Turnstile yerine iş kanıtı alır. Herkese açık yayından önce App Attest / Play Integrity.
+- [ ] ⛔ Cloudflare arkasında mağazaların ortamında `TRUST_CF_CONNECTING_IP=on`: yoksa istemcinin adres kovası Cloudflare'in uç adresi olur; Turnstile yedeğinin adrese bağlı kanıtları (uygulama girişi dahil) rastgele düşer, adres başına sayaçlar da uç adresini sayar.
+- [ ] ⚠ Üst panel telefonda (PWA ve push, adr/0094 Ek 2026-12-11): `cp-allow.conf` IP listesi mobil ağdaki telefonu dışarıda bırakır, bildirime dokununca panel açılmaz. Karar: Access personel kimliğiyle açılır ya da personel VPN'le gelir. IP listesini Cloudflare aralıklarına açmak tek başına **yetmez** (kendi Cloudflare hesabı olan herkes Access'i atlayıp aynı aralıklardan gelir); Access yolunda biri zorunlu: Cloudflare Tunnel (`cloudflared`, içeriye port yok, `cp-allow.conf` kapalı kalır; önerilen), `Cf-Access-Jwt-Assertion` doğrulaması (ekip JWKS, `aud`, `iss`; nginx `auth_request` ya da üst panel ara katmanı) ya da bölgeye özel sertifikalı Authenticated Origin Pulls (adr/0094 Ek 2026-12-11 §6). Access arkasında manifest, ikonlar ve `sw.js`'in kurulumu ve service worker yenilemesi gerçek telefonda denenir; sunucunun push servislerine (FCM, Apple, Mozilla, Windows) çıkışı doğrulanır; `CP_PUSH_VAPID_*` çifti üretilip üst panel ortamına girilir. doğrulanmadı.
 
 ### 1.3 Hesaplar ve erişimler (sohbete yazılmaz; doğrudan sunucuya ya da panele girilir)
 - Cloudflare: DNS, Turnstile widget'ı (panel ve vitrin adları için), Access.

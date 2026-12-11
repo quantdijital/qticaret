@@ -23,7 +23,8 @@ import { loggerOf, rejectRequest, routePath } from "./request"
 /**
  * Rate limits (docs/04) with the shop backend's counters and rules
  * (@qticaret/server-kit): Redis when set, process memory while it is down;
- * a store that fails outright fails open, logged. Counters live under the
+ * a store that fails outright fails open, logged (closed, 503, where a
+ * route asks for it: `failClosed`). Counters live under the
  * control plane's own namespace (its database), apart from every shop's.
  */
 
@@ -65,9 +66,11 @@ export const sharedRateLimitStore = (req: MedusaRequest): RateLimitStore =>
 let identityHashKey: Buffer | undefined
 
 // Never an e-mail as it is, nor a plain hash a dictionary would reverse
-function identityKey(identity: string): string {
-  identityHashKey ??= parseKey(parseEnv().CP_HASH_KEY, "CP_HASH_KEY")
-  return hashPii(identity.trim().toLowerCase(), identityHashKey, "rate_limit").slice(0, 32)
+function identityKey(identity: string, hashKey?: () => Buffer): string {
+  const key = hashKey
+    ? hashKey()
+    : (identityHashKey ??= parseKey(parseEnv().CP_HASH_KEY, "CP_HASH_KEY"))
+  return hashPii(identity.trim().toLowerCase(), key, "rate_limit").slice(0, 32)
 }
 
 /** The client's address as limits count it (IPv6 by its /64), behind the trusted proxy. */
@@ -78,6 +81,18 @@ export interface RateLimitOptions {
   store?: () => RateLimitStore
   /** The identity a profile counts per (an e-mail from the body). */
   identity?: (req: MedusaRequest) => string | undefined
+  /** The identity's hashing key; `CP_HASH_KEY` from the env by default (tests). */
+  hashKey?: () => Buffer
+  /**
+   * A store that fails outright refuses the request (503) instead of letting
+   * it pass unlimited: for routes whose limits are the guessing bound (the
+   * staff app's entry gate, PR #746 review). Every other route fails open.
+   * Redis down is not "fails outright": the counters go on in this process's
+   * memory (per instance, reset on restart) and nothing is refused; accepted,
+   * since the entry codes live in the same Redis and a guess cannot be checked
+   * while it is down (PR #748 review).
+   */
+  failClosed?: boolean
 }
 
 export function rateLimit(
@@ -87,23 +102,42 @@ export function rateLimit(
   const scale = perIpScale()
   return async (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => {
     const profile = resolveProfile(req)
+    const identity = options.identity?.(req)
+    const countsIdentity = profile.perIdentity ?? profile.perIdentityAnyIp
+    let key: string | undefined
+    try {
+      key =
+        countsIdentity && identity !== undefined && identity.trim() !== ""
+          ? identityKey(identity, options.hashKey)
+          : undefined
+    } catch (error) {
+      // A missing or bad CP_HASH_KEY is the deployment's fault, not the store's: never
+      // let it pass every request unlimited as a store failure would (fail open)
+      next(error)
+      return
+    }
     let wait: number | null
     try {
       const store = options.store?.() ?? defaultStore(loggerOf(req))
-      const identity = options.identity?.(req)
-      const countsIdentity = profile.perIdentity ?? profile.perIdentityAnyIp
       wait = await retryAfterSeconds({
         store,
         profile,
         ip: clientBucket(req),
-        identityKey:
-          countsIdentity && identity !== undefined && identity.trim() !== ""
-            ? identityKey(identity)
-            : undefined,
+        identityKey: key,
         scale,
       })
     } catch (error) {
       logFailure(loggerOf(req), "rate_limit.store_failed", error)
+      if (options.failClosed) {
+        rejectRequest(
+          req,
+          res,
+          503,
+          { type: "unavailable", message: "errors.retry" },
+          `rate_limit_unavailable_${profile.name}`
+        )
+        return
+      }
       next()
       return
     }

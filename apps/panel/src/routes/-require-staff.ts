@@ -1,8 +1,8 @@
 import type { QueryClient } from "@tanstack/react-query"
 import { redirect } from "@tanstack/react-router"
+import { signOut } from "@/features/auth/api/me"
 import { forgetSession, loadCurrentUser, loadStaff } from "@/features/auth/api/session"
 import { appearanceQuery } from "@/features/settings/api/appearance"
-import { sdk } from "@/lib/sdk"
 import { applyAppearance, rememberAppearance } from "@qticaret/admin-ui/theme"
 
 /**
@@ -34,7 +34,7 @@ export async function requireStaff({
     if (!staff.mfa.enabled) {
       throw redirect({ to: "/security/setup" })
     }
-    await sdk.auth.logout().catch(() => undefined)
+    await signOut().catch(() => undefined)
     forgetSession(context.queryClient)
     throw redirect({ to: "/login", search: { redirect: location.href } })
   }

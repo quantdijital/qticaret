@@ -1,5 +1,5 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { errorSummary, logger } from "../../lib/logging"
 import { notificationText } from "../../lib/notifications/messages"
 import { cameBack } from "../../lib/orders/returns"
@@ -9,6 +9,7 @@ import type { StoreSettings } from "../../modules/platform-settings/sections"
 import type PlatformSettingsModuleService from "../../modules/platform-settings/service"
 import { RETURN_REQUESTS_MODULE } from "../../modules/return-requests"
 import type ReturnRequestsModuleService from "../../modules/return-requests/service"
+import { createFeedAlerts } from "../../lib/notifications/feed-alerts"
 
 /** The bell's trigger: a return's refund is due within days (adr/0032 Ek 2026-11-03). */
 export const REFUND_DEADLINE_NEAR = "returns.refund_deadline_near"
@@ -77,10 +78,7 @@ export async function alertRefundDeadlines(container: Container, now = new Date(
     const due = refundDueAt(request) ?? now
     const order = numbers.get(request.order_id) ?? ""
     try {
-      await container.resolve(Modules.NOTIFICATION).createNotifications({
-        to: "",
-        channel: "feed",
-        template: "admin-ui",
+      await createFeedAlerts(container, {
         trigger_type: REFUND_DEADLINE_NEAR,
         resource_id: request.id,
         resource_type: "return_request",

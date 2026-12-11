@@ -4,6 +4,7 @@ import type { MigrationJob } from "@/features/settings/api/migration"
 import type { CategoryUrlStyle } from "@/features/settings/api/url-style"
 import { withReauth } from "@/lib/reauth"
 import { sdk } from "@/lib/sdk"
+import { apiFetch } from "@/lib/connection"
 
 /** The old site's addresses and their 301s (F14.7, adr/0042): the inventory, the owner's words, the jobs. */
 
@@ -89,7 +90,7 @@ export function useAddressJob() {
         | { kind: "search_console"; file: File }
     ): Promise<MigrationJob | { rows: number; addresses: number }> => {
       if (input.kind === "search_console") {
-        const response = await fetch("/admin/migrations/urls/search-console", {
+        const response = await apiFetch("/admin/migrations/urls/search-console", {
           method: "POST",
           credentials: "same-origin",
           headers: { "content-type": input.file.type || "application/octet-stream" },

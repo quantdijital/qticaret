@@ -1,9 +1,10 @@
 import { skipsMarketplaceOrder } from "../workflows/marketplace/orders-channel"
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
-import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { errorSummary, logger } from "../lib/logging"
 import { notificationText } from "../lib/notifications/messages"
 import { reviewOrderWorkflow } from "../workflows/fraud/review-order"
+import { createFeedAlerts } from "../lib/notifications/feed-alerts"
 
 /**
  * A placed order is scored (F15.6, adr/0044 §3); one held for review rings
@@ -28,10 +29,7 @@ export default async function fraudReview({
       filters: { id: data.id },
     })
     const number = String((orders[0] as { display_id?: number } | undefined)?.display_id ?? "")
-    await container.resolve(Modules.NOTIFICATION).createNotifications({
-      to: "",
-      channel: "feed",
-      template: "admin-ui",
+    await createFeedAlerts(container, {
       trigger_type: "orders.fraud_review",
       resource_id: data.id,
       resource_type: "order",

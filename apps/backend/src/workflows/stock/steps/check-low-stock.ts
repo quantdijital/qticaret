@@ -6,6 +6,7 @@ import { alertStaff } from "../../messaging/staff"
 import { lowStockThresholds, stockItemLabel } from "../../../lib/stock"
 import { STOCK_LEDGER_MODULE } from "../../../modules/stock-ledger"
 import type StockLedgerModuleService from "../../../modules/stock-ledger/service"
+import { createFeedAlerts } from "../../../lib/notifications/feed-alerts"
 
 interface ItemRow {
   id: string
@@ -114,10 +115,7 @@ async function checkItem(
       }
       const { name } = subject
       const arming = new Date(watch.armed_at).toISOString()
-      await container.resolve(Modules.NOTIFICATION).createNotifications({
-        to: "",
-        channel: "feed",
-        template: "admin-ui",
+      await createFeedAlerts(container, {
         trigger_type: "stock.low",
         resource_id: id,
         idempotency_key: `stock.low:${id}:${arming}`,

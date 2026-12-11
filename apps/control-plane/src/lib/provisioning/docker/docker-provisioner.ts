@@ -61,7 +61,7 @@ import type { Runtime } from "./runtime"
 import { withShopLock } from "./shop-lock"
 import { POSTGRES_SHOP_ROLES } from "./shop-roles"
 import type { ShopRoles } from "./shop-roles"
-import { composeDockerStore, publicDomainProblem } from "./shop-env"
+import { composeDockerStore, platformShopEnv, publicDomainProblem } from "./shop-env"
 import { DockerStore } from "./store"
 import { BACKEND_WAIT_MS, WEB_WAIT_MS, askStorefrontKey, httpStatus, startWeb } from "./web"
 import type { StatusOf } from "./web"
@@ -102,6 +102,8 @@ export interface DockerProvisionerOptions {
   controlPlaneUrl: string
   /** The platform's settings for every shop (shop-env.ts); null: none. */
   sharedEnvFile: string | null
+  /** `STAFF_APP_ORIGINS` (adr/0094 Ek): given to every shop at each start; null or omitted: none. */
+  staffAppOrigins?: string | null
   /** false: the internal Postgres speaks no TLS. */
   pgTls: boolean
   /** PgBouncer's `host:port`: the running shops connect through it, commands never. */
@@ -170,7 +172,11 @@ export class DockerProvisioner implements TenantProvisioner {
     if (problems.some((problem) => problem !== null) || !isAbsolute(this.bin)) {
       throw new ProvisioningError("provisioning.docker_settings_invalid")
     }
-    this.store = new DockerStore(options.stateDir, options.sharedEnvFile)
+    this.store = new DockerStore(
+      options.stateDir,
+      options.sharedEnvFile,
+      platformShopEnv(options.staffAppOrigins ?? null)
+    )
     this.redisAcl = new ShopRedisAcl(options.redisAdminUrl, options.redisAdmin)
     this.objectStore = new ShopObjectStore(options.s3AdminUrl, options.objectStoreHttp)
     this.roles = options.shopRoles ?? POSTGRES_SHOP_ROLES

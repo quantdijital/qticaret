@@ -9,8 +9,14 @@ import { SessionUnavailableError, loadCurrentUser, signInPage } from "./session"
 import { STAFF_KEY } from "./staff"
 
 const sdkFetch = vi.hoisted(() => vi.fn())
+const app = vi.hoisted(() => ({ native: false, forgetEnded: vi.fn(() => Promise.resolve()) }))
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock("@/features/native/platform", () => ({
+  isNativeApp: () => app.native,
+  nativePlatform: () => (app.native ? "android" : "web"),
+}))
+vi.mock("@/features/push/app-push", () => ({ forgetEndedAppSession: app.forgetEnded }))
 vi.mock("@/lib/sdk", () => ({
   sdk: { client: { fetch: sdkFetch }, auth: { logout: vi.fn(() => Promise.resolve()) } },
 }))
@@ -42,6 +48,8 @@ const guard = (queryClient: QueryClient, href = "/orders") =>
   requireStaff({ context: { queryClient }, location: { href } }).catch((error: unknown) => error)
 
 beforeEach(() => {
+  app.native = false
+  app.forgetEnded.mockClear()
   fetchMock.mockReset()
   sdkFetch.mockReset()
   // The role read answers; the shop's colours do not (the guard goes on without them)
@@ -247,5 +255,44 @@ describe("the guard's 2FA check when the role cannot be read", () => {
 
     expect(isRedirect(thrown)).toBe(true)
     expect((thrown as { options: { to: string } }).options.to).toBe("/login")
+  })
+})
+
+// Security review D2 (PR #750): the store app's push ends with the session
+describe("the store app's push when the session ends without a sign-out", () => {
+  it("drops this phone's push as the guard finds the session gone (401)", async () => {
+    app.native = true
+    fetchMock.mockResolvedValue(answer(401))
+    expect(isRedirect(await guard(client()))).toBe(true)
+    expect(app.forgetEnded).toHaveBeenCalledTimes(1)
+  })
+
+  it("drops it too when 2FA asks for a new sign-in", async () => {
+    app.native = true
+    fetchMock.mockResolvedValue(answer(200))
+    sdkFetch.mockImplementation((path: string) =>
+      path === "/admin/staff/me"
+        ? Promise.resolve({ ...STAFF, mfa: { ...STAFF.mfa, passed: false } })
+        : Promise.reject(new Error("none"))
+    )
+    expect(isRedirect(await guard(client()))).toBe(true)
+    expect(app.forgetEnded).toHaveBeenCalled()
+  })
+
+  it("keeps it while the session may still hold (429, no answer)", async () => {
+    app.native = true
+    const queryClient = client()
+    readLately(queryClient)
+    fetchMock.mockResolvedValue(answer(429))
+    await guard(queryClient)
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))
+    await guard(client())
+    expect(app.forgetEnded).not.toHaveBeenCalled()
+  })
+
+  it("leaves the web panel's devices to the browser's own rules", async () => {
+    fetchMock.mockResolvedValue(answer(401))
+    expect(isRedirect(await guard(client()))).toBe(true)
+    expect(app.forgetEnded).not.toHaveBeenCalled()
   })
 })

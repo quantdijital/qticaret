@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 import type { TurnstileGate, TurnstilePublic } from "@qticaret/types"
 import { TurnstileWidget, loadTurnstile } from "@/lib/turnstile"
 import type { StaffGate } from "../api/gated-post"
+import { apiFetch } from "@/lib/connection"
 
 /**
  * The sign-in pages' public settings, asked before a session (adr/0044 Ek
@@ -18,7 +19,7 @@ export const publicConfigQuery = () =>
   queryOptions({
     queryKey: ["public-config"],
     queryFn: async (): Promise<PublicConfig> => {
-      const response = await fetch("/admin/public-config", {
+      const response = await apiFetch("/admin/public-config", {
         headers: { accept: "application/json" },
       })
       if (!response.ok) {

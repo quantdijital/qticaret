@@ -7,6 +7,7 @@ import { KpiTile } from "@qticaret/admin-ui/patterns/kpi-tile"
 import { Skeleton } from "@qticaret/admin-ui/ui/skeleton"
 import type { DashboardOverview } from "@/features/dashboard/api/overview"
 import { formatCount, formatMoney } from "@qticaret/admin-ui/lib/format"
+import { PHONE_TILE_CLASS, TILE_SKELETON_CLASS } from "./kpi-tile-style"
 
 function Tiles({ overview }: { overview: DashboardOverview }) {
   const { t } = useTranslation()
@@ -54,7 +55,7 @@ function Tiles({ overview }: { overview: DashboardOverview }) {
           delta={<DeltaBadge current={tile.delta[0]} previous={tile.delta[1]} />}
           hint={hint}
           trend={[...tile.trend]}
-          className="bg-card"
+          className={PHONE_TILE_CLASS}
         />
       ))}
     </>
@@ -65,9 +66,9 @@ function TilesSkeleton() {
   return (
     <>
       {[0, 1, 2, 3].map((index) => (
-        <div key={index} className="flex flex-col gap-3 bg-card p-5">
-          <Skeleton className="h-7 w-32" />
-          <Skeleton className="h-9 w-40" />
+        <div key={index} className={TILE_SKELETON_CLASS}>
+          <Skeleton className="h-7 w-full max-w-32" />
+          <Skeleton className="h-9 w-full max-w-40" />
           <Skeleton className="h-10 w-full" />
         </div>
       ))}
@@ -84,7 +85,7 @@ export function KpiRow({ query }: { query: UseQueryResult<DashboardOverview> }) 
   return (
     <section
       aria-label={t("dashboard.kpi.label")}
-      className="grid gap-px overflow-hidden rounded-lg border bg-border shadow-card sm:grid-cols-2 xl:grid-cols-4"
+      className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border shadow-card xl:grid-cols-4"
     >
       <AsyncBody query={query} skeleton={<TilesSkeleton />} className="contents">
         {(overview) => <Tiles overview={overview} />}

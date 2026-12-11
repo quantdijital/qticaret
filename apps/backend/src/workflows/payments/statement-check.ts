@@ -6,7 +6,6 @@ import {
   transform,
 } from "@medusajs/framework/workflows-sdk"
 import type { WorkflowData } from "@medusajs/framework/workflows-sdk"
-import { Modules } from "@medusajs/framework/utils"
 import { errorSummary, logger } from "../../lib/logging"
 import { notificationText } from "../../lib/notifications/messages"
 import { matchStatement } from "../../lib/payments/statements"
@@ -16,6 +15,7 @@ import type StatementChecksModuleService from "../../modules/statement-checks/se
 import type { CheckResult, StoredCheck } from "../../modules/statement-checks/service"
 import { readStatementStep } from "./steps/read-statement"
 import { statementPaymentsStep } from "./steps/statement-payments"
+import { createFeedAlerts } from "../../lib/notifications/feed-alerts"
 
 const PROVIDER_NAMES: Readonly<Record<StatementProvider, string>> = {
   paytr: "PayTR",
@@ -49,10 +49,7 @@ const alertMismatchStep = createStep(
       return new StepResponse(false)
     }
     try {
-      await container.resolve(Modules.NOTIFICATION).createNotifications({
-        to: "",
-        channel: "feed",
-        template: "admin-ui",
+      await createFeedAlerts(container, {
         trigger_type: "payments.statement_mismatch",
         resource_id: input.id,
         data: {

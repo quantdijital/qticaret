@@ -66,7 +66,7 @@ describe("a Docker shop's storefront: its settings (F16)", () => {
     const settings = { publicDomain: "platform.example", storefrontDomain: null, key: KEY }
     expect(webEnv(rt, shop, "shared", store, settings)).toEqual({
       NODE_ENV: "production",
-      MEDUSA_BACKEND_URL: "http://qt-s482913-shared:9000",
+      MEDUSA_BACKEND_URL: "http://qt-s482913-shared-api:9000",
       STOREFRONT_ORIGIN: "https://atolye-vitrin.platform.example",
       STOREFRONT_PUBLISHABLE_KEY: KEY,
       STOREFRONT_IP_SECRET: "s".repeat(40),
@@ -86,7 +86,7 @@ describe("a Docker shop's storefront: its settings (F16)", () => {
     expect(moved["PLATFORM_DOMAINS"]).toBe("platform.example vitrin.example")
     // Split: the server answers HTTP, never the worker
     expect(webEnv(rt, shop, "split", store, settings)["MEDUSA_BACKEND_URL"]).toBe(
-      "http://qt-s482913-server:9000"
+      "http://qt-s482913-server-api:9000"
     )
     expect(codeOf(() => webEnv(rt, shop, "shared", {}, settings))).toBe(
       "provisioning.secrets_missing"

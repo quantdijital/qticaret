@@ -1,6 +1,27 @@
 @import "tailwindcss";
+/*
+ * The enter/exit motion the admin-ui components name (animate-in, fade-in,
+ * slide-in-from-left, zoom-in…): without it the menu drawer, sheets,
+ * dialogs and menus appeared and vanished with no motion. Reduced motion
+ * still wins (admin-ui styles.css).
+ */
+@import "tw-animate-css";
 /* Tokens, theme, base and focus rules: shared with the control plane's panel */
 @import "@qticaret/admin-ui/styles.css";
+
+/*
+ * The device's safe area (notch, status bar, home bar), one name for every
+ * platform: `env(safe-area-inset-*)` in browsers and on iOS; in the Android
+ * app Capacitor's SystemBars (insetsHandling "css", its default) injects
+ * `--safe-area-inset-*`, because Android WebView before 140 reports 0 in
+ * `env()` while the app draws edge to edge under the status bar.
+ */
+:root {
+  --sat: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --sar: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --sal: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+}
 
 /*
  * The sign-in pages' introduction (features/auth/components/auth-intro.tsx;

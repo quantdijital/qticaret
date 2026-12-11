@@ -16,6 +16,8 @@ describe("isAllowedRoute", () => {
     "/hooks/ses",
     "/hooks/ses-inbound",
     "/public/shop-entry/atolye",
+    "/public/app-entry/code",
+    "/public/app-entry/shops",
     "/ADMIN/CP/Tenants/",
     "/health?probe=1",
   ])("lets %s through", (target) => {
@@ -55,6 +57,7 @@ describe("isAllowedRoute", () => {
     "/public",
     "/public/other",
     "/public/shop-entryx/atolye",
+    "/public/app-entryx/code",
     "/static/file.png",
     "/healthz",
     "/tenant-apix",

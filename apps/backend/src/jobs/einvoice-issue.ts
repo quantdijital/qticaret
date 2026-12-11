@@ -1,5 +1,5 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { errorSummary, logger } from "../lib/logging"
 import { notificationText } from "../lib/notifications/messages"
 import { EINVOICE_MODULE } from "../modules/einvoice"
@@ -20,6 +20,7 @@ import {
 import { queueReturnDocument } from "../workflows/einvoice/queue-return"
 import { RETURN_REQUESTS_MODULE } from "../modules/return-requests"
 import type ReturnRequestsModuleService from "../modules/return-requests/service"
+import { createFeedAlerts } from "../lib/notifications/feed-alerts"
 
 // Invoices moved on per run at most; the next run takes the rest
 const BATCH = 20
@@ -42,25 +43,19 @@ async function alertStopped(
     filters: { id: orderId },
   })
   const order = String((data[0] as { display_id?: number } | undefined)?.display_id ?? "")
-  await container
-    .resolve(Modules.NOTIFICATION)
-    .createNotifications({
-      to: "",
-      channel: "feed",
-      template: "admin-ui",
-      trigger_type: "einvoice.issue_stopped",
-      resource_id: invoiceId,
-      data: {
-        kind: "einvoice_stopped",
-        order_id: orderId,
-        display_id: order,
-        code,
-        ...notificationText("einvoice.issue_stopped", { order }),
-      },
-    })
-    .catch((error: unknown) => {
-      logger.warn({ event: "einvoice.alert_failed", err: errorSummary(error) })
-    })
+  await createFeedAlerts(container, {
+    trigger_type: "einvoice.issue_stopped",
+    resource_id: invoiceId,
+    data: {
+      kind: "einvoice_stopped",
+      order_id: orderId,
+      display_id: order,
+      code,
+      ...notificationText("einvoice.issue_stopped", { order }),
+    },
+  }).catch((error: unknown) => {
+    logger.warn({ event: "einvoice.alert_failed", err: errorSummary(error) })
+  })
 }
 
 /**

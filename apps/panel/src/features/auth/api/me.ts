@@ -1,10 +1,13 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { z } from "zod"
 import { clearSession } from "@/features/assistant/storage"
+import { forgetThisDevice } from "@/features/push/forget-device"
 import { responseFailure } from "@/lib/errors"
 import { sdk } from "@/lib/sdk"
 import type { StaffGate } from "./gated-post"
 import { signInWithProof } from "./proof-login"
+import { appSignIn, appSignOut, appVerifyChallenge } from "./app-login"
+import { apiFetch, isAppBuild } from "@/lib/connection"
 
 export const CURRENT_USER_KEY = ["auth", "me"] as const
 export const USER_STALE_MS = 5 * 60_000
@@ -29,7 +32,7 @@ export const currentUserQuery = () =>
   queryOptions({
     queryKey: CURRENT_USER_KEY,
     queryFn: async (): Promise<CurrentUser> => {
-      const response = await fetch(`/admin/users/me?fields=${encodeURIComponent(USER_FIELDS)}`, {
+      const response = await apiFetch(`/admin/users/me?fields=${encodeURIComponent(USER_FIELDS)}`, {
         credentials: "include",
         headers: { accept: "application/json" },
       })
@@ -75,7 +78,7 @@ export function useLogin(gate: StaffGate | null = null) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: ({ email, password }: Credentials): Promise<MfaChallenge | null> =>
-      signInWithProof({ email, password }, gate),
+      isAppBuild() ? appSignIn({ email, password }) : signInWithProof({ email, password }, gate),
     onSuccess: async () => {
       // Who signed in, and their role
       await client.invalidateQueries({ queryKey: ["auth"] })
@@ -92,6 +95,10 @@ export function useVerifyChallenge() {
       method: "totp" | "recovery_code"
       code: string
     }): Promise<void> => {
+      if (isAppBuild()) {
+        await appVerifyChallenge(input)
+        return
+      }
       await sdk.auth.mfa.verifyChallenge(input.id, { method: input.method, code: input.code })
     },
     onSuccess: async () => {
@@ -100,10 +107,21 @@ export function useVerifyChallenge() {
   })
 }
 
+/**
+ * Ends the session: the cookie's (`DELETE /auth/session`) on the web
+ * panel, the app's (`DELETE /auth/app-session`, the device forgets its
+ * tokens) in the app (adr/0094 Ek 2026-12-11 §3).
+ */
+export const signOut = (): Promise<unknown> => (isAppBuild() ? appSignOut() : sdk.auth.logout())
+
 export function useLogout(onDone: () => void) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: () => sdk.auth.logout(),
+    mutationFn: async () => {
+      // This device stops getting pushes (adr/0094 §4); best effort, a few seconds at most
+      await forgetThisDevice()
+      await signOut()
+    },
     onSettled: () => {
       client.clear()
       // The assistant's conversation leaves with the session (adr/0079 §6)

@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query"
 import { sdk } from "@/lib/sdk"
 import type { AsyncJob } from "@/features/settings/api/activity"
+import { apiFetch } from "@/lib/connection"
 
 /** Product sheets (F3.9, adr/0018): what an import or export job tells the panel. */
 
@@ -38,7 +39,7 @@ const TYPES: Readonly<Record<string, string>> = {
  */
 export async function uploadSheet(file: File, mode: SheetMode): Promise<SheetJob> {
   const extension = file.name.slice(file.name.lastIndexOf(".") + 1).toLowerCase()
-  const response = await fetch(`/admin/catalog/imports?mode=${mode}`, {
+  const response = await apiFetch(`/admin/catalog/imports?mode=${mode}`, {
     method: "POST",
     credentials: "same-origin",
     headers: { "content-type": TYPES[extension] ?? "application/octet-stream" },
@@ -104,7 +105,7 @@ export const startExport = async (format: "xlsx" | "csv") =>
 
 /** The empty sheet with the shop's columns, saved as a file. */
 export async function downloadTemplate(): Promise<void> {
-  const response = await fetch("/admin/catalog/import-template", { credentials: "same-origin" })
+  const response = await apiFetch("/admin/catalog/import-template", { credentials: "same-origin" })
   if (!response.ok) {
     throw Object.assign(new Error("template failed"), { status: response.status })
   }

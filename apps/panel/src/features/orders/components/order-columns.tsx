@@ -16,20 +16,30 @@ export function useColumns(): Column<BoardOrder>[] {
     {
       key: "order",
       header: t("orders.columns.order"),
-      // On phones the customer's name sits under the number; its own column comes back from sm up
+      // On phones the time sits beside the number and the customer's name under it (adr/0094
+      // §8: a row read at a glance); their own columns come back from sm and md up
       cell: (order) => (
         <div className="flex min-w-0 flex-col">
-          <Link
-            to="/orders/$id"
-            params={{ id: order.id }}
-            className="tabular font-medium hover:underline"
-            onClick={(event) => {
-              event.stopPropagation()
-            }}
-          >
-            #{order.display_id}
-          </Link>
-          <span className="max-w-32 truncate text-xs text-muted-foreground sm:hidden">
+          <span className="flex min-w-0 items-baseline gap-1.5">
+            <Link
+              to="/orders/$id"
+              params={{ id: order.id }}
+              className="tabular font-medium hover:underline"
+              onClick={(event) => {
+                event.stopPropagation()
+              }}
+            >
+              #{order.display_id}
+            </Link>
+            <time
+              dateTime={order.created_at}
+              title={formatDateTime(order.created_at)}
+              className="truncate text-xs text-muted-foreground md:hidden"
+            >
+              {formatRelative(order.created_at)}
+            </time>
+          </span>
+          <span className="max-w-40 truncate text-[13px] sm:hidden">
             {order.customer.name ?? t("orders.noName")}
           </span>
         </div>

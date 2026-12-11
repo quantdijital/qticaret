@@ -38,6 +38,7 @@ import { AccountBadges } from "@/features/settings/components/account-badges"
 import { SettingsTabs } from "@/features/settings/components/settings-tabs"
 import { accountKey } from "@/features/settings/payments"
 import { errorText } from "@/lib/errors"
+import { purchasesAllowed } from "@/lib/connection"
 
 interface ChannelPage {
   /** The channel's account form (its fields are the marketplace's own). */
@@ -124,7 +125,7 @@ export function MarketplacePage({ channel }: { channel: MarketplaceChannel }) {
         <section className="flex flex-col items-center gap-3 rounded-lg border bg-card p-8 text-center shadow-card">
           <Store className="size-8 text-muted-foreground" aria-hidden="true" />
           <p className="max-w-md text-sm text-muted-foreground">{t(`${P}.off`)}</p>
-          {canTurnOn ? (
+          {canTurnOn && purchasesAllowed() ? (
             <Button asChild variant="outline">
               <Link to="/settings/subscription">{t(`${P}.seePlan`)}</Link>
             </Button>

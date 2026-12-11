@@ -26,6 +26,7 @@ import { REAUTH_ROUTES } from "./http/reauth-routes"
 import { STAFF_ROUTES } from "./http/staff-routes"
 import { STAFF_ACCOUNT_ROUTES } from "./http/staff-account-routes"
 import { SUMMARY_EMAIL_ROUTES } from "./http/summary-email-routes"
+import { PUSH_DEVICE_ROUTES } from "./http/push-device-routes"
 import { WEBHOOK_ROUTES } from "./http/webhook-routes"
 import { AdminPostProductAttributes } from "./admin/products/[id]/attributes/validators"
 import { AdminPostDescriptionFactsPreview } from "./admin/description-facts/preview/validators"
@@ -153,6 +154,8 @@ import { rejectSensitiveFields } from "./validation/sensitive-fields"
 import { guardApiKeys } from "./http/api-key-guard"
 import { hidePrivateAttributes } from "./http/attribute-visibility"
 import { guardStaffRoles } from "./http/staff-guard"
+import { STAFF_APP_ROUTES } from "./http/staff-app-routes"
+import { guardAppSession } from "./http/staff-app-session"
 import { guardPlanStatus } from "./http/plan-guard"
 import { recordSearchTerms } from "./http/search-terms"
 import { closePresignedUploads, hideJobResultFiles } from "./validation/upload-routes"
@@ -220,6 +223,8 @@ export default defineMiddlewares({
       middlewares: [
         rateLimit(() => RATE_LIMIT_PROFILES.admin_default),
         adminLimitGuard,
+        // adr/0094 Ek 2026-12-11: an app token passes only while its session is open
+        guardAppSession,
         guardApiKeys,
         guardStaffRoles,
         guardPlanStatus,
@@ -232,6 +237,8 @@ export default defineMiddlewares({
     // adr/0044 Ek 2026-11-24: Cloudflare Turnstile at the risky gates, right after the
     // rate limits: a bot is turned away before anything works for it
     ...TURNSTILE_ROUTES,
+    // adr/0094 Ek 2026-12-11: the staff app's sign-in, refresh and sign-out
+    ...STAFF_APP_ROUTES,
     // `catalog.collections` off: collection writes and the Store API's collections are missing
     ...COLLECTION_GATES,
     // F3.1: handles are storefront slugs. Without `methods` this runs before
@@ -398,6 +405,8 @@ export default defineMiddlewares({
     ...STAFF_ROUTES,
     ...STAFF_ACCOUNT_ROUTES,
     ...SUMMARY_EMAIL_ROUTES,
+    // adr/0094 §4: a member's own push devices
+    ...PUSH_DEVICE_ROUTES,
     ...REAUTH_ROUTES,
     // Locally with ADMIN_MFA=off: a login with a factor set up asks no code
     ...MFA_OFF_LOGIN_ROUTES,

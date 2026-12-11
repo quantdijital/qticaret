@@ -21,6 +21,9 @@ export const OPEN_ALERTS: readonly string[] = [
   "orders.bank_transfer_pending",
   "orders.fraud_review",
   "orders.stock_short",
+  // A cancelled order, a shopper's return request (adr/0094 §7): the order's number (and total)
+  "orders.canceled",
+  "returns.requested",
   "returns.refund_deadline_near",
   "payments.completion_stuck",
   "payments.refunded_before_order",

@@ -73,11 +73,14 @@ const areaOf = (path: string): Area | null => {
 const hasSessionCookie = (req: MedusaRequest): boolean =>
   hasCookie(req.headers.cookie, sessionCookie())
 
-function originOf(value: string | undefined): string | null {
+// A scheme URL has no origin of its own (`capacitor://localhost` reads "null"):
+// it never matches a list (adr/0094 Ek 2026-12-11 §3), the staff app's included
+export function originOf(value: string | undefined): string | null {
   if (value === undefined || value === "null" || !URL.canParse(value)) {
     return null
   }
-  return new URL(value).origin
+  const { origin } = new URL(value)
+  return origin === "null" ? null : origin
 }
 
 // An Origin header, "null" included, is the browser's own answer; the
@@ -92,7 +95,12 @@ function allowList(area: Area | null): Set<string> {
   allowLists ??= (() => {
     const env = parseEnv()
     const parse = (list: string) =>
-      new Set(list.split(",").map((origin) => new URL(origin.trim()).origin))
+      new Set(
+        list
+          .split(",")
+          .map((origin) => originOf(origin.trim()))
+          .filter((origin): origin is string => origin !== null)
+      )
     return {
       store: parse(env.STORE_CORS),
       admin: parse(env.ADMIN_CORS),

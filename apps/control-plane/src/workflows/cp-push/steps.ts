@@ -1,0 +1,188 @@
+import type { MedusaContainer } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
+import { pushEndpointOf } from "../../lib/cp-push/endpoint"
+import type { CpPushPayload } from "../../lib/cp-push/payload"
+import { openSubscription } from "../../lib/cp-push/seal"
+import type { PushSubscriptionValue } from "../../lib/cp-push/seal"
+import { vapidOf } from "../../lib/cp-push/vapid"
+import { sendWebPush } from "../../lib/cp-push/web-push"
+import type { PushOutcome } from "../../lib/cp-push/web-push"
+import type { CpPushDeviceRow } from "../../modules/cp-push/service"
+import { cpPushIn } from "../modules"
+import { recreate } from "./devices"
+
+/**
+ * Sending and what it learnt (adr/0094 Ek 2026-12-11; the shop's
+ * workflows/staff-push/steps.ts): the subscription is opened here and
+ * never leaves; a push cannot be called back, so only the devices' state
+ * is written, and undone.
+ */
+
+/** Failed sends in a row after which a device is dropped. */
+export const MAX_FAILURES = 5
+// Pushes in flight at once
+const CONCURRENCY = 10
+
+export interface PushSend {
+  device_id: string
+  payload: CpPushPayload
+}
+
+export interface PushResult {
+  device_id: string
+  outcome: PushOutcome
+}
+
+type Container = Pick<MedusaContainer, "resolve">
+
+/**
+ * A sealed subscription as it is sent: its address checked again and in
+ * its canonical WHATWG form, the one web-push's legacy parser reads the
+ * same way; an address no longer taken reads as none.
+ */
+function sendable(subscription: PushSubscriptionValue | null): PushSubscriptionValue | null {
+  const endpoint = subscription ? pushEndpointOf(subscription.endpoint) : null
+  return subscription && endpoint ? { ...subscription, endpoint } : null
+}
+
+/** The pushes sent, each once; nothing while this server has no VAPID keys. */
+export async function sendPushes(container: Container, sends: PushSend[]): Promise<PushResult[]> {
+  const vapid = vapidOf()
+  if (!vapid || sends.length === 0) {
+    return []
+  }
+  const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
+  const warn = (line: string) => {
+    logger.warn(line)
+  }
+  const ids = [...new Set(sends.map((send) => send.device_id))]
+  const rows = (await cpPushIn(container).listCpPushDevices(
+    { id: ids },
+    { select: ["id", "user_id", "sealed"], take: ids.length }
+  )) as Pick<CpPushDeviceRow, "id" | "user_id" | "sealed">[]
+  const subscriptions = new Map<string, PushSubscriptionValue | null>()
+  for (const row of rows) {
+    subscriptions.set(row.id, sendable(await openSubscription(row.user_id, row.sealed)))
+  }
+  // A device removed meanwhile: nothing to send, nothing to record
+  const due = sends.filter((send) => subscriptions.has(send.device_id))
+  const results: PushResult[] = []
+  for (let start = 0; start < due.length; start += CONCURRENCY) {
+    const batch = due.slice(start, start + CONCURRENCY)
+    results.push(
+      ...(await Promise.all(
+        batch.map(async ({ device_id, payload }): Promise<PushResult> => {
+          const subscription = subscriptions.get(device_id)
+          // A seal that no longer opens (a key gone): the device cannot be reached again
+          const outcome = subscription
+            ? await sendWebPush(subscription, JSON.stringify(payload), vapid, warn)
+            : "gone"
+          return { device_id, outcome }
+        })
+      ))
+    )
+  }
+  return results
+}
+
+/** The pushes sent (`sendPushes`); no compensation: a push cannot be called back. */
+export const sendPushesStep = createStep(
+  "cp-push-send",
+  async (sends: PushSend[], { container }) => new StepResponse(await sendPushes(container, sends))
+)
+
+type Change =
+  | { id: string; action: "delete" }
+  | { id: string; action: "update"; failure_count: number; last_seen_at?: Date }
+
+/** What the results say of each device: gone, reached, or failing once more. */
+export function changesOf(
+  results: PushResult[],
+  rows: Pick<CpPushDeviceRow, "id" | "failure_count">[]
+): Change[] {
+  return rows.flatMap((row): Change[] => {
+    const mine = results.filter((result) => result.device_id === row.id)
+    if (mine.length === 0) {
+      return []
+    }
+    if (mine.some((result) => result.outcome === "gone")) {
+      return [{ id: row.id, action: "delete" }]
+    }
+    if (mine.some((result) => result.outcome === "sent")) {
+      return [{ id: row.id, action: "update", failure_count: 0, last_seen_at: new Date() }]
+    }
+    const failures = row.failure_count + mine.length
+    return failures >= MAX_FAILURES
+      ? [{ id: row.id, action: "delete" }]
+      : [{ id: row.id, action: "update", failure_count: failures }]
+  })
+}
+
+/**
+ * What the sends learnt, written: a gone device deleted, a reached one
+ * seen now and its failures forgotten, a failing one counted, dropped at
+ * `MAX_FAILURES`. Undone, the rows come back as they were.
+ */
+export const recordPushOutcomesStep = createStep(
+  "cp-push-record",
+  async (results: PushResult[], { container }) => {
+    const service = cpPushIn(container)
+    const ids = [...new Set(results.map((result) => result.device_id))]
+    if (ids.length === 0) {
+      return new StepResponse<number, CpPushDeviceRow[]>(0, [])
+    }
+    const before = (await service.listCpPushDevices(
+      { id: ids },
+      { take: ids.length }
+    )) as CpPushDeviceRow[]
+    const changes = changesOf(results, before)
+    const gone = changes.flatMap((change) => (change.action === "delete" ? [change.id] : []))
+    const updates = changes.flatMap((change) =>
+      change.action === "update"
+        ? [
+            {
+              id: change.id,
+              failure_count: change.failure_count,
+              ...(change.last_seen_at ? { last_seen_at: change.last_seen_at } : {}),
+            },
+          ]
+        : []
+    )
+    if (gone.length > 0) {
+      await service.deleteCpPushDevices(gone)
+    }
+    if (updates.length > 0) {
+      await service.updateCpPushDevices(updates)
+    }
+    return new StepResponse(gone.length, before)
+  },
+  async (before: CpPushDeviceRow[] | undefined, { container }) => {
+    if (!before?.length) {
+      return
+    }
+    const service = cpPushIn(container)
+    const left = new Set(
+      (
+        (await service.listCpPushDevices(
+          { id: before.map((row) => row.id) },
+          { select: ["id"], take: before.length }
+        )) as { id: string }[]
+      ).map((row) => row.id)
+    )
+    const back = before
+      .filter((row) => left.has(row.id))
+      .map((row) => ({
+        id: row.id,
+        failure_count: row.failure_count,
+        last_seen_at: new Date(row.last_seen_at),
+      }))
+    const deleted = before.filter((row) => !left.has(row.id)).map(recreate)
+    if (back.length > 0) {
+      await service.updateCpPushDevices(back)
+    }
+    if (deleted.length > 0) {
+      await service.createCpPushDevices(deleted)
+    }
+  }
+)

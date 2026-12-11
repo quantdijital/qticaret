@@ -773,6 +773,17 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "webhook.url_port": "Adres yalnızca 443 numaralı bağlantı noktasını kullanabilir.",
   "summary_email.nothing_to_save": "Kaydedilecek bir değişiklik yok.",
   "summary_email.not_sent": "Örnek özet gönderilemedi; e-posta ayarlarını kontrol edin.",
+  "staff_push.unknown": "Cihaz bulunamadı.",
+  "staff_push.disabled": "Bildirimler bu sunucuda kapalı.",
+  "staff_push.renew_unknown":
+    "Bu cihazın bildirim kaydı bulunamadı; bildirimleri ayarlardan yeniden açın.",
+  "staff_push.endpoint_invalid":
+    "Bu tarayıcının bildirim adresi kabul edilmedi; başka bir tarayıcıyla deneyin.",
+  "staff_push.keys_invalid": "Bu tarayıcının bildirim anahtarları geçersiz; izni yeniden verin.",
+  "staff_push.token_invalid":
+    "Uygulamanın bildirim jetonu geçersiz; uygulamaya yeniden giriş yapın.",
+  "staff_push.label_invalid": "Cihaz adı geçersiz.",
+  "staff_push.groups_invalid": "Bildirim grupları geçersiz.",
   "staff.no_role": "Hesabınızın bu mağazada bir rolü yok; mağaza sahibine başvurun.",
   "staff.unknown": "Ekip üyesi bulunamadı.",
   "staff.remove_self": "Kendinizi ekipten çıkaramazsınız.",
@@ -794,6 +805,11 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Bu işlem için doğrulama uygulamanızdaki kodu girin; şifre kabul edilmez.",
   "staff.mfa_code_used": "Bu kod kullanıldı; uygulamadaki yeni kodu girin.",
   "staff.reauth_locked": "Çok fazla deneme yapıldı; biraz sonra yeniden deneyin.",
+  // adr/0094 Ek 2026-12-11: the staff app's sign-in
+  "staff_app.session_ended": "Uygulama oturumunuz sona erdi. Yeniden giriş yapın.",
+  "staff_app.route_closed": "Bu işlem uygulama oturumuyla yapılamaz.",
+  "staff_app.sign_in_required": "Giriş süresi doldu. E-posta ve şifrenizle yeniden giriş yapın.",
+  "staff_app.refresh_invalid": "Oturumunuz yenilenemedi. Yeniden giriş yapın.",
   // adr/0091 Ek 2026-12-02 §4.3: the sign-in lockout per address
   "staff.sign_in_lockout": "Çok fazla hatalı deneme. {{minutes}} dakika sonra yeniden deneyin.",
   "staff.forbidden": "Rolünüz bu işlem için yetkili değil.",

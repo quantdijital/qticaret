@@ -6,256 +6,197 @@ import {
   PackageCheck,
   PackageOpen,
   Pencil,
+  Printer,
   ShieldAlert,
   Truck,
   Undo2,
 } from "lucide-react"
-import { useQuery } from "@tanstack/react-query"
-import { useState } from "react"
+import type { LucideIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
-import { toast } from "sonner"
-import { ConfirmDialog } from "@qticaret/admin-ui/patterns/confirm-dialog"
 import { Button } from "@qticaret/admin-ui/ui/button"
+import { cn } from "@qticaret/admin-ui/lib/utils"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@qticaret/admin-ui/ui/dropdown-menu"
-import { useMarkDelivered, useShipOrder } from "@/features/orders/api/orders"
-import { orderMarketplaceQuery } from "@/features/orders/api/marketplace-packages"
-import { useCapturePayment } from "@/features/orders/api/payments"
-import type { OrderDetail, OrderMoney, OrderState } from "@/features/orders/api/orders"
-import { errorText } from "@/lib/errors"
-import { CancelOrderDialog } from "./cancel-order-dialog"
-import { ChargebackDialog } from "./chargeback-dialog"
-import { EditOrderDialog } from "./edit-dialog"
-import { OpenReturnDialog } from "./open-return-dialog"
-import { RefundDialog } from "./refund-dialog"
-import { ShipDialog } from "./ship-dialog"
-import { useReturnOpenable } from "./use-return-openable"
+import { hasMenu } from "./order-action-rules"
+import { OrderActionDialogs } from "./order-action-dialogs"
+import { useOrderActions } from "./use-order-actions"
+import type { OrderActionsInput, OrderActionsModel, OrderDialog } from "./use-order-actions"
 
-type Dialog =
-  "ship" | "deliver" | "cancel" | "capture" | "refund" | "chargeback" | "edit" | "return" | null
+interface MenuEntry {
+  key: string
+  icon: LucideIcon
+  label: string
+  run: () => void
+  destructive?: boolean
+}
+
+/** The menu's entries in their order: changes first, money, then the return, a dispute and the cancel. */
+function menuEntries(model: OrderActionsModel, t: (key: string) => string): MenuEntry[] {
+  const { rules, setDialog } = model
+  const open = (dialog: OrderDialog) => () => {
+    setDialog(dialog)
+  }
+  const entries: (MenuEntry | false)[] = [
+    rules.edit && { key: "edit", icon: Pencil, label: t("orders.actions.edit"), run: open("edit") },
+    rules.capture && {
+      key: "capture",
+      icon: CircleDollarSign,
+      label: t("orders.actions.capture"),
+      run: open("capture"),
+    },
+    rules.refund && {
+      key: "refund",
+      icon: Undo2,
+      label: t("orders.actions.refund"),
+      run: open("refund"),
+    },
+    rules.openReturn && {
+      key: "return",
+      icon: PackageOpen,
+      label: t("orders.returns.open.button"),
+      run: open("return"),
+    },
+    rules.chargeback && {
+      key: "chargeback",
+      icon: ShieldAlert,
+      label: t("orders.actions.chargeback"),
+      run: open("chargeback"),
+    },
+    rules.cancel && {
+      key: "cancel",
+      icon: Ban,
+      label: t("orders.actions.cancel"),
+      run: open("cancel"),
+      destructive: true,
+    },
+  ]
+  return entries.filter((entry): entry is MenuEntry => entry !== false)
+}
+
+/** The next step's button: ship, else mark delivered; none when neither is due. */
+function NextStepButton({ model, className }: { model: OrderActionsModel; className?: string }) {
+  const { t } = useTranslation()
+  const { rules, deliver, setDialog } = model
+  if (rules.next === "ship") {
+    return (
+      <Button
+        className={className}
+        onClick={() => {
+          setDialog("ship")
+        }}
+      >
+        <Truck />
+        {t("orders.actions.ship")}
+      </Button>
+    )
+  }
+  if (rules.next === "deliver") {
+    return (
+      <Button
+        className={className}
+        disabled={deliver.isPending}
+        onClick={() => {
+          setDialog("deliver")
+        }}
+      >
+        {deliver.isPending ? <Loader2 className="animate-spin" /> : <PackageCheck />}
+        {t("orders.actions.deliver")}
+      </Button>
+    )
+  }
+  return null
+}
+
+function MenuItems({ entries, roomy }: { entries: MenuEntry[]; roomy?: boolean }) {
+  return entries.map(({ key, icon: Icon, label, run, destructive }) => (
+    <DropdownMenuItem
+      key={key}
+      // A finger's room on the phone (docs/18 §9: 44 px)
+      className={cn(roomy && "min-h-11")}
+      {...(destructive ? { variant: "destructive" as const } : {})}
+      onSelect={run}
+    >
+      <Icon />
+      {label}
+    </DropdownMenuItem>
+  ))
+}
 
 /**
  * The next step for the order as the page's main button (ship, then mark
  * delivered); taking the payment, giving money back and canceling sit in
  * the menu, each behind a question (docs/06 §6).
+ *
+ * `bar`: on a phone the same actions stand in a bar held to the bottom of
+ * the screen, over the home indicator (adr/0094 §8): the next step wide,
+ * "Diğer" beside it with the rest and printing the slip (`onPrint`).
  */
 export function OrderActions({
-  order,
-  state,
-  money,
-  testPaid = false,
-}: {
-  order: OrderDetail
-  state: OrderState
-  money?: OrderMoney | undefined
-  /** Paid in a provider's test mode: no real money, so it is not shipped (adr/0027). */
-  testPaid?: boolean
-}) {
+  placement = "header",
+  onPrint,
+  ...input
+}: OrderActionsInput & { placement?: "header" | "bar"; onPrint?: () => void }) {
   const { t } = useTranslation()
-  const [dialog, setDialog] = useState<Dialog>(null)
-  const ship = useShipOrder(order.id)
-  // T-P7a: a marketplace package goes whole (the server refuses a part, 409)
-  const marketplace = useQuery(orderMarketplaceQuery(order.id))
-  const deliver = useMarkDelivered(order.id)
-  const capture = useCapturePayment()
-  // F12.3: a request opened for the shopper who called, by the shopper's own rules
-  const { openable, returnable } = useReturnOpenable(order.id)
+  const model = useOrderActions(input)
+  const entries = menuEntries(model, t)
+  const dialogs = <OrderActionDialogs model={model} />
 
-  // What the server says can be done now (`/admin/order-board/:id`)
-  const toShip = state.ship?.items ?? []
-  const parcels = state.deliver
-  const held = state.capture
-  const cancelable = state.cancelable
-  // No real money moved in test mode: only a carrier in test mode, where no courier comes, takes it
-  const canShip =
-    state.ship !== null && state.stage !== "awaiting_payment" && (!testPaid || state.test_carrier)
-  const refundable = money !== undefined && Number(money.refundable) > 0
-  // A dispute is against money taken (F6.7)
-  const disputable = money !== undefined && Number(money.paid) > 0
-
-  const done = (message: string) => () => {
-    setDialog(null)
-    toast.success(t(message))
-  }
-  const failed = (failure: unknown) => {
-    toast.error(errorText(t, failure))
-  }
-  const close = (open: boolean) => {
-    if (!open) {
-      setDialog(null)
-    }
+  if (placement === "header") {
+    return (
+      <>
+        <NextStepButton model={model} />
+        {hasMenu(model.rules) ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" aria-label={t("orders.actions.more")}>
+                <EllipsisVertical />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <MenuItems entries={entries} />
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+        {dialogs}
+      </>
+    )
   }
 
+  const print: MenuEntry[] = onPrint
+    ? [{ key: "print", icon: Printer, label: t("orders.print.button"), run: onPrint }]
+    : []
+  const all = [...print, ...entries]
   return (
     <>
-      {canShip ? (
-        <Button
-          onClick={() => {
-            setDialog("ship")
-          }}
-        >
-          <Truck />
-          {t("orders.actions.ship")}
-        </Button>
-      ) : parcels.length > 0 ? (
-        <Button
-          disabled={deliver.isPending}
-          onClick={() => {
-            setDialog("deliver")
-          }}
-        >
-          {deliver.isPending ? <Loader2 className="animate-spin" /> : <PackageCheck />}
-          {t("orders.actions.deliver")}
-        </Button>
-      ) : null}
-      {held.length > 0 || refundable || disputable || cancelable || openable ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="icon" aria-label={t("orders.actions.more")}>
-              <EllipsisVertical />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {/* Lines change only before anything is packed (adr/0033), as a cancel does */}
-            {cancelable ? (
-              <DropdownMenuItem
-                onSelect={() => {
-                  setDialog("edit")
-                }}
+      {/* The page's last child, held to the screen's bottom while the page scrolls under it */}
+      <div
+        data-testid="order-action-bar"
+        className="sticky bottom-0 z-20 -mx-[var(--page-padding)] -mb-6 flex items-center gap-2 border-t bg-card/95 px-[var(--page-padding)] pt-3 pb-[max(0.75rem,var(--sab))] backdrop-blur-sm"
+      >
+        <NextStepButton model={model} className="h-11 min-w-0 flex-1" />
+        {all.length > 0 ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                aria-label={t("orders.actions.more")}
+                className={cn("h-11", model.rules.next === null && "flex-1")}
               >
-                <Pencil />
-                {t("orders.actions.edit")}
-              </DropdownMenuItem>
-            ) : null}
-            {held.length > 0 ? (
-              <DropdownMenuItem
-                onSelect={() => {
-                  setDialog("capture")
-                }}
-              >
-                <CircleDollarSign />
-                {t("orders.actions.capture")}
-              </DropdownMenuItem>
-            ) : null}
-            {refundable ? (
-              <DropdownMenuItem
-                onSelect={() => {
-                  setDialog("refund")
-                }}
-              >
-                <Undo2 />
-                {t("orders.actions.refund")}
-              </DropdownMenuItem>
-            ) : null}
-            {openable ? (
-              <DropdownMenuItem
-                onSelect={() => {
-                  setDialog("return")
-                }}
-              >
-                <PackageOpen />
-                {t("orders.returns.open.button")}
-              </DropdownMenuItem>
-            ) : null}
-            {disputable ? (
-              <DropdownMenuItem
-                onSelect={() => {
-                  setDialog("chargeback")
-                }}
-              >
-                <ShieldAlert />
-                {t("orders.actions.chargeback")}
-              </DropdownMenuItem>
-            ) : null}
-            {cancelable ? (
-              <DropdownMenuItem
-                variant="destructive"
-                onSelect={() => {
-                  setDialog("cancel")
-                }}
-              >
-                <Ban />
-                {t("orders.actions.cancel")}
-              </DropdownMenuItem>
-            ) : null}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : null}
-
-      {dialog === "return" && returnable ? (
-        <OpenReturnDialog
-          orderId={order.id}
-          returnable={returnable}
-          onClose={() => {
-            setDialog(null)
-          }}
-        />
-      ) : null}
-      <ShipDialog
-        // A fresh dialog each time it opens: no counts left from the last one
-        key={dialog === "ship" ? "ship-open" : "ship-closed"}
-        order={order}
-        items={toShip}
-        rest={state.ship?.rest}
-        packed={(state.ship?.fulfillment_id ?? null) !== null}
-        birfatura={state.birfatura_ships === true}
-        wholeOnly={(marketplace.data ?? null) !== null}
-        open={dialog === "ship"}
-        busy={ship.isPending}
-        onOpenChange={close}
-        onConfirm={(notify, parcels, tracking) => {
-          ship.mutate(
-            { notify, packed: parcels.packed, items: parcels.items, tracking },
-            { onSuccess: done("orders.ship.done"), onError: failed }
-          )
-        }}
-      />
-      <ConfirmDialog
-        open={dialog === "deliver"}
-        onOpenChange={close}
-        title={t("orders.deliver.title")}
-        description={t("orders.deliver.description")}
-        confirmLabel={t("orders.actions.deliver")}
-        onConfirm={() => {
-          deliver.mutate(parcels, { onSuccess: done("orders.deliver.done"), onError: failed })
-        }}
-      />
-      <ConfirmDialog
-        open={dialog === "capture"}
-        onOpenChange={close}
-        title={t("orders.capture.title")}
-        description={t("orders.capture.description")}
-        confirmLabel={t("orders.actions.capture")}
-        onConfirm={() => {
-          capture.mutate(held, { onSuccess: done("orders.capture.done"), onError: failed })
-        }}
-      />
-      {dialog === "chargeback" && money ? (
-        <ChargebackDialog
-          orderId={order.id}
-          displayId={order.display_id ?? 0}
-          paid={money.paid}
-          open
-          onOpenChange={close}
-        />
-      ) : null}
-      {dialog === "edit" ? (
-        <EditOrderDialog
-          order={order}
-          onClose={() => {
-            setDialog(null)
-          }}
-        />
-      ) : null}
-      {/* Mounted while open: each opening is a new refund, with a key of its own */}
-      {dialog === "refund" && money ? (
-        <RefundDialog order={order} money={money} open onOpenChange={close} />
-      ) : null}
-      <CancelOrderDialog order={order} open={dialog === "cancel"} onOpenChange={close} />
+                <EllipsisVertical />
+                {t("orders.actions.moreShort")}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="top" align="end" className="min-w-56">
+              <MenuItems entries={all} roomy />
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+      </div>
+      {dialogs}
     </>
   )
 }

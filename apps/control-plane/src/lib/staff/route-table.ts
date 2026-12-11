@@ -6,6 +6,7 @@ import { MAILBOX_ROUTES } from "./route-table-mailbox"
 import { BILLING_ROUTES } from "./route-table-billing"
 import { FLEET_ROUTES } from "./route-table-fleet"
 import { CLOSURE_ROUTES, PROVISIONING_ROUTES } from "./route-table-provisioning"
+import { PUSH_ROUTES } from "./route-table-push"
 import { SUPPORT_ROUTES } from "./route-table-support"
 
 /**
@@ -336,6 +337,7 @@ export const CP_ROUTES: readonly RouteRule[] = [
   ...SUPPORT_ROUTES,
   ...MAILBOX_ROUTES,
   ...APPEARANCE_ROUTES,
+  ...PUSH_ROUTES,
 ]
 
 const compiled = new Map<string, RegExp>()

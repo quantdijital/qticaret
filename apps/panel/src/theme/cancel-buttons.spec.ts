@@ -39,6 +39,17 @@ function cancelKeys(tree: Tree, prefix = ""): string[] {
   })
 }
 
+/**
+ * Texts handed to the phone's own screens (the Face ID / fingerprint prompt,
+ * the iPhone barcode scanner): native code draws those buttons, not the
+ * panel, so there is no variant to set (the scanner draws its Vazgeç red).
+ */
+const SYSTEM_PROMPT_FILES = new Set([
+  "features/native/app-lock-card.tsx",
+  "features/native/app-lock-gate.tsx",
+  "features/native/search-with-scan.tsx",
+])
+
 const uiTr = JSON.parse(readFileSync(join(SHARED, "locales/tr.json"), "utf8")) as Tree
 const KEYS = new Set([...cancelKeys(tr), ...cancelKeys(uiTr)])
 
@@ -55,6 +66,9 @@ function tagEnd(text: string, start: number): number {
 
 function breaches(root: string): string[] {
   return sources(root).flatMap((path) => {
+    if (SYSTEM_PROMPT_FILES.has(relative(root, path))) {
+      return []
+    }
     const text = readFileSync(path, "utf8")
     // `const S = "customers.segments"` lets t(`${S}.cancel`) be read
     const names: Record<string, string> = Object.fromEntries(

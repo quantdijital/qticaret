@@ -1,6 +1,7 @@
 import Redis from "ioredis"
 import { randomUUID } from "node:crypto"
 import {
+  APP_REAUTH_WINDOW_MS,
   REAUTH_WINDOW_MS,
   createMemoryReauthWindowStore,
   createRedisReauthWindowStore,
@@ -46,6 +47,23 @@ function behaves(name: string, make: () => ReauthWindowStore, skip = false) {
         provedAt: at + 5_000,
         until: at + 5_000 + REAUTH_WINDOW_MS,
       })
+    })
+
+    it("keeps an app session's window four hours, apart from the web's; all end together", async () => {
+      const store = make()
+      const at = Date.now()
+      await store.grant("user_1", "s1", at, "app")
+      await store.grant("user_1", "s1", at, "web")
+
+      expect(await store.entry("user_1", "s1", "app")).toEqual({
+        provedAt: at,
+        until: at + APP_REAUTH_WINDOW_MS,
+      })
+      expect((await store.entry("user_1", "s1"))?.until).toBe(at + REAUTH_WINDOW_MS)
+      await store.endSession("user_1", "s1")
+      expect(await store.entry("user_1", "s1", "app")).not.toBeNull()
+      await store.endAll("user_1", at + 10)
+      expect(await store.entry("user_1", "s1", "app")).toBeNull()
     })
   })
 }

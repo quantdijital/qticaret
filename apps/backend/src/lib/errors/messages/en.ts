@@ -764,6 +764,17 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "webhook.url_port": "The address can use port 443 only.",
   "summary_email.nothing_to_save": "There is nothing to save.",
   "summary_email.not_sent": "The sample summary could not be sent; check the e-mail settings.",
+  "staff_push.unknown": "No such device.",
+  "staff_push.disabled": "Notifications are off on this server.",
+  "staff_push.renew_unknown":
+    "This device's notification record was not found; turn notifications on again in settings.",
+  "staff_push.endpoint_invalid":
+    "This browser's notification address was not accepted; try another browser.",
+  "staff_push.keys_invalid": "This browser's notification keys are not valid; allow them again.",
+  "staff_push.token_invalid":
+    "This app's notification token is not valid; sign in to the app again.",
+  "staff_push.label_invalid": "The device name is not valid.",
+  "staff_push.groups_invalid": "The notification groups are not valid.",
   "staff.no_role": "Your account has no role in this shop; ask the shop's owner.",
   "staff.unknown": "No such team member.",
   "staff.remove_self": "You cannot remove yourself from the team.",
@@ -784,6 +795,12 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "This change takes the code from your authenticator app, not the password.",
   "staff.mfa_code_used": "This code was used; enter the app's next code.",
   "staff.reauth_locked": "Too many tries; try again a little later.",
+  // adr/0094 Ek 2026-12-11: the staff app's sign-in
+  "staff_app.session_ended": "Your app session has ended. Sign in again.",
+  "staff_app.route_closed": "This cannot be done with an app session.",
+  "staff_app.sign_in_required":
+    "Your sign-in has expired. Sign in again with your e-mail and password.",
+  "staff_app.refresh_invalid": "Your session could not be renewed. Sign in again.",
   "staff.sign_in_lockout": "Too many failed attempts. Try again in {{minutes}} min.",
   "staff.forbidden": "Your role does not allow this.",
   "staff.last_owner":

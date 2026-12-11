@@ -21,6 +21,7 @@ import type { ImportItem, ImportRun } from "@/features/marketplaces/import/impor
 import { itemErrorKey } from "@/features/marketplaces/import/import-model"
 import { RemoteThumb } from "@/features/marketplaces/import/import-parts"
 import { errorText } from "@/lib/errors"
+import { purchasesAllowed } from "@/lib/connection"
 
 const M = "marketplaces.import.failed"
 /** A plan limit is fixed on the plan page, not by trying again. */
@@ -132,12 +133,14 @@ export function FailedItems({
       {planLimited ? (
         <p className="px-5 pb-3 text-sm text-muted-foreground">
           {t(`${M}.planLimit`)}{" "}
-          <Link
-            to="/settings/subscription"
-            className="text-primary-text underline-offset-4 hover:underline"
-          >
-            {t(`${M}.seePlan`)}
-          </Link>
+          {purchasesAllowed() ? (
+            <Link
+              to="/settings/subscription"
+              className="text-primary-text underline-offset-4 hover:underline"
+            >
+              {t(`${M}.seePlan`)}
+            </Link>
+          ) : null}
         </p>
       ) : null}
       {items.isError ? (

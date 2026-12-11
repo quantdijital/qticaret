@@ -3,6 +3,7 @@ import type { StaffRole } from "@/features/auth/api/staff"
 import { responseFailure } from "@/lib/errors"
 import { withReauth, withStrictReauth } from "@/lib/reauth"
 import { sdk } from "@/lib/sdk"
+import { apiFetch } from "@/lib/connection"
 
 /** `GET /admin/staff/me/profile` (the owner, 2026-11-06): the signed-in member's own account. */
 export interface MyProfile {
@@ -118,7 +119,7 @@ export const useCancelEmailChange = () =>
  * stays in `code` for the page's own words.
  */
 export async function confirmEmailChange(token: string): Promise<void> {
-  const response = await fetch("/admin/staff/me/email/confirm", {
+  const response = await apiFetch("/admin/staff/me/email/confirm", {
     method: "POST",
     headers: { "content-type": "application/json" },
     credentials: "include",

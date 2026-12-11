@@ -7,8 +7,9 @@ import type {
 import { hashPii, parseKey } from "@qticaret/server-kit"
 import { parseEnv } from "../../lib/env"
 import { errorSummary, logger } from "../../lib/logging"
+import { appSessionOf } from "../../lib/staff/app-session/tokens"
 import { reauthWindowStore } from "../../lib/staff/reauth-window"
-import type { ReauthWindowStore } from "../../lib/staff/reauth-window"
+import type { ReauthWindowStore, WindowKind } from "../../lib/staff/reauth-window"
 import { currentStaffSession } from "./staff-sessions"
 
 /**
@@ -17,6 +18,12 @@ import { currentStaffSession } from "./staff-sessions"
  * signed in as the member the request acts for: a bearer request, or one
  * with any credential beside its cookie, has none (`currentStaffSession`),
  * so it is asked every time. The session id is stored as a keyed hash.
+ *
+ * The staff app's token is the exception (adr/0094 Ek 2026-12-11 §4): it
+ * names its app session in a signed claim, lives a quarter hour and its
+ * session is checked on every request (`guardAppSession`), so its window
+ * is bound to that session, four hours long. A plain Medusa bearer still
+ * has none.
  */
 
 let hashKey: Buffer | undefined
@@ -27,17 +34,32 @@ const sessionKey = (sid: string): string => {
 
 const actorOf = (req: MedusaRequest) => (req as Partial<AuthenticatedMedusaRequest>).auth_context
 
-/** The member and session key a window is kept under; null when the request has no session. */
-export function windowBindingOf(req: MedusaRequest): { userId: string; session: string } | null {
-  const current = currentStaffSession(req)
-  const actor = actorOf(req)
-  if (!current || actor?.actor_type !== "user" || actor.actor_id !== current.userId) {
-    return null
-  }
-  return { userId: current.userId, session: sessionKey(current.sid) }
+export interface WindowBinding {
+  userId: string
+  session: string
+  kind: WindowKind
 }
 
-/** Whether the request's session proved itself less than a quarter of an hour ago. */
+/** The member and session key a window is kept under; null when the request has no session. */
+export function windowBindingOf(req: MedusaRequest): WindowBinding | null {
+  const actor = actorOf(req)
+  if (actor?.actor_type !== "user" || !actor.actor_id) {
+    return null
+  }
+  const current = currentStaffSession(req)
+  if (current) {
+    return current.userId === actor.actor_id
+      ? { userId: current.userId, session: sessionKey(current.sid), kind: "web" }
+      : null
+  }
+  // Medusa's verified token: its claims are the auth context, the app session one of them
+  const appSession = appSessionOf(actor as unknown as Record<string, unknown>)
+  return appSession
+    ? { userId: actor.actor_id, session: sessionKey(`app:${appSession}`), kind: "app" }
+    : null
+}
+
+/** Whether the request's session proved itself within its window (web 15 min, app 4 h). */
 export async function windowOpen(
   req: MedusaRequest,
   store?: ReauthWindowStore,
@@ -50,7 +72,7 @@ export async function windowOpen(
   try {
     const windows = store ?? reauthWindowStore()
     const [entry, epoch] = await Promise.all([
-      windows.entry(binding.userId, binding.session),
+      windows.entry(binding.userId, binding.session, binding.kind),
       windows.epoch(binding.userId),
     ])
     // A proof begun at or before the member's windows were all closed opens nothing (L3)
@@ -64,8 +86,8 @@ export async function windowOpen(
 
 /**
  * Opens the session's window for a proof that started at `provedAt` (read
- * before the proof was checked), for a quarter hour from then; nothing
- * for a request without a session.
+ * before the proof was checked), for its length from then (a quarter
+ * hour, four hours for the app); nothing for a request without a session.
  */
 export async function openWindow(
   req: MedusaRequest,
@@ -77,7 +99,7 @@ export async function openWindow(
     return
   }
   await (store ?? reauthWindowStore())
-    .grant(binding.userId, binding.session, provedAt)
+    .grant(binding.userId, binding.session, provedAt, binding.kind)
     .catch((error: unknown) => {
       logger.warn({ event: "staff.reauth_window_unsaved", err: errorSummary(error) })
     })

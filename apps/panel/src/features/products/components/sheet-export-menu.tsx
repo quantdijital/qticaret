@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@qticaret/admin-ui/ui/dropdown-menu"
 import { finishedJob, startExport } from "@/features/products/api/sheets"
+import { openDownload } from "@/lib/connection"
 import { jobResultUrl } from "@/features/settings/api/activity"
 import { errorText } from "@/lib/errors"
 
@@ -23,7 +24,7 @@ export function SheetExportMenu() {
   const download = (id: string) => {
     jobResultUrl(id)
       .then((url) => {
-        window.location.assign(new URL(url, window.location.origin).href)
+        return openDownload(url)
       })
       .catch((failure: unknown) => toast.error(errorText(t, failure)))
   }

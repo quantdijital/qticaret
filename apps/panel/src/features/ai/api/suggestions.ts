@@ -16,6 +16,7 @@ import type { AiPostDraft } from "@/features/ai/post-draft"
 import type { AiPicks } from "@/features/ai/picks"
 import { readProductCard } from "@/features/ai/product-card"
 import type { ProductCard } from "@/features/ai/product-card"
+import { apiFetch } from "@/lib/connection"
 
 /** The record a suggestion is for; the backend reads its public facts itself. */
 export interface AiEntity {
@@ -102,7 +103,7 @@ const nameOf = (value: unknown): string | null =>
 
 /** A POST to the AI core's routes; a failure keeps the key and the services to try (`AiFailure`). */
 export async function postAi(path: string, body: unknown, signal?: AbortSignal): Promise<unknown> {
-  const response = await fetch(path, {
+  const response = await apiFetch(path, {
     method: "POST",
     credentials: "same-origin",
     headers: { "content-type": "application/json", accept: "application/json" },

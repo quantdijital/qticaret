@@ -3,6 +3,7 @@ import {
   WorkflowResponse,
   createStep,
   createWorkflow,
+  transform,
 } from "@medusajs/framework/workflows-sdk"
 import type { WorkflowData } from "@medusajs/framework/workflows-sdk"
 import { removeUserAccountWorkflow } from "@medusajs/medusa/core-flows"
@@ -16,6 +17,8 @@ import type MessagingModuleService from "../../modules/messaging/service"
 import { STAFF_ROLES_MODULE } from "../../modules/staff-roles"
 import type StaffRolesModuleService from "../../modules/staff-roles/service"
 import { afterStaffLeft } from "../ai/chat-actions/staff-left"
+import { endAppSessionsStep } from "../staff-app-session/steps"
+import { forgetStaffPushDevices } from "../staff-push/retention"
 
 interface Previous {
   user_id: string
@@ -67,16 +70,39 @@ const forgetAiStaffStep = createStep("staff-forget-ai", async (userId: string, {
 })
 
 /**
- * A member leaves the staff (F12.6, adr/0040 §4): their role, then their
- * user and login, then what the AI core kept of them. Their open session reaches nothing from the next request
+ * The member's push devices (adr/0094 §4): their phones stop getting the
+ * shop's alerts. Last, as the AI step: no compensation (a subscription is a
+ * convenience; the login it served is gone, and the browser registers anew).
+ */
+const forgetPushDevicesStep = createStep(
+  "staff-forget-push-devices",
+  async (userId: string, { container }) => {
+    await forgetStaffPushDevices(container, userId)
+    return new StepResponse(undefined)
+  }
+)
+
+/**
+ * A member leaves the staff (F12.6, adr/0040 §4): their app sessions, their role, then their
+ * user and login, then what the AI core kept of them and their push devices. Their open session reaches nothing from the next request
  * on: a user without a role is refused.
  */
 export const removeStaffMemberWorkflow = createWorkflow(
   "staff-remove-member",
   (input: WorkflowData<{ user_id: string }>) => {
+    // adr/0094 Ek 2026-12-11: their staff app sessions end first, never given back (a later
+    // failure only costs a new sign-in; ending them last would leave the AI step un-last)
+    endAppSessionsStep(
+      transform({ input }, ({ input: given }) => ({
+        user_id: given.user_id,
+        reason: "staff_removed" as const,
+        facts: null,
+      }))
+    )
     takeRoleStep(input.user_id)
     removeUserAccountWorkflow.runAsStep({ input: { userId: input.user_id } })
     forgetAiStaffStep(input.user_id)
+    forgetPushDevicesStep(input.user_id)
     return new WorkflowResponse(input.user_id)
   }
 )

@@ -6,6 +6,7 @@ import { requireReauth, requireStrictReauth, signInCodeOnce } from "./reauth"
 import { endOwnWindows } from "./reauth-window"
 import { noteMfaChange } from "./mfa-notice"
 import { piiReveals } from "./pii-reveal-limit"
+import { endOtherAppSessionsBefore } from "./staff-app-session"
 
 const param = (req: MedusaRequest, name: string) =>
   (req.params as Record<string, string | undefined>)[name] ?? ""
@@ -28,6 +29,15 @@ const strictAccount = (req: MedusaRequest) =>
 
 const ownerChange = async (req: MedusaRequest) =>
   body(req)["role"] === "owner" || (await isOwner(req, param(req, "id")))
+
+// One's own 2FA factor that is on (a setup left half-way is dropped without a proof)
+const enabledFactor = async (req: MedusaRequest) => {
+  const factor = await req.scope
+    .resolve(Modules.AUTH)
+    .retrieveAuthMfa(param(req, "id"), { select: ["status"] })
+    .catch(() => null)
+  return factor?.status === "enabled"
+}
 
 /**
  * F12.6 (adr/0040 §3; adr/0027's second verification): the changes a staff
@@ -131,15 +141,11 @@ export const REAUTH_ROUTES = [
     matcher: "/auth/mfa/factors/:id",
     methods: ["DELETE" as const],
     middlewares: [
-      requireStrictReauth(async (req) => {
-        const factor = await req.scope
-          .resolve(Modules.AUTH)
-          .retrieveAuthMfa(param(req, "id"), { select: ["status"] })
-          .catch(() => null)
-        return factor?.status === "enabled"
-      }),
+      requireStrictReauth(enabledFactor),
       noteMfaChange("disabled"),
       endOwnWindows,
+      // Their other app sessions too, the asking one kept (security review of PR #735, O1)
+      endOtherAppSessionsBefore("mfa_disabled", enabledFactor),
     ],
   },
   // A sign-in's app code: once, and never again for a step-up

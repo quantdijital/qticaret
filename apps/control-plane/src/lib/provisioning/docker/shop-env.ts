@@ -1,3 +1,4 @@
+import { parseStaffAppOrigins } from "@qticaret/types/control-plane"
 import { storefrontHostname } from "../../tenants/hostname"
 import type { ShopDomains } from "../../tenants/hostname"
 import type { RuntimeSecrets } from "../../vault/tenant-secrets"
@@ -24,7 +25,9 @@ import { shopRedisUrl } from "./redis-acl"
  *    read at each start, so a rotated key reaches every shop at its next
  *    start. It may not set what the store or the provisioner sets;
  * 3. what the provisioner derives: the running shop's or a command's
- *    database URL (database-urls.ts's rules), the worker mode.
+ *    database URL (database-urls.ts's rules), the worker mode, and the
+ *    control plane's own settings every shop is given (`platformShopEnv`:
+ *    the staff app's origins).
  *
  * The values reach Docker through the CLI's own environment and `-e NAME`
  * (names only on its command line, docker-cli.ts): never argv or a label.
@@ -144,23 +147,51 @@ export function composeDockerStore(
 
 // The shared settings file names only these (review M2, L4: an allowlist, not a
 // blocklist): the object store's endpoint and region, Turnstile, mail, the pool
-// sizes, traces. Not REDIS_URL nor the object store's key and buckets: each
-// shop's are its own, in its store (redis-acl.ts, object-store.ts)
+// sizes, traces, the platform's VAPID pair and Firebase service account for
+// staff push (adr/0094 §6, §9). Not
+// REDIS_URL nor the object store's key and buckets: each shop's are its own,
+// in its store (redis-acl.ts, object-store.ts)
 const SHARED_NAMES =
-  /^(?:S3_ENDPOINT|S3_REGION|TURNSTILE_[A-Z0-9_]+|TRUST_CF_CONNECTING_IP|EMAIL_[A-Z0-9_]+|RESEND_[A-Z0-9_]+|DATABASE_POOL_[A-Z_]+|OTEL_[A-Z0-9_]+|LOG_LEVEL)$/
+  /^(?:S3_ENDPOINT|S3_REGION|TURNSTILE_[A-Z0-9_]+|TRUST_CF_CONNECTING_IP|EMAIL_[A-Z0-9_]+|RESEND_[A-Z0-9_]+|DATABASE_POOL_[A-Z_]+|OTEL_[A-Z0-9_]+|LOG_LEVEL|STAFF_PUSH_VAPID_(?:PUBLIC_KEY|PRIVATE_KEY|SUBJECT)|STAFF_PUSH_FCM_SERVICE_ACCOUNT)$/
 // Never in a store either: what bends the docker CLI, the loader or Node and libpq
 const STORE_RESERVED =
   /^(?:DOCKER_.*|BUILDKIT_.*|GO[A-Z0-9_]*|(?:HTTPS?|NO|ALL)_PROXY|PATH|HOME|TMPDIR|LD_.*|GCONV_PATH|SSL_CERT_.*|UV_.*|NODE_(?!ENV$).*|PORT|MEDUSA_WORKER_MODE)$/
 const NAME = /^[A-Z][A-Z0-9_]*$/
 
 /**
+ * What the control plane gives every shop at each start, from its own
+ * settings (not the store, written once at the setup, so a shop set up
+ * before a setting existed gets it too). adr/0094 Ek 2026-12-11 §3: the
+ * staff app's origins (`STAFF_APP_ORIGINS`, its two allowed values only),
+ * which the shop's medusa-config adds to its admin and auth CORS beside
+ * `ADMIN_CORS`/`AUTH_CORS` (those keep their http(s) rule and its own
+ * panel origin). Null: the app's sign-in is off, nothing is given.
+ */
+export function platformShopEnv(staffAppOrigins: string | null): Record<string, string> {
+  if (staffAppOrigins === null) {
+    return {}
+  }
+  const origins = parseStaffAppOrigins(staffAppOrigins)
+  if (!origins) {
+    throw new ProvisioningError("provisioning.docker_settings_invalid")
+  }
+  return { STAFF_APP_ORIGINS: origins.join(",") }
+}
+
+// What `platformShopEnv` may set: nothing a store or the shared settings own
+const PLATFORM_NAMES = /^STAFF_APP_ORIGINS$/
+
+/**
  * The store and the shared settings as one env: refused when the settings
  * name a variable outside their list or one the store has (the name only
  * in the code, never the value); libpq's variables dropped from the store.
+ * The control plane's own per-start values (`platformShopEnv`) last: never
+ * named by the store or the settings.
  */
 export function mergeShopEnv(
   store: Record<string, string>,
-  shared: Record<string, string>
+  shared: Record<string, string>,
+  platform: Record<string, string> = {}
 ): Record<string, string> {
   for (const name of Object.keys(shared)) {
     if (!SHARED_NAMES.test(name) || name in store) {
@@ -172,7 +203,12 @@ export function mergeShopEnv(
       throw new ProvisioningError("provisioning.env_value_invalid")
     }
   }
-  return { ...shared, ...withoutLibpqEnv(store) }
+  for (const name of Object.keys(platform)) {
+    if (!PLATFORM_NAMES.test(name) || name in store || name in shared) {
+      throw new ProvisioningError("provisioning.env_value_invalid")
+    }
+  }
+  return { ...shared, ...withoutLibpqEnv(store), ...platform }
 }
 
 /**

@@ -1,5 +1,4 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { Modules } from "@medusajs/framework/utils"
 import type { AiCreditsStatus } from "@qticaret/types/control-plane"
 import { creditLevelOf, creditsLeft, lowCreditThreshold } from "../../lib/ai/credit-alert"
 import type { CreditLevel, CreditWallet } from "../../lib/ai/credit-alert"
@@ -14,6 +13,7 @@ import type { AiCreditsSettings } from "../../modules/platform-settings/sections
 import { STAFF_ROLES_MODULE } from "../../modules/staff-roles"
 import type StaffRolesModuleService from "../../modules/staff-roles/service"
 import { sendMessageWorkflow } from "../messaging/send-message"
+import { createFeedAlerts } from "../../lib/notifications/feed-alerts"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -59,10 +59,7 @@ async function ring(
   key: string,
   values: { left: number; threshold: number }
 ): Promise<void> {
-  await container.resolve(Modules.NOTIFICATION).createNotifications({
-    to: "",
-    channel: "feed",
-    template: "admin-ui",
+  await createFeedAlerts(container, {
     trigger_type: `ai.credits_${level}`,
     resource_id: key,
     idempotency_key: `ai.credits_${level}:${key}`,

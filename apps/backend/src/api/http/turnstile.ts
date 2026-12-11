@@ -24,6 +24,7 @@ import { challengePassed, demandChallenge } from "./challenge"
 import { clientBucket, sharedRateLimitStore } from "./rate-limit"
 import { clientIp } from "./client-ip"
 import { rejectRequest } from "./reject"
+import { APP_FALLBACK_BITS, fromStaffApp, staffAppFallbackBits } from "./staff-app-fallback"
 import { registerProcessCache } from "../../lib/cache/process-caches"
 
 /**
@@ -113,7 +114,14 @@ async function firstUse(token: string): Promise<boolean> {
 export async function turnstileOutcome(req: MedusaRequest, gate: TurnstileGate): Promise<Outcome> {
   if (
     req.headers[TURNSTILE_FALLBACK_HEADER] !== undefined &&
-    (await challengePassed(req, fallbackScope(gate), BASE_BITS, TURNSTILE_FALLBACK_HEADER))
+    (await challengePassed(
+      req,
+      fallbackScope(gate),
+      // The app path's proof is never answered with less than it was asked from the start
+      fromStaffApp(req, gate) ? APP_FALLBACK_BITS : BASE_BITS,
+      TURNSTILE_FALLBACK_HEADER,
+      clientBucket(req)
+    ))
   ) {
     return "passed"
   }
@@ -192,14 +200,29 @@ async function refuse(
   gate: TurnstileGate,
   outcome: Exclude<Outcome, "passed">
 ): Promise<void> {
-  if (outcome === "unavailable") {
+  // The staff app (adr/0094 Ek 2026-12-11 §3) is asked as when Cloudflare cannot answer: the
+  // same proof, address counter and marker (answered in `X-Turnstile-Fallback`), only harder
+  // (staff-app-fallback.ts: the origin is the client's word). Asked from the app's start
+  // when Cloudflare cannot answer (or no keys) too: the proof given and the one checked
+  // (`turnstileOutcome`) are always the same (security review L4, PR #745)
+  const fromApp = fromStaffApp(req, gate)
+  const app = fromApp && (outcome === "missing" || outcome === "unavailable")
+  if (outcome === "unavailable" || app) {
+    const bucket = clientBucket(req)
     const { count } = await sharedRateLimitStore().hit(
-      `fraud:turnstile:fallback:${gate}:${clientBucket(req)}`,
+      `fraud:turnstile:fallback:${gate}:${bucket}`,
       FALLBACK_WINDOW_MS
     )
-    demandChallenge(req, res, fallbackScope(gate), fallbackBits(count), {
-      fallback: "turnstile_unavailable",
-    })
+    const bits = app ? await staffAppFallbackBits(gate, fallbackBits(count)) : fallbackBits(count)
+    // Bound to this address: a proof solved elsewhere (a cheaper one) is none here
+    demandChallenge(
+      req,
+      res,
+      fallbackScope(gate),
+      bits,
+      { fallback: "turnstile_unavailable" },
+      bucket
+    )
     return
   }
   const missing = outcome === "missing"

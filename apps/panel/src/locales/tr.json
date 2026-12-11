@@ -151,8 +151,40 @@
       "footer": "Yalnızca mağaza ekibinin yetkili hesapları içindir."
     }
   },
+  "appEntry": {
+    "title": "Mağazanızı bulun",
+    "subtitle": "Mağaza ekibinde kayıtlı e-posta adresinizi yazın; size bir giriş kodu gönderelim.",
+    "email": "E-posta",
+    "sendCode": "Kod gönder",
+    "codeTitle": "E-postanızı kontrol edin",
+    "codeSubtitle": "{{email}} adresi bir mağaza ekibindeyse birkaç dakika içinde bir kod gelir.",
+    "code": "Giriş kodu",
+    "codeHint": "E-postadaki 6 haneli kod; 10 dakika geçerlidir.",
+    "verify": "Mağazaları göster",
+    "codeInvalid": "Kod doğru değil ya da süresi geçti.",
+    "otherEmail": "Başka e-posta kullan",
+    "shopsTitle": "Mağaza seçin",
+    "shopsSubtitle": "Giriş yapacağınız mağazayı seçin; seçiminiz bu cihazda hatırlanır.",
+    "noShops": "Bu e-postaya bağlı açık bir mağaza bulunamadı.",
+    "addShop": "Başka mağaza ekle",
+    "back": "Geri",
+    "unconfigured": "Uygulamanın giriş adresi ayarlanmamış.",
+    "rateLimited": "Çok fazla deneme yapıldı; biraz sonra yeniden deneyin.",
+    "shopCode": "Mağaza kodu",
+    "change": "Mağaza değiştir",
+    "menuLabel": "Mağazalar",
+    "menuAdd": "Mağaza ekle"
+  },
   "dashboard": {
     "title": "Genel bakış",
+    "install": {
+      "title": "Paneli telefona kur",
+      "text": "Ana ekrandaki simgeden tek dokunuşla açılır; anlık bildirimleri de telefonunuza alırsınız.",
+      "action": "Kur",
+      "android": "Chrome menüsünden (⋮) Uygulamayı yükle ya da Ana ekrana ekle seçeneğine dokunun.",
+      "ios": "Safari'de Paylaş › Ana Ekrana Ekle seçeneğine dokunun, sonra paneli oradaki simgeden açın.",
+      "close": "Kapat"
+    },
     "greeting": "Merhaba {{name}}",
     "greetingNoName": "Merhaba",
     "today": {
@@ -2285,6 +2317,47 @@
           "en": "English"
         }
       },
+      "push": {
+        "title": "Anlık bildirimler",
+        "description": "Yeni sipariş, iptal, iade ve stok uyarıları bu cihaza bildirim olarak gelsin. Bildirimde müşteri bilgisi yer almaz.",
+        "switch": "Bu cihazda bildirim al",
+        "switchHint": "Açınca tarayıcı izin ister.",
+        "thisDevice": "Bu cihaz: {{label}}",
+        "groups": "Hangi bildirimler gelsin",
+        "test": "Deneme bildirimi gönder",
+        "testSent": "Deneme bildirimi gönderildi.",
+        "testGone": "Bu cihazın kaydı geçersiz olmuş; bildirimi yeniden açın.",
+        "testFailed": "Deneme bildirimi gönderilemedi; biraz sonra yeniden deneyin.",
+        "enabled": "Bu cihazda bildirimler açıldı.",
+        "noStorage": "Bu tarayıcı site verisi saklamıyor (gizli pencere olabilir), bu yüzden bildirimler açılamadı. Normal bir pencerede yeniden deneyin.",
+        "disabled": "Bu cihazda bildirimler kapatıldı.",
+        "groupsSaved": "Bildirim türleri kaydedildi.",
+        "devices": "Bildirim alan cihazlarım",
+        "noDevices": "Henüz bildirim alan cihazınız yok.",
+        "current": "Bu cihaz",
+        "lastSeen": "Son görülme: {{date}}",
+        "remove": "Kaldır",
+        "removeLabel": "{{label}} cihazını kaldır",
+        "removed": "Cihaz kaldırıldı.",
+        "states": {
+          "iosInstall": "iPhone'da bildirim için önce paneli ana ekrana ekleyin: Paylaş › Ana Ekrana Ekle, sonra paneli oradaki simgeden açın.",
+          "unsupported": "Bu tarayıcı anlık bildirimi desteklemiyor. Telefonda Chrome ya da Safari, bilgisayarda Chrome, Edge ya da Firefox kullanın.",
+          "serverOff": "Bu sunucuda anlık bildirim kapalı.",
+          "denied": "Bu sitenin bildirim izni engellenmiş. Tarayıcının site ayarlarından (adres çubuğundaki kilit simgesi) izin verip sayfayı yenileyin."
+        },
+        "app": {
+          "switch": "Bu telefonda bildirim al",
+          "switchHint": "Açınca telefon izin ister.",
+          "labelSuffix": "Uygulama",
+          "unconfigured": "Uygulamanın bu sürümünde bildirim henüz ayarlanmamış. Uygulamanın yeni sürümü gelince buradan açabilirsiniz.",
+          "denied": "Bu uygulamanın bildirim izni kapalı. Telefonun Ayarlar bölümünden bildirimlere izin verip bu ekrana dönün.",
+          "openSettings": "Telefon ayarlarını aç",
+          "noStorage": "Bu telefon uygulamanın verisini saklayamadı, bu yüzden bildirimler açılamadı. Yeniden deneyin.",
+          "failed": "Bu telefon bildirim için kaydedilemedi; internet bağlantınızı denetleyip yeniden deneyin.",
+          "channelName": "Mağaza bildirimleri",
+          "channelDescription": "Siparişler, stok ve mağazanızdaki diğer olaylar için uyarılar."
+        }
+      },
       "templates": {
         "title": "Ekibe giden iletiler",
         "description": "Ekibinize giden uyarıların nasıl göründüğü. Örnek değerlerle, mağazanızın adı, logosu ve rengiyle gösterilir; hiçbir şey gönderilmez.",
@@ -4340,7 +4413,7 @@
     "description": "Mağazanızdaki ürünler, fiyatları ve stokları",
     "add": "Ürün ekle",
     "views": "Ürün görünümleri",
-    "search": "Ürün adı ya da stok kodu ile ara",
+    "search": "Ürün adı, stok kodu ya da barkod ile ara",
     "empty": "Henüz ürün eklemediniz. İlk ürününüz birkaç adımda hazır.",
     "noMatch": "Aramanızla eşleşen ürün yok.",
     "inStock_one": "{{formatted}} adet",
@@ -5697,7 +5770,17 @@
       "statusOf": "{{title}} durumu",
       "inVariants": "Varyantlarda düzenle",
       "untracked": "Takip yok",
-      "untrackedHint": "Stok sayılmıyor: bu ürün her zaman satılır."
+      "untrackedHint": "Stok sayılmıyor: bu ürün her zaman satılır.",
+      "price": "Fiyat",
+      "stock": "Stok",
+      "published": "Yayında",
+      "publishedOn": "Vitrinde görünür ve satılır.",
+      "publishedOff": "Taslak: vitrinde görünmez.",
+      "noLocation": "Mağazanın stok konumu seçilmemiş; stok ürün sayfasından düzenlenir.",
+      "variants": "Varyantlar",
+      "openDetail": "Ürünün tüm ayrıntıları",
+      "previous": "Önceki ürün",
+      "next": "Sonraki ürün"
     },
     "duplicate": {
       "action": "Kopyala",
@@ -6064,6 +6147,7 @@
       "capture": "Ödemeyi tahsil et",
       "cancel": "Siparişi iptal et",
       "more": "Diğer işlemler",
+      "moreShort": "Diğer",
       "refund": "Para iadesi",
       "chargeback": "Ters ibraz kaydı aç",
       "edit": "Siparişi düzenle"
@@ -6080,6 +6164,9 @@
       "carrier": "Kargo firması",
       "trackingNumber": "Takip numarası",
       "trackingUrl": "Takip bağlantısı (https://…)",
+      "carrierExample": "Yurtiçi Kargo",
+      "trackingNumberExample": "1234567890",
+      "trackingUrlExample": "kargotakip.ornek.com/1234567890",
       "trackingInvalid": "Firma adını ve 4–40 harf/rakamlık takip numarasını yazın.",
       "trackingUrlInvalid": "Takip bağlantısı bir web adresi olmalı (kargotakip.ornek.com/…).",
       "packedParcel": "Paketlenmiş koli",
@@ -6948,6 +7035,7 @@
       "nothingToPick": "Seçilen siparişlerde kargoya girecek ürün yok.",
       "withNotes": "Ekip notlarını ekle",
       "close": "Kapat",
+      "back": "Panele dön",
       "print": "Yazdır",
       "noOrders": "Yazdırılacak sipariş seçilmedi.",
       "barcodeOf": "#{{number}} sipariş barkodu",
@@ -7135,6 +7223,11 @@
       "lastOrder": "Son sipariş",
       "city": "Şehir"
     },
+    "rowFacts": {
+      "orders_one": "{{formatted}} sipariş · son {{date}}",
+      "orders_other": "{{formatted}} sipariş · son {{date}}",
+      "none": "Henüz sipariş yok"
+    },
     "empty": "Henüz müşteri yok. İlk sipariş ya da üyelikle burada görünür.",
     "noMatch": "Aramanızla eşleşen müşteri yok.",
     "billing": {
@@ -7254,7 +7347,9 @@
         "status": "Durum",
         "message": "Mesaj",
         "previous": "Önceki mesaj",
-        "next": "Sonraki mesaj"
+        "next": "Sonraki mesaj",
+        "replyByEmail": "E-postayla yanıtla",
+        "call": "Ara"
       },
       "orders": {
         "0-100": "0–100",
@@ -7814,7 +7909,7 @@
       "low": "Azalan",
       "out": "Tükenen"
     },
-    "search": "Ürün adı ya da stok kodu ile ara",
+    "search": "Ürün adı, stok kodu ya da barkod ile ara",
     "columns": {
       "item": "Ürün",
       "available": "Satılabilir",
@@ -7838,6 +7933,11 @@
     "note": "\"Rafta\" mağazanın varsayılan depo adresindeki adettir; satılabilir stok tüm depolardan siparişe ayrılanlar düşülerek hesaplanır.",
     "noLocation": "Mağazanın varsayılan deposu yok; stok girmek için bir depo gerekli.",
     "addLocation": "Depo ekle",
+    "quick": {
+      "title": "Stoku düzenle",
+      "shelfHint": "Mağazanın varsayılan deposundaki adet. Kaydedince hemen geçerli olur.",
+      "openProduct": "Ürünün sayfasını aç"
+    },
     "history": {
       "open": "{{name}} stok geçmişi",
       "title": "Stok geçmişi",
@@ -9847,6 +9947,16 @@
     "newOrder": {
       "title": "Yeni sipariş #{{number}}",
       "description": "{{total}}"
+    },
+    "orderCanceled": {
+      "title": "Sipariş iptal edildi: #{{number}}",
+      "total": "{{total}} tutarında.",
+      "description": "Kargolamayın; ödeme alındıysa iadesini kontrol edin."
+    },
+    "returnRequested": {
+      "return": "Yeni iade talebi: #{{number}}",
+      "exchange": "Yeni değişim talebi: #{{number}}",
+      "description": "Siparişler › İadeler'de inceleyip onaylayın ya da reddedin."
     },
     "bankTransfer": {
       "title": "Havale bekleniyor: #{{number}}",
@@ -18902,5 +19012,45 @@
   "signInLockout": {
     "message_one": "Çok fazla hatalı deneme. {{count}} dakika sonra yeniden deneyin.",
     "message_other": "Çok fazla hatalı deneme. {{count}} dakika sonra yeniden deneyin."
+  },
+  "native": {
+    "scan": {
+      "button": "Barkod tara",
+      "permission": "Kamera izni yok. Barkod taramak için Ayarlar'dan Quant Ticaret Panel'e kamera izni verin.",
+      "openSettings": "Ayarları aç",
+      "installing": "Barkod tarayıcı bu cihaza ilk kez kuruluyor. Birkaç saniye sonra yeniden deneyin.",
+      "failed": "Barkod okunamadı. Yeniden deneyin ya da kodu elle yazın.",
+      "cancel": "Vazgeç",
+      "torch": "Fener",
+      "hint": "Barkodu çerçevenin içine getirin."
+    },
+    "lock": {
+      "title": "Uygulama kilidi",
+      "description": "Uygulamaya ara verip döndüğünüzde panel kilitlenir ve {{method}} ile açılır; cihaz şifresi de geçer. Ayar yalnız bu cihazda geçerlidir.",
+      "switch": "Uygulama kilidi ({{method}})",
+      "after": "Ne zaman kilitlensin",
+      "immediately": "Her ayrılışta",
+      "afterMinutes_one": "{{count}} dakika ara verince",
+      "afterMinutes_other": "{{count}} dakika ara verince",
+      "methods": {
+        "faceId": "Face ID",
+        "touchId": "Touch ID",
+        "fingerprint": "parmak izi",
+        "face": "yüz tanıma",
+        "iris": "iris tanıma",
+        "none": "cihaz şifresi"
+      },
+      "enableReason": "Uygulama kilidini açmak için kimliğinizi doğrulayın",
+      "unlockReason": "Paneli açmak için kimliğinizi doğrulayın",
+      "cancel": "Vazgeç",
+      "lockedTitle": "Panel kilitli",
+      "lockedHint": "Devam etmek için kimliğinizi doğrulayın.",
+      "unlock": "Kilidi aç",
+      "failed": "Kimliğiniz doğrulanamadı. Yeniden deneyin.",
+      "unavailable": "Bu cihazda Face ID, parmak izi ya da cihaz şifresi kurulu değil; uygulama kilidi açılamaz.",
+      "turnedOff": "Cihazda kilit kalmadığı için uygulama kilidi kapatıldı.",
+      "saved": "Uygulama kilidi ayarı kaydedildi.",
+      "saveFailed": "Uygulama kilidi ayarı kaydedilemedi. Yeniden deneyin."
+    }
   }
 }
