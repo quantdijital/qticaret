@@ -18,6 +18,8 @@ export interface MyPushDevices {
   enabled: boolean
   /** The server's public key a browser subscribes with; null while push is off. */
   public_key: string | null
+  /** Whether the store app's push works on this server (its FCM account is set, adr/0094 §9). */
+  fcm_enabled: boolean
   /** The alert groups the member's role sees: what a device may get. */
   groups: AlertGroup[]
   devices: PushDevice[]
@@ -44,6 +46,18 @@ export const myPushDevicesQuery = () =>
 
 /** This browser's subscription saved for the caller (again: renewed, its groups kept). */
 export const registerPushDevice = (body: { subscription: PushSubscriptionBody; label: string }) =>
+  sdk.client.fetch<{ device: PushDevice }>(BASE, { method: "POST", body })
+
+/** The store app's FCM registration token and its phone (adr/0094 §9). */
+export interface AppPushDeviceBody {
+  kind: "fcm"
+  token: string
+  platform: "ios" | "android"
+  label: string
+}
+
+/** This phone's FCM token saved for the caller (again: renewed, its groups kept). */
+export const registerAppPushDevice = (body: AppPushDeviceBody) =>
   sdk.client.fetch<{ device: PushDevice }>(BASE, { method: "POST", body })
 
 export function useRegisterPushDevice() {

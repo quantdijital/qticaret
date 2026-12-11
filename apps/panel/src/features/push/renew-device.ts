@@ -2,7 +2,10 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useEffect } from "react"
 import { useCurrentUser } from "@/features/auth/api/me"
 import { useStaff } from "@/features/auth/api/staff"
+import { isNativeApp } from "@/features/native/platform"
 import { PUSH_DEVICES_KEY, registerPushDevice } from "./api"
+import { refreshAppToken, renewAppDevice } from "./app-push"
+import { listenAppToken } from "./app-push-listeners"
 import {
   currentSubscription,
   notificationPermission,
@@ -52,7 +55,11 @@ export async function renewThisDevice(userId: string): Promise<boolean> {
 // Once a page load per member: a later sign-in on the same tab renews for them
 const renewed = new Set<string>()
 
-/** Renews this device once the signed-in member is known; from the panel's shell. */
+/**
+ * Renews this device once the signed-in member is known; from the panel's
+ * shell. In the store app: this phone's FCM token (app-push.ts), and again
+ * whenever FCM hands out a new one.
+ */
 export function useRenewPushDevice() {
   const client = useQueryClient()
   const userId = useCurrentUser()?.id
@@ -64,7 +71,8 @@ export function useRenewPushDevice() {
       return
     }
     renewed.add(userId)
-    renewThisDevice(userId)
+    const renew = isNativeApp() ? renewAppDevice(userId) : renewThisDevice(userId)
+    renew
       .then((saved) => {
         if (saved) {
           void client.invalidateQueries({ queryKey: PUSH_DEVICES_KEY })
@@ -73,5 +81,21 @@ export function useRenewPushDevice() {
       .catch(() => {
         // Push off here, or the session went: the setting offers it again
       })
+  }, [client, member, userId])
+  useEffect(() => {
+    if (!userId || !member || !isNativeApp()) {
+      return
+    }
+    return listenAppToken((token) => {
+      refreshAppToken(userId, token)
+        .then((saved) => {
+          if (saved) {
+            void client.invalidateQueries({ queryKey: PUSH_DEVICES_KEY })
+          }
+        })
+        .catch(() => {
+          // Refused or offline: the next opening renews it
+        })
+    })
   }, [client, member, userId])
 }
