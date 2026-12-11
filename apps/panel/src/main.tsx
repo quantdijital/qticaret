@@ -13,7 +13,7 @@ import { refreshStandingAfter } from "./features/auth/api/staff"
 import type { CurrentUser } from "./features/auth/api/me"
 import { registerPanelWorker } from "./features/push/browser"
 import { followTopSurface } from "./features/native/system-bars"
-import { createShopChannel } from "./features/push/app-push-display"
+import { startAppPush } from "./features/push/app-push-start"
 import { captureInstallPrompt } from "./features/push/install-prompt"
 import { stringifySearch } from "./lib/search-params"
 import { routeTree } from "./routeTree.gen"
@@ -25,8 +25,8 @@ trackInputMode()
 captureInstallPrompt()
 // In the store app: the status bar's icons follow the surface beneath them
 followTopSurface()
-// In the store app on Android: the shop's notification channel, before any push lands
-void createShopChannel()
+// In the store app: the shop's Android channel before any push lands, and a left token dropped
+startAppPush()
 // Staff push's service worker: push and notification taps only, no cache (public/sw.js)
 if (import.meta.env.PROD) {
   void registerPanelWorker()
