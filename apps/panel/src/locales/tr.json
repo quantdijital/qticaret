@@ -70,6 +70,7 @@
     "orders": "Siparişler",
     "customers": "Müşteriler",
     "wholesale": "Toptancılar",
+    "extensions": "Eklentiler",
     "settings": "Ayarlar",
     "account": "Hesap",
     "logout": "Çıkış yap",
@@ -19081,6 +19082,374 @@
     "overview": {
       "title": "Özet",
       "account": "Hesabım"
+    }
+  },
+  "extensions": {
+    "title": "Eklentiler",
+    "summary": {
+      "on": "{{count}} eklenti açık",
+      "attention": "{{count}} eklentide eksik var"
+    },
+    "package": {
+      "name": "{{name}} paketi",
+      "outside": "{{count}} eklenti paketinizde yok",
+      "see": "Paketleri gör",
+      "support": "Paket için destek"
+    },
+    "search": "Ara, ör. kargo ya da taksit",
+    "all": "Tümü",
+    "categoriesLabel": "Bölümler",
+    "categories": {
+      "payments": "Ödeme",
+      "shipping": "Kargo",
+      "invoicing": "Fatura",
+      "marketplaces": "Pazaryeri",
+      "marketing": "Pazarlama",
+      "messaging": "İletişim",
+      "ai": "Yapay zekâ",
+      "catalog": "Katalog",
+      "migration": "Taşıma"
+    },
+    "categoryCount": "{{on}} / {{total}} açık",
+    "connected": {
+      "title": "Bağlı hizmetler",
+      "count": "{{count}} bağlı"
+    },
+    "attentionLabel": "Sizi bekleyenler",
+    "noMatch": "“{{search}}” ile eşleşen eklenti yok",
+    "controls": {
+      "connect": "Bağla",
+      "complete": "Tamamla",
+      "manage": "Yönet",
+      "upgrade": "Yükselt",
+      "start": "Başlat"
+    },
+    "ownerTag": "sahip",
+    "lock": {
+      "platform": "Platform açınca kullanılır",
+      "owner_only": "Yalnız mağaza sahibi değiştirir"
+    },
+    "requires": "Önce {{name}} açılmalı",
+    "requiresCard": "Bir kart sağlayıcısı bağlanınca çalışır",
+    "notInPackage": "Paketinizde yok",
+    "toggled": {
+      "on": "{{name}} açıldı",
+      "off": "{{name}} kapatıldı"
+    },
+    "live": {
+      "on": "Açık",
+      "off": "Kapalı",
+      "connected": "Bağlı",
+      "notConnected": "Bağlı değil",
+      "testMode": "Test modunda",
+      "sender": "Gönderici adı {{name}}",
+      "platformMail": "Platform sunucusundan gidiyor",
+      "barcodes": "{{count}} barkod kaldı",
+      "googleSync": "Son gönderimde {{count}} ürün",
+      "accountMissing": "Satıcı hesabı bağlanmadı",
+      "installments": "En çok {{count}} taksit",
+      "installmentsAll": "Sağlayıcının sunduğu kadar taksit",
+      "noAccount": "Banka hesabı girilmedi",
+      "bank": "{{bank}} · {{hours}} saat süre",
+      "currency": "{{code}} ile satış açık",
+      "legalPending": "Yasal ön koşullar bekleniyor",
+      "feeds": "{{targets}} kanal · {{count}} ürün",
+      "sent30": "Son 30 günde {{count}} e-posta",
+      "someOf": "{{total}} otomasyondan {{on}} tanesi açık",
+      "tokenMissing": "Bağlantı şifresi gerekli",
+      "lastPull": "Son çekme {{when}}",
+      "loading": "Okunuyor"
+    },
+    "attention": {
+      "rejected": "Sağlayıcı kayıtlı bilgileri reddetti",
+      "unreadable": "Kayıtlı bilgiler okunamıyor",
+      "unverified": "Hesap doğrulanmadı",
+      "search_console_not_granted": "Search Console izni verilmedi",
+      "search_console_no_site": "Search Console'da site seçilmedi",
+      "merchant_not_chosen": "Merchant Center hesabı seçilmedi",
+      "merchant_sync_failed": "Son ürün gönderiminde hata var",
+      "no_storefront": "Mağaza adresi tanımlı değil",
+      "pttLow": "Barkod aralığında {{count}} numara kaldı",
+      "accountMissing": "Satıcı hesabı bağlanmadı",
+      "tokenMissing": "Bağlantı şifresi oluşturulmadı",
+      "parasutBroken": "Paraşüt bağlantısı koptu"
+    },
+    "actions": {
+      "fixAccount": "Hesabı güncelle",
+      "addRange": "Aralık ekle",
+      "connectAccount": "Hesabı bağla",
+      "finish": "Tamamla"
+    },
+    "states": {
+      "connected": "Bağlı",
+      "unverified": "Doğrulanmadı",
+      "rejected": "Reddedildi",
+      "unreadable": "Okunamıyor"
+    },
+    "mode": {
+      "test": "Test",
+      "live": "Canlı"
+    },
+    "facts": {
+      "state": "Durum",
+      "mode": "Ortam",
+      "verified": "Doğrulandı",
+      "updated": "Son değişiklik",
+      "barcodes": "Kalan barkod",
+      "sent": "Gönderilen ürün",
+      "failed": "Hatalı",
+      "lastSync": "Son gönderim",
+      "targets": "Kanal",
+      "items": "Ürün",
+      "built": "Son hazırlama",
+      "sent30": "Son 30 gün",
+      "running": "Açık otomasyon",
+      "lastPull": "Son çekme",
+      "orders": "Çekilen sipariş",
+      "who": "Kim değiştirir",
+      "owner": "Mağaza sahibi",
+      "staff": "Ayar yetkisi olanlar",
+      "package": "Paket",
+      "inPackage": "Paketinizde",
+      "fields": {
+        "merchant_id": "Mağaza No",
+        "customer_code": "Müşteri kodu",
+        "customer_id": "Müşteri No",
+        "msgheader": "Gönderici adı",
+        "pixel_id": "Piksel No",
+        "measurement_id": "Ölçüm No",
+        "host": "Sunucu",
+        "email": "Google hesabı",
+        "site": "Search Console sitesi",
+        "bank": "Banka",
+        "holder": "Hesap sahibi",
+        "company": "Şirket No"
+      }
+    },
+    "sheet": {
+      "tabs": {
+        "general": "Genel",
+        "connection": "Bağlantı",
+        "errors": "Hatalar"
+      },
+      "related": "İlgili ayarlar",
+      "history": "Son işlemler",
+      "auditLink": "Denetim kaydı",
+      "noErrors": "Kayıtlı hata yok",
+      "openSettings": "Ayarlarda aç",
+      "accountSettings": "Hesap ayarlarını aç",
+      "test": "Test et",
+      "historyActions": {
+        "saved": "Hesap kaydedildi",
+        "removed": "Bağlantı kaldırıldı",
+        "checked": "Bağlantı test edildi",
+        "turnedOn": "Açıldı",
+        "turnedOff": "Kapatıldı",
+        "changed": "Ayarlar değiştirildi",
+        "refused": "{{action}} (reddedildi)"
+      }
+    },
+    "items": {
+      "paytr": {
+        "name": "PayTR",
+        "text": "Kartla ödeme, 3D Secure ve taksit"
+      },
+      "iyzico": {
+        "name": "iyzico",
+        "text": "Kartla ödeme, ikinci sağlayıcı olarak da"
+      },
+      "installments": {
+        "name": "Taksit",
+        "text": "Kart ödemesinde taksit seçenekleri"
+      },
+      "bank_transfer": {
+        "name": "Havale / EFT",
+        "text": "Banka hesabınıza ödeme, gelince onay"
+      },
+      "cash_on_delivery": {
+        "name": "Kapıda ödeme",
+        "text": "Teslimatta kuryeye ödeme"
+      },
+      "payment_links": {
+        "name": "Ödeme bağlantısı",
+        "text": "Siparişi siz hazırlayın, müşteri bağlantıyla ödesin"
+      },
+      "international": {
+        "name": "Yurt dışı satış",
+        "text": "Döviz fiyatı ve İngilizce vitrin"
+      },
+      "aras": {
+        "name": "Aras Kargo",
+        "text": "Gönderi, etiket ve takip"
+      },
+      "yurtici": {
+        "name": "Yurtiçi Kargo",
+        "text": "Gönderi, etiket ve takip"
+      },
+      "ptt": {
+        "name": "PTT Kargo",
+        "text": "Gönderi ve takip, barkod aralığıyla"
+      },
+      "surat": {
+        "name": "Sürat Kargo",
+        "text": "Gönderi, etiket ve takip"
+      },
+      "dhlecommerce": {
+        "name": "DHL eCommerce",
+        "text": "Eski MNG Kargo"
+      },
+      "birfatura": {
+        "name": "BirFatura",
+        "text": "Siparişleri çeker, e-Arşiv ve e-Fatura keser"
+      },
+      "parasut": {
+        "name": "Paraşüt",
+        "text": "Faturalar Paraşüt'te kesilir"
+      },
+      "accounting_package": {
+        "name": "Mali müşavir paketi",
+        "text": "Aylık satış ve iade dökümü müşavirinize"
+      },
+      "trendyol": {
+        "name": "Trendyol",
+        "text": "Ürün, stok, fiyat ve sipariş eşitleme"
+      },
+      "n11": {
+        "name": "n11",
+        "text": "Ürün, stok, fiyat ve sipariş eşitleme"
+      },
+      "google": {
+        "name": "Google",
+        "text": "Merchant Center ve Search Console"
+      },
+      "meta": {
+        "name": "Meta pikseli",
+        "text": "Satın alma olayları reklam hesabınıza"
+      },
+      "ga4": {
+        "name": "Google Analytics 4",
+        "text": "Ziyaret ve satın alma olayları"
+      },
+      "product_feeds": {
+        "name": "Ürün feed'leri",
+        "text": "Google, Meta, Cimri ve Akakçe listeleri"
+      },
+      "abandoned_cart": {
+        "name": "Sepet hatırlatma",
+        "text": "Yarım kalan sepete e-posta"
+      },
+      "automations": {
+        "name": "Otomatik e-postalar",
+        "text": "Hoş geldin, yorum isteği, geri kazanma, fiyat düşüşü"
+      },
+      "bulk_messages": {
+        "name": "Toplu e-posta ve SMS",
+        "text": "İzinli müşterilere kampanya"
+      },
+      "popups": {
+        "name": "Pop-up'lar",
+        "text": "Duyuru, kampanya kodu, bülten kaydı"
+      },
+      "gift_cards": {
+        "name": "Hediye kartı",
+        "text": "Hediye kartı ve mağaza kredisi"
+      },
+      "indexnow": {
+        "name": "IndexNow",
+        "text": "Değişen sayfaları Bing ve Yandex'e bildirir"
+      },
+      "netgsm": {
+        "name": "Netgsm",
+        "text": "Sipariş ve kargo SMS'leri"
+      },
+      "smtp": {
+        "name": "Kendi e-posta sunucunuz",
+        "text": "E-postalar kendi SMTP sunucunuzdan"
+      },
+      "mailboxes": {
+        "name": "Kurumsal e-posta",
+        "text": "Alan adınızda e-posta kutuları"
+      },
+      "ai_credits": {
+        "name": "Yapay zekâ kredisi",
+        "text": "Ürün metni, görsel ve SEO önerileri"
+      },
+      "ai_reviews": {
+        "name": "Yorum ve sorular",
+        "text": "Yorum özeti ve yanıt taslağı"
+      },
+      "ai_assistant": {
+        "name": "Panel yardımcısı",
+        "text": "Ne yapmak istediğinizi yazın, ekran açılsın"
+      },
+      "ai_storefront_search": {
+        "name": "Kendi cümlesiyle arama",
+        "text": "Müşteri aradığını cümleyle yazar"
+      },
+      "ai_own_keys": {
+        "name": "Kendi anahtarınız",
+        "text": "DeepSeek, Gemini, Qwen ve diğerleri"
+      },
+      "restricted": {
+        "name": "Yaş sınırlı ürünler",
+        "text": "İşaretli ürünler feed'lere girmez"
+      },
+      "age_verification": {
+        "name": "Yaş doğrulama",
+        "text": "Ödemeden önce yaş beyanı"
+      },
+      "addons": {
+        "name": "Ürün ek seçenekleri",
+        "text": "İsim yazdırma gibi ücretli ekler"
+      },
+      "collections": {
+        "name": "Koleksiyonlar",
+        "text": "Kendi sayfası olan ürün seçkileri"
+      },
+      "product_videos": {
+        "name": "Ürün videoları",
+        "text": "Video ve YouTube bağlantısı"
+      },
+      "publish_gate": {
+        "name": "SEO yayın kapısı",
+        "text": "Kritik eksiği olan ürün yayına çıkmaz"
+      },
+      "preorder": {
+        "name": "Stoksuz satış",
+        "text": "Biten varyant ön siparişle satılır"
+      },
+      "non_physical": {
+        "name": "Dijital ve hizmet ürünleri",
+        "text": "Kargosuz ürünler: e-kitap, kod, kurs"
+      },
+      "booking": {
+        "name": "Tarihli ürünler",
+        "text": "Kontenjanlı atölye, kurs, tur"
+      },
+      "wholesale": {
+        "name": "Toptan satış",
+        "text": "Toptancıya KDV hariç fiyat ve sipariş"
+      },
+      "marketing_sections": {
+        "name": "Tanıtım bölümleri",
+        "text": "Paketler, karşılaştırma tablosu, logo duvarı"
+      },
+      "woocommerce": {
+        "name": "WooCommerce",
+        "text": "Ürün, müşteri ve eski siparişler"
+      },
+      "shopify": {
+        "name": "Shopify",
+        "text": "Ürün, müşteri ve siparişler"
+      },
+      "wordpress": {
+        "name": "WordPress yazıları",
+        "text": "Blog yazıları ve görselleri, dosyayla"
+      },
+      "migration_files": {
+        "name": "Ürün ve müşteri dosyası",
+        "text": "XML feed ya da CSV"
+      }
     }
   }
 }

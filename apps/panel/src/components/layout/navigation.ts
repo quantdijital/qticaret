@@ -1,6 +1,7 @@
 import {
   AppWindow,
   BadgePercent,
+  Blocks,
   ChartColumnBig,
   FileText,
   Files,
@@ -120,10 +121,22 @@ export const NAV_GROUPS: NavGroup[] = [
   },
 ]
 
+/**
+ * The menu's foot, above the signed-in person: Eklentiler (every optional
+ * capability, with how many need the shop) and Ayarlar.
+ */
+export const EXTENSIONS_ITEM: NavItem = fromMap("extensions", Blocks)
+
 export const SETTINGS_ITEM: NavItem = fromMap("settings", Settings)
 
+/** The foot's lines, in order. */
+export const FOOTER_ITEMS: NavItem[] = [EXTENSIONS_ITEM, SETTINGS_ITEM]
+
 /** The menu's own lines, its pages under them left out: the command menu lists these. */
-export const MENU_ITEMS: NavItem[] = [...NAV_GROUPS.flatMap((group) => group.items), SETTINGS_ITEM]
+export const MENU_ITEMS: NavItem[] = [
+  ...NAV_GROUPS.flatMap((group) => group.items),
+  ...FOOTER_ITEMS,
+]
 
 /** Every line of the menu, its pages under an item included. */
 export const NAV_LINKS: NavItem[] = MENU_ITEMS.flatMap((item) => [item, ...(item.children ?? [])])

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest"
-import { ALL_NAV_ITEMS, MENU_ITEMS, NAV_GROUPS, childFor, itemFor, navItem } from "./navigation"
+import {
+  ALL_NAV_ITEMS,
+  FOOTER_ITEMS,
+  MENU_ITEMS,
+  NAV_GROUPS,
+  childFor,
+  itemFor,
+  navItem,
+} from "./navigation"
 
 describe("itemFor: the menu item a page lights", () => {
   it.each(["/customers", "/customers/groups", "/customers/abandoned-carts", "/customers/cus_1"])(
@@ -19,8 +27,23 @@ describe("itemFor: the menu item a page lights", () => {
     expect(itemFor(path)?.key).toBe("wholesale")
   })
 
+  it("lights Eklentiler on its page, Ayarlar on a settings page", () => {
+    expect(itemFor("/extensions")?.key).toBe("extensions")
+    expect(itemFor("/settings/payments")?.key).toBe("settings")
+  })
+
   it("lights none on the alerts page, which belongs to the top bar's bell", () => {
     expect(itemFor("/notifications")).toBeUndefined()
+  })
+})
+
+describe("the menu's foot", () => {
+  it("puts Eklentiler above Ayarlar, for a role that may change settings", () => {
+    expect(FOOTER_ITEMS.map((item) => [item.key, item.to, item.needs])).toEqual([
+      ["extensions", "/extensions", "settings"],
+      ["settings", "/settings", undefined],
+    ])
+    expect(MENU_ITEMS.slice(-2)).toEqual(FOOTER_ITEMS)
   })
 })
 
