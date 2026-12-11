@@ -5,7 +5,10 @@ import { Skeleton } from "@qticaret/admin-ui/ui/skeleton"
 export function ThreadSkeleton() {
   const { t } = useTranslation()
   return (
-    <div aria-busy="true" className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">
+    <div
+      aria-busy="true"
+      className="mx-auto flex w-full max-w-[760px] flex-col gap-8 px-4 py-6 md:px-6"
+    >
       <span className="sr-only">{t("ai.chat.loading")}</span>
       {[0, 1].map((each) => (
         <div key={each} className="flex flex-col gap-6">

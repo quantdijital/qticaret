@@ -9,6 +9,7 @@ import { TableBlockView } from "../blocks/table-block"
 import { placeStyle, replyPlan, stepStyle } from "../blocks/reveal"
 import { NoteSuggestionView } from "../blocks/note-suggestion"
 import { TextBlockView } from "../blocks/text-block"
+import { Message, MessageBubble } from "../elements/message"
 
 /** Screen links, checked at run time: a block from a newer backend may reach here unread. */
 const isScreens = (block: { type: string; screens?: unknown }): block is ScreensBlock =>
@@ -46,7 +47,7 @@ export function BlockView({
     ) : block.type === "note_suggestion" ? (
       <NoteSuggestionView text={block.text} />
     ) : isScreens(block) ? (
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-1.5" data-chat-sources="">
         {block.screens.map((screen) => (
           <ScreenChip key={screen.key} screenKey={screen.key} className="mx-0" />
         ))}
@@ -71,12 +72,12 @@ export function BlockView({
 export function UserBubble({ text }: { text: string }) {
   const { t } = useTranslation()
   return (
-    <div data-chat-user="" className="flex justify-end">
-      <p className="max-w-[85%] rounded-2xl bg-muted px-4 py-2.5 text-[15px] leading-6 break-words whitespace-pre-wrap">
+    <Message from="user" data-chat-user="">
+      <MessageBubble>
         <span className="sr-only">{t("ai.chat.you")}: </span>
         {text}
-      </p>
-    </div>
+      </MessageBubble>
+    </Message>
   )
 }
 

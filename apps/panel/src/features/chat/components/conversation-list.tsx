@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from "@tanstack/react-query"
-import { Loader2, MoreHorizontal, Pencil, SquarePen, Trash2 } from "lucide-react"
+import { Loader2, MoreHorizontal, Pencil, Search, SquarePen, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -62,14 +62,11 @@ function ConversationRow({
         type="button"
         aria-current={open ? "page" : undefined}
         onClick={onOpen}
-        className={cn(
-          "flex min-w-0 flex-1 flex-col rounded-md py-1.5 pr-9 pl-2.5 text-left",
-          FOCUS
-        )}
+        title={formatRelative(conversation.updated_at)}
+        className={cn("flex min-w-0 flex-1 rounded-md py-1.5 pr-9 pl-2.5 text-left", FOCUS)}
       >
-        <span className={cn("truncate text-sm", open && "font-medium")}>{conversation.title}</span>
-        <span className="truncate text-xs text-muted-foreground">
-          {formatRelative(conversation.updated_at)}
+        <span className={cn("truncate text-sm leading-6", open && "font-medium")}>
+          {conversation.title}
         </span>
       </button>
       <DropdownMenu>
@@ -126,22 +123,33 @@ export function ConversationList({ openId, onOpen, onNew, onDeleting }: Conversa
 
   return (
     <nav aria-label={t("ai.chat.list")} className="flex h-full min-h-0 flex-col">
-      <div className="flex shrink-0 flex-col gap-2 p-2">
-        <Button type="button" variant="outline" className="w-full justify-start" onClick={onNew}>
+      <div className="flex shrink-0 flex-col gap-1 p-2">
+        <Button
+          type="button"
+          variant="ghost"
+          className="w-full justify-start px-2.5 font-medium"
+          onClick={onNew}
+        >
           <SquarePen aria-hidden="true" />
           {t("ai.chat.newChat")}
         </Button>
         {conversations.length > 0 ? (
-          <Input
-            type="search"
-            value={search}
-            aria-label={t("ai.chat.search")}
-            placeholder={t("ai.chat.search")}
-            className="h-8"
-            onChange={(event) => {
-              setSearch(event.target.value)
-            }}
-          />
+          <div className="relative">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              type="search"
+              value={search}
+              aria-label={t("ai.chat.search")}
+              placeholder={t("ai.chat.search")}
+              className="h-8 bg-background pl-8"
+              onChange={(event) => {
+                setSearch(event.target.value)
+              }}
+            />
+          </div>
         ) : null}
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 pb-3">
