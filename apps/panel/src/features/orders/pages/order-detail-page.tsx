@@ -20,6 +20,8 @@ import { StageBadge } from "@/features/orders/components/stage-badge"
 import { StockShortBadge } from "@/features/orders/components/stock-short-badge"
 import { OrderActions } from "@/features/orders/detail/order-actions"
 import { OrderDetailCards } from "@/features/orders/detail/order-detail-cards"
+import { OrderMobileSections } from "@/features/orders/detail/mobile/order-mobile"
+import { OrderMobileSummary } from "@/features/orders/detail/mobile/order-mobile-summary"
 import { OrderTabs } from "@/features/orders/detail/order-tabs"
 import { ProgressCard } from "@/features/orders/detail/progress-card"
 import { ReturnsCard } from "@/features/orders/detail/returns-card"
@@ -53,7 +55,8 @@ function buyerOf(order: OrderDetail): string {
 export function OrderDetailPage() {
   const { t } = useTranslation()
   const { id } = route.useParams()
-  // A phone (< 768 px, adr/0094 §8): one column of cards and the actions in a bar at the bottom
+  // A phone (< 768 px, adr/0094 §8, prototype 03): its own head and grouped sections, the next
+  // step in a bar at the bottom
   const phone = useIsMobile()
   const query = useQuery(orderQuery(id))
   const state = useQuery(orderStateQuery(id))
@@ -112,38 +115,15 @@ export function OrderDetailPage() {
   const printSlip = () => {
     openPrint("slip", [order.id])
   }
-  return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title={t("orders.detail.number", { number: order.display_id })}
-        description={[
-          t("orders.detail.placed", { date: formatLongDate(order.created_at) }),
-          buyerOf(order),
-          formatMoney(money.data?.net ?? order.total, order.currency_code),
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-        badge={
-          <>
-            <StageBadge stage={state.data.stage} />
-            <StockShortBadge units={short.reduce((sum, line) => sum + line.short, 0)} />
-            {linkId ? <PaymentLinkChip linkId={linkId} number={linkNumber} /> : null}
-          </>
-        }
-        back={back}
-        action={
-          phone ? undefined : (
-            <>
-              {/* The order's packing slip on A4, in a new tab that prints itself */}
-              <Button variant="outline" onClick={printSlip}>
-                <Printer />
-                {t("orders.print.button")}
-              </Button>
-              <OrderActions {...actions} />
-            </>
-          )
-        }
-      />
+  const shortUnits = short.reduce((sum, line) => sum + line.short, 0)
+  const companions = (
+    <>
+      <StockShortBadge units={shortUnits} />
+      {linkId ? <PaymentLinkChip linkId={linkId} number={linkNumber} /> : null}
+    </>
+  )
+  const alerts = (
+    <>
       <ChargebackAlert orderId={order.id} />
       <StockShortAlert lines={short} />
       {details.data?.bank_transfer?.awaiting && order.status !== "canceled" ? (
@@ -159,6 +139,73 @@ export function OrderDetailPage() {
           <AlertDescription>{t("orders.detail.testPaid")}</AlertDescription>
         </Alert>
       ) : null}
+    </>
+  )
+  const tabs = (
+    <OrderTabs
+      orderId={order.id}
+      currency={order.currency_code}
+      refunds={refunds}
+      hasReturns={hasReturns}
+    />
+  )
+  if (phone) {
+    // A phone (prototype 03): the number in the top bar, the order's head, grouped sections,
+    // the next step in the bar at the screen's foot and the rest behind "…"
+    return (
+      <div className="flex flex-col gap-[22px]">
+        <PageHeader title={t("orders.detail.number", { number: order.display_id })} back={back} />
+        <OrderMobileSummary
+          order={order}
+          stage={state.data.stage}
+          total={money.data?.net ?? order.total}
+          buyer={buyerOf(order)}
+          badges={companions}
+        />
+        {alerts}
+        <ReturnsCard orderId={order.id} />
+        <OrderMobileSections
+          order={order}
+          state={state.data}
+          money={money}
+          hosted={hosted}
+          buyer={buyerOf(order)}
+        />
+        {tabs}
+        <OrderActions placement="bar" onPrint={printSlip} {...actions} />
+      </div>
+    )
+  }
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title={t("orders.detail.number", { number: order.display_id })}
+        description={[
+          t("orders.detail.placed", { date: formatLongDate(order.created_at) }),
+          buyerOf(order),
+          formatMoney(money.data?.net ?? order.total, order.currency_code),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+        badge={
+          <>
+            <StageBadge stage={state.data.stage} />
+            {companions}
+          </>
+        }
+        back={back}
+        action={
+          <>
+            {/* The order's packing slip on A4, in a new tab that prints itself */}
+            <Button variant="outline" onClick={printSlip}>
+              <Printer />
+              {t("orders.print.button")}
+            </Button>
+            <OrderActions {...actions} />
+          </>
+        }
+      />
+      {alerts}
       <ProgressCard order={order} stage={state.data.stage} />
       {/* A request waiting for a decision first, the width of the page */}
       <ReturnsCard orderId={order.id} />
@@ -167,16 +214,9 @@ export function OrderDetailPage() {
         state={state.data}
         money={money}
         hosted={hosted}
-        phone={phone}
+        phone={false}
       />
-      <OrderTabs
-        orderId={order.id}
-        currency={order.currency_code}
-        refunds={refunds}
-        hasReturns={hasReturns}
-      />
-      {/* On a phone the actions stand in a bar at the screen's bottom, in the thumb's reach */}
-      {phone ? <OrderActions placement="bar" onPrint={printSlip} {...actions} /> : null}
+      {tabs}
     </div>
   )
 }
