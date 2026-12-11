@@ -195,6 +195,41 @@ describe("the app path's proof is answered with no less than its start", () => {
   })
 })
 
+describe("the app path is asked its own start whatever stands in for Turnstile (L4, PR #745)", () => {
+  it("asks the app's bits when no keys are set, and that proof passes", async () => {
+    delete process.env["TURNSTILE_SITE_KEY"]
+    delete process.env["TURNSTILE_SECRET_KEY"]
+    jest.spyOn(logger, "error").mockImplementation(() => undefined)
+    resetTurnstile()
+    const gate = requireTurnstile("staff_login")
+    mockBucket = "198.51.100.9"
+    const asked = await run(gate, { origin: APP })
+    const challenge = asked.body.challenge
+    if (!challenge) {
+      throw new Error("no challenge")
+    }
+    expect(asked.status).toBe(428)
+    expect(challenge.bits).toBe(APP_FALLBACK_BITS)
+    const answer = `${challenge.token}.${solveChallenge(challenge.salt, challenge.bits)}`
+    expect((await run(gate, { origin: APP, "x-turnstile-fallback": answer })).status).toBe(0)
+  })
+
+  it("asks the app's bits when Cloudflare cannot answer an app request with a token", async () => {
+    resetTurnstile(
+      createTurnstileClient({
+        sleep: () => Promise.resolve(),
+        transport: () => Promise.reject(new Error("timeout")),
+      })
+    )
+    mockBucket = "198.51.100.10"
+    const asked = await run(requireTurnstile("staff_login"), {
+      origin: APP,
+      "x-turnstile-token": "tok-4",
+    })
+    expect(asked.body.challenge?.bits).toBe(APP_FALLBACK_BITS)
+  })
+})
+
 describe("the fallback's proof is bound to the address it was given to", () => {
   it("passes from the asking address, never from another", async () => {
     resetTurnstile(
