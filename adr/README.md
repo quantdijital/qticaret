@@ -1,6 +1,6 @@
 # ADR listesi ve numara ayırma
 
-Yeni ADR açmadan önce numarasını burada **ayır**: `dev`'i çek, tablonun sonuna bir satır ekle (`Ayrıldı`, adın, tarih), yalnız bu satırla commit et ve hemen `dev`'e push et (CLAUDE.md "Ortak çalışma"). Push çakışırsa `dev`'i yeniden çek: numara alınmışsa sıradakini al. ADR dosyası kendi dalında yazılır; birleşince satırdaki "Ayrıldı" başlıkla değişir. Vazgeçilen numara "Kullanılmadı" olarak kalır, yeniden verilmez.
+Yeni ADR açmadan önce numarasını burada **ayır**: `dev`'e doğrudan commit yok (CLAUDE.md "Ortak çalışma"), numara da kısa ömürlü bir dalla girer. `dev`'i çek, `dev`'den kısa bir dal aç (`<kişi>/adr-<no>`), tablonun sonuna bir satır ekle (`Ayrıldı`, adın, tarih), yalnız bu satırla commit et, push et, PR aç ve `CI` yeşil olunca hemen birleştir (yalnız not değişen PR'da CI iş koşmaz, adr/0081). PR çakışırsa ya da birleşmeden önce aynı numara `dev`'e girdiyse `dev`'i yeniden çek: numara alınmışsa sıradakini al. Numara `dev`'e girmeden ADR dalında o numarayla dosya açma. ADR dosyası kendi dalında yazılır; birleşince satırdaki "Ayrıldı" başlıkla değişir. Vazgeçilen numara "Kullanılmadı" olarak kalır, yeniden verilmez.
 
 Şablon: [0000-sablon.md](0000-sablon.md).
 
