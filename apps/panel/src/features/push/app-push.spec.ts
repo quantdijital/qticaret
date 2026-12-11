@@ -3,6 +3,7 @@ import "@/lib/i18n"
 import { readAppDevice, writeAppDevice } from "./app-device"
 import {
   AppPushError,
+  appPushPermission,
   askAppPushPermission,
   enableAppPush,
   forgetAppDevice,
@@ -29,7 +30,17 @@ vi.mock("@/features/native/platform", () => ({
   isNativeApp: () => env.native,
   nativePlatform: () => env.platform,
 }))
-vi.mock("@capacitor-firebase/messaging", () => ({ FirebaseMessaging: plugin }))
+// As Capacitor's plugin object: every name is a method, `then` too, and one the phone
+// does not have fails without settling what called it (a promise resolved with the
+// plugin would wait for ever)
+vi.mock("@capacitor-firebase/messaging", () => ({
+  FirebaseMessaging: new Proxy(plugin, {
+    get: (target, name: string) =>
+      name in target
+        ? target[name as keyof typeof target]
+        : () => Promise.reject(new Error(`"FirebaseMessaging.${name}()" is not implemented`)),
+  }),
+}))
 vi.mock("@capacitor/preferences", () => ({
   Preferences: {
     get: ({ key }: { key: string }) => Promise.resolve({ value: store.get(key) ?? null }),
@@ -71,6 +82,12 @@ describe("store app push (adr/0094 §9)", () => {
     plugin.getToken.mockResolvedValue({ token: TOKEN })
     plugin.deleteToken.mockResolvedValue(undefined)
     answer()
+  })
+
+  it("reads the permission without ever making the plugin a promise's value", async () => {
+    // Capacitor's plugin answers `then`: awaited as a value, it never settled
+    plugin.checkPermissions.mockResolvedValue({ receive: "prompt" })
+    await expect(appPushPermission()).resolves.toBe("prompt")
   })
 
   it("asks the permission only while never asked", async () => {
