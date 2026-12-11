@@ -25,6 +25,20 @@ describe("the top bar's trail", () => {
     ])
   })
 
+  it("leaves the section's name off a record's title that ends with it", () => {
+    const words: Record<string, string> = { "nav.chat": "Sohbet" }
+    const steps = trailFor(
+      "/chat/conv_01",
+      "Kasım satış özeti · Sohbet",
+      (key) => words[key] ?? key
+    )
+    expect(steps[steps.length - 1]).toEqual({
+      label: "Kasım satış özeti",
+      words: true,
+      to: undefined,
+    })
+  })
+
   it("ends at the section while the record's page has not named it", () => {
     expect(trailFor("/products/prod_01", undefined)).toEqual([
       { label: "nav.groups.catalog", group: true },
