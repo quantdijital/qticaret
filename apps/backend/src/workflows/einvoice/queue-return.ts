@@ -1,5 +1,5 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { errorSummary, logger } from "../../lib/logging"
 import { notificationText } from "../../lib/notifications/messages"
 import { EINVOICE_MODULE } from "../../modules/einvoice"
@@ -9,6 +9,7 @@ import type ReturnRequestsModuleService from "../../modules/return-requests/serv
 import { invoiceTotalsOf } from "./draft-source"
 import { EXCHANGE_CAME_BACK, saleReturned } from "./queue-exchange"
 import { returnedOf } from "./return-source"
+import { createFeedAlerts } from "../../lib/notifications/feed-alerts"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -27,25 +28,19 @@ async function alertDocumentDue(
     filters: { id: orderId },
   })
   const order = String((data[0] as { display_id?: number } | undefined)?.display_id ?? "")
-  await container
-    .resolve(Modules.NOTIFICATION)
-    .createNotifications({
-      to: "",
-      channel: "feed",
-      template: "admin-ui",
-      trigger_type: `einvoice.${document}_due`,
-      resource_id: invoiceId,
-      data: {
-        kind: "einvoice_return_document",
-        document,
-        order_id: orderId,
-        display_id: order,
-        ...notificationText(`einvoice.${document}_due`, { order }),
-      },
-    })
-    .catch((error: unknown) => {
-      logger.warn({ event: "einvoice.alert_failed", err: errorSummary(error) })
-    })
+  await createFeedAlerts(container, {
+    trigger_type: `einvoice.${document}_due`,
+    resource_id: invoiceId,
+    data: {
+      kind: "einvoice_return_document",
+      document,
+      order_id: orderId,
+      display_id: order,
+      ...notificationText(`einvoice.${document}_due`, { order }),
+    },
+  }).catch((error: unknown) => {
+    logger.warn({ event: "einvoice.alert_failed", err: errorSummary(error) })
+  })
 }
 
 /**

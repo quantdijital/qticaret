@@ -1,8 +1,9 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { notificationText } from "../../lib/notifications/messages"
 import { shortLinesText, stockShortOf } from "../../lib/stock"
 import { alertStaff } from "../messaging/staff"
+import { createFeedAlerts } from "../../lib/notifications/feed-alerts"
 
 /**
  * Tells the shop of a paid order placed short of stock (adr/0026 Ek
@@ -27,10 +28,7 @@ export async function alertStockShort(
     return false
   }
   const number = String(order.display_id)
-  await container.resolve(Modules.NOTIFICATION).createNotifications({
-    to: "",
-    channel: "feed",
-    template: "admin-ui",
+  await createFeedAlerts(container, {
     trigger_type: "orders.stock_short",
     resource_id: order.id,
     resource_type: "order",

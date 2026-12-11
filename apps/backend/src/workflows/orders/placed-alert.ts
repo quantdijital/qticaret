@@ -6,6 +6,7 @@ import { WHOLESALE_ORDER_TRIGGER } from "../../lib/notifications/feed"
 import { notificationText } from "../../lib/notifications/messages"
 import { BANK_TRANSFER_PAYMENT_PROVIDER_ID } from "../../lib/payments/checkout"
 import { linkIdOfCart } from "../payment-links/cart-guard"
+import { createFeedAlerts } from "../../lib/notifications/feed-alerts"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -115,10 +116,7 @@ export async function alertPlacedOrder(
     currency: (order.currency_code ?? "try").toUpperCase(),
   }).format(fromMedusaAmount(order.total, { allowRounding: true }) / 100)
   const trigger = TRIGGERS[kind]
-  await notifications.createNotifications({
-    to: "",
-    channel: "feed",
-    template: "admin-ui",
+  await createFeedAlerts(container, {
     trigger_type: trigger,
     resource_id: order.id,
     resource_type: "order",

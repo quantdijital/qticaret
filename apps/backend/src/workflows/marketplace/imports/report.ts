@@ -1,5 +1,4 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { Modules } from "@medusajs/framework/utils"
 import { errorSummary, logger } from "../../../lib/logging"
 import type { IssueCode } from "../../../lib/marketplaces/issues"
 import { DEFAULT_MARKET } from "../../../lib/marketplaces/types"
@@ -8,6 +7,7 @@ import { notificationText } from "../../../lib/notifications/messages"
 import type { IssueInput } from "../../../modules/marketplace/sql-core"
 import { CHANNEL_NAMES, reportIssues } from "../issues"
 import { marketplaceOf } from "../listings-context"
+import { createFeedAlerts } from "../../../lib/notifications/feed-alerts"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -94,10 +94,7 @@ export async function reportRun(
       await reportIssues(container, channel, issues.slice(start, start + CHUNK), at)
     }
     const counts = await marketplace.importCounts(runId)
-    await container.resolve(Modules.NOTIFICATION).createNotifications({
-      to: "",
-      channel: "feed",
-      template: "admin-ui",
+    await createFeedAlerts(container, {
       trigger_type: "marketplaces.import_finished",
       resource_id: runId,
       resource_type: "marketplace_import_run",

@@ -1,5 +1,4 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { Modules } from "@medusajs/framework/utils"
 import { sharedRateLimitStore } from "../../api/http/rate-limit"
 import { logger } from "../../lib/logging"
 import { OPEN_TEMPLATES, emailAllowance } from "../../lib/messaging/email/quota"
@@ -9,6 +8,7 @@ import { notificationText } from "../../lib/notifications/messages"
 import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
 import type PlatformSettingsModuleService from "../../modules/platform-settings/service"
 import type { NotificationSettings } from "../../modules/platform-settings/sections"
+import { createFeedAlerts } from "../../lib/notifications/feed-alerts"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -21,10 +21,7 @@ async function warnStaff(
 ) {
   const day = new Date().toISOString().slice(0, 10)
   const kind = `${channel}_daily_limit`
-  await container.resolve(Modules.NOTIFICATION).createNotifications({
-    to: "",
-    channel: "feed",
-    template: "admin-ui",
+  await createFeedAlerts(container, {
     trigger_type: `messaging.${kind}`,
     resource_id: day,
     idempotency_key: `messaging.${kind}:${budget}:${day}`,

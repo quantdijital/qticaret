@@ -1,7 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { Modules } from "@medusajs/framework/utils"
 import { notificationText } from "../notifications/messages"
 import { orderNumberOf, orderRefText } from "../notifications/order-number"
+import { createFeedAlerts } from "../notifications/feed-alerts"
 
 const PROVIDER_NAMES: Readonly<Record<string, string>> = { paytr: "PayTR", iyzico: "iyzico" }
 
@@ -34,10 +34,7 @@ export async function alertRecovery(
   const provider = PROVIDER_NAMES[recovery.provider] ?? recovery.provider
   // The order is named by its number, never its id
   const orderNumber = await orderNumberOf(container, recovery.order_id)
-  await container.resolve(Modules.NOTIFICATION).createNotifications({
-    to: "",
-    channel: "feed",
-    template: "admin-ui",
+  await createFeedAlerts(container, {
     trigger_type: `payments.${alert}`,
     resource_id: recovery.id,
     data: {
