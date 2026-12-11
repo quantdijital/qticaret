@@ -25,6 +25,11 @@ export interface NavItem {
    * menu's icon. They hold the item's gate besides their own.
    */
   children?: NavItem[]
+  /**
+   * From a sister page, its link keeps the address's search: a report keeps
+   * its period, as the reports' tabs did.
+   */
+  keepSearch?: true
 }
 
 /** The map's screen `key` as a menu line with its icon. */
@@ -52,7 +57,7 @@ export function page(
   to: string,
   label: string,
   icon: LucideIcon,
-  gate: Pick<NavItem, "needs"> = {}
+  extra: Pick<NavItem, "needs" | "keepSearch"> = {}
 ): NavItem {
-  return { key, to, label, icon, ...gate }
+  return { key, to, label, icon, ...extra }
 }

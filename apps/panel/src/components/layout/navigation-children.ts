@@ -28,6 +28,7 @@ import {
   UsersRound,
   Warehouse,
 } from "lucide-react"
+import type { LucideIcon } from "lucide-react"
 import { fromMap, page } from "./nav-item"
 import type { NavItem } from "./nav-item"
 
@@ -37,18 +38,25 @@ import type { NavItem } from "./nav-item"
  * item's own list comes first, so the folded menu's card holds it too.
  */
 
+// A report's link keeps the chosen period while moving between reports
+const KEEP = { keepSearch: true } as const
+
+function report(key: string, icon: LucideIcon): NavItem {
+  return { ...fromMap(key, icon), ...KEEP }
+}
+
 /** Reports: each kind (reports-layout.tsx REPORT_TABS). */
 export const REPORTS_CHILDREN: NavItem[] = [
-  page("reports.summary", "/reports", "reports.tabs.summary", ChartPie),
-  fromMap("reports.products", Package),
-  fromMap("reports.categories", FolderTree),
-  fromMap("reports.brands", Tag),
-  page("reports.customers", "/reports/customers", "reports.tabs.customers", UsersRound),
-  fromMap("reports.marketing", Megaphone),
-  fromMap("reports.daily", CalendarDays),
-  fromMap("reports.finance", Landmark),
-  fromMap("reports.stock", Warehouse),
-  fromMap("reports.search", Search),
+  page("reports.summary", "/reports", "reports.tabs.summary", ChartPie, KEEP),
+  report("reports.products", Package),
+  report("reports.categories", FolderTree),
+  report("reports.brands", Tag),
+  page("reports.customers", "/reports/customers", "reports.tabs.customers", UsersRound, KEEP),
+  report("reports.marketing", Megaphone),
+  report("reports.daily", CalendarDays),
+  report("reports.finance", Landmark),
+  report("reports.stock", Warehouse),
+  report("reports.search", Search),
 ]
 
 /** Orders: the list, the payment links (adr/0051) and the queues waiting on someone (docs/06 §4). */
