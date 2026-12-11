@@ -45,8 +45,10 @@ export interface StaffTurnstile {
 /**
  * A sign-in page's Turnstile widget (adr/0044 Ek 2026-11-24): the panel's
  * gates (`staff_login`, `staff_password_reset`) want a token with every
- * request. The script loads when the person first touches the form, not
- * with the page; the box shows only when Cloudflare wants an interaction.
+ * request. A form that holds the widget's room (the sign-in pages, the
+ * owner 2026-12-11) draws it with the page and shows it always, full
+ * width; a second widget on the same form loads at the first touch and
+ * shows only when Cloudflare wants an interaction.
  */
 export function useStaffTurnstile(
   action: Extract<TurnstileGate, "staff_login" | "staff_register" | "staff_password_reset">,
@@ -106,6 +108,8 @@ export function useStaffTurnstile(
           action,
           language,
           theme: "auto",
+          // A form that holds the widget's room shows it there; a second one only when it wants a click
+          appearance: reserve ? "always" : "interaction-only",
           onInteractive: setInteractive,
         })
         return widget.current
@@ -117,7 +121,7 @@ export function useStaffTurnstile(
       starting.current = started
       return started
     },
-    [action, language]
+    [action, language, reserve]
   )
 
   const gate = useMemo<StaffGate>(
@@ -144,6 +148,15 @@ export function useStaffTurnstile(
     }
   }, [siteKey, start])
 
+  // A held room is filled at once: the widget is drawn and checks while the form is typed in, so
+  // the room is never empty. Only once the slot is on the page (the app's build draws none).
+  const reserved = reserve && (config.isPending || siteKey !== null)
+  useEffect(() => {
+    if (reserve && siteKey && container.current.element) {
+      warm()
+    }
+  }, [reserve, siteKey, warm])
+
   // The widget's room, held from the page's first paint while the shop uses Turnstile (its site
   // key asked, or given), so neither its appearance nor its going moves the form; it sits above the
   // send button, the full width of the form. The widget measures that width when it is drawn and
@@ -151,7 +164,6 @@ export function useStaffTurnstile(
   // The height is the flexible box's 65 px (`compact` grows it), whatever state Cloudflare's box
   // is in (loading, error, expired). A second widget on the same form (`reserve: false`) is drawn
   // out of the flow, still at the form's width, and takes room only while it wants an interaction.
-  const reserved = reserve && (config.isPending || siteKey !== null)
   const slot =
     reserved || active ? (
       <div

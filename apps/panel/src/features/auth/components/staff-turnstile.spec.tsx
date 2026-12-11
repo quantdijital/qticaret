@@ -82,10 +82,14 @@ describe("useStaffTurnstile's slot", () => {
     expect(room).toHaveClass("min-h-[65px]", "w-full", "[&_iframe]:max-w-full")
     const before = slot?.className
 
-    await userEvent.click(screen.getByRole("button", { name: "start" }))
+    // Drawn with the page, untouched, and always shown: the room is never empty
     await waitFor(() => {
       expect(drawn).toHaveLength(1)
     })
+    expect(drawn[0]).toMatchObject({ appearance: "always", execution: "execute" })
+    expect(window.turnstile?.execute).toHaveBeenCalledTimes(1)
+    await userEvent.click(screen.getByRole("button", { name: "start" }))
+    expect(drawn).toHaveLength(1)
     interact(drawn, "before-interactive-callback")
     expect(slot).toHaveAttribute("data-interactive")
     expect(slot?.className).toBe(before)
@@ -119,6 +123,7 @@ describe("useStaffTurnstile's slot", () => {
     await waitFor(() => {
       expect(drawn).toHaveLength(1)
     })
+    expect(drawn[0]).toMatchObject({ appearance: "interaction-only" })
     const slot = slotOf(box())
     expect(slot).toHaveClass("absolute", "inset-x-0", "h-0", "overflow-hidden")
     expect(slot).not.toHaveClass("size-0")

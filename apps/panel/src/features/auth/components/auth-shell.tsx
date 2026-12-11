@@ -33,7 +33,12 @@ export function AuthShell({
       <main className="flex min-w-0 flex-col px-5 pt-[calc(1.25rem_+_var(--sat))] pb-[calc(1.25rem_+_var(--sab))] sm:px-10 sm:py-8 lg:px-12">
         <AuthBand />
         <BrandMark />
-        <div className={cn("m-auto flex w-full flex-col py-10", wide ? "max-w-lg" : "max-w-90")}>
+        <div
+          className={cn(
+            "mx-auto mt-8 mb-auto flex w-full flex-col pb-10 sm:my-auto sm:py-10",
+            wide ? "max-w-lg" : "max-w-90"
+          )}
+        >
           <div
             data-auth-box=""
             className="relative flex flex-col [&_[data-slot=button].w-full]:h-10 [&_[data-slot=input]]:h-10"

@@ -153,7 +153,7 @@ describe("LoginPage", () => {
     expect(options).toMatchObject({
       sitekey: "1x00000000000000000000AA",
       action: "staff_login",
-      appearance: "interaction-only",
+      appearance: "always",
       execution: "execute",
     })
     const tokens = sent.map((each) => each.headers["x-turnstile-token"])
