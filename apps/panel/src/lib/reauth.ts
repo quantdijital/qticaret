@@ -7,6 +7,8 @@
  * 2026-12-07), so every call is first made without one.
  */
 
+// TODO(adr/0094 Ek §4): "Face ID ile onayla" in the store app once the server accepts a
+// Face ID–unlocked secret as a proof (features/native/biometric.ts); none exists yet
 export type ReauthMethod = "totp" | "recovery_code" | "password"
 
 export interface ReauthProof {

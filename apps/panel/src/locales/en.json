@@ -18902,5 +18902,42 @@
   "signInLockout": {
     "message_one": "Too many failed attempts. Try again in {{count}} minute.",
     "message_other": "Too many failed attempts. Try again in {{count}} minutes."
+  },
+  "native": {
+    "scan": {
+      "button": "Scan barcode",
+      "permission": "No camera access. To scan barcodes, allow Quant Ticaret Panel to use the camera in Settings.",
+      "openSettings": "Open Settings",
+      "installing": "The barcode scanner is being set up on this device for the first time. Try again in a few seconds.",
+      "failed": "The barcode could not be read. Try again or type the code."
+    },
+    "lock": {
+      "title": "App lock",
+      "description": "When you come back to the app after a break, the panel is locked and opens with {{method}}; the device passcode works too. This setting applies to this device only.",
+      "switch": "App lock ({{method}})",
+      "after": "Lock after",
+      "immediately": "Every time I leave",
+      "afterMinutes_one": "{{count}} minute away",
+      "afterMinutes_other": "{{count}} minutes away",
+      "methods": {
+        "faceId": "Face ID",
+        "touchId": "Touch ID",
+        "fingerprint": "fingerprint",
+        "face": "face unlock",
+        "iris": "iris",
+        "none": "the device passcode"
+      },
+      "enableReason": "Confirm it's you to turn on the app lock",
+      "unlockReason": "Confirm it's you to open the panel",
+      "cancel": "Cancel",
+      "lockedTitle": "Panel locked",
+      "lockedHint": "Confirm it's you to continue.",
+      "unlock": "Unlock",
+      "failed": "Could not confirm it's you. Try again.",
+      "unavailable": "This device has no Face ID, fingerprint or passcode set up, so the app lock cannot be turned on.",
+      "turnedOff": "The device no longer has a lock, so the app lock was turned off.",
+      "saved": "App lock setting saved.",
+      "saveFailed": "The app lock setting could not be saved. Try again."
+    }
   }
 }

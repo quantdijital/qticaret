@@ -21,6 +21,7 @@ import {
 } from "@/features/inventory/api/stock"
 import type { StockItem, StockView } from "@/features/inventory/api/stock"
 import { NoLocationNotice } from "@/features/inventory/components/no-location-notice"
+import { SearchWithScan } from "@/features/native/search-with-scan"
 import { StockHistoryDialog } from "@/features/inventory/components/stock-history-dialog"
 import { useStockColumns } from "@/features/inventory/components/stock-columns"
 import { DIGITS } from "@/features/inventory/drafts"
@@ -126,13 +127,20 @@ export function InventoryPage() {
           }))}
         />
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-          <SearchInput
-            value={q}
-            placeholder={t("inventory.search")}
-            onChange={(text) => {
-              setSearch({ q: text, page: 1 })
+          <SearchWithScan
+            className="sm:max-w-sm"
+            onScan={(code) => {
+              setSearch({ q: code, page: 1 })
             }}
-          />
+          >
+            <SearchInput
+              value={q}
+              placeholder={t("inventory.search")}
+              onChange={(text) => {
+                setSearch({ q: text, page: 1 })
+              }}
+            />
+          </SearchWithScan>
           {changed.length > 0 ? (
             <div className="flex items-center gap-2">
               <Button
