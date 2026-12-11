@@ -7,6 +7,7 @@
   "scripts": {
     "build:app": "pnpm --filter @qticaret/panel build:app && cap sync",
     "sync": "cap sync",
+    "assets": "node assets/generate.mjs",
     "open:ios": "cap open ios",
     "open:android": "cap open android"
   },
@@ -23,6 +24,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.3",
+    "sharp": "0.35.5",
     "typescript": "5.9.3"
   }
 }

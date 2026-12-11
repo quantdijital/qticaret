@@ -137,6 +137,29 @@ cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Content
 Local development against a local backend: the app accepts `http://localhost` panel addresses
 only in a development build (`import.meta.env.DEV`); release builds take https only.
 
+## App icon and splash
+
+The mark is "Q/": a near-black Q (#131311) and the brand's orange slash (#EE4E29) on white,
+outlined from Hanken Grotesk ExtraBold (SIL OFL 1.1; brand note and wordmarks in `docs/marka/`).
+The sources are in `assets/` (outlined SVG, no font needed):
+
+| Source | Becomes |
+|---|---|
+| `icon.svg` (1024, opaque white, mark 65 % wide) | iOS `AppIcon` (one 1024 universal image, no alpha); Android legacy `ic_launcher` / `ic_launcher_round` (Android 7.x) |
+| `icon-foreground.svg` (1024 = 108dp, transparent, every point inside the 66dp circle) | Android adaptive `ic_launcher_foreground` on the white `@color/ic_launcher_background`, and the themed (Android 13+) `ic_launcher_monochrome` |
+| `splash.svg` (2732, white, mark 16 % wide) | iOS `Splash.imageset` (launch screen, aspect fill); Android `drawable*/splash.png` (cropped per size) |
+| `notification.svg` (96 = 24dp, white on transparent) | Android `drawable-*/ic_stat_qt.png` (24–96 px), FCM's default notification icon; the shade tints it `@color/notification_accent` (#EE4E29) |
+
+After changing a source, regenerate every native file and commit them with it:
+
+```sh
+pnpm --filter @qticaret/panel-app assets   # node assets/generate.mjs (sharp)
+```
+
+`assets/icon.png` and `assets/icon-foreground.png` are the 1024 renders of the sources (for the
+store listings). Android 12+ shows the adaptive icon on white as its splash
+(`windowSplashScreenBackground`); iOS shows `Splash` from `LaunchScreen.storyboard`.
+
 ## Signing and stores (owner's individual accounts)
 
 - **Apple:** in Xcode, target `App` → Signing & Capabilities → Team = the owner's individual
