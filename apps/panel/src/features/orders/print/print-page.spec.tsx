@@ -8,9 +8,11 @@ import { PrintOrdersPage } from "./print-page"
 import { item, order, slips } from "./print.fixtures"
 
 const fetchMock = vi.hoisted(() => vi.fn())
-const search = vi.hoisted((): { current: { kind?: "slip" | "pick"; ids?: string } } => ({
-  current: {},
-}))
+const search = vi.hoisted(
+  (): { current: { kind?: "slip" | "pick"; ids?: string; back?: string } } => ({
+    current: {},
+  })
+)
 
 vi.mock("@/lib/sdk", () => ({ sdk: { client: { fetch: fetchMock } } }))
 vi.mock("@tanstack/react-router", () => ({
@@ -79,6 +81,30 @@ describe("PrintOrdersPage", () => {
 
     await userEvent.click(screen.getByRole("checkbox", { name: "Ekip notlarını ekle" }))
     expect(within(slip).getByText("Hediye paketi yapılacak")).toBeInTheDocument()
+  })
+
+  it("closes its own tab, or links back to the panel when opened in the panel's tab", async () => {
+    fetchMock.mockResolvedValue(slips([ENGRAVED]))
+    const { unmount } = renderPage()
+    expect(await screen.findByRole("button", { name: "Kapat" })).toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Panele dön" })).toBeNull()
+    unmount()
+
+    search.current = { kind: "slip", ids: "order_1", back: "/orders/order_1" }
+    renderPage()
+    expect(await screen.findByRole("link", { name: "Panele dön" })).toHaveAttribute(
+      "href",
+      "/orders/order_1"
+    )
+    expect(screen.queryByRole("button", { name: "Kapat" })).toBeNull()
+  })
+
+  it("never links back to an address outside the panel", async () => {
+    fetchMock.mockResolvedValue(slips([ENGRAVED]))
+    search.current = { kind: "slip", ids: "order_1", back: "//example.com" }
+    renderPage()
+    expect(await screen.findByRole("button", { name: "Kapat" })).toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Panele dön" })).toBeNull()
   })
 
   it("prints the shopper's own note on every slip, and none when they left none", async () => {
