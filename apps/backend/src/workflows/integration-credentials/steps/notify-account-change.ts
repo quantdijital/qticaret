@@ -3,6 +3,7 @@ import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 import { notificationText } from "../../../lib/notifications/messages"
 import type { CredentialProviderName } from "../../../modules/integration-credentials/providers"
 import type { AccountChange } from "../../../modules/integration-credentials/rules"
+import { createFeedAlerts } from "../../../lib/notifications/feed-alerts"
 
 export interface NotifyAccountChangeInput {
   provider: CredentialProviderName
@@ -60,10 +61,7 @@ export const notifyAccountChangeStep = createStep(
       who = [user?.first_name, user?.last_name].filter(Boolean).join(" ").trim() || null
     }
     const provider = PROVIDER_NAMES[input.provider]
-    await container.resolve(Modules.NOTIFICATION).createNotifications({
-      to: "",
-      channel: "feed",
-      template: "admin-ui",
+    await createFeedAlerts(container, {
       trigger_type: "integration_credentials.changed",
       resource_id: input.provider,
       data: {

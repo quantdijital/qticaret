@@ -21,7 +21,10 @@ import {
 } from "@/features/inventory/api/stock"
 import type { StockItem, StockView } from "@/features/inventory/api/stock"
 import { NoLocationNotice } from "@/features/inventory/components/no-location-notice"
+import { SearchWithScan } from "@/features/native/search-with-scan"
 import { StockHistoryDialog } from "@/features/inventory/components/stock-history-dialog"
+import { ShelfDialog } from "@/features/inventory/components/shelf-dialog"
+import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
 import { useStockColumns } from "@/features/inventory/components/stock-columns"
 import { DIGITS } from "@/features/inventory/drafts"
 import type { Drafts } from "@/features/inventory/drafts"
@@ -64,13 +67,17 @@ export function InventoryPage() {
   })
   const invalid = changed.some((item) => !DIGITS.test(drafts[item.id] ?? ""))
   const history = useRecordWalk(board.data?.items, (item) => item.id)
+  // On a phone a tap on a row opens its count in a window, saved at once (adr/0094 §8)
+  const phone = useIsMobile()
+  const shelfWindow = useRecordWalk(board.data?.items, (item) => item.id)
   const columns = useStockColumns(
     locationId,
     drafts,
     (id, text) => {
       setDrafts((was) => ({ ...was, [id]: text }))
     },
-    history.show
+    history.show,
+    phone ? shelfWindow.show : undefined
   )
   const setSearch = (next: { q?: string; view?: StockView; page?: number }) => {
     const nextView = next.view ?? view
@@ -126,13 +133,20 @@ export function InventoryPage() {
           }))}
         />
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-          <SearchInput
-            value={q}
-            placeholder={t("inventory.search")}
-            onChange={(text) => {
-              setSearch({ q: text, page: 1 })
+          <SearchWithScan
+            className="sm:max-w-sm"
+            onScan={(code) => {
+              setSearch({ q: code, page: 1 })
             }}
-          />
+          >
+            <SearchInput
+              value={q}
+              placeholder={t("inventory.search")}
+              onChange={(text) => {
+                setSearch({ q: text, page: 1 })
+              }}
+            />
+          </SearchWithScan>
           {changed.length > 0 ? (
             <div className="flex items-center gap-2">
               <Button
@@ -168,6 +182,7 @@ export function InventoryPage() {
               rowKey={(item) => item.id}
               loading={board.isPending}
               stale={board.isPlaceholderData}
+              {...(phone ? { onRowClick: shelfWindow.show } : {})}
               empty={
                 <div className="flex flex-col items-center gap-3 text-center">
                   <PackageSearch className="size-8 text-muted-foreground" aria-hidden="true" />
@@ -192,6 +207,16 @@ export function InventoryPage() {
       </section>
       <p className="text-xs text-muted-foreground">{t("inventory.note")}</p>
       <StockHistoryDialog item={history.open} steps={history.steps} onClose={history.close} />
+      <ShelfDialog
+        item={shelfWindow.open}
+        steps={shelfWindow.steps}
+        locationId={locationId}
+        draft={shelfWindow.open ? drafts[shelfWindow.open.id] : undefined}
+        onSaved={(id) => {
+          setDrafts((was) => Object.fromEntries(Object.entries(was).filter(([key]) => key !== id)))
+        }}
+        onClose={shelfWindow.close}
+      />
     </div>
   )
 }

@@ -34,7 +34,9 @@ export function useProductColumns(
   /** The columns the person turned off in "Görünüm" (`list-prefs.ts`). */
   hidden: readonly string[] = [],
   /** "Hızlı düzenle": while on, price, stock and status are fields (`quick-edit/`). */
-  quick?: QuickEdit
+  quick?: QuickEdit,
+  /** On a phone the name opens the quick edit window, as the rest of the row does (adr/0094 §8). */
+  onOpen?: (product: ProductListItem) => void
 ): Column<ProductListItem>[] {
   const { t } = useTranslation()
   const prefix = useProductPathPrefix()
@@ -58,6 +60,10 @@ export function useProductColumns(
                 className="truncate font-medium hover:underline"
                 onClick={(event) => {
                   event.stopPropagation()
+                  if (onOpen) {
+                    event.preventDefault()
+                    onOpen(product)
+                  }
                 }}
               >
                 {product.title}

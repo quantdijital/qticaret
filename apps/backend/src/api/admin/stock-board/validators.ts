@@ -3,7 +3,7 @@ import { STOCK_VIEWS } from "../../../lib/dashboard"
 
 export const STOCK_BOARD_PAGE = 25
 
-/** `?view=&q=&offset=`: all, low or sold-out items, Medusa's item search (SKU, title), the page. */
+/** `?view=&q=&offset=`: views, search (SKU, title, barcode/EAN), page. */
 export const AdminGetStockBoard = z
   .object({
     view: z.enum(STOCK_VIEWS).default("all"),

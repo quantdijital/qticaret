@@ -1,4 +1,5 @@
 import { z } from "@medusajs/framework/zod"
+import { CP_PUSH_ENV, checkCpPushEnv } from "./cp-push/vapid"
 import { parseTenantApiHosts } from "./fleet/push-target"
 import { parseRoutingTarget } from "./domains/verification"
 import { SHOP_DOMAINS_ENV, checkShopDomainsEnv } from "./tenants/domain-env"
@@ -170,6 +171,8 @@ const envSchema = z.object({
       "must list capacitor://localhost and/or https://localhost"
     )
     .optional(),
+  // adr/0094 Ek 2026-12-11: platform staff push, the control plane's own VAPID pair
+  ...CP_PUSH_ENV,
 })
 
 export type Env = z.infer<typeof envSchema>
@@ -283,6 +286,9 @@ const deployedEnvSchema = envSchema.superRefine((env, ctx) => {
     ctx.addIssue({ code: "custom", path: [path], message })
   })
   checkMailboxEnv(env, (path, message) => {
+    ctx.addIssue({ code: "custom", path: [path], message })
+  })
+  checkCpPushEnv(env, (path, message) => {
     ctx.addIssue({ code: "custom", path: [path], message })
   })
   provisionerIssues(env, (path, message) => {

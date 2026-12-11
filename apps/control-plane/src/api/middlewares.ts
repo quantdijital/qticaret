@@ -23,6 +23,7 @@ import { routePath } from "./http/request"
 import { CP_RATE_LIMIT_PROFILES } from "../lib/rate-limit-profiles"
 import { AI_ROUTE_MIDDLEWARES } from "./http/ai-routes"
 import { APPEARANCE_ROUTE_MIDDLEWARES } from "./http/appearance-routes"
+import { PUSH_ROUTE_MIDDLEWARES } from "./http/push-routes"
 import { MAILBOX_ROUTE_MIDDLEWARES } from "./http/mailbox-routes"
 import { auditAuth, auditCpRequests } from "./http/audit"
 import { CP_ROUTE_MIDDLEWARES } from "./http/cp-routes"
@@ -233,5 +234,6 @@ export default defineMiddlewares({
     ...SUPPORT_ROUTE_MIDDLEWARES,
     ...MAILBOX_ROUTE_MIDDLEWARES,
     ...APPEARANCE_ROUTE_MIDDLEWARES,
+    ...PUSH_ROUTE_MIDDLEWARES,
   ],
 })

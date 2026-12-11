@@ -17,6 +17,8 @@ import { RUNTIME_ENV, checkRuntimeEnv } from "./runtime/env"
 import { LOG_LEVELS } from "./logging/levels"
 import { staffAppOrigins } from "./staff/app-session/origins"
 import { TURNSTILE_ENV, checkTurnstileEnv } from "./security/turnstile/env"
+import { STAFF_PUSH_FCM_ENV } from "./staff-push/fcm-account"
+import { STAFF_PUSH_ENV, checkStaffPushEnv } from "./staff-push/vapid"
 
 /**
  * Environment schema validated once at startup (docs/04): a missing or
@@ -271,6 +273,10 @@ const envSchema = z.object({
   ...CONTROL_PLANE_ENV,
   // adr/0044 Ek 2026-11-24: Cloudflare Turnstile's keys, the trusted CF-Connecting-IP
   ...TURNSTILE_ENV,
+  // adr/0094 §6: the platform's VAPID key pair for staff push; unset, push is off
+  ...STAFF_PUSH_ENV,
+  // adr/0094 §9: the platform's Firebase service account for app push; unset, app push is off
+  ...STAFF_PUSH_FCM_ENV,
   // F16: worker mode and database pool (lib/runtime/env.ts)
   ...RUNTIME_ENV,
 })
@@ -377,6 +383,10 @@ const deployedEnvSchema = envSchema.superRefine((env, ctx) => {
   // Bots at the risky gates (adr/0044 Ek 2026-11-24): the pair, never a test key
   // live; the keys themselves are required at boot (assertTurnstileConfigured)
   checkTurnstileEnv(env, (path, message) => {
+    ctx.addIssue({ code: "custom", path: [path], message })
+  })
+  // Staff push (adr/0094 §6): the three together or none
+  checkStaffPushEnv(env, (path, message) => {
     ctx.addIssue({ code: "custom", path: [path], message })
   })
   // Unsigned, every shopper the storefront serves would count as its server's

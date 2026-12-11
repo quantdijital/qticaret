@@ -1,5 +1,4 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { Modules } from "@medusajs/framework/utils"
 import { overLimit, quotaDay, withinSmsHours } from "../../lib/campaigns/pause"
 import { countsOf, emptyCounts, tallied } from "../../lib/campaigns/types"
 import type { CampaignCounts } from "../../lib/campaigns/types"
@@ -23,6 +22,7 @@ import { sendTurn } from "./turn"
 import type { CampaignSource } from "../../lib/campaigns/types"
 import { UNTRANSLATED_REASON, contentLocaleFor } from "../../lib/campaigns/languages"
 import { DEFAULT_MESSAGE_LOCALE } from "../../lib/messaging/locale"
+import { createFeedAlerts } from "../../lib/notifications/feed-alerts"
 
 type Campaign = Awaited<ReturnType<CampaignsModuleService["listBulkMessages"]>>[number]
 
@@ -66,10 +66,7 @@ const pause = (
 /** Tells staff in the bell that complaints or bounces stopped the campaign (adr/0050 §6). */
 async function warnStaff(container: MedusaContainer, campaign: Campaign, which: string) {
   const values = { name: campaign.name }
-  await container.resolve(Modules.NOTIFICATION).createNotifications({
-    to: "",
-    channel: "feed",
-    template: "admin-ui",
+  await createFeedAlerts(container, {
     trigger_type: "campaigns.paused_complaints",
     resource_id: campaign.id,
     idempotency_key: `campaigns.paused_complaints:${campaign.id}:${String(Date.now())}`,

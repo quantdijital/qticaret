@@ -9,6 +9,7 @@ import { idsOf } from "@/features/orders/print/open-print"
 import { PackingSlip } from "@/features/orders/print/packing-slip"
 import { PickListSheet } from "@/features/orders/print/pick-list-sheet"
 import { errorText } from "@/lib/errors"
+import { safeBack } from "@/lib/open-tab"
 
 const P = "orders.print"
 const route = getRouteApi("/_fullscreen/print/orders")
@@ -17,11 +18,14 @@ const route = getRouteApi("/_fullscreen/print/orders")
  * `/print/orders?kind=slip|pick&ids=`: the picked orders' packing slips, a
  * page each, or their pick list, on A4 and light whatever the panel's
  * theme; it prints itself once drawn, and a bar above (not printed) prints
- * again, adds the team's notes to the slips, or closes the tab.
+ * again, adds the team's notes to the slips, or closes the tab. Opened in
+ * the panel's own tab (no new tab could open, `back`), it links back to
+ * the page it came from instead: a tab it did not open cannot be closed.
  */
 export function PrintOrdersPage() {
   const { t } = useTranslation()
   const search = route.useSearch()
+  const back = safeBack(search.back)
   const ids = idsOf(search.ids)
   const kind = search.kind ?? "slip"
   const slips = useQuery({ ...packingSlipsQuery(ids), enabled: ids.length > 0 })
@@ -65,14 +69,18 @@ export function PrintOrdersPage() {
             {t(`${P}.withNotes`)}
           </label>
         ) : null}
-        <button
-          type="button"
-          onClick={() => {
-            window.close()
-          }}
-        >
-          {t(`${P}.close`)}
-        </button>
+        {back ? (
+          <a href={back}>{t(`${P}.back`)}</a>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              window.close()
+            }}
+          >
+            {t(`${P}.close`)}
+          </button>
+        )}
         <button
           type="button"
           className="primary"

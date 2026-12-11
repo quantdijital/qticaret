@@ -1,4 +1,5 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { forgetPushDevicesOnSecurityChange } from "../../../../../../workflows/staff-push/retention"
 import { endOtherAppSessions } from "../../../../../http/staff-app-session"
 import { endOtherSessions } from "../../../../../http/staff-sessions"
 
@@ -13,5 +14,8 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
   const userId = req.auth_context.actor_id
   const web = await endOtherSessions(req, userId)
   const app = await endOtherAppSessions(req, userId, "end_others")
+  // Their push devices too (security review B2, PR #731): one a stranger's session
+  // registered goes with it; this browser registers again
+  await forgetPushDevicesOnSecurityChange(req.scope, userId)
   res.json({ ended: web + app })
 }

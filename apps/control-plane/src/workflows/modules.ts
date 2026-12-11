@@ -5,6 +5,8 @@ import { BILLING_MODULE } from "../modules/billing"
 import type BillingModuleService from "../modules/billing/service"
 import { CP_APPEARANCE_MODULE } from "../modules/cp-appearance"
 import type CpAppearanceModuleService from "../modules/cp-appearance/service"
+import { CP_PUSH_MODULE } from "../modules/cp-push"
+import type CpPushModuleService from "../modules/cp-push/service"
 import { EMAIL_SENDING_MODULE } from "../modules/email-sending"
 import type EmailSendingModuleService from "../modules/email-sending/service"
 import { MAILBOX_MODULE } from "../modules/mailbox"
@@ -57,3 +59,5 @@ export const appearanceIn = (container: Container) =>
 
 export const staffDirectoryIn = (container: Container) =>
   container.resolve<StaffDirectoryModuleService>(STAFF_DIRECTORY_MODULE)
+export const cpPushIn = (container: Container) =>
+  container.resolve<CpPushModuleService>(CP_PUSH_MODULE)

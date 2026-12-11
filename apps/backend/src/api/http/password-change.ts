@@ -7,6 +7,7 @@ import type {
 import { Modules } from "@medusajs/framework/utils"
 import { errorSummary, logger } from "../../lib/logging"
 import { clearUnconfirmedDetailsWorkflow } from "../../workflows/account/clear-unconfirmed-details"
+import { forgetPushDevicesOnSecurityChange } from "../../workflows/staff-push/retention"
 import { bearerTokenOf, claimsOf } from "./bearer"
 import { rejectRequest } from "./reject"
 import { PASSWORD_CHANGED_AT, forgetPasswordChange } from "./password-epoch-cache"
@@ -81,6 +82,8 @@ export function notePasswordChange(
           })
         // And every staff app session (adr/0094 Ek 2026-12-11 §3): a reset link changes it for all
         await endAppSessions(req.scope, { userId, reason: "password_change" })
+        // And the push devices registered with the old one (security review B2, PR #731)
+        await forgetPushDevicesOnSecurityChange(req.scope, userId)
       }
       // An account its login never confirmed: what was typed into it is not the owner's
       const customerId = identity.app_metadata?.["customer_id"]

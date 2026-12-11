@@ -67,13 +67,19 @@ function OrdersCard({ customerId }: { customerId: string }) {
                   params={{ id: order.id }}
                   className="flex items-center gap-4 px-5 py-3 transition-colors hover:bg-muted/60"
                 >
-                  <span className="w-16 font-medium tabular-nums">#{order.display_id}</span>
-                  <span className="flex-1 text-sm text-muted-foreground">
-                    {formatDate(order.created_at)}
+                  {/* On a phone two short stacks (number over date, total over stage), so
+                      nothing is squeezed; from sm up one line as before (adr/0094 §8) */}
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-4">
+                    <span className="font-medium tabular-nums sm:w-16">#{order.display_id}</span>
+                    <span className="text-sm text-muted-foreground sm:flex-1">
+                      {formatDate(order.created_at)}
+                    </span>
                   </span>
-                  <StageBadge stage={order.stage} />
-                  <span className="w-28 text-right text-sm font-medium tabular-nums">
-                    {formatMoney(order.total, order.currency_code)}
+                  <span className="flex flex-col-reverse items-end gap-1 sm:flex-row sm:items-center sm:gap-4">
+                    <StageBadge stage={order.stage} />
+                    <span className="text-right text-sm font-medium tabular-nums sm:w-28">
+                      {formatMoney(order.total, order.currency_code)}
+                    </span>
                   </span>
                 </Link>
               </li>

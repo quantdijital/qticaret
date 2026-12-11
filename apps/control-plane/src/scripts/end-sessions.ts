@@ -6,6 +6,7 @@ import { CP_AUDIT_MODULE } from "../modules/cp-audit"
 import type CpAuditModuleService from "../modules/cp-audit/service"
 import { CP_STAFF_MODULE } from "../modules/cp-staff"
 import type CpStaffModuleService from "../modules/cp-staff/service"
+import { forgetPushDevices } from "../workflows/cp-push/retention"
 
 export class EndSessionsError extends Error {
   override readonly name = "EndSessionsError"
@@ -16,12 +17,15 @@ export class EndSessionsError extends Error {
  * from the server's shell, when they cannot do it from the panel (their
  * proofs locked by a stolen session, say). Their session ids leave the
  * index, which alone ends them, and every bearer token they hold stops.
- * Recorded as the system's. Their 2FA and role stay.
+ * Their push devices go too (adr/0094 Ek 2026-12-11 §5): a device a stolen
+ * session registered must not keep receiving the platform's alerts; the
+ * member's own browser registers again when the panel opens. Recorded as
+ * the system's. Their 2FA and role stay.
  */
 export async function endSessionsOf(
   container: MedusaContainer,
   email: string
-): Promise<{ userId: string; sessions: number }> {
+): Promise<{ userId: string; sessions: number; pushDevices: number }> {
   if (!parseEnv().REDIS_URL) {
     throw new EndSessionsError(
       "cp:end-sessions: REDIS_URL is not set; the server's sessions live in its own memory"
@@ -37,22 +41,25 @@ export async function endSessionsOf(
   const sessions = (await index.list(user.id)).length
   await index.clear(user.id)
   await container.resolve<CpStaffModuleService>(CP_STAFF_MODULE).endTokens(user.id)
+  // After the tokens: a failure here must not leave a token standing. It
+  // throws (break-glass is run by hand and is safe to run again).
+  const pushDevices = await forgetPushDevices(container, user.id)
   await container.resolve<CpAuditModuleService>(CP_AUDIT_MODULE).record({
     kind: "system",
     action: "cp_staff.sessions_ended",
     actor_type: "system",
     resource_type: "cp_staff_member",
     resource_id: user.id,
-    changes: { sessions },
+    changes: { sessions, push_devices: pushDevices },
   })
-  return { userId: user.id, sessions }
+  return { userId: user.id, sessions, pushDevices }
 }
 
 /** `pnpm --filter control-plane cp:end-sessions user=<e-mail>` */
 export default async function endSessions({ container, args }: ExecArgs) {
   const email = args.find((arg) => arg.startsWith("user="))?.slice("user=".length) ?? ""
-  const { sessions } = await endSessionsOf(container, email)
+  const { sessions, pushDevices } = await endSessionsOf(container, email)
   process.stdout.write(
-    `cp:end-sessions: ${String(sessions)} session(s) ended, every token stopped\n`
+    `cp:end-sessions: ${String(sessions)} session(s) ended, every token stopped, ${String(pushDevices)} push device(s) dropped\n`
   )
 }

@@ -1,5 +1,4 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
-import { Modules } from "@medusajs/framework/utils"
 import { sharedRateLimitStore } from "../api/http/rate-limit"
 import { errorSummary, logger } from "../lib/logging"
 import { messageText } from "../lib/messaging/texts"
@@ -10,6 +9,7 @@ import { contactAnswerDue } from "../workflows/contact/answer-due"
 import { bookingRequestFacts } from "../workflows/contact/booking-request-text"
 import { CONTACT_MESSAGE_RECEIVED } from "../workflows/contact/messages"
 import { alertStaff } from "../workflows/messaging/staff"
+import { createFeedAlerts } from "../lib/notifications/feed-alerts"
 
 /**
  * The staff e-mail goes at most once in this long, shop-wide (security
@@ -45,36 +45,30 @@ export default async function contactMessageAlerts({
   // A booking request (adr/0076 Ek 2026-11-23): the bell names the product, dates and people
   const request =
     message.subject === "booking" ? await bookingRequestFacts(container, message) : null
-  await container
-    .resolve(Modules.NOTIFICATION)
-    .createNotifications({
-      to: "",
-      channel: "feed",
-      template: "admin-ui",
-      trigger_type: CONTACT_MESSAGE_RECEIVED,
-      resource_id: message.id,
-      resource_type: "contact_message",
-      idempotency_key: `${CONTACT_MESSAGE_RECEIVED}:${message.id}`,
-      data: {
-        kind: "contact_message",
-        message_id: message.id,
-        subject: message.subject,
-        ...(due
-          ? { due_at: due.at, ...notificationText("contact.kvkk_received", { due: due.text }) }
-          : request
-            ? {
-                product_id: message.product_id,
-                ...notificationText("contact.booking_received", {
-                  product: request.product,
-                  request: request.line,
-                }),
-              }
-            : notificationText("contact.message_received", { subject })),
-      },
-    })
-    .catch((error: unknown) => {
-      logger.warn({ event: "contact.alert_failed", err: errorSummary(error) })
-    })
+  await createFeedAlerts(container, {
+    trigger_type: CONTACT_MESSAGE_RECEIVED,
+    resource_id: message.id,
+    resource_type: "contact_message",
+    idempotency_key: `${CONTACT_MESSAGE_RECEIVED}:${message.id}`,
+    data: {
+      kind: "contact_message",
+      message_id: message.id,
+      subject: message.subject,
+      ...(due
+        ? { due_at: due.at, ...notificationText("contact.kvkk_received", { due: due.text }) }
+        : request
+          ? {
+              product_id: message.product_id,
+              ...notificationText("contact.booking_received", {
+                product: request.product,
+                request: request.line,
+              }),
+            }
+          : notificationText("contact.message_received", { subject })),
+    },
+  }).catch((error: unknown) => {
+    logger.warn({ event: "contact.alert_failed", err: errorSummary(error) })
+  })
   // A KVKK request has a budget of its own: a flood of other messages never
   // keeps its e-mail back
   const { count } = await sharedRateLimitStore().hit(
