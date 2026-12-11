@@ -16,6 +16,7 @@ import { parseDsn } from "./error-tracking/dsn"
 import { RUNTIME_ENV, checkRuntimeEnv } from "./runtime/env"
 import { LOG_LEVELS } from "./logging/levels"
 import { TURNSTILE_ENV, checkTurnstileEnv } from "./security/turnstile/env"
+import { STAFF_PUSH_FCM_ENV } from "./staff-push/fcm-account"
 import { STAFF_PUSH_ENV, checkStaffPushEnv } from "./staff-push/vapid"
 
 /**
@@ -271,6 +272,8 @@ const envSchema = z.object({
   ...TURNSTILE_ENV,
   // adr/0094 §6: the platform's VAPID key pair for staff push; unset, push is off
   ...STAFF_PUSH_ENV,
+  // adr/0094 §9: the platform's Firebase service account for app push; unset, app push is off
+  ...STAFF_PUSH_FCM_ENV,
   // F16: worker mode and database pool (lib/runtime/env.ts)
   ...RUNTIME_ENV,
 })

@@ -1,26 +1,26 @@
 import { model } from "@medusajs/framework/utils"
 
-/** The kinds of device a push reaches: a browser now, a store app's FCM token later (adr/0094 §9). */
+/** The kinds of device a push reaches: a browser, or a store app by its FCM token (adr/0094 §9). */
 export const PUSH_DEVICE_KINDS = ["web", "fcm"] as const
 
 /**
  * A staff member's device that gets the bell's alerts as push (adr/0094
- * §4): one browser subscription each. Personal and short-lived: the
+ * §4, §9): one browser subscription or app token each. Personal and short-lived: the
  * member's own, gone when they leave the team, when the push service says
  * it is gone, when their sign-in's security changes (password, sessions,
  * 2FA, role), or 90 days after its browser last registered it
  * (docs/kvkk-envanter.md §4).
- * The subscription (its address and keys) is sealed (Ş); it is found by a
- * keyed hash of its address. No customer's data is kept here.
+ * The subscription (its address and keys) or the app token is sealed (Ş); found by a
+ * keyed hash of the address or token. No customer's data is kept here.
  */
 export const StaffPushDevice = model
   .define("staff_push_device", {
     id: model.id({ prefix: "spdev" }).primaryKey(),
     user_id: model.text(),
     kind: model.enum([...PUSH_DEVICE_KINDS]).default("web"),
-    /** HMAC of the subscription's address (`PII_HASH_KEY`): one row per browser. */
+    /** HMAC of the subscription's address or the app token (`PII_HASH_KEY`): one row per device. */
     endpoint_hash: model.text(),
-    /** The subscription `{ endpoint, p256dh, auth }`, sealed (`PII_ENCRYPTION_KEY`). */
+    /** `{ endpoint, p256dh, auth }` or `{ token, platform }`, sealed (`PII_ENCRYPTION_KEY`). */
     sealed: model.text(),
     /** The member's own name for it ("iPhone", "Chrome · Mac"). */
     label: model.text(),

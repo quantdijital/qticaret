@@ -1,8 +1,10 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
+import { sendFcm } from "../../lib/clients/fcm"
+import type { FcmAnswer, FcmOutcome } from "../../lib/clients/fcm"
 import { sendWebPush } from "../../lib/clients/web-push"
-import type { PushOutcome } from "../../lib/clients/web-push"
 import { pushEndpointOf } from "../../lib/staff-push/endpoint"
+import { fcmAccountOf } from "../../lib/staff-push/fcm-account"
 import type { PushPayload } from "../../lib/staff-push/payload"
 import { vapidOf } from "../../lib/staff-push/vapid"
 import { STAFF_PUSH_MODULE } from "../../modules/staff-push"
@@ -19,9 +21,10 @@ export interface PushSend {
   payload: PushPayload
 }
 
+/** A browser's outcome (`sent`, `gone`, `failed`) or an app's, which may also be `unsent`. */
 export interface PushResult {
   device_id: string
-  outcome: PushOutcome
+  outcome: FcmOutcome
 }
 
 /**
@@ -34,45 +37,106 @@ function sendable(subscription: PushSubscriptionValue | null): PushSubscriptionV
   return subscription && endpoint ? { ...subscription, endpoint } : null
 }
 
+type DeviceRow = Pick<StaffPushDeviceRow, "id" | "sealed"> & { kind?: StaffPushDeviceRow["kind"] }
+type Sender = (payload: PushPayload) => Promise<FcmAnswer>
+
+const answered = async (outcome: Promise<FcmOutcome>): Promise<FcmAnswer> => ({
+  outcome: await outcome,
+  backOff: false,
+})
+
 /**
- * The pushes sent, each once; nothing while this server has no VAPID keys.
- * The subscription is opened here and never leaves.
+ * One device's pushes, one after another: once FCM asks to wait (429,
+ * `Retry-After`) the rest are not sent this round, `unsent` (security
+ * review L1).
+ */
+async function sendInTurn(
+  device_id: string,
+  payloads: PushPayload[],
+  send: Sender
+): Promise<PushResult[]> {
+  const results: PushResult[] = []
+  let waiting = false
+  for (const payload of payloads) {
+    if (waiting) {
+      results.push({ device_id, outcome: "unsent" })
+      continue
+    }
+    const answer = await send(payload)
+    waiting = answer.backOff
+    results.push({ device_id, outcome: answer.outcome })
+  }
+  return results
+}
+
+/**
+ * The pushes sent, each once: a browser's while this server has VAPID
+ * keys, an app's while it has the FCM account (adr/0094 §9); a device whose
+ * kind is off here is left alone. Devices are sent to side by side, a
+ * device's pushes in turn. The subscription or token is opened here and
+ * never leaves.
  */
 export async function sendPushes(
   container: Pick<MedusaContainer, "resolve">,
   sends: PushSend[]
 ): Promise<PushResult[]> {
   const vapid = vapidOf()
-  if (!vapid || sends.length === 0) {
+  const fcm = fcmAccountOf()
+  if ((!vapid && !fcm) || sends.length === 0) {
     return []
   }
   const service = container.resolve<StaffPushModuleService>(STAFF_PUSH_MODULE)
   const ids = [...new Set(sends.map((send) => send.device_id))]
   const rows = (await service.listStaffPushDevices(
     { id: ids },
-    { select: ["id", "sealed"], take: ids.length }
-  )) as Pick<StaffPushDeviceRow, "id" | "sealed">[]
-  const subscriptions = new Map(rows.map((row) => [row.id, sendable(service.subscriptionOf(row))]))
-  // A device removed meanwhile: nothing to send, nothing to record
-  const due = sends.filter((send) => subscriptions.has(send.device_id))
+    { select: ["id", "kind", "sealed"], take: ids.length }
+  )) as DeviceRow[]
+  // A seal that no longer opens (a changed key): the device cannot be reached again
+  const senders = new Map(
+    rows.flatMap((row): [string, Sender][] => {
+      if (row.kind === "fcm") {
+        const token = service.fcmTokenOf(row)?.token
+        return fcm
+          ? [[row.id, (payload) => (token ? sendFcm(fcm, token, payload) : answered(gone()))]]
+          : []
+      }
+      const subscription = sendable(service.subscriptionOf(row))
+      return vapid
+        ? [
+            [
+              row.id,
+              (payload) =>
+                answered(
+                  subscription ? sendWebPush(subscription, JSON.stringify(payload), vapid) : gone()
+                ),
+            ],
+          ]
+        : []
+    })
+  )
+  // A device removed meanwhile, or of a kind off here: nothing to send, nothing to record
+  const due = new Map<string, { send: Sender; payloads: PushPayload[] }>()
+  for (const { device_id, payload } of sends) {
+    const send = senders.get(device_id)
+    if (send) {
+      const entry = due.get(device_id) ?? { send, payloads: [] }
+      entry.payloads.push(payload)
+      due.set(device_id, entry)
+    }
+  }
+  const devices = [...due]
   const results: PushResult[] = []
-  for (let start = 0; start < due.length; start += CONCURRENCY) {
-    const batch = due.slice(start, start + CONCURRENCY)
-    results.push(
-      ...(await Promise.all(
-        batch.map(async ({ device_id, payload }): Promise<PushResult> => {
-          const subscription = subscriptions.get(device_id)
-          // A seal that no longer opens (a changed key): the device cannot be reached again
-          const outcome = subscription
-            ? await sendWebPush(subscription, JSON.stringify(payload), vapid)
-            : "gone"
-          return { device_id, outcome }
-        })
-      ))
+  for (let start = 0; start < devices.length; start += CONCURRENCY) {
+    const batch = devices.slice(start, start + CONCURRENCY)
+    const done = await Promise.all(
+      batch.map(([device_id, { send, payloads }]) => sendInTurn(device_id, payloads, send))
     )
+    results.push(...done.flat())
   }
   return results
 }
+
+const gone = (): Promise<FcmOutcome> => Promise.resolve("gone")
 
 /**
  * The pushes sent (`sendPushes`). A push cannot be called back: this step
@@ -88,10 +152,15 @@ type Change =
   | { id: string; action: "delete" }
   | { id: string; action: "update"; failure_count: number; last_seen_at?: Date }
 
-/** What the results say of each device: gone, reached, or failing once more. */
+/**
+ * What the results say of each device: gone, reached, or failing once
+ * more. `unsent` (this server's own fault) says nothing of it.
+ */
 export function changesOf(results: PushResult[], rows: StaffPushDeviceRow[]): Change[] {
   return rows.flatMap((row): Change[] => {
-    const mine = results.filter((result) => result.device_id === row.id)
+    const mine = results.filter(
+      (result) => result.device_id === row.id && result.outcome !== "unsent"
+    )
     if (mine.length === 0) {
       return []
     }
@@ -101,7 +170,8 @@ export function changesOf(results: PushResult[], rows: StaffPushDeviceRow[]): Ch
     if (mine.some((result) => result.outcome === "sent")) {
       return [{ id: row.id, action: "update", failure_count: 0, last_seen_at: new Date() }]
     }
-    const failures = row.failure_count + mine.length
+    // One failure a round at most: a burst of alerts does not drop a device at once (L1)
+    const failures = row.failure_count + 1
     return failures >= MAX_FAILURES
       ? [{ id: row.id, action: "delete" }]
       : [{ id: row.id, action: "update", failure_count: failures }]

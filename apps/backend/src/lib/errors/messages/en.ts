@@ -771,6 +771,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "staff_push.endpoint_invalid":
     "This browser's notification address was not accepted; try another browser.",
   "staff_push.keys_invalid": "This browser's notification keys are not valid; allow them again.",
+  "staff_push.token_invalid":
+    "This app's notification token is not valid; sign in to the app again.",
   "staff_push.label_invalid": "The device name is not valid.",
   "staff_push.groups_invalid": "The notification groups are not valid.",
   "staff.no_role": "Your account has no role in this shop; ask the shop's owner.",

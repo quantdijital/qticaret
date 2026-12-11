@@ -218,8 +218,12 @@ describe("the Docker shop's env (F16.4)", () => {
       STAFF_PUSH_VAPID_SUBJECT: "mailto:ops@platform.example",
     }
     expect(mergeShopEnv(store, vapid)).toEqual({ ...vapid, ...store })
+    // And its Firebase service account for the store app's push (adr/0094 §9)
+    const fcm = { STAFF_PUSH_FCM_SERVICE_ACCOUNT: "eyJ0eXBlIjoic2VydmljZV9hY2NvdW50In0=" }
+    expect(mergeShopEnv(store, fcm)).toEqual({ ...fcm, ...store })
     for (const name of [
       "STAFF_PUSH_VAPID_OTHER",
+      "STAFF_PUSH_FCM_OTHER",
       // Each shop's own user's URL is in its store (redis-acl.ts): never one for every shop
       "REDIS_URL",
       // Each shop's own object-store key and buckets too (object-store.ts)

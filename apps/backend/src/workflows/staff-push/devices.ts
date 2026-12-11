@@ -10,7 +10,11 @@ import type { WorkflowData } from "@medusajs/framework/workflows-sdk"
 import { STAFF_PUSH_MODULE } from "../../modules/staff-push"
 import type StaffPushModuleService from "../../modules/staff-push/service"
 import { groupsOf } from "../../modules/staff-push/service"
-import type { PushSubscriptionValue, StaffPushDeviceRow } from "../../modules/staff-push/service"
+import type {
+  FcmRegisterInput,
+  StaffPushDeviceRow,
+  WebRegisterInput,
+} from "../../modules/staff-push/service"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -84,15 +88,14 @@ const recreate = (row: StaffPushDeviceRow) => ({
   failure_count: row.failure_count,
 })
 
-export interface RegisterInput {
-  user_id: string
-  subscription: PushSubscriptionValue
-  /** The subscription this one renews (the service worker's `pushsubscriptionchange`). */
-  old_endpoint?: string | undefined
-  label: string
-  groups?: string[] | undefined
-  default_groups: string[]
-}
+/**
+ * A browser's subscription or an app's FCM token (adr/0094 §9), for the
+ * member. `old_endpoint`: the subscription a browser's renews (the service
+ * worker's `pushsubscriptionchange`); an app's token has no renewal.
+ */
+export type RegisterInput =
+  | (WebRegisterInput & { old_endpoint?: string | undefined })
+  | (FcmRegisterInput & { old_endpoint?: undefined })
 
 interface RegisterUndo {
   id: string
@@ -101,7 +104,7 @@ interface RegisterUndo {
 }
 
 /**
- * The browser's subscription saved for the member (taken over if another
+ * The browser's subscription or the app's token saved for the member (taken over if another
  * had it), then the member's oldest devices past `MAX_DEVICES_PER_MEMBER`
  * dropped. A renewal (`old_endpoint`) is saved only in the place of the
  * member's own device (security review, PR #734; lib/staff-push/renewal.ts):
@@ -113,10 +116,11 @@ const registerDeviceStep = createStep(
   "staff-push-register",
   async (input: RegisterInput, { container }) => {
     const service = container.resolve<StaffPushModuleService>(STAFF_PUSH_MODULE)
+    // A renewal is a browser subscription's only (an app's token has none)
     const saved =
-      input.old_endpoint === undefined
-        ? await service.register(input)
-        : await service.renew(input, input.old_endpoint)
+      input.subscription && input.old_endpoint !== undefined
+        ? await service.renew(input, input.old_endpoint)
+        : await service.register(input)
     if (!saved) {
       throw new MedusaError(MedusaError.Types.NOT_FOUND, "staff_push.renew_unknown")
     }
