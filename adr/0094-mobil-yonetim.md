@@ -115,6 +115,8 @@
 
 ### 5. Mağaza seçimi (üst panel)
 
+> **Yerini aldı (2026-12-11):** e-posta kodu kaldırıldı; geçerli akış "Ek 2026-12-11b: tek adımlı uygulama girişi"dir. Dizin ve erişim maddeleri geçerlidir; kod, sınırları ve `code_missed` denetimi tarihçedir.
+
 - **Seçilen yol: e-postaya tek kullanımlık kod.** `POST /public/app-entry/code { email }` her durumda aynı yanıtı (`202 { sent: true }`) aynı en kısa sürede verir; e-posta bir mağazanın personelindeyse 6 haneli kod gönderilir (10 dakika, özetle saklanır, 5 deneme). `POST /public/app-entry/shops { email, code }` doğru kodda `{ shops: [{ code, name, panel_url }] }` döner; yanlış, süresi geçmiş ya da hiç gönderilmemiş kod aynı 400 `cp.app_entry_code_invalid`. Listeyi yalnız posta kutusunun sahibi görür.
 - **Elenen:** "mağazayı seç, şifreyi mağazada gir": seçmek için listenin gösterilmesi gerekir, bu da e-posta → mağaza oracle'ıdır. "Mağaza kodunu yaz" (bugünkü web kapısı) sahip kararıyla değişti.
 - **Dizin:** üst panel personel e-postasını bilmez (yalnız sahibin davet adresini bilir). Mağaza, personel e-postalarını imzalı uçla bildirir (`PUT /tenant-api/v1/staff-directory`, saatlik iş + personel değişikliğinde); üst panel e-postaları **saklamaz**, `CP_HASH_KEY` ile anahtarlı özetini (`cp_staff_directory`: `tenant_id`, `email_hash`) tutar, her bildirimde o mağazanın kümesini değiştirir. Kapalı ya da kurulmakta olan mağaza listelenmez.
@@ -140,12 +142,48 @@
 
 ### 8. Mağaza incelemesi girişi (App Review)
 
+> **Kaldırıldı (2026-12-11):** kod adımı kalkınca sabit kod düzeneği de kalktı (`APP_REVIEW_EMAIL`, `APP_REVIEW_CODE_HASH`, `cp:app-review-code`). İnceleyici demo hesabın e-posta ve şifresiyle doğrudan girer (Ek 2026-12-11b). Aşağısı tarihçedir.
+
 - **Neden:** App Store incelemesi demo hesapla giriş ister; inceleyici §5'teki e-posta kodunu alamaz. Gerçek kullanıcılar için hiçbir şey gevşetilmeden yalnız bir adres için sabit kod.
 - **Ayar (üst panel, ikisi birden ya da hiçbiri):** `APP_REVIEW_EMAIL` (tek adres, kapının karşılaştırdığı gibi kırpılıp küçük harfle) ve `APP_REVIEW_CODE_HASH` (sabit 6 haneli kodun o adrese bağlı anahtarlı özeti, `entryCodeHash`, `CP_HASH_KEY`). Düz kod hiçbir ayarda durmaz; `cp:app-review-code email=<adres>` rastgele kodu üretip bir kez gösterir, iki satırı basar. Biri tek başına açılışı durdurur; ikisi de boşken kapı bugünkü gibidir.
 - **Davranış:** o adres için kod istenince e-posta gönderilmez; yapılandırılmış özet, gönderilen bir kod gibi kod deposuna konur (10 dakika, 5 deneme, tek kullanım, aynı `202 { sent: true }`, aynı 500 ms). Deneme bugünkü yoldan geçer: sabit zamanlı özet karşılaştırması, IP ve e-posta başına bütün sınırlar, yanlış denemenin sayılması ve denetimi aynıdır. Önce kod istenmeden sabit kod geçmez. Başka her adres değişmeden e-posta kodunu alır; özet adrese bağlı olduğundan sabit kod başka adreste geçmez.
 - **Mağaza listesi:** özel bir mağaza kuralı yok; liste o adresi personel olarak bildiren açık mağazalardır, yani veriyle yalnız demo mağaza. Mağaza backend'inde, panelde ve uygulamada kod değişmez; inceleyici demo mağazaya şifreyle girer (bu hesapta 2FA kapalı: veri ve ayar).
 - **Denetim:** `cp.app_entry.review_code_kept` (kod bekletildi) ve `cp.app_entry.review_shops_listed` (sabit kodla giriş), log `cp.app_entry_review_code` / `cp.app_entry_review_signed_in` (uyarı düzeyinde); yalnız adresin kısa anahtarlı adı, kod asla.
 - **Kabul edilen risk:** sabit kodu bilen biri (App Store Connect notlarını gören) yalnız demo adresin mağaza listesini görür, yani demo mağazanın kodunu ve panel adresini; mağazaya girmek yine demo hesabın şifresini ister. Bu yüzden demo adres yalnız demo mağazanın personeli olur ve demo mağazada gerçek veri bulunmaz. İnceleme bitince iki değişken silinir (ya da yeni inceleme için kod yenilenir); `CP_HASH_KEY` değişirse özet yeniden üretilir.
+
+## Ek 2026-12-11b: tek adımlı uygulama girişi
+
+Sahip kararı (2026-12-11, kesin): uygulamada tek ekran, e-posta + şifre. Şifre tek mağazada tutarsa uygulama doğrudan o mağazaya girer; birden çokta liste gösterir. E-posta kodu adımı ve App Review sabit kodu (§8) kalkar. Mağazada 2FA açıksa yalnız o zaman 2FA sorulur. Web panel girişi (`panel.<platform>`) değişmez.
+
+**Neden:** kod adımı her girişte posta kutusuna gitmeyi istiyordu, App Review için ayrı bir sabit kod düzeneği gerektiriyordu ve şifre zaten mağazada ayrıca soruluyordu. Şifre doğrudan sorulunca hem adım hem düzenek kalkar; "listeyi yalnız posta kutusunun sahibi görür" güvencesinin yerini "listeyi yalnız o mağazalardan birinin şifresini bilen görür" alır.
+
+### 1. Akış
+
+1. Uygulama `POST /public/app-entry/sign-in { email, password }` (üst panel; gövde en çok 2 KB, CORS yalnız uygulama kökenleri).
+2. Üst panel personel dizininden (§5) adresin açık mağazalarını bulur (en çok 20) ve her birine aynı anda iç ağdan **imzalı istek** atar: `POST /internal/control-plane/app-sign-in`, imza `QT-ED25519-V1` (üst panelin vault'taki etkin anahtarı; yöntem, hedef, `x-qt-tenant` = mağaza, zaman, nonce, gövde baytları), adres `api_base_url` (plan push'la aynı `CP_TENANT_API_HOSTS` izin listesi), yönlendirme izlenmez, 4 sn zaman aşımı, yanıt en çok 1 KB.
+3. Mağaza imzayı, tenant eşleşmesini ve nonce'u (Redis, ortak) doğrular, şifreyi Medusa'nın `emailpass` sağlayıcısıyla `POST /auth/user/emailpass` ile aynı kilit (`guardStaffSignIn`) arkasında denetler, kişinin ekip üyeliğini/rolünü (`staffStanding`) kontrol eder. Tutarsa 60 saniyelik, tek kullanımlık bir **bilet** (`qth1.` + 256 bit) üretir; DB'de (`staff_app_handoff`) yalnız anahtarlı özeti durur. Yanıt `{ handoff, mfa_required }`; her ret aynı `401 staff_app.sign_in_failed`.
+4. Üst panel `200 { shops: [{ code, name, panel_url, handoff, mfa_required }] }` döner (yalnız şifrenin tuttuğu mağazalar); hiçbiri tutmazsa, aday yoksa ya da mağazalar yanıt vermezse aynı `401 cp.app_entry_sign_in_failed`. Her yanıt en az 1500 ms sürer.
+5. Uygulama mağazayı açar (tekse doğrudan); bilet `sessionStorage`'da (şifre asla) mağaza değişiminin yeniden başlatmasını atlatır ve açılışta bir kez okunur. `POST /auth/app-handoff { handoff }` (mağaza) bileti bir kez tüketir, kişinin durumunu yeniden denetler ve **Medusa'nın emailpass yanıtının aynısını** verir (`generateJwtTokenWithChecks`): `{ token }` ya da 2FA'lı üyede `{ mfa_required, mfa_challenge, token }` (aktörsüz). Sonrası değişmez: 2FA doğrulama, `POST /auth/app-session` (exchangeOnce, standing).
+
+**2FA'da bilet (gerekçeli sapma):** 2FA'lı üyede de bilet verilir; bilet oturum açmaz, yalnız mağazanın kendi 2FA challenge'ını açar. Böylece uygulama şifreyi ikinci kez sormadan mağazanın mevcut 2FA adımına düşer. Medusa 2.22 doğru şifreye 2FA'lı kimlikte `{ success: true, authIdentity, mfaChallenge }` döner (`applyMfaRequirement_`); challenge varsa her zaman o saklanır, kimliğin yanında gelmesi 2FA'yı atlatmaz (güvenlik incelemesinde yakalanan hata, birim ve entegrasyon testiyle kilitli).
+
+### 2. Tehdit modeli
+
+- **Adres taraması (enumeration):** aday yokken, şifre yanlışken, mağaza kilitliyken, hata verirken ya da çökmüşken yanıt aynı 401 ve en az 1500 ms. Hız sınırı her adres için aynı sayar (yalnız personel adreslerinde dolan bir 429 olmaz). **Kalan risk:** 1,5 sn'yi aşan yavaş bir mağaza yanıtı, adresin bir mağazada aday olduğunu zamanlamayla sızdırabilir.
+- **Şifre denemesi (credential stuffing):** IP başına 15 dakikada 20, e-posta özeti başına saatte 10 ve günde 30 (her adresten birlikte; sayaç deposu hata verirse kapı kapanır). Üstüne her mağazanın kendi kilidi (`guardStaffSignIn`, adres başına). Şifre yalnız o adresin dizinde göründüğü mağazalara gider; başka mağazaya hiç gönderilmez. Günlük sınırın hedefli kilitleme bedeli §7.5'teki gibi kabul edilir (yalnız uygulama kapısı; web paneli ve mağazanın kendi girişi etkilenmez).
+- **Bilet çalınması / tekrarı:** 60 sn, tek kullanım (koşullu `UPDATE … RETURNING`), DB'de anahtarlı özet (`PII_HASH_KEY`), başka mağazada geçmez. Bilet oturum değildir: tüketilince Medusa'nın sıradan giriş yanıtı çıkar, uygulama oturumu yine `/auth/app-session` (tek değişim, durum denetimi) ile açılır; 2FA'lı üyede bilet yalnız challenge'ı açar, kodu yine ister. Tüketimde ekip üyeliği yeniden denetlenir. Tüketim ucu IP başına 15 dakikada 30.
+- **İç uca erişim:** mağaza nginx'i `/internal`'ı dışarıya proxy'lemez (`infra/nginx/test` bunu denetler); uç ayrıca Ed25519 imza, tenant eşleşmesi (başka mağazaya imzalı istek `403 control_plane.wrong_tenant`), nonce tekrar koruması ve imzadan önce IP hız sınırı ister. **Nonce deposu (Redis) hata verirse 503, istek geçmez (fail-closed).** Yönetilmeyen mağazada (anahtar yok) 404.
+- **Şifre iç ağda:** üst panel → mağaza isteği iç ağda düz HTTP gider (imzalı ama şifrelenmemiş); docs/08 "Mağaza ↔ üst panel trafiği" kabul edilen riskiyle aynıdır. Şifre üst panelde ve mağazada loglanmaz, saklanmaz, denetim kaydına girmez.
+
+### 3. Denetim, KVKK
+
+- Üst panel: `cp.app_entry.signed_in`, `cp.app_entry.sign_in_missed` (yalnız adresin aday mağazası varsa; herkes her adres için deneyebilir, kaydı doldurmasın), yalnız adresin kısa anahtarlı adı ve sayılar; e-posta, şifre, bilet yok.
+- Mağaza: `staff_app.handoff_issued`, `staff_app.handoff_redeemed` (kullanıcı, bilet satırı kimliği; bilet yok).
+- KVKK: `staff_app_handoff` (kullanıcı kimliği, kimlik kimliği, bilet özeti, 2FA challenge kimliği, zamanlar); süresi bittikten bir gün sonra silinir (yeni bilet yapılırken ve gecelik saklama işinde). Kod deposu (Redis) kalktı.
+
+### 4. Kaldırılanlar
+
+`POST /public/app-entry/code`, `POST /public/app-entry/shops`, giriş kodu postası, `APP_REVIEW_EMAIL`, `APP_REVIEW_CODE_HASH`, `cp:app-review-code`. Eski uygulama sürümleri (kod akışı) bu üst panelle giriş yapamaz; yeni uygulama sürümü yayımlanır.
 
 ## Ek 2026-12-11: üst panel PWA ve bildirim
 
