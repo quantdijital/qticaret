@@ -19051,5 +19051,22 @@
       "saved": "App lock setting saved.",
       "saveFailed": "The app lock setting could not be saved. Try again."
     }
+  },
+  "mobile": {
+    "tabs": {
+      "overview": "Summary",
+      "orders": "Orders",
+      "products": "Products",
+      "customers": "Customers",
+      "more": "More"
+    },
+    "more": {
+      "title": "More",
+      "search": "Search or jump to a page"
+    },
+    "overview": {
+      "title": "Summary",
+      "account": "My account"
+    }
   }
 }

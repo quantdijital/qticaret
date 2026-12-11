@@ -8,6 +8,9 @@ import { PERIODS } from "@/features/dashboard/period"
 import type { PeriodKey } from "@/features/dashboard/period"
 import { formatLongDate } from "@qticaret/admin-ui/lib/format"
 import { useDocumentTitle } from "@qticaret/admin-ui/hooks/use-document-title"
+import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
+import { useMobileBar } from "@qticaret/admin-ui/hooks/use-mobile-bar"
+import { DashboardMobileHeader } from "./dashboard-mobile-header"
 
 interface DashboardHeaderProps {
   period: PeriodKey
@@ -19,6 +22,12 @@ export function DashboardHeader({ period, onPeriodChange }: DashboardHeaderProps
   const { t } = useTranslation()
   const name = useCurrentUser()?.first_name?.trim()
   useDocumentTitle(t("dashboard.title"))
+  // A phone with the app shell: Özet's own header in its bar (spec §4)
+  const mobile = useIsMobile()
+  const bar = useMobileBar()
+  if (mobile && bar.host) {
+    return <DashboardMobileHeader period={period} onPeriodChange={onPeriodChange} />
+  }
   return (
     <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
       <div className="flex flex-col gap-1">

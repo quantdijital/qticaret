@@ -13,6 +13,8 @@ import { PlanStatusBanner } from "./plan-status-banner"
 import { SupportSessionBanner } from "./support-session-banner"
 import { ReauthHost } from "./reauth-host"
 import { AppLockGate } from "@/features/native/app-lock-gate"
+import { MobileTopBar } from "@qticaret/admin-ui/patterns/mobile-top-bar"
+import { PanelTabBar } from "./panel-tab-bar"
 import { Topbar } from "./topbar"
 import { useDocumentIcon } from "./use-document-icon"
 import { useThemeColor } from "./use-theme-color"
@@ -108,6 +110,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             Inside it the page's ground is the sheet's, so sticky bars match it. A phone keeps
             the page full-bleed. */}
         <SidebarInset className="min-w-0 bg-background md:min-h-[calc(100svh-(--spacing(4)))] md:bg-card md:ring-1 md:ring-foreground/6 md:[--background:var(--card)] md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-0">
+          {/* A phone's own bars (spec §2): the app bar here, the tabs at the foot; the top bar is wider screens' */}
+          <MobileTopBar />
           <Topbar />
           <SupportSessionBanner />
           <PlanStatusBanner />
@@ -119,13 +123,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             // A flex column as tall as the window: the page grows to its foot (admin-ui theme/page-fill.css)
             data-page-fill=""
             tabIndex={-1}
-            className="w-full flex-1 pt-6 pr-[max(var(--page-padding),var(--sar))] pb-[calc(1.5rem_+_var(--sab))] pl-[max(var(--page-padding),var(--sal))] outline-none lg:pt-8 lg:pr-[var(--page-padding-wide)] lg:pb-8 lg:pl-[var(--page-padding-wide)]"
+            className="w-full flex-1 pt-6 pr-[max(var(--page-padding),var(--sar))] pb-[calc(1.5rem_+_var(--sab))] pl-[max(var(--page-padding),var(--sal))] outline-none max-md:pt-1 max-md:pb-[calc(1.5rem_+_max(var(--bottom-chrome),var(--sab)))] lg:pt-8 lg:pr-[var(--page-padding-wide)] lg:pb-8 lg:pl-[var(--page-padding-wide)]"
           >
             {children}
           </div>
         </SidebarInset>
         {/* The assistant (adr/0079 §9): a column that pushes the page aside */}
         <AssistantPanel />
+        <PanelTabBar />
         <ReauthHost />
         <AppLockGate />
       </SidebarProvider>

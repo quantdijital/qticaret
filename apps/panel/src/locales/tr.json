@@ -19051,5 +19051,22 @@
       "saved": "Uygulama kilidi ayarı kaydedildi.",
       "saveFailed": "Uygulama kilidi ayarı kaydedilemedi. Yeniden deneyin."
     }
+  },
+  "mobile": {
+    "tabs": {
+      "overview": "Özet",
+      "orders": "Siparişler",
+      "products": "Ürünler",
+      "customers": "Müşteriler",
+      "more": "Daha fazla"
+    },
+    "more": {
+      "title": "Daha fazla",
+      "search": "Ara ya da bir sayfaya git"
+    },
+    "overview": {
+      "title": "Özet",
+      "account": "Hesabım"
+    }
   }
 }

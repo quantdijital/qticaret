@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { ExternalLink, Search } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { Kbd, KbdGroup } from "@qticaret/admin-ui/ui/kbd"
@@ -11,6 +11,7 @@ import { NotificationBell } from "@/features/notifications/notification-bell"
 import { seoSettingsQuery } from "@/features/settings/api/seo"
 import { storefrontHome } from "@/features/storefront/layout/preview-url"
 import { CommandMenu } from "./command-menu"
+import { onOpenCommandMenu } from "./command-open"
 import { QuickCreate } from "./quick-create"
 import { TopbarTrail } from "./topbar-trail"
 
@@ -24,6 +25,14 @@ import { TopbarTrail } from "./topbar-trail"
 export function Topbar() {
   const { t } = useTranslation()
   const [commandOpen, setCommandOpen] = useState(false)
+  // "Daha fazla"'s search on a phone opens this menu: one menu, one ⌘K
+  useEffect(
+    () =>
+      onOpenCommandMenu(() => {
+        setCommandOpen(true)
+      }),
+    []
+  )
   const { data: seo } = useQuery(seoSettingsQuery())
   // The bound domain, else the storefront address the backend gives (no domain yet);
   // none until the settings are read, so it never points elsewhere first
@@ -35,7 +44,7 @@ export function Topbar() {
   return (
     // The installed panel's safe areas (notch, rounded corners) pad it; zero in a browser tab.
     // The sheet's own ground, a little see-through, the page blurred under it as it scrolls
-    <header className="@container/topbar sticky top-0 z-20 flex h-[calc(var(--layout-topbar-height)_+_var(--sat))] shrink-0 items-center gap-2 border-b bg-card/85 pt-[var(--sat)] pr-[max(1rem,var(--sar))] pl-[max(1rem,var(--sal))] backdrop-blur-md backdrop-saturate-150 md:rounded-t-xl lg:pr-[var(--page-padding-wide)] lg:pl-[var(--page-padding-wide)]">
+    <header className="@container/topbar sticky top-0 z-20 flex max-md:hidden h-[calc(var(--layout-topbar-height)_+_var(--sat))] shrink-0 items-center gap-2 border-b bg-card/85 pt-[var(--sat)] pr-[max(1rem,var(--sar))] pl-[max(1rem,var(--sal))] backdrop-blur-md backdrop-saturate-150 md:rounded-t-xl lg:pr-[var(--page-padding-wide)] lg:pl-[var(--page-padding-wide)]">
       <SidebarTrigger
         aria-label={t("common.menu")}
         className="-ml-1 size-8 shrink-0 text-muted-foreground"

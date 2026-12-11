@@ -21,13 +21,8 @@ import { useCurrentUser, useLogout } from "@/features/auth/api/me"
 import { useStaff } from "@/features/auth/api/staff"
 import { AppShopMenuItems } from "@/features/auth/components/app-shop-menu"
 import { isAppBuild } from "@/lib/connection"
+import { initials } from "./initials"
 import { useHoldPeek } from "./use-peek"
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  const letters = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : parts
-  return letters.map((part) => (part ?? "").slice(0, 1).toLocaleUpperCase("tr")).join("")
-}
 
 /**
  * The signed-in person at the foot of the menu (shadcn's sidebar blocks,
