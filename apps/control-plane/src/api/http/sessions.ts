@@ -1,6 +1,7 @@
 import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { errorSummary } from "@qticaret/server-kit"
 import { sessionIndex } from "../../lib/staff/session-index"
+import { forgetPushDevicesOnSecurityChange } from "../../workflows/cp-push/retention"
 import { keyed } from "./caller"
 import { loggerOf } from "./request"
 
@@ -175,13 +176,16 @@ export async function endSessions(
 
 /**
  * Ends every session of the user (2FA changed or reset, deactivated), this
- * one kept when asked; how many ended.
+ * one kept when asked; how many ended. Their push devices go too (adr/0094
+ * Ek 2026-12-11): one a stolen session registered must not outlive it;
+ * their own browser registers again as the panel opens.
  */
 export async function endAllSessions(
   req: MedusaRequest,
   userId: string,
   options: { keepCurrent?: boolean } = {}
 ): Promise<number> {
+  await forgetPushDevicesOnSecurityChange(req.scope, userId)
   const { sessionID } = asSession(req)
   const noted = (await index(req).list(userId)).map((each) => each.sid)
   const ending = options.keepCurrent ? noted.filter((sid) => sid !== sessionID) : noted

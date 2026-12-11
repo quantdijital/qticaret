@@ -11,6 +11,7 @@ import { useMe } from "@/features/auth/api"
 import { dashboardQuery, fleetOverviewQuery } from "@/features/dashboard/api"
 import { clockText } from "@/features/provisioning/words"
 import { operationsQuery } from "@/features/provisioning/operations"
+import { InstallCard } from "@/features/push/install-card"
 import { supportSummaryQuery } from "@/features/support/api"
 import { canManageShops } from "@/features/tenants/permissions"
 import { errorText } from "@/lib/errors"
@@ -79,6 +80,7 @@ export function DashboardPage() {
             : t("overview.textLoading")
         }
       />
+      <InstallCard />
       {failed ? (
         <ErrorState text={errorText(t, failed.error)} onRetry={() => void failed.refetch()} />
       ) : !board || !fleet ? (

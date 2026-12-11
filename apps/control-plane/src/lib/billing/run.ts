@@ -6,6 +6,7 @@ import {
   startSubscriptionWorkflow,
 } from "../../workflows/billing/workflows"
 import { billingIn, plansIn, tenantsIn } from "../../workflows/modules"
+import { notifyBillingMoves } from "../cp-push/billing-alerts"
 import { eachBounded } from "../fleet/bounded"
 import { reissuePlanDocuments } from "../fleet/reissue"
 import type { TenantStatus } from "@qticaret/types/control-plane"
@@ -125,6 +126,7 @@ export async function runBilling(
           if (result.move.moved) {
             run[result.move.to === "restricted" ? "restricted" : "released"] += 1
           }
+          await notifyBillingMoves(container, sub.tenant_id, result)
           if (
             result.advanced.opened.length > 0 ||
             result.advanced.status.from !== result.move.status ||
