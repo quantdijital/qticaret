@@ -93,8 +93,12 @@ export function appEntryEmailOf(req: MedusaRequest): string | undefined {
  * e-mail from every address (3 an hour, 10 a day; anyone may spend a
  * stranger's, which only delays their code); a code tried, per address (30
  * in 15 minutes) and per e-mail from every address (10 an hour, 30 a day;
- * PR #736 review D2: a new code's five tries start afresh).
+ * PR #736 review D2: a new code's five tries start afresh). These limits
+ * are the guessing bound: a store that fails outright refuses (503), never
+ * lets a try through uncounted (PR #746 review).
  */
+const perEmail = { identity: appEntryEmailOf, failClosed: true }
+
 export const APP_ENTRY_ROUTE_MIDDLEWARES = [
   // Global (no `methods`): before every route middleware, a preflight too
   { matcher: `${APP_ENTRY_PATH}/*`, middlewares: [appEntryGate()] },
@@ -102,19 +106,17 @@ export const APP_ENTRY_ROUTE_MIDDLEWARES = [
     matcher: APP_ENTRY_PATHS.code,
     methods: ["POST" as const],
     middlewares: [
-      rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_code, { identity: appEntryEmailOf }),
-      rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_code_daily, { identity: appEntryEmailOf }),
+      rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_code, perEmail),
+      rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_code_daily, perEmail),
     ],
   },
   {
     matcher: APP_ENTRY_PATHS.shops,
     methods: ["POST" as const],
     middlewares: [
-      rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_shops),
-      rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_shops_email, { identity: appEntryEmailOf }),
-      rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_shops_email_daily, {
-        identity: appEntryEmailOf,
-      }),
+      rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_shops, { failClosed: true }),
+      rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_shops_email, perEmail),
+      rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_shops_email_daily, perEmail),
     ],
   },
 ]
