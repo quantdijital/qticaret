@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
+import { Phone, Reply } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -143,6 +144,28 @@ export function ContactMessageDialog({ message, steps, onClose }: ContactMessage
     >
       {message ? (
         <DialogBody>
+          {/* The reply first, a thumb's width on a phone (adr/0094 §8); it goes from the
+              shop's own mail program, the phone's dialler for a call */}
+          {message.email || message.phone ? (
+            <div className="flex flex-col gap-2 sm:flex-row">
+              {message.email ? (
+                <Button asChild className="max-sm:h-11">
+                  <a href={mailtoOf(message.email, reply)}>
+                    <Reply />
+                    {t(`${M}.detail.replyByEmail`)}
+                  </a>
+                </Button>
+              ) : null}
+              {message.phone ? (
+                <Button asChild variant="outline" className="max-sm:h-11">
+                  <a href={`tel:${message.phone}`}>
+                    <Phone />
+                    {t(`${M}.detail.call`)}
+                  </a>
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
           <dl className="divide-y">
             <Fact label={t(`${M}.detail.name`)}>{message.name}</Fact>
             <Fact label={t(`${M}.detail.email`)}>

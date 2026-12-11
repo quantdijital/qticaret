@@ -13,6 +13,7 @@ import { MySummaryEmailCard } from "@/features/settings/components/my-summary-em
 import { SupportAccessCard } from "@/features/settings/components/support-access-card"
 import { TeamMfaCard } from "@/features/settings/components/team-mfa-card"
 import { TeamSection } from "@/features/settings/components/team-section"
+import { AppLockCard } from "@/features/native/app-lock-card"
 
 /**
  * Settings > Security (F12.6, adr/0040; F15.6, adr/0044), in tabs (the
@@ -49,6 +50,8 @@ export function SecurityPage() {
                       <MyProfileCard className={spanOf(12)} />
                       <MySignInCard className={spanOf(6)} />
                       <MyMfaCard className={spanOf(6)} />
+                      {/* The store app's lock, on this device only (adr/0094 §9) */}
+                      <AppLockCard className={spanOf(12)} />
                       <MySummaryEmailCard className={spanOf(12)} />
                     </PageGrid>
                   ),

@@ -83,6 +83,8 @@ export const CP_RATE_LIMIT_PROFILES = {
   support_grant: { name: "cp_support_grant", perIdentityAnyIp: { max: 30, windowMs: HOUR } },
   // F16.7 "Doğrula": each holds a request for seconds of DNS; per staff member, every address
   domain_check: { name: "cp_domain_check", perIdentityAnyIp: { max: 20, windowMs: MINUTE } },
+  // adr/0094 Ek 2026-12-11: a test push, a push service called and a phone buzzed; per member
+  push_test: { name: "cp_push_test", perIdentityAnyIp: { max: 5, windowMs: 15 * MINUTE } },
 } as const satisfies Record<string, RateLimitProfile>
 
 /**

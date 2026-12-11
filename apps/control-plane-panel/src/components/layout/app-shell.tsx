@@ -3,6 +3,9 @@ import type { CSSProperties, ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { SidebarInset, SidebarProvider } from "@qticaret/admin-ui/ui/sidebar"
 import { useShownAppearance } from "@/features/appearance/shown"
+import { useRenewPushDevice } from "@/features/push/renew-device"
+import { usePushMessages } from "@/features/push/use-push-messages"
+import { useThemeColor } from "@/features/push/use-theme-color"
 import { AppSidebar } from "./app-sidebar"
 import { StepUpHost } from "./step-up-host"
 import { Topbar } from "./topbar"
@@ -21,7 +24,12 @@ const SIDEBAR_STYLE = {
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
-  const mode = useShownAppearance().sidebar_mode
+  // This device's push renewed for the member, and the service worker heard (adr/0094)
+  useRenewPushDevice()
+  usePushMessages()
+  const look = useShownAppearance()
+  useThemeColor(look.brand_color)
+  const mode = look.sidebar_mode
   const [pinned, setPinned] = useState(mode === "expanded")
   const [peek, setPeek] = useState(false)
   // A saved (or previewed) choice applies at once

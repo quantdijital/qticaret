@@ -16,6 +16,7 @@ import { BirfaturaNote, RETURN_NEEDED } from "@/features/orders/detail/birfatura
 import { InvoiceDraftDialog } from "@/features/orders/detail/invoice-draft-dialog"
 import { InvoiceEntryDialog } from "@/features/orders/detail/invoice-entry-dialog"
 import { errorText } from "@/lib/errors"
+import { prepareTab, showFile } from "@/lib/open-tab"
 import { formatDateTime, formatMoney } from "@qticaret/admin-ui/lib/format"
 
 const V = "orders.invoice"
@@ -63,15 +64,18 @@ export function SaleInvoice({
   }, [])
   const fail = (failure: unknown) => toast.error(errorText(t, failure))
   const openPdf = async (id: string) => {
+    // The tab opens at the click, so the browser lets it, and takes the file once it comes
+    const tab = prepareTab({ blob: true })
     setOpening(true)
     try {
       const url = await invoicePdfUrl(id)
-      window.open(url, "_blank", "noopener")
+      showFile(tab, url, `${String(orderNumber ?? id)}.pdf`)
       // The new tab holds its own copy once it has loaded: the link is let go after a while
       window.setTimeout(() => {
         URL.revokeObjectURL(url)
       }, 60_000)
     } catch (failure) {
+      tab?.close()
       fail(failure)
     } finally {
       setOpening(false)

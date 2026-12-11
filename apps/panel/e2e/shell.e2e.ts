@@ -11,6 +11,8 @@ const SIZES = [
   { width: 1440, height: 900 },
   { width: 390, height: 844 },
 ]
+// Below this width the panel draws its phone layout (admin-ui's useIsMobile)
+const PHONE_BELOW = 768
 // The lists whose first record opens a detail page
 const DETAILS = [
   "/orders",
@@ -79,7 +81,15 @@ for (const size of SIZES) {
           return
         }
         await link.click()
-        await page.waitForURL((url) => url.pathname !== list)
+        if (list === "/products" && size.width < PHONE_BELOW) {
+          // On a phone a product opens its quick edit window first (adr/0094 §8); its link goes on
+          await page
+            .getByRole("dialog")
+            .getByRole("link", { name: "Ürünün tüm ayrıntıları" })
+            .click()
+        }
+        // Bounded: a click that opens no page fails this step, not the whole run's timeout
+        await page.waitForURL((url) => url.pathname !== list, { timeout: PER_PAGE_MS })
         await measure(new URL(page.url()).pathname)
       })
     }

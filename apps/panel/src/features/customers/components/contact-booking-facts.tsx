@@ -16,7 +16,7 @@ const bookingDetailsOf = (message: ContactMessage): BookingRequestDetails | null
 /** One line of the message dialog's facts. */
 export function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[7rem_1fr] gap-3 py-2 text-[13px]">
+    <div className="grid grid-cols-[7rem_1fr] gap-3 py-2 text-[13px] max-sm:py-2.5 max-sm:text-sm">
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="min-w-0 break-words">{children}</dd>
     </div>

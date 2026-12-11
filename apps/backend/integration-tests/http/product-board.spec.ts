@@ -1,4 +1,4 @@
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import {
   createInventoryLevelsWorkflow,
   createStockLocationsWorkflow,
@@ -123,6 +123,15 @@ medusaIntegrationTestRunner({
       expect((await board("order=-price&limit=2&offset=2")).count).toBe(3)
       expect((await board("q=Çakı")).ids).toEqual([folding.id])
       expect((await board("brand_id=brand_nope")).count).toBe(0)
+      // The barcode, EAN and UPC on a variant are searched too (adr/0094 §8)
+      await getContainer()
+        .resolve(Modules.PRODUCT)
+        .updateProductVariants(stone.variants[0]?.id ?? "", {
+          barcode: "RAF-25",
+          ean: "8690000000005",
+        })
+      expect((await board("q=8690000000005")).ids).toEqual([stone.id])
+      expect((await board("q=RAF-25")).ids).toEqual([stone.id])
 
       const refused = await settle(
         http.get("/admin/product-board?order=cheapest", { headers: admin.headers })

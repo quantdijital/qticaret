@@ -91,5 +91,7 @@ module.exports = defineConfig({
     { resolve: "./src/modules/mailbox" },
     // adr/0061 Ek 2026-12-10: the panel's look (colours, logos, site icon), the owner's
     { resolve: "./src/modules/cp-appearance" },
+    // adr/0094 Ek 2026-12-11: platform staff's push devices
+    { resolve: "./src/modules/cp-push" },
   ],
 })

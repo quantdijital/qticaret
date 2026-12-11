@@ -4,6 +4,8 @@ import { createSingleFlight } from "../../../lib/cache"
 import { stockSlice } from "../../../lib/dashboard"
 import type { StockRow } from "../../../lib/dashboard"
 import { lowStockThresholds } from "../../../lib/stock"
+import { itemIdsOf, mergeItemRows, variantCodeFilter } from "../../../lib/stock/code-search"
+import type { DatedRow, VariantItems } from "../../../lib/stock/code-search"
 import { STOCK_BOARD_PAGE } from "./validators"
 import type { AdminGetStockBoardType } from "./validators"
 
@@ -36,6 +38,61 @@ interface ItemRow {
     | null
 }
 
+const LEVEL_FIELDS = [
+  "id",
+  "created_at",
+  "location_levels.stocked_quantity",
+  "location_levels.reserved_quantity",
+]
+
+/**
+ * The items a search finds, newest first: Medusa's search over the item's
+ * own fields (SKU, title) and the items of the variants whose barcode, EAN
+ * or UPC holds it (adr/0094 §8); without a search, every item.
+ */
+async function readLevels(scope: MedusaContainer, q: string | undefined) {
+  const query = scope.resolve(ContainerRegistrationKeys.QUERY)
+  const pagination = { skip: 0, take: MAX_ITEMS_READ, order: { created_at: "DESC" as const } }
+  const found = query.graph({
+    entity: "inventory_item",
+    fields: LEVEL_FIELDS,
+    filters: q ? { q } : {},
+    pagination,
+  })
+  if (!q) {
+    return found
+  }
+  const [own, variants] = await Promise.all([
+    found,
+    query.graph({
+      entity: "product_variant",
+      fields: ["inventory_items.inventory_item_id"],
+      filters: variantCodeFilter(q),
+      pagination: { skip: 0, take: MAX_ITEMS_READ },
+    }),
+  ])
+  const ownIds = new Set((own.data as unknown as DatedRow[]).map((row) => row.id))
+  const codeIds = itemIdsOf(variants.data as unknown as VariantItems[]).filter(
+    (id) => !ownIds.has(id)
+  )
+  if (codeIds.length === 0) {
+    return own
+  }
+  const byCode = await query.graph({
+    entity: "inventory_item",
+    fields: LEVEL_FIELDS,
+    filters: { id: codeIds },
+    pagination,
+  })
+  const rows = mergeItemRows(
+    own.data as unknown as DatedRow[],
+    byCode.data as unknown as DatedRow[],
+    MAX_ITEMS_READ
+  )
+  const total = (own.metadata?.count ?? own.data.length) + codeIds.length
+  return { data: rows as unknown[], metadata: { count: total } }
+}
+
 /**
  * The stock list (adr/0022). Sellable stock spans locations and the views
  * hang on it, so the newest MAX_ITEMS_READ items are sorted here; only the
@@ -43,15 +100,7 @@ interface ItemRow {
  */
 export async function readStockBoard(scope: MedusaContainer, params: AdminGetStockBoardType) {
   const query = scope.resolve(ContainerRegistrationKeys.QUERY)
-  const { data, metadata } = await levelRead(params.q ?? "", () =>
-    query.graph({
-      entity: "inventory_item",
-      fields: ["id", "location_levels.stocked_quantity", "location_levels.reserved_quantity"],
-      // Medusa's search over the item's searchable fields (SKU, title)
-      filters: params.q ? { q: params.q } : {},
-      pagination: { skip: 0, take: MAX_ITEMS_READ, order: { created_at: "DESC" } },
-    })
-  )
+  const { data, metadata } = await levelRead(params.q ?? "", () => readLevels(scope, params.q))
   const rows = data as unknown as StockRow[]
   const thresholds = await lowStockThresholds(
     scope,

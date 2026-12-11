@@ -38,7 +38,7 @@ function OrdersTable({ orders }: { orders: RecentOrder[] }) {
           <TableHead>{t("dashboard.recent.customer")}</TableHead>
           <TableHead className="hidden md:table-cell">{t("dashboard.recent.date")}</TableHead>
           <TableHead className="hidden lg:table-cell">{t("dashboard.recent.items")}</TableHead>
-          <TableHead>{t("dashboard.recent.status")}</TableHead>
+          <TableHead className="hidden sm:table-cell">{t("dashboard.recent.status")}</TableHead>
           <TableHead className="pr-5 text-right">{t("dashboard.recent.total")}</TableHead>
         </TableRow>
       </TableHeader>
@@ -46,9 +46,20 @@ function OrdersTable({ orders }: { orders: RecentOrder[] }) {
         {orders.map((order) => (
           <TableRow key={order.id} className="h-[var(--row-height)]">
             <TableCell className="tabular pl-5 font-medium">
-              <Link to="/orders/$id" params={{ id: order.id }} className="hover:underline">
+              <Link
+                to="/orders/$id"
+                params={{ id: order.id }}
+                className="inline-flex min-h-11 items-center hover:underline sm:min-h-0"
+              >
                 #{order.display_id}
               </Link>
+              {/* On a phone the date sits under the number; its own column comes back from md up */}
+              <time
+                dateTime={order.created_at}
+                className="block text-xs font-normal text-muted-foreground md:hidden"
+              >
+                {formatRelative(order.created_at)}
+              </time>
             </TableCell>
             <TableCell>
               <CustomerCell customer={order.customer} />
@@ -61,11 +72,15 @@ function OrdersTable({ orders }: { orders: RecentOrder[] }) {
             <TableCell className="hidden text-muted-foreground lg:table-cell">
               {t("dashboard.recent.itemsCount", { count: order.items })}
             </TableCell>
-            <TableCell>
+            <TableCell className="hidden sm:table-cell">
               <StageBadge stage={order.stage} />
             </TableCell>
             <TableCell className="tabular pr-5 text-right font-medium">
               {formatMoney(order.total, order.currency_code)}
+              {/* On a phone the stage sits under the total: three columns fit the screen */}
+              <span className="mt-1 flex justify-end sm:hidden">
+                <StageBadge stage={order.stage} />
+              </span>
             </TableCell>
           </TableRow>
         ))}

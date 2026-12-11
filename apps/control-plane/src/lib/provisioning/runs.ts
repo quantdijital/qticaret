@@ -7,6 +7,7 @@ import { provisioningIn, tenantsIn } from "../../workflows/modules"
 import { codeOf } from "../../workflows/provisioning/step"
 import { RUN_STEPS, WORKFLOW_OF } from "../../workflows/provisioning/workflows"
 import type { RunKind } from "../../workflows/provisioning/workflows"
+import { notifyStaffLater } from "../cp-push/notify"
 import { isLocalEnv, parseEnv } from "../env"
 import { provisioner } from "./provider"
 import { ProvisioningError } from "./provisioner"
@@ -123,6 +124,10 @@ async function execute(
         code,
       })}`
     )
+    if (code) {
+      // adr/0094 Ek 2026-12-11: a setup, an upgrade, a backup that failed, to the phones
+      notifyStaffLater(container, { kind: "run.failed", tenant_id: run.tenant_id, detail: kind })
+    }
     return await runs.runOf(run.tenant_id, run.id)
   } catch (error) {
     logger.error(
