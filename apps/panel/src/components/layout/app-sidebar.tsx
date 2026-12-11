@@ -100,6 +100,7 @@ export function AppSidebar({
   return (
     <Sidebar
       collapsible="icon"
+      variant="inset"
       peek={peek}
       className="border-r-0"
       {...(onPeek
@@ -172,7 +173,7 @@ export function AppSidebar({
         </SidebarContent>
         <NavMorePill box={content} />
       </div>
-      <SidebarFooter className="gap-1 border-t border-sidebar-border px-3 pt-2 pb-[calc(0.5rem_+_var(--sab))]">
+      <SidebarFooter className="gap-1 px-3 pt-2 pb-[calc(0.25rem_+_var(--sab))]">
         <SidebarMenu className="gap-0.5">
           <NavLink item={SETTINGS_ITEM} active={active === SETTINGS_ITEM.key} />
         </SidebarMenu>

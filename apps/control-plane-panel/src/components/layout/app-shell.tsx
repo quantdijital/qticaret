@@ -58,7 +58,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         }}
       >
         <AppSidebar peek={peeking} {...(mode === "auto" ? { onPeek: setPeek } : {})} />
-        <SidebarInset className="min-w-0 bg-background">
+        {/* The page on a raised sheet inset in the menu's frame, as the store panel's; a phone keeps it full-bleed */}
+        <SidebarInset className="min-w-0 bg-background md:bg-card md:ring-1 md:ring-foreground/6 md:[--background:var(--card)] md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-0">
           <Topbar />
           {/* SidebarInset is the page's one <main>; this is the skip link's target */}
           <div

@@ -74,7 +74,7 @@ export const DEFAULT_APPEARANCE: AppearanceSettings = {
   radius: "soft",
   density: "comfortable",
   mode: "system",
-  sidebar: "dark",
+  sidebar: "light",
   sidebar_mode: "expanded",
   surface: "brand",
   button: "ink",

@@ -212,7 +212,7 @@ function Sidebar({
           "group-data-[collapsible=offcanvas]:w-0",
           "group-data-[side=right]:rotate-180",
           variant === "floating" || variant === "inset"
-            ? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]"
+            ? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))] group-data-[peek=true]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]"
             : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[peek=true]:w-(--sidebar-width-icon)"
         )}
       />
@@ -228,7 +228,7 @@ function Sidebar({
             ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
             : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l",
           // Opening over the page answers the pointer quicker than the toggle's slide
-          "group-data-[peek=true]:z-30 group-data-[peek=true]:shadow-xl group-data-[peek=true]:duration-100 group-data-[peek=true]:ease-out",
+          "group-data-[peek=true]:z-30 group-data-[peek=true]:bg-sidebar group-data-[peek=true]:shadow-xl group-data-[peek=true]:duration-100 group-data-[peek=true]:ease-out",
           className
         )}
         {...props}

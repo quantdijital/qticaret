@@ -87,7 +87,8 @@ export const appearanceSection = defineSection<AppearanceSettings>(
     radius: "soft",
     density: "comfortable",
     mode: "system",
-    sidebar: "dark",
+    // A light menu on the frame's tone (the owner, 2026-12-11); a saved row keeps its own
+    sidebar: "light",
     sidebar_mode: "expanded",
     // The panel's first look: a row saved before the choice existed keeps it
     surface: "brand",
