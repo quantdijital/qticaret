@@ -19,17 +19,14 @@ const oldEndpointOf = (body: unknown) => {
   return parsed.success && "old_endpoint" in parsed.data ? parsed.data.old_endpoint : undefined
 }
 
-interface IssueLike {
-  message: string
-  errors?: IssueLike[][]
+/**
+ * The top-level issues a refusal gives the client, as Medusa's validator
+ * reads them: a key nested in a union's branches never reaches it.
+ */
+const issuesOf = (body: unknown) => {
+  const parsed = AdminPostMyPushDevice.safeParse(body)
+  return parsed.success ? [] : parsed.error.issues.map(({ message, path }) => ({ message, path }))
 }
-
-/** Every issue's message, a union's branches included. */
-const messagesOf = (issues: readonly IssueLike[]): string[] =>
-  issues.flatMap((issue) => [
-    issue.message,
-    ...(issue.errors ?? []).flatMap((branch) => messagesOf(branch)),
-  ])
 
 describe("AdminPostMyPushDevice", () => {
   it("takes a browser's subscription as before", () => {
@@ -59,6 +56,24 @@ describe("AdminPostMyPushDevice", () => {
   ])("refuses %s", (_name, body) => {
     expect(accepts(body)).toBe(false)
   })
+
+  it("names the reason itself, not a union's plain refusal", () => {
+    const badEndpoint = {
+      ...WEB,
+      subscription: { ...WEB.subscription, endpoint: "https://example.com/push" },
+    }
+    expect(issuesOf(badEndpoint)).toEqual([
+      { message: "staff_push.endpoint_invalid", path: ["subscription", "endpoint"] },
+    ])
+    expect(issuesOf({ ...APP, token: "abc" })).toEqual([
+      { message: "staff_push.token_invalid", path: ["token"] },
+    ])
+  })
+
+  it("takes only an absent kind as a browser's subscription", () => {
+    expect(accepts({ ...WEB, kind: "web" })).toBe(false)
+    expect(AdminPostMyPushDevice.parse(WEB)).not.toHaveProperty("kind")
+  })
 })
 
 /** The device a browser registers; `old_endpoint` names the one it renews (PR #734). */
@@ -82,10 +97,10 @@ describe("AdminPostMyPushDevice old_endpoint", () => {
     "https://127.0.0.1/push",
     "",
   ])("refuses an old address that is not a push service's canonical one: %s", (old) => {
-    const parsed = AdminPostMyPushDevice.safeParse({ ...WEB, old_endpoint: old })
-    expect(parsed.success).toBe(false)
-    // Under the web/app union: the reason sits in the browser branch's issues
-    expect(messagesOf(parsed.error?.issues ?? [])).toContain("staff_push.endpoint_invalid")
+    expect(accepts({ ...WEB, old_endpoint: old })).toBe(false)
+    expect(issuesOf({ ...WEB, old_endpoint: old })).toEqual([
+      { message: "staff_push.endpoint_invalid", path: ["old_endpoint"] },
+    ])
   })
 
   it("refuses an old address that is not a string", () => {

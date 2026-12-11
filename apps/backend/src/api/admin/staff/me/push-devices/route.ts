@@ -57,7 +57,7 @@ export async function POST(
     groups: body.groups,
     default_groups: visibleGroups(role),
   }
-  if ("kind" in body) {
+  if (body.kind === "fcm") {
     if (!fcmAccountOf()) {
       throw new ValidationError("staff_push.disabled")
     }

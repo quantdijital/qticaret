@@ -42,6 +42,8 @@ const pushEndpoint = z.string().transform((value, ctx) => {
  */
 const WebDevice = z
   .object({
+    // No `kind`, as before: an absent one picks this branch (below)
+    kind: z.undefined().optional(),
     subscription: z
       .object({
         endpoint: pushEndpoint,
@@ -77,8 +79,13 @@ const FcmDevice = z
   })
   .strict()
 
-/** A browser's subscription (no `kind`, as before) or an app's token (`kind: "fcm"`). */
-export const AdminPostMyPushDevice = z.union([WebDevice, FcmDevice])
+/**
+ * A browser's subscription (no `kind`, as before) or an app's token
+ * (`kind: "fcm"`). Told apart by `kind` before either is checked, so a
+ * refusal names its own reason (`staff_push.endpoint_invalid`, ...) and
+ * not a plain union's "Invalid input"; another `kind` matches neither.
+ */
+export const AdminPostMyPushDevice = z.discriminatedUnion("kind", [WebDevice, FcmDevice])
 
 export type AdminPostMyPushDeviceType = z.infer<typeof AdminPostMyPushDevice>
 
