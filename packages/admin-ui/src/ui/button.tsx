@@ -8,11 +8,12 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        // A soft top light and a small drop (`--shadow-button`) lift the filled button
+        default: "bg-primary text-primary-foreground shadow-button hover:bg-primary/90",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90 dark:bg-destructive/60",
         outline:
-          "border border-border bg-background shadow-xs hover:bg-muted hover:text-foreground [&[aria-haspopup][aria-expanded=true]]:bg-muted dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          "border border-input bg-background shadow-xs hover:bg-muted hover:text-foreground [&[aria-haspopup][aria-expanded=true]]:bg-muted dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]",
         ghost:

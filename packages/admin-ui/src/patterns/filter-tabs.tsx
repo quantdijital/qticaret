@@ -21,10 +21,10 @@ interface FilterTabsProps<K extends string> {
 }
 
 /**
- * Quick views of a list (all, published, drafts…): an underlined tab row
- * with counts. The tabs wrap on a narrow screen rather than scroll
- * sideways (as PageTabs): a scrolling row showed a scrollbar for the
- * underline's one pixel below the line (the owner, 2026-11-24).
+ * Quick views of a list (all, published, drafts…): segmented pill tabs
+ * with counts (the 2026-12 look), the chosen one raised on the card's
+ * colour, its count in the brand's tint. The tabs wrap on a narrow screen
+ * rather than scroll sideways (as PageTabs; the owner, 2026-11-24).
  */
 export function FilterTabs<K extends string>({
   tabs,
@@ -37,50 +37,53 @@ export function FilterTabs<K extends string>({
     <div
       role="tablist"
       aria-label={label}
-      className={cn("flex flex-wrap gap-x-1", end ? "min-w-0 flex-1" : "border-b px-3")}
+      className={cn("flex py-2.5", end ? "min-w-0 flex-1" : "border-b px-3")}
     >
-      {tabs.map((tab) => {
-        const selected = tab.key === value
-        return (
-          <button
-            key={tab.key}
-            type="button"
-            role="tab"
-            aria-selected={selected}
-            onClick={() => {
-              onChange(tab.key)
-            }}
-            className={cn(
-              "relative flex h-11 shrink-0 items-center gap-2 px-3 text-sm transition-colors",
-              "after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-full",
-              selected
-                ? "font-medium text-foreground after:bg-primary"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            {tab.label}
-            {tab.count !== undefined ? (
-              <span
-                className={cn(
-                  "tabular rounded-full px-1.5 text-xs",
-                  selected ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground"
-                )}
-              >
-                {tab.count}
-              </span>
-            ) : null}
-          </button>
-        )
-      })}
+      <div className="inline-flex max-w-full flex-wrap gap-0.5 rounded-lg bg-muted p-[3px]">
+        {tabs.map((tab) => {
+          const selected = tab.key === value
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => {
+                onChange(tab.key)
+              }}
+              className={cn(
+                "flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium transition-colors duration-150",
+                selected
+                  ? "bg-card text-foreground shadow-xs ring-1 ring-foreground/6"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {tab.label}
+              {tab.count !== undefined ? (
+                <span
+                  className={cn(
+                    "grid h-[18px] min-w-[18px] place-items-center rounded-full px-1.5 text-[11px] font-medium tabular-nums",
+                    selected
+                      ? "bg-brand-soft text-brand-text"
+                      : "bg-foreground/6 text-muted-foreground"
+                  )}
+                >
+                  {tab.count}
+                </span>
+              ) : null}
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
   if (!end) {
     return list
   }
   return (
-    <div className="flex items-end gap-2 border-b px-3" data-filter-tabs-end="">
+    <div className="flex items-center gap-2 border-b px-3" data-filter-tabs-end="">
       {list}
-      <div className="flex h-11 shrink-0 items-center gap-2 pr-2">{end}</div>
+      <div className="flex shrink-0 items-center gap-2 py-2.5 pr-2">{end}</div>
     </div>
   )
 }
