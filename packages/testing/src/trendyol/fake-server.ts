@@ -47,7 +47,18 @@ export interface FakeTrendyolReply {
   status: number
   body?: unknown
   headers?: Record<string, string>
+  /**
+   * Only a request to this path (its pathname) takes it; any request by
+   * default. A minute job of the backend (an order or claim poll) may call
+   * between the test's own requests and would otherwise take the answer
+   * meant for them.
+   */
+  path?: string | RegExp
 }
+
+const takes = (reply: FakeTrendyolReply, path: string): boolean =>
+  reply.path === undefined ||
+  (typeof reply.path === "string" ? reply.path === path : reply.path.test(path))
 
 export interface FakeTrendyolOptions {
   /** A free port by default; a fixed one for a dev backend's TRENDYOL_BASE_URL. */
@@ -75,7 +86,7 @@ export interface FakeTrendyol {
   stock: FakeTrendyolStock
   /** Customer questions, answers and the settlement statement (T-P9). */
   finance: FakeTrendyolFinance
-  /** The next requests answer these instead, in order. */
+  /** The next requests (to a reply's `path`, if it names one) answer these instead, in order. */
   queue: (...replies: FakeTrendyolReply[]) => void
   close: () => Promise<void>
 }
@@ -146,7 +157,8 @@ export async function startFakeTrendyol(
         }
         return
       }
-      const next = queued.shift()
+      const at = queued.findIndex((reply) => takes(reply, path))
+      const next = at === -1 ? undefined : queued.splice(at, 1)[0]
       if (next) {
         reply(next.status, next.body ?? {}, next.headers)
         return

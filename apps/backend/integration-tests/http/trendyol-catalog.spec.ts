@@ -237,7 +237,8 @@ medusaIntegrationTestRunner({
       await connect()
       await refresh()
 
-      fake.queue({ status: 401, body: {} })
+      // The tree's own request only: a minute poll (orders, claims) must not take it
+      fake.queue({ status: 401, body: {}, path: "/integration/product/product-categories" })
       expect(await refresh()).toMatchObject({ leaf_categories: 4, catalog_error: "auth" })
     })
 
