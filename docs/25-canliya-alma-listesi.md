@@ -19,7 +19,7 @@
 ## 1. Sahibin yapacakları
 
 ### 1.1 Kararlar
-- [ ] ⛔ Platform alan adı (`<platform>`). Joker DNS, platform sertifikası ve test sunucusunun adı buna bağlı.
+- [x] Platform alan adı: **`qticaret.net`** (sahip kararı 2026-12-11). Üst panel `cp.qticaret.net`, mağazalar `<mağaza>.qticaret.net`; mağaza uygulamasının giriş kapısı (`VITE_APP_ENTRY_URL`) `https://cp.qticaret.net`. Joker DNS, platform sertifikası ve test sunucusunun adı buna bağlı.
 - [ ] ⛔ `mylarte.com` `www`'lu mu, `www`'suz mu (eski siteyle aynı olmalı; `canonical_host`).
 - [ ] ⛔ Yasal metinler avukatsız taslakla mı yayımlanır, yoksa eski metinler mi uyarlanır (`docs/gecis/mylarte/eski-yasal-metinler/`).
 - [ ] ⛔ Kesimde hangi taşıyıcı: Aras, Yurtiçi ya da BirFatura kargo modu.
