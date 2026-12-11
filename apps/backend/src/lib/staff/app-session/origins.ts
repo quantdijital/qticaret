@@ -42,8 +42,3 @@ export function withAppOrigins(list: string, appOrigins: string | undefined): st
   )
   return [list, ...extra].join(",")
 }
-
-/** Whether an Origin header is one of the app's (cookie requests from it are refused). */
-export function isAppOrigin(origin: string | undefined): boolean {
-  return origin !== undefined && KNOWN.has(origin.trim())
-}

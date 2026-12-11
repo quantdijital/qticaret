@@ -1,4 +1,4 @@
-import { appOriginsOf, isAppOrigin, staffAppOrigins, withAppOrigins } from "../origins"
+import { appOriginsOf, staffAppOrigins, withAppOrigins } from "../origins"
 
 describe("STAFF_APP_ORIGINS (adr/0094 Ek 2026-12-11 §3)", () => {
   it.each([
@@ -39,17 +39,5 @@ describe("withAppOrigins", () => {
 
   it("leaves the list as it is without app origins", () => {
     expect(withAppOrigins("https://panel.example", undefined)).toBe("https://panel.example")
-  })
-})
-
-describe("isAppOrigin", () => {
-  it.each([
-    ["capacitor://localhost", true],
-    ["https://localhost", true],
-    ["https://panel.example", false],
-    ["null", false],
-    [undefined, false],
-  ])("%s → %s", (origin, expected) => {
-    expect(isAppOrigin(origin)).toBe(expected)
   })
 })
