@@ -47,32 +47,19 @@ export const CP_RATE_LIMIT_PROFILES = {
   // The local redirect page's lookup (adr/0091 addendum 2026-12-02; development and test only):
   // a shop code looked up, per address. An owner types theirs a few times at most
   shop_entry: { name: "cp_shop_entry", perIp: { max: 20, windowMs: 15 * MINUTE } },
-  // adr/0094 Ek 2026-12-11 §5: the staff app's entry code asked for, per address and per
-  // e-mail from every address (an e-mail on purpose here: it bounds the mail sent to one
-  // mailbox; spending a stranger's three only delays their code by an hour)
-  app_entry_code: {
-    name: "cp_app_entry_code",
-    perIp: { max: 20, windowMs: HOUR },
-    perIdentityAnyIp: { max: 3, windowMs: HOUR },
-  },
-  // …and at most ten codes a day to one mailbox, from every address (PR #736 review D2). Counted
-  // for every request, never only for codes sent: a 429 that only staff addresses reach would
-  // tell them apart. The day-long lockout it allows is accepted (adr/0094 §7.5, PR #746 review)
-  app_entry_code_daily: {
-    name: "cp_app_entry_code_daily",
-    perIdentityAnyIp: { max: 10, windowMs: DAY },
-  },
-  // …and a code tried, per address (each code's own five tries bound the guessing)
-  app_entry_shops: { name: "cp_app_entry_shops", perIp: { max: 30, windowMs: 15 * MINUTE } },
-  // …and per e-mail from every address, ten an hour and thirty a day (PR #736 review D2): a new
-  // code starts its five tries afresh, so without these three codes an hour gave fifteen
-  // guesses at one mailbox. Spending a stranger's tries only delays their list (adr/0094 §7, targeted lockout)
-  app_entry_shops_email: {
-    name: "cp_app_entry_shops_email",
+  // adr/0094 Ek 2026-12-11b: the staff app's one-step sign-in (e-mail and password), per
+  // address; each try asks the address's shops to check a password
+  app_entry_sign_in: { name: "cp_app_entry_sign_in", perIp: { max: 20, windowMs: 15 * MINUTE } },
+  // …and per e-mail from every address, ten an hour and thirty a day: a guesser spread over many
+  // addresses meets this before any shop's lockout. Counted for every request, never only for
+  // staff addresses (a 429 only they reach would tell them apart). Spending a stranger's tries
+  // only delays their app sign-in; their web panel and open sessions are untouched (adr/0094 §7)
+  app_entry_sign_in_email: {
+    name: "cp_app_entry_sign_in_email",
     perIdentityAnyIp: { max: 10, windowMs: HOUR },
   },
-  app_entry_shops_email_daily: {
-    name: "cp_app_entry_shops_email_daily",
+  app_entry_sign_in_email_daily: {
+    name: "cp_app_entry_sign_in_email_daily",
     perIdentityAnyIp: { max: 30, windowMs: DAY },
   },
   // Per address, before the signature: only what no signature vouched for (D4, tenant-api-address.ts)

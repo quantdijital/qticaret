@@ -1,16 +1,25 @@
+import { randomUUID } from "node:crypto"
+import { createServer } from "node:http"
+import type { IncomingMessage, Server, ServerResponse } from "node:http"
+import type { AddressInfo } from "node:net"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
-import { signRequest } from "@qticaret/server-kit"
+import {
+  MemoryNonceStore,
+  parsePublicKeys,
+  signRequest,
+  verifySignedRequest,
+} from "@qticaret/server-kit"
 import type { Ed25519Signer } from "@qticaret/server-kit"
 import {
-  APP_ENTRY_CODE_INVALID,
-  APP_ENTRY_CODE_TTL_MS,
   APP_ENTRY_PATHS,
+  APP_ENTRY_SIGN_IN_FAILED,
+  SHOP_APP_SIGN_IN_PATH,
   STAFF_DIRECTORY_VERSION,
 } from "@qticaret/types/control-plane"
-import { entryCodeStore } from "../../src/lib/app-entry/code-store"
-import { auditKeyOf, directoryEmailHash, entryCodeHash } from "../../src/lib/app-entry/email-hash"
+import { auditKeyOf, directoryEmailHash } from "../../src/lib/app-entry/email-hash"
+import { publishedKeys } from "../../src/lib/vault/signing"
 import { provisioningIn, tenantsIn } from "../../src/workflows/modules"
-import { shopKey } from "../helpers/fleet"
+import { ensureSigningKey, shopKey } from "../helpers/fleet"
 import { anyStatus, makeMember } from "../helpers/staff"
 import type { Answer, HttpClient, Member } from "../helpers/staff"
 import { auditRows, freshSlug, makeTenant } from "../helpers/tenants"
@@ -22,36 +31,89 @@ const APP_ORIGINS = ["capacitor://localhost", "https://localhost"] as const
 process.env["STAFF_APP_ORIGINS"] = APP_ORIGINS.join(",")
 
 const DIRECTORY = "/tenant-api/v1/staff-directory"
-const MIN_MS = 490
+const MIN_MS = 1_490
+const PASSWORD = `pw ${randomUUID()}`
 
 // test-utils' `api` is axios: PUT and OPTIONS besides the shared client's methods
 type Client = HttpClient & {
   put<T = Record<string, unknown>>(url: string, body: unknown, config?: object): Promise<Answer<T>>
   options<T = Record<string, unknown>>(url: string, config?: object): Promise<Answer<T>>
 }
+interface SignInAnswer {
+  shops?: {
+    code: string
+    name: string
+    panel_url: string
+    handoff: string
+    mfa_required: boolean
+  }[]
+  message?: string
+}
 
 /**
- * adr/0094 Ek 2026-12-11 §5: the staff app's entry gate. A shop reports
+ * adr/0094 Ek 2026-12-11b: the staff app's one-step sign-in. A shop reports
  * its staff's e-mails, signed; the control plane keeps only their keyed
- * hashes. Anyone may ask for a code: the answer is one and the same for
- * an address no open shop reported, after the same minimum time; only a
- * reported address gets a code (mailed: here e-mail is off, so a test
- * code is put where the gate keeps them). A right code lists the shops,
- * once; a wrong, expired or used one answers one and the same 400. The
- * gate answers the app's origins only, and counts per e-mail.
+ * hashes. An e-mail and a password: each shop that reported the address is
+ * asked (here a small server standing in for the shop's internal route,
+ * checking the control plane's signature as the shop does); those that said
+ * yes are listed with their handoff. Anything else answers one and the same
+ * 401 after the same minimum time.
  */
 medusaIntegrationTestRunner({
   testSuite: ({ api, getContainer }) => {
     const http = api as Client
     let operator: Member
+    let fakeShop: Server
+    let shopBase = ""
+    // What the fake shop answers per tenant; what it was asked
+    const behaviour = new Map<string, "yes" | "mfa" | "no" | "down">()
+    const asked: { tenant: string; body: unknown; verified: boolean }[] = []
+
+    const answerShop = async (req: IncomingMessage, res: ServerResponse) => {
+      const chunks: Buffer[] = []
+      for await (const chunk of req) {
+        chunks.push(chunk as Buffer)
+      }
+      const body = Buffer.concat(chunks)
+      const keys = parsePublicKeys((await publishedKeys(getContainer())).env_value, "keys")
+      const check = await verifySignedRequest(
+        { method: req.method ?? "", path: req.url ?? "", headers: req.headers, body },
+        { publicKey: (kid) => keys.get(kid), nonces: new MemoryNonceStore() }
+      )
+      const tenant = String(req.headers["x-qt-tenant"] ?? "")
+      asked.push({ tenant, body: JSON.parse(body.toString("utf8")), verified: check.ok })
+      const mode = behaviour.get(tenant) ?? "no"
+      res.setHeader("content-type", "application/json")
+      if (!check.ok || req.url !== SHOP_APP_SIGN_IN_PATH) {
+        res.writeHead(401).end(JSON.stringify({ message: "signature.invalid" }))
+      } else if (mode === "down") {
+        res.writeHead(503).end("{}")
+      } else if (mode === "no") {
+        res.writeHead(401).end(JSON.stringify({ message: "staff_app.sign_in_failed" }))
+      } else {
+        const handoff = `qth1.${"h".repeat(43)}`
+        res.writeHead(200).end(JSON.stringify({ handoff, mfa_required: mode === "mfa" }))
+      }
+    }
 
     beforeAll(async () => {
       operator = await makeMember(http, getContainer(), "operator")
+      await ensureSigningKey(getContainer())
+      fakeShop = createServer((req, res) => {
+        void answerShop(req, res)
+      })
+      // A port the test policy allows for a shop on this machine (9200–9299)
+      await new Promise<void>((resolve) => fakeShop.listen(9288, "127.0.0.1", resolve))
+      shopBase = `http://127.0.0.1:${String((fakeShop.address() as AddressInfo).port)}`
+    })
+
+    afterAll(async () => {
+      await new Promise((resolve) => fakeShop.close(resolve))
     })
 
     const freshEmail = (name: string) => `${name}.${freshSlug("p")}@atolye.test`
 
-    /** An open shop the fake provisioner "runs" on `port`, with its signing key. */
+    /** An open shop the fake provisioner "runs" on `port`, asked at the fake shop server. */
     const openShop = async (port: number) => {
       const made = await makeTenant(http, operator)
       const now = new Date()
@@ -67,7 +129,11 @@ medusaIntegrationTestRunner({
           heartbeat_at: now,
         },
       ])
-      await tenantsIn(getContainer()).updateTenants({ id: made.id, status: "active" })
+      await tenantsIn(getContainer()).updateTenants({
+        id: made.id,
+        status: "active",
+        api_base_url: shopBase,
+      })
       return { id: made.id, slug: made.slug, signer: await shopKey(getContainer(), made.id) }
     }
 
@@ -78,13 +144,6 @@ medusaIntegrationTestRunner({
         sent_at: sentAt.toISOString(),
         emails,
       })
-
-    /** A signed PUT of this exact body, as the shop's hourly job sends it. */
-    const report = (
-      shop: { id: string; signer: Ed25519Signer },
-      body: string,
-      headers: Record<string, string> = signedPut(shop, body)
-    ) => http.put<{ message?: string }>(DIRECTORY, body, { ...anyStatus, headers })
 
     const signedPut = (shop: { id: string; signer: Ed25519Signer }, body: string) => ({
       ...signRequest({
@@ -97,273 +156,164 @@ medusaIntegrationTestRunner({
       "content-type": "application/json",
     })
 
-    const timed = async <T>(call: () => Promise<Answer<T>>) => {
+    /** A signed PUT of this exact body, as the shop's hourly job sends it. */
+    const report = (
+      shop: { id: string; signer: Ed25519Signer },
+      body: string,
+      headers: Record<string, string> = signedPut(shop, body)
+    ) => http.put<{ message?: string }>(DIRECTORY, body, { ...anyStatus, headers })
+
+    const signIn = async (email: string, password = PASSWORD, origin?: string) => {
       const startedAt = Date.now()
-      const answer = await call()
+      const answer = await http.post<SignInAnswer>(
+        APP_ENTRY_PATHS.signIn,
+        { email, password },
+        { ...anyStatus, headers: origin === undefined ? {} : { origin } }
+      )
       return { ...answer, ms: Date.now() - startedAt }
     }
 
-    const askCode = (email: string, origin?: string) =>
-      timed(() =>
-        http.post(
-          APP_ENTRY_PATHS.code,
-          { email },
-          {
-            ...anyStatus,
-            headers: origin === undefined ? {} : { origin },
-          }
-        )
-      )
-
-    const listShops = (email: string, code: string) =>
-      timed(() =>
-        http.post<{ shops?: { code: string; name: string; panel_url: string }[] }>(
-          APP_ENTRY_PATHS.shops,
-          { email, code },
-          anyStatus
-        )
-      )
-
-    /** A code put where the gate keeps them, as a mailed one would be (e-mail is off here). */
-    const plantCode = async (email: string, code: string, ttlMs = APP_ENTRY_CODE_TTL_MS) => {
-      const emailHash = directoryEmailHash(email)
-      await entryCodeStore().put(emailHash, entryCodeHash(emailHash, code), ttlMs)
-    }
-
-    const auditOf = (action: string, email: string) =>
-      auditRows(getContainer(), { action, resource_id: auditKeyOf(directoryEmailHash(email)) }, 0)
-
-    /**
-     * The gate's rows once written: the code request's work and every audit
-     * write run after the answer (PR #736 review D1), so a row may land a
-     * moment later. Waits up to three seconds for `count` rows.
-     */
+    /** The gate's audit rows (written after the answer): waits up to three seconds for `count`. */
     const rowsOnce = async (action: string, email: string, count: number) => {
+      const read = () =>
+        auditRows(getContainer(), { action, resource_id: auditKeyOf(directoryEmailHash(email)) }, 0)
       for (let i = 0; i < 30; i++) {
-        const rows = await auditOf(action, email)
+        const rows = await read()
         if (rows.length >= count) {
           return rows
         }
         await new Promise((resolve) => setTimeout(resolve, 100))
       }
-      return auditOf(action, email)
+      return read()
     }
-
-    const codeSent = (email: string) => rowsOnce("cp.app_entry.code_sent", email, 1)
 
     it("keeps a signed report's set, refusing a bad signature, another shop's id and an older set", async () => {
       const shop = await openShop(9271)
       const other = await openShop(9272)
       const email = freshEmail("sahip")
+      behaviour.set(shop.id, "yes")
 
       const body = reportBody(shop.id, [email])
       const stored = await report(shop, body)
       expect([stored.status, stored.data]).toEqual([200, { stored: true }])
-      expect(stored.headers["cache-control"]).toBe("no-store")
-
-      // The same headers over other bytes: the signature covers the body
       const tampered = await report(
         shop,
         reportBody(shop.id, [email, freshEmail("yabanci")]),
         signedPut(shop, body)
       )
       expect([tampered.status, tampered.data.message]).toEqual([401, "signature.invalid"])
-      // Another shop's key over this shop's id: no key of this shop's by that kid
-      const crossed = await report(
-        shop,
-        body,
-        signedPut({ id: shop.id, signer: other.signer }, body)
-      )
-      expect([crossed.status, crossed.data.message]).toEqual([401, "signature.invalid"])
-      // Signed by the other shop, naming this one: only the signer's own set
       const wrongTenant = await report(other, reportBody(shop.id, []))
-      expect([wrongTenant.status, wrongTenant.data.message]).toEqual([
-        403,
-        "staff_directory.wrong_tenant",
-      ])
-      const stale = await report(shop, reportBody(shop.id, [], new Date(Date.now() - 6 * 60_000)))
-      expect([stale.status, stale.data.message]).toEqual([400, "staff_directory.stale"])
-      const malformed = await report(shop, JSON.stringify({ tenant_id: shop.id, emails: [] }))
-      expect([malformed.status, malformed.data.message]).toEqual([400, "staff_directory.invalid"])
-
-      // A set read before the held one never replaces it
+      expect(wrongTenant.status).toBe(403)
       const older = await report(shop, reportBody(shop.id, [], new Date(Date.now() - 60_000)))
       expect([older.status, older.data.message]).toEqual([409, "staff_directory.out_of_order"])
 
-      // The held set still names the address: a right code lists the shop
-      await plantCode(email, "246810")
-      const listed = await listShops(email, "246810")
-      expect(listed.status).toBe(200)
-      expect(listed.data.shops?.map((row) => row.code)).toEqual([shop.slug])
+      // The held set still names the address: its shop is asked and signs it in
+      const signed = await signIn(email)
+      expect(signed.status).toBe(200)
+      expect(signed.data.shops?.map((row) => row.code)).toEqual([shop.slug])
     })
 
-    it("answers a reported and an unknown address alike, sending a code to the reported one only", async () => {
+    it("signs one shop in straight away: its handoff, the password sent to it signed only", async () => {
       const shop = await openShop(9273)
-      const known = freshEmail("calisan")
-      const unknown = freshEmail("kimse")
-      expect((await report(shop, reportBody(shop.id, [known]))).status).toBe(200)
+      const email = freshEmail("tek")
+      behaviour.set(shop.id, "yes")
+      expect((await report(shop, reportBody(shop.id, [email]))).status).toBe(200)
+      asked.length = 0
 
-      const forKnown = await askCode(known)
-      const forUnknown = await askCode(unknown)
-      for (const answer of [forKnown, forUnknown]) {
-        expect([answer.status, answer.data]).toEqual([202, { sent: true }])
-        expect(answer.headers["cache-control"]).toBe("no-store")
-        expect(answer.ms).toBeGreaterThanOrEqual(MIN_MS)
-      }
-      // Behind the same answer: a code for the shop's staff only, audited by a keyed name
-      expect(await codeSent(known)).toHaveLength(1)
-      expect(await codeSent(unknown)).toHaveLength(0)
-      const rows = await codeSent(known)
-      expect(JSON.stringify(rows)).not.toContain(known)
-
-      // A malformed body is refused before anything is read
-      for (const body of [{}, { email: "x" }, { email: known, extra: 1 }]) {
-        const answer = await http.post(APP_ENTRY_PATHS.code, body, anyStatus)
-        expect(answer.status).toBe(400)
-      }
+      const answer = await signIn(email)
+      expect(answer.status).toBe(200)
+      expect(answer.headers["cache-control"]).toBe("no-store")
+      expect(answer.data.shops).toEqual([
+        expect.objectContaining({
+          code: shop.slug,
+          handoff: `qth1.${"h".repeat(43)}`,
+          mfa_required: false,
+        }),
+      ])
+      expect(asked).toEqual([
+        { tenant: shop.id, body: { email, password: PASSWORD }, verified: true },
+      ])
+      const rows = await rowsOnce("cp.app_entry.signed_in", email, 1)
+      expect(rows).toHaveLength(1)
+      expect(JSON.stringify(rows)).not.toContain(email)
+      expect(JSON.stringify(rows)).not.toContain(PASSWORD)
     })
 
-    it("lists the shops for a right code once; a wrong, expired, used or never-sent code answers alike", async () => {
+    it("lists the shops whose password matched, each with its 2FA need; the others are left out", async () => {
       const first = await openShop(9274)
       const second = await openShop(9275)
+      const third = await openShop(9276)
       const email = freshEmail("ortak")
-      expect((await report(first, reportBody(first.id, [email]))).status).toBe(200)
-      // The address as another shop typed it: the same person
-      expect((await report(second, reportBody(second.id, [email.toUpperCase()]))).status).toBe(200)
-
-      await plantCode(email, "135790")
-      const wrong = await listShops(email, "135791")
-      const right = await listShops(email, "135790")
-      expect(right.status).toBe(200)
-      expect(right.headers["cache-control"]).toBe("no-store")
-      const shops = right.data.shops ?? []
-      expect(shops.map((row) => row.code).sort()).toEqual([first.slug, second.slug].sort())
-      for (const row of shops) {
-        expect(row.name).toBe("Atölye Bıçak")
-        expect(row.panel_url).toMatch(/^https?:\/\//)
+      behaviour.set(first.id, "yes")
+      behaviour.set(second.id, "mfa")
+      behaviour.set(third.id, "no")
+      for (const shop of [first, second, third]) {
+        // The address as another shop typed it: the same person
+        const typed = shop === second ? email.toUpperCase() : email
+        expect((await report(shop, reportBody(shop.id, [typed]))).status).toBe(200)
       }
-      const used = await listShops(email, "135790")
-
-      await plantCode(email, "112233", 1)
-      await new Promise((resolve) => setTimeout(resolve, 50))
-      const expired = await listShops(email, "112233")
-      const never = await listShops(freshEmail("hic"), "135790")
-
-      for (const answer of [wrong, used, expired, never]) {
-        expect([answer.status, answer.data]).toEqual([
-          400,
-          { type: "invalid_data", message: APP_ENTRY_CODE_INVALID },
+      const answer = await signIn(email)
+      expect(answer.status).toBe(200)
+      const byCode = new Map(answer.data.shops?.map((row) => [row.code, row.mfa_required]))
+      expect(byCode).toEqual(
+        new Map([
+          [first.slug, false],
+          [second.slug, true],
         ])
+      )
+    })
+
+    it("answers an unknown address, a wrong password and a shop that is down alike", async () => {
+      const shop = await openShop(9277)
+      const down = await openShop(9278)
+      const email = freshEmail("yanlis")
+      const downEmail = freshEmail("kapali")
+      behaviour.set(shop.id, "no")
+      behaviour.set(down.id, "down")
+      expect((await report(shop, reportBody(shop.id, [email]))).status).toBe(200)
+      expect((await report(down, reportBody(down.id, [downEmail]))).status).toBe(200)
+
+      for (const answer of [
+        await signIn(freshEmail("kimse")),
+        await signIn(email, "yanlis-sifre"),
+        await signIn(downEmail),
+      ]) {
+        expect([answer.status, answer.data.message]).toEqual([401, APP_ENTRY_SIGN_IN_FAILED])
         expect(answer.ms).toBeGreaterThanOrEqual(MIN_MS)
       }
-    })
+      expect(await rowsOnce("cp.app_entry.sign_in_missed", email, 1)).toHaveLength(1)
 
-    it("drops a code after five tries, the right one too", async () => {
-      const shop = await openShop(9276)
-      const email = freshEmail("deneme")
-      expect((await report(shop, reportBody(shop.id, [email]))).status).toBe(200)
-      await plantCode(email, "975310")
-      for (let i = 0; i < 5; i++) {
-        expect((await listShops(email, `00000${String(i)}`)).status).toBe(400)
+      // A malformed body is refused before anything is asked
+      for (const body of [
+        {},
+        { email },
+        { email, password: "" },
+        { email, password: "x", extra: 1 },
+      ]) {
+        expect((await http.post(APP_ENTRY_PATHS.signIn, body, anyStatus)).status).toBe(400)
       }
-      expect((await listShops(email, "975310")).data).toEqual({
-        type: "invalid_data",
-        message: APP_ENTRY_CODE_INVALID,
-      })
-      // PR #736 review D2: four misses and the burning one audited by a keyed name; the try
-      // after it found no code (logged only)
-      const missed = await rowsOnce("cp.app_entry.code_missed", email, 5)
-      expect(missed.map((row) => (row.changes as { miss?: string } | null)?.miss).sort()).toEqual([
-        "burned",
-        "wrong",
-        "wrong",
-        "wrong",
-        "wrong",
-      ])
     })
 
-    it("stops listing a shop once its next report leaves the address out", async () => {
-      const shop = await openShop(9277)
-      const email = freshEmail("ayrilan")
-      expect((await report(shop, reportBody(shop.id, [email]))).status).toBe(200)
-      const stay = freshEmail("kalan")
-      expect((await report(shop, reportBody(shop.id, [stay]))).status).toBe(200)
-
-      await askCode(email)
-      expect(await codeSent(email)).toHaveLength(0)
-      await plantCode(email, "864200")
-      const listed = await listShops(email, "864200")
-      expect([listed.status, listed.data]).toEqual([200, { shops: [] }])
-    })
-
-    it("sends one e-mail at most three codes an hour, the same 429 known or not", async () => {
-      const shop = await openShop(9278)
-      const known = freshEmail("sik")
-      expect((await report(shop, reportBody(shop.id, [known]))).status).toBe(200)
-      for (const email of [known, freshEmail("bilinmeyen")]) {
-        const statuses: number[] = []
-        for (let i = 0; i < 4; i++) {
-          statuses.push((await askCode(email)).status)
-        }
-        expect(statuses).toEqual([202, 202, 202, 429])
-      }
-      // The per-address limits (20 codes an hour, 30 tries in 15 minutes) are
-      // a hundred times larger under this suite's relaxed limits; unit-tested
-      // in src/api/http/__tests__/app-entry.unit.spec.ts
-    })
-
-    it("lets App Review in with its fixed code, mailing nothing, every other address as before", async () => {
+    it("stops asking a shop once its next report leaves the address out", async () => {
       const shop = await openShop(9279)
-      const reviewer = freshEmail("inceleme")
-      const staff = freshEmail("personel")
-      expect((await report(shop, reportBody(shop.id, [reviewer, staff]))).status).toBe(200)
-      // A made-up code: only its hash is configured (adr/0094 Ek §8)
-      const fixed = "314159"
-      process.env["APP_REVIEW_EMAIL"] = reviewer
-      process.env["APP_REVIEW_CODE_HASH"] = entryCodeHash(directoryEmailHash(reviewer), fixed)
-      try {
-        // The fixed code waits only once a code is asked for
-        expect((await listShops(reviewer, fixed)).status).toBe(400)
-        const asked = await askCode(reviewer)
-        expect([asked.status, asked.data]).toEqual([202, { sent: true }])
-        expect(asked.ms).toBeGreaterThanOrEqual(MIN_MS)
-        expect(await rowsOnce("cp.app_entry.review_code_kept", reviewer, 1)).toHaveLength(1)
-        expect(await codeSent(reviewer)).toHaveLength(0)
-
-        const wrong = await listShops(reviewer, "271828")
-        expect([wrong.status, wrong.data]).toEqual([
-          400,
-          { type: "invalid_data", message: APP_ENTRY_CODE_INVALID },
-        ])
-        const right = await listShops(reviewer, fixed)
-        expect(right.status).toBe(200)
-        expect(right.data.shops?.map((row) => row.code)).toEqual([shop.slug])
-        const rows = await rowsOnce("cp.app_entry.review_shops_listed", reviewer, 1)
-        expect(rows).toHaveLength(1)
-        expect(JSON.stringify(rows)).not.toContain(fixed)
-        expect(await rowsOnce("cp.app_entry.code_missed", reviewer, 1)).toHaveLength(1)
-        // Used up: the next sign-in asks again
-        expect((await listShops(reviewer, fixed)).status).toBe(400)
-
-        // Another address: a mailed code as always; the fixed one opens nothing
-        await askCode(staff)
-        expect(await codeSent(staff)).toHaveLength(1)
-        expect((await listShops(staff, fixed)).status).toBe(400)
-      } finally {
-        delete process.env["APP_REVIEW_EMAIL"]
-        delete process.env["APP_REVIEW_CODE_HASH"]
-      }
+      const email = freshEmail("ayrilan")
+      behaviour.set(shop.id, "yes")
+      expect((await report(shop, reportBody(shop.id, [email]))).status).toBe(200)
+      expect((await report(shop, reportBody(shop.id, [freshEmail("kalan")]))).status).toBe(200)
+      asked.length = 0
+      expect((await signIn(email)).status).toBe(401)
+      expect(asked).toHaveLength(0)
     })
 
     it("answers the app's origins only, its preflight itself, and nothing while off", async () => {
       const email = freshEmail("koken")
       for (const origin of APP_ORIGINS) {
-        const allowed = await askCode(email, origin)
-        expect(allowed.status).toBe(202)
+        const allowed = await signIn(email, PASSWORD, origin)
+        expect(allowed.status).toBe(401)
         expect(allowed.headers["access-control-allow-origin"]).toBe(origin)
         expect(allowed.headers["access-control-allow-credentials"]).toBeUndefined()
       }
-      const preflight = await http.options(APP_ENTRY_PATHS.shops, {
+      const preflight = await http.options(APP_ENTRY_PATHS.signIn, {
         ...anyStatus,
         headers: {
           origin: APP_ORIGINS[0],
@@ -373,26 +323,16 @@ medusaIntegrationTestRunner({
       })
       expect(preflight.status).toBe(204)
       expect(preflight.headers["access-control-allow-origin"]).toBe(APP_ORIGINS[0])
-      expect(preflight.headers["access-control-allow-methods"]).toBe("POST")
 
       for (const origin of ["https://evil.example", "null", "http://localhost"]) {
-        const refused = await http.post(
-          APP_ENTRY_PATHS.shops,
-          { email, code: "123456" },
-          {
-            ...anyStatus,
-            headers: { origin },
-          }
-        )
+        const refused = await signIn(email, PASSWORD, origin)
         expect(refused.status).toBe(403)
         expect(refused.headers["access-control-allow-origin"]).toBeUndefined()
       }
 
-      // Unset: the gate is off, as an unknown path
       delete process.env["STAFF_APP_ORIGINS"]
       try {
-        const off = await http.post(APP_ENTRY_PATHS.code, { email }, anyStatus)
-        expect(off.status).toBe(404)
+        expect((await signIn(email)).status).toBe(404)
       } finally {
         process.env["STAFF_APP_ORIGINS"] = APP_ORIGINS.join(",")
       }

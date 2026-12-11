@@ -1,16 +1,15 @@
 import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { codeSummary } from "@qticaret/server-kit"
 import { APP_ENTRY_PATHS, parseStaffAppOrigins } from "@qticaret/types/control-plane"
-import { entryCodeStore } from "../../lib/app-entry/code-store"
-import type { EntryDeps } from "../../lib/app-entry/codes"
-import { auditKeyOf, directoryEmailHash, entryCodeHash } from "../../lib/app-entry/email-hash"
-import { appReviewOf, reviewCodeHashFor } from "../../lib/app-entry/review"
-import { entryShopsOf } from "../../lib/app-entry/shops"
+import { auditKeyOf, directoryEmailHash } from "../../lib/app-entry/email-hash"
+import type { SignInDeps } from "../../lib/app-entry/sign-in"
+import { askShop, signShopCalls } from "../../lib/app-entry/shop-sign-in"
+import { entryTargetsOf } from "../../lib/app-entry/shops"
 import { parseEnv } from "../../lib/env"
+import { pushPolicy } from "../../lib/fleet/push-target"
 import { APP_ENTRY_PATH } from "../../lib/route-allowlist"
-import { appEntryCodeEmail } from "../../lib/mail/app-entry-code"
-import { emailTransport } from "../../lib/mail/transport"
 import { CP_RATE_LIMIT_PROFILES } from "../../lib/rate-limit-profiles"
+import { withActiveSigner } from "../../lib/vault/signing"
 import { CP_AUDIT_MODULE } from "../../modules/cp-audit"
 import type CpAuditModuleService from "../../modules/cp-audit/service"
 import { keyed } from "./caller"
@@ -18,12 +17,12 @@ import { rateLimit } from "./rate-limit"
 import { loggerOf, rejectRequest } from "./request"
 
 /**
- * The staff app's entry gate (adr/0094 Ek 2026-12-11 §5): two public
- * routes under `/public/app-entry`, before anyone has signed in anywhere.
- * Off (404) while `STAFF_APP_ORIGINS` is unset. Their CORS answers the
- * app's own origins only and never carries credentials (no cookie is read
- * here); a browser request from any other origin is refused. A request
- * with no Origin (the app's native HTTP) passes, counted like any other.
+ * The staff app's entry gate (adr/0094 Ek 2026-12-11 §5, Ek 2026-12-11b):
+ * one public route under `/public/app-entry`, before anyone has signed in
+ * anywhere. Off (404) while `STAFF_APP_ORIGINS` is unset. Its CORS answers
+ * the app's own origins only and never carries credentials (no cookie is
+ * read here); a browser request from any other origin is refused. A
+ * request with no Origin (the app's native HTTP) passes, counted like any other.
  */
 
 /** The app's origins this control plane answers; null: the gate is off. */
@@ -90,13 +89,12 @@ export function appEntryEmailOf(req: MedusaRequest): string | undefined {
 
 /**
  * The gate's middlewares, in order: the switch and CORS, then the limits
- * (adr/0094 Ek §5): a code asked for, per address (20 an hour) and per
- * e-mail from every address (3 an hour, 10 a day; anyone may spend a
- * stranger's, which only delays their code); a code tried, per address (30
- * in 15 minutes) and per e-mail from every address (10 an hour, 30 a day;
- * PR #736 review D2: a new code's five tries start afresh). These limits
- * are the guessing bound: a store that fails outright refuses (503), never
- * lets a try through uncounted (PR #746 review).
+ * (adr/0094 Ek 2026-12-11b): per address (20 in 15 minutes) and per e-mail
+ * from every address (10 an hour, 30 a day), counted for every request
+ * whether or not the address is anyone's: a 429 only staff addresses reach
+ * would tell them apart. They bound password guessing at the gate on top of
+ * each shop's own lockout; a store that fails refuses (503), never lets a
+ * try through uncounted (PR #746 review).
  */
 const perEmail = { identity: appEntryEmailOf, failClosed: true }
 
@@ -104,62 +102,45 @@ export const APP_ENTRY_ROUTE_MIDDLEWARES = [
   // Global (no `methods`): before every route middleware, a preflight too
   { matcher: `${APP_ENTRY_PATH}/*`, middlewares: [appEntryGate()] },
   {
-    matcher: APP_ENTRY_PATHS.code,
+    matcher: APP_ENTRY_PATHS.signIn,
     methods: ["POST" as const],
     middlewares: [
-      rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_code, perEmail),
-      rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_code_daily, perEmail),
-    ],
-  },
-  {
-    matcher: APP_ENTRY_PATHS.shops,
-    methods: ["POST" as const],
-    middlewares: [
-      rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_shops, { failClosed: true }),
-      rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_shops_email, perEmail),
-      rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_shops_email_daily, perEmail),
+      rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_sign_in, { failClosed: true }),
+      rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_sign_in_email, perEmail),
+      rateLimit(() => CP_RATE_LIMIT_PROFILES.app_entry_sign_in_email_daily, perEmail),
     ],
   },
 ]
 
-/** What the gate's rules use here (lib/app-entry/codes.ts): the stores, the mail, the shops. */
-export function entryDeps(req: MedusaRequest): EntryDeps {
-  const logger = loggerOf(req)
+/**
+ * What the sign-in's rules use here (lib/app-entry/sign-in.ts): the
+ * directory's shops, and each asked over the internal network with one
+ * signature each, made with the active key opened once for them all.
+ */
+export function signInDeps(req: MedusaRequest): SignInDeps {
   return {
-    store: entryCodeStore((error) => {
-      logger?.error(`cp.app_entry_store_failed ${JSON.stringify({ err: codeSummary(error) })}`)
-    }),
     emailHash: directoryEmailHash,
-    codeHash: entryCodeHash,
-    shopsOf: (emailHash) => entryShopsOf(req.scope, emailHash),
-    send: async (email, code) => {
-      const transport = emailTransport()
-      if (!transport) {
-        throw new Error("email transport off")
-      }
-      await transport.send(appEntryCodeEmail(email, code))
+    targetsOf: (emailHash) => entryTargetsOf(req.scope, emailHash),
+    ask: async (targets, credentials) => {
+      const policy = pushPolicy()
+      const calls = await withActiveSigner(req.scope, (signer) =>
+        Promise.resolve(signShopCalls(targets, credentials, signer, policy))
+      )
+      return Promise.all(calls.map((call) => askShop(call)))
     },
-    // adr/0094 Ek §8: read on every request, as the gate's switch is; unset: null for all
-    reviewCodeHash: (emailHash) =>
-      reviewCodeHashFor(appReviewOf(parseEnv(), directoryEmailHash), emailHash),
   }
 }
 
 /**
  * One audit row for the gate (`system`): the address only as a short keyed
- * name, the client's address as the audit log's keyed hash, counts or a
- * miss's kind only. Never waited on: its time would tell a known address apart.
+ * name, the client's address as the audit log's keyed hash, counts only.
+ * Never waited on: its time would tell a known address apart.
  */
 export function auditEntry(
   req: MedusaRequest,
-  action:
-    | "cp.app_entry.code_sent"
-    | "cp.app_entry.shops_listed"
-    | "cp.app_entry.code_missed"
-    | "cp.app_entry.review_code_kept"
-    | "cp.app_entry.review_shops_listed",
+  action: "cp.app_entry.signed_in" | "cp.app_entry.sign_in_missed",
   emailHash: string,
-  changes: { shops: number } | { miss: "wrong" | "burned" }
+  changes: { candidates: number; signed_in: number; refused: number; errors: number }
 ): void {
   const ip = req.ip ?? req.socket.remoteAddress
   req.scope
