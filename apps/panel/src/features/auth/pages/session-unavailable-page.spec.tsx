@@ -8,8 +8,6 @@ import { SessionErrorBoundary } from "./session-unavailable-page"
 const router = vi.hoisted(() => ({ invalidate: vi.fn() }))
 
 vi.mock("@tanstack/react-router", () => ({ useRouter: () => router }))
-// The introduction beside the box: not this page's concern
-vi.mock("@/features/auth/components/auth-intro", () => ({ AuthIntro: () => null }))
 
 const show = (error: Error) =>
   render(<SessionErrorBoundary error={error} reset={vi.fn()} info={{ componentStack: "" }} />)

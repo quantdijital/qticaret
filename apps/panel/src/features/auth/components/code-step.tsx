@@ -50,7 +50,7 @@ export function CodeStep({
           // placeholder-exempt: a one-time code has no example
           id="code"
           autoFocus
-          aria-describedby="code-hint"
+          aria-describedby={method === "totp" ? undefined : "code-hint"}
           value={code}
           onChange={(event) => {
             setCode(event.target.value)
@@ -59,27 +59,34 @@ export function CodeStep({
             ? { inputMode: "numeric" as const, autoComplete: "one-time-code", maxLength: 6 }
             : { autoComplete: "off" })}
         />
-        <p id="code-hint" className="text-xs text-muted-foreground">
-          {t(method === "totp" ? "login.mfa.codeHint" : "login.mfa.recoveryHint")}
-        </p>
+        {method === "totp" ? null : (
+          <p id="code-hint" className="text-xs text-muted-foreground">
+            {t("login.mfa.recoveryHint")}
+          </p>
+        )}
       </div>
       {failure ? (
         <p role="alert" className="text-sm text-destructive">
           {failure}
         </p>
       ) : null}
-      <Button type="submit" className="mt-2" disabled={!ready || verify.isPending}>
+      <Button type="submit" className="w-full" disabled={!ready || verify.isPending}>
         {t("login.mfa.submit")}
       </Button>
       <div className="flex flex-wrap justify-between gap-2">
-        <Button type="button" variant="link" className="h-auto px-0" onClick={onBack}>
+        <Button
+          type="button"
+          variant="link"
+          className="h-auto px-0 text-[13px] font-normal text-muted-foreground hover:text-foreground"
+          onClick={onBack}
+        >
           {t("login.mfa.back")}
         </Button>
         {recovery ? (
           <Button
             type="button"
             variant="link"
-            className="h-auto px-0"
+            className="h-auto px-0 text-[13px] font-normal text-muted-foreground hover:text-foreground"
             onClick={() => {
               setMethod(method === "totp" ? "recovery_code" : "totp")
               setCode("")

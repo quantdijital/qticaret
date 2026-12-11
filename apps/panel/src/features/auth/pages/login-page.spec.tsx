@@ -215,16 +215,19 @@ describe("LoginPage", () => {
     expect(sent[1]?.headers["x-challenge"]).toBeUndefined()
   })
 
-  it("puts the form first and the product's introduction beside it, with nothing to focus", () => {
+  it("draws one box: the platform's mark, the heading and the form, nothing beside it", () => {
     backend([])
     renderPage()
 
-    const form = screen.getByRole("main")
-    const intro = screen.getByRole("complementary", { name: "Quant Ticaret" })
-    expect(form.compareDocumentPosition(intro) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(within(form).getByRole("heading", { level: 1, name: "Giriş yap" })).toBeInTheDocument()
-    expect(within(intro).queryAllByRole("link")).toEqual([])
-    expect(within(intro).queryAllByRole("button")).toEqual([])
+    const main = screen.getByRole("main")
+    expect(within(main).getByRole("heading", { level: 1, name: "Giriş yap" })).toBeInTheDocument()
+    expect(within(main).getByText("Quant Ticaret")).toBeInTheDocument()
+    expect(within(main).getByLabelText("E-posta")).toBeInTheDocument()
+    expect(within(main).getByRole("link", { name: "Şifremi unuttum" })).toHaveAttribute(
+      "href",
+      "/reset-password"
+    )
+    expect(screen.queryByRole("complementary")).toBeNull()
   })
 
   it("shows the typed password on request, and hides it again", async () => {

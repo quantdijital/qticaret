@@ -120,13 +120,10 @@ export function InvitePage() {
         <>
           <AuthHeading
             title={t("invite.title")}
-            subtitle={t("invite.subtitle", {
-              email: info.data.email,
-              role: t(`staff.roles.${info.data.role}`),
-            })}
+            subtitle={t("invite.subtitle", { role: t(`staff.roles.${info.data.role}`) })}
           />
           <form
-            className="mt-8 flex flex-col gap-5"
+            className="mt-6 flex flex-col gap-5"
             onSubmit={(event) => {
               void submit(event)
             }}
@@ -164,16 +161,16 @@ export function InvitePage() {
                 {t("invite.passwordHint")}
               </p>
             </Field>
-            {registering.slot}
-            {turnstile.slot}
             {accept.error || login.error ? (
               <p role="alert" className="text-sm text-destructive">
                 {t(failureKey(accept.error ?? login.error))}
               </p>
             ) : null}
-            <Button type="submit" className="mt-2" disabled={accept.isPending || login.isPending}>
+            <Button type="submit" className="w-full" disabled={accept.isPending || login.isPending}>
               {t("invite.submit")}
             </Button>
+            {registering.slot}
+            {turnstile.slot}
           </form>
         </>
       )}

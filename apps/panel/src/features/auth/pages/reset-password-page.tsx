@@ -38,11 +38,15 @@ function RequestForm() {
     },
   })
   if (request.isSuccess) {
-    return <p className="mt-8 text-sm">{t("reset.sent")}</p>
+    return (
+      <p role="status" className="mt-6 text-sm">
+        {t("reset.sent")}
+      </p>
+    )
   }
   return (
     <form
-      className="mt-8 flex flex-col gap-5"
+      className="mt-6 flex flex-col gap-5"
       onSubmit={(event) => {
         event.preventDefault()
         request.mutate(email.trim())
@@ -64,15 +68,19 @@ function RequestForm() {
           }}
         />
       </div>
-      {turnstile.slot}
       {request.isError ? (
         <p role="alert" className="text-sm text-destructive">
           {t(isTurnstileRefusal(request.error) ? "login.turnstile.failed" : "errors.generic")}
         </p>
       ) : null}
-      <Button type="submit" disabled={!/^[^\s@]+@[^\s@]+$/.test(email.trim()) || request.isPending}>
+      <Button
+        type="submit"
+        className="w-full"
+        disabled={!/^[^\s@]+@[^\s@]+$/.test(email.trim()) || request.isPending}
+      >
         {t("reset.send")}
       </Button>
+      {turnstile.slot}
     </form>
   )
 }
@@ -87,9 +95,11 @@ function NewPasswordForm({ token }: { token: string }) {
   })
   if (change.isSuccess) {
     return (
-      <div className="mt-8 flex flex-col gap-5">
-        <p className="text-sm">{t("reset.changed")}</p>
-        <Button asChild>
+      <div className="mt-6 flex flex-col gap-5">
+        <p role="status" className="text-sm">
+          {t("reset.changed")}
+        </p>
+        <Button asChild className="w-full">
           <Link to="/login">{t("reset.toLogin")}</Link>
         </Button>
       </div>
@@ -97,7 +107,7 @@ function NewPasswordForm({ token }: { token: string }) {
   }
   return (
     <form
-      className="mt-8 flex flex-col gap-5"
+      className="mt-6 flex flex-col gap-5"
       onSubmit={(event) => {
         event.preventDefault()
         change.mutate(password)
@@ -124,7 +134,11 @@ function NewPasswordForm({ token }: { token: string }) {
           {t(passwordRuleText(change.error) ?? "reset.expired")}
         </p>
       ) : null}
-      <Button type="submit" disabled={password.length < MIN_PASSWORD || change.isPending}>
+      <Button
+        type="submit"
+        className="w-full"
+        disabled={password.length < MIN_PASSWORD || change.isPending}
+      >
         {t("reset.save")}
       </Button>
     </form>
@@ -144,10 +158,14 @@ export function ResetPasswordPage() {
     <AuthShell>
       <AuthHeading
         title={t(token ? "reset.newTitle" : "reset.title")}
-        subtitle={t(token ? "reset.newSubtitle" : "reset.subtitle")}
+        subtitle={token ? undefined : t("reset.subtitle")}
       />
       {token ? <NewPasswordForm token={token} /> : <RequestForm />}
-      <Button asChild variant="link" className="mt-4 h-auto px-0">
+      <Button
+        asChild
+        variant="link"
+        className="mt-5 self-center h-auto px-0 text-[13px] font-normal text-muted-foreground hover:text-foreground"
+      >
         <Link to="/login">{t("reset.back")}</Link>
       </Button>
     </AuthShell>
