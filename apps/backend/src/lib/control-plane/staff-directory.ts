@@ -21,7 +21,8 @@ import type { Fetch } from "./read-capped"
  * The shop's staff directory for the staff app's entry gate (adr/0094 Ek
  * 2026-12-11 §5): `PUT CONTROL_PLANE_URL/tenant-api/v1/staff-directory`,
  * signed as the pull is (Ek C9), hourly and when the staff change. The
- * whole set each time, as plain addresses over the internal TLS link: the
+ * whole set each time, as plain addresses over the control-plane link (TLS,
+ * or plain HTTP on the internal Docker network; adr/0061 §3.4): the
  * control plane keeps only their keyed hashes (`CP_HASH_KEY`) and replaces
  * this shop's set. `sent_at` is the time the staff were read, so a report
  * read before a change never replaces one read after it (409
