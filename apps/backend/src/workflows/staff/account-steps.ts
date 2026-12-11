@@ -2,7 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { Modules } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 import { newPasswordProblem } from "../../api/http/password-policy"
-import { PASSWORD_CHANGED_AT } from "../../api/http/password-change"
+import { PASSWORD_CHANGED_AT, forgetPasswordChange } from "../../api/http/password-epoch-cache"
 import { ValidationError } from "../../lib/errors"
 import { errorSummary, logger } from "../../lib/logging"
 import { openForRequest, sealForRequest } from "../../lib/staff/account"
@@ -148,6 +148,8 @@ export async function notePasswordChanged(
     id: identityId,
     app_metadata: { ...before, [PASSWORD_CHANGED_AT]: at.toISOString() },
   })
+  // This process reads the new time at once (the app session guard holds it a few seconds)
+  forgetPasswordChange(identityId)
   return before
 }
 

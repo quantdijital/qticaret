@@ -10,8 +10,9 @@ import { clearUnconfirmedDetailsWorkflow } from "../../workflows/account/clear-u
 import { forgetPushDevicesOnSecurityChange } from "../../workflows/staff-push/retention"
 import { bearerTokenOf, claimsOf } from "./bearer"
 import { rejectRequest } from "./reject"
-import { forgetPasswordChange } from "./password-epoch-cache"
+import { PASSWORD_CHANGED_AT, forgetPasswordChange } from "./password-epoch-cache"
 import { reauthWindowStore } from "../../lib/staff/reauth-window"
+import { endAppSessions } from "./staff-app-session"
 
 /**
  * A changed password ends what was signed in before it (F15.1, F14
@@ -24,8 +25,7 @@ import { reauthWindowStore } from "../../lib/staff/reauth-window"
  * refreshes, opens a session nor opens a customer account.
  */
 
-/** Where the identity keeps when its password last changed (app_metadata). */
-export const PASSWORD_CHANGED_AT = "password_changed_at"
+export { PASSWORD_CHANGED_AT }
 const KEY = PASSWORD_CHANGED_AT
 
 /** The bearer token's identity and when it was given (seconds). */
@@ -80,6 +80,8 @@ export function notePasswordChange(
           .catch((error: unknown) => {
             logger.warn({ event: "staff.reauth_window_end_failed", err: errorSummary(error) })
           })
+        // And every staff app session (adr/0094 Ek 2026-12-11 §3): a reset link changes it for all
+        await endAppSessions(req.scope, { userId, reason: "password_change" })
         // And the push devices registered with the old one (security review B2, PR #731)
         await forgetPushDevicesOnSecurityChange(req.scope, userId)
       }

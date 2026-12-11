@@ -23,6 +23,7 @@ import {
   secret,
 } from "@qticaret/server-kit"
 import { EscrowError, parseAgeRecipients } from "@qticaret/server-kit/escrow"
+import { parseStaffAppOrigins } from "@qticaret/types/control-plane"
 
 /**
  * The control plane's environment (adr/0061), validated once at startup: a
@@ -158,6 +159,18 @@ const envSchema = z.object({
   ...MAILBOX_ENV,
   ...EMAIL_FORWARDING_ENV,
   ...DOCKER_PROVISIONER_ENV,
+  // adr/0094 Ek 2026-12-11: the staff app's origins (`capacitor://localhost`,
+  // `https://localhost`, nothing else). Set: every shop is given them at its
+  // next start (their CORS) and the entry gate (`/public/app-entry/*`)
+  // answers them. Unset: the app's sign-in is off (the gate answers 404)
+  STAFF_APP_ORIGINS: z
+    .string()
+    .max(200)
+    .refine(
+      (value) => parseStaffAppOrigins(value) !== null,
+      "must list capacitor://localhost and/or https://localhost"
+    )
+    .optional(),
   // adr/0094 Ek 2026-12-11: platform staff push, the control plane's own VAPID pair
   ...CP_PUSH_ENV,
 })

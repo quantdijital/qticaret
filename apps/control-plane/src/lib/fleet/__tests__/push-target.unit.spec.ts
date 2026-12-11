@@ -128,9 +128,9 @@ function routeFiles(dir: string): string[] {
 describe("the tenant API's route table (adr/0061 §3.4, Ek C9)", () => {
   const handlers = routeFiles(join(API_ROOT, "tenant-api")).flatMap((file) => {
     const path = `/${relative(API_ROOT, file).split(sep).slice(0, -1).join("/")}`
-    return [...readFileSync(file, "utf8").matchAll(/export (?:async )?function (GET|POST)\b/g)].map(
-      ([, method]) => `${method ?? ""} ${path}`
-    )
+    return [
+      ...readFileSync(file, "utf8").matchAll(/export (?:async )?function (GET|POST|PUT)\b/g),
+    ].map(([, method]) => `${method ?? ""} ${path}`)
   })
 
   it("lists every route file's handler, and no route without one", () => {
@@ -148,5 +148,9 @@ describe("the tenant API's route table (adr/0061 §3.4, Ek C9)", () => {
     // Ek C20: the payment history is read only, and takes no body
     expect(matchTenantApi("GET", "/tenant-api/v1/billing")?.maxBodyBytes).toBe(0)
     expect(matchTenantApi("POST", "/tenant-api/v1/billing")).toBeNull()
+    // adr/0094 Ek 2026-12-11 §5: the staff directory is replaced whole (PUT), never read back
+    expect(matchTenantApi("PUT", "/tenant-api/v1/staff-directory")?.maxBodyBytes).toBe(160 * 1024)
+    expect(matchTenantApi("GET", "/tenant-api/v1/staff-directory")).toBeNull()
+    expect(matchTenantApi("POST", "/tenant-api/v1/staff-directory")).toBeNull()
   })
 })

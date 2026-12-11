@@ -45,12 +45,15 @@ const NEED_NOT_FORGET: ReadonlyMap<string, string> = new Map([
   ["api/http/security-headers.ts", ENV],
   ["api/http/staff-guard.ts", ENV],
   ["jobs/control-plane-pull.ts", JOB_RHYTHM],
+  ["jobs/control-plane-staff-directory.ts", JOB_RHYTHM],
   ["jobs/control-plane-usage.ts", JOB_RHYTHM],
   // A turn's live steps' listener, removed when its request ends (adr/0093 Ek 2026-12-03)
   ["lib/ai/chat/progress.ts", IN_FLIGHT],
   ["lib/ai/scenes.ts", "the scene packs shipped with the code"],
   ["lib/control-plane/config.ts", `${ENV} (kept by its raw value)`],
   ["lib/control-plane/release.ts", "the release the process runs"],
+  // The staff directory's last `sent_at`: a floor that only moves forward, as the clock does
+  ["lib/control-plane/staff-directory.ts", "a monotonic floor under the wall clock"],
   ["lib/email-design/html-clean.ts", "a library loaded once (DOMPurify over jsdom)"],
   ["lib/fake-providers.ts", ONCE],
   ["lib/integrations/credential-keys.ts", `${ENV} (kept by its raw value)`],
@@ -60,6 +63,7 @@ const NEED_NOT_FORGET: ReadonlyMap<string, string> = new Map([
   ["lib/media/video/transcode.ts", "the machine's nice"],
   ["lib/search/normalize.ts", "character classes, the same for every input"],
   ["lib/security/upload/drain.ts", IN_FLIGHT],
+  ["lib/staff/app-session/tokens.ts", ENV],
   ["lib/staff/permissions.ts", "route patterns compiled from the code's own rules"],
   ["workflows/files/public-upload.ts", ENV],
   ["workflows/media/video/transcode.ts", IN_FLIGHT],

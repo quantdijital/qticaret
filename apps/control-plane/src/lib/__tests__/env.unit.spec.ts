@@ -328,4 +328,27 @@ describe("parseEnv", () => {
       "CP_LOCAL_SHOP_SPLIT: is allowed on development and test only"
     )
   })
+
+  it("takes the staff app's two origins only, the gate off when unset (adr/0094 Ek 2026-12-11)", () => {
+    // Empty reads as unset (server-kit's parseEnvWith)
+    for (const off of [valid, { ...valid, STAFF_APP_ORIGINS: "" }]) {
+      expect(parseEnv(off).STAFF_APP_ORIGINS).toBeUndefined()
+    }
+    for (const value of [
+      "capacitor://localhost",
+      "https://localhost",
+      "capacitor://localhost, https://localhost",
+    ]) {
+      expect(parseEnv({ ...valid, STAFF_APP_ORIGINS: value }).STAFF_APP_ORIGINS).toBe(value)
+    }
+    for (const value of [
+      "https://evil.example",
+      "http://localhost",
+      "https://localhost,https://localhost",
+      "capacitor://localhost,",
+      "*",
+    ]) {
+      expect(problems({ ...valid, STAFF_APP_ORIGINS: value })).toContain("STAFF_APP_ORIGINS")
+    }
+  })
 })

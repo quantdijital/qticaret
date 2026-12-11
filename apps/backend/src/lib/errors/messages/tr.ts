@@ -805,6 +805,11 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Bu işlem için doğrulama uygulamanızdaki kodu girin; şifre kabul edilmez.",
   "staff.mfa_code_used": "Bu kod kullanıldı; uygulamadaki yeni kodu girin.",
   "staff.reauth_locked": "Çok fazla deneme yapıldı; biraz sonra yeniden deneyin.",
+  // adr/0094 Ek 2026-12-11: the staff app's sign-in
+  "staff_app.session_ended": "Uygulama oturumunuz sona erdi. Yeniden giriş yapın.",
+  "staff_app.route_closed": "Bu işlem uygulama oturumuyla yapılamaz.",
+  "staff_app.sign_in_required": "Giriş süresi doldu. E-posta ve şifrenizle yeniden giriş yapın.",
+  "staff_app.refresh_invalid": "Oturumunuz yenilenemedi. Yeniden giriş yapın.",
   // adr/0091 Ek 2026-12-02 §4.3: the sign-in lockout per address
   "staff.sign_in_lockout": "Çok fazla hatalı deneme. {{minutes}} dakika sonra yeniden deneyin.",
   "staff.forbidden": "Rolünüz bu işlem için yetkili değil.",

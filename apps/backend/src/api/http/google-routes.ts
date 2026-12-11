@@ -12,6 +12,7 @@ import {
 } from "../admin/google/validators"
 import { requireUserActor } from "./actor"
 import { rateLimit } from "./rate-limit"
+import { guardAppSession } from "./staff-app-session"
 
 /**
  * Calls to Google from the panel: a small budget per address and per staff
@@ -52,6 +53,9 @@ export const GOOGLE_ROUTES = [
     methods: ["GET" as const],
     middlewares: [
       rateLimit(() => RATE_LIMIT_PROFILES.webhook),
+      // Outside `/admin` and `/auth`: a staff app token is held to its session here too
+      // (security review of PR #735, D4)
+      guardAppSession,
       // The staff member's own session: only who started the connection may finish it
       authenticate("user", ["session", "bearer"], { allowUnauthenticated: true }),
       validateAndTransformQuery(GoogleCallbackQuery, {}),

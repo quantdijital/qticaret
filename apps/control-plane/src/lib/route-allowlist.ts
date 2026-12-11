@@ -6,6 +6,9 @@ export const SES_INBOUND_PATH = "/hooks/ses-inbound"
 /** The local redirect page's one public question (adr/0091 addendum 2026-12-02; development and test only). */
 export const SHOP_ENTRY_PATH = "/public/shop-entry"
 
+/** The staff app's entry gate: an e-mail's shops by a one-time code (adr/0094 Ek 2026-12-11 §5). */
+export const APP_ENTRY_PATH = "/public/app-entry"
+
 /**
  * The control plane's boundary (adr/0061 §1.1): Medusa's commerce routes
  * stay registered but unreachable. Only these paths are answered; every
@@ -34,8 +37,11 @@ export const SHOP_ENTRY_PATH = "/public/shop-entry"
  *   forwarding, checked the same way (docs/27 M6); nothing else under `/hooks`
  * - `/public/shop-entry/*`: a shop code's local panel address, for the
  *   redirect page on a developer's machine (adr/0091 addendum
- *   2026-12-02); its route answers 404 to everything once deployed.
- *   Nothing else under `/public`
+ *   2026-12-02); its route answers 404 to everything once deployed
+ * - `/public/app-entry/*`: the staff app's entry gate (adr/0094 Ek
+ *   2026-12-11 §5): `POST …/code` and `POST …/shops`, 404 while
+ *   `STAFF_APP_ORIGINS` is unset (api/http/app-entry.ts). Nothing else
+ *   under `/public`
  */
 export const ALLOWED_EXACT: readonly string[] = [
   "/health",
@@ -51,6 +57,7 @@ export const ALLOWED_PREFIXES: readonly string[] = [
   "/admin/cp",
   "/tenant-api",
   SHOP_ENTRY_PATH,
+  APP_ENTRY_PATH,
 ]
 
 /** Whether a route path (`routePathOf`) is one the control plane answers. */

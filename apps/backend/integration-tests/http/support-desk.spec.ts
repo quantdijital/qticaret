@@ -1,7 +1,7 @@
 import { createServer } from "node:http"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { MemoryNonceStore, verifySignedRequest } from "@qticaret/server-kit"
-import { SUPPORT_DESK_PATHS } from "@qticaret/types/control-plane"
+import { STAFF_DIRECTORY_PATH, SUPPORT_DESK_PATHS } from "@qticaret/types/control-plane"
 import { TENANT_ID } from "@qticaret/types/control-plane/testing"
 import { forgetProcessCaches } from "../../src/lib/cache/process-caches"
 import { createAdminUser } from "../helpers/admin"
@@ -35,6 +35,13 @@ function fakeSupportDesk() {
   const seen: Seen[] = []
   const state = { status: 200, body: {} as unknown }
   const server = createServer((req, res) => {
+    // The staff directory report (adr/0094 Ek 2026-12-11 §5) goes out on its own when a
+    // case makes a staff user; it is not the desk's, so it is answered and not counted
+    if (req.url === STAFF_DIRECTORY_PATH) {
+      req.resume()
+      res.writeHead(200, { "content-type": "application/json" }).end("{}")
+      return
+    }
     const chunks: Buffer[] = []
     req.on("data", (chunk: Buffer) => chunks.push(chunk))
     req.on("end", () => {

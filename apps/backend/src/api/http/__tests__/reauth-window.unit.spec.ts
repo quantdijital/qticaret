@@ -2,7 +2,11 @@ import type { MedusaRequest } from "@medusajs/framework/http"
 import { Modules } from "@medusajs/framework/utils"
 import { logger } from "../../../lib/logging"
 import { createMemoryStore } from "../../../lib/security/rate-limit"
-import { REAUTH_WINDOW_MS, createMemoryReauthWindowStore } from "../../../lib/staff/reauth-window"
+import {
+  APP_REAUTH_WINDOW_MS,
+  REAUTH_WINDOW_MS,
+  createMemoryReauthWindowStore,
+} from "../../../lib/staff/reauth-window"
 import { requireReauth, requireStrictReauth } from "../reauth"
 import { reauthNote } from "../reauth-mark"
 import { endReauthWindows, endSessionWindow, windowBindingOf } from "../reauth-window"
@@ -239,5 +243,50 @@ describe("wrong proofs still lock with a window in play", () => {
       message: "staff.reauth_locked",
     })
     expect((await run(request({ factor: true }))).status).toBe(428)
+  })
+})
+
+describe("the staff app's window (adr/0094 Ek 2026-12-11 §4)", () => {
+  const APP_SESSION = "appses_01JAPPSESSIONAAAAAAAAAAAA"
+  // A verified app token: Medusa puts its claims, the app session among them, in the auth context
+  function appRequest(fake: Fake & { appSession?: string } = {}) {
+    const req = request({
+      ...fake,
+      sid: null,
+      headers: { ...fake.headers, authorization: "Bearer app-token" },
+    }) as unknown as { auth_context: Record<string, unknown> }
+    req.auth_context["qt_app_session"] = fake.appSession ?? APP_SESSION
+    return req as unknown as MedusaRequest
+  }
+
+  it("lasts four hours from the proof for the app session, a quarter hour for the web", async () => {
+    expect((await run(appRequest({ headers: byPassword() }))).status).toBe(0)
+    expect((await run(request({ headers: byPassword() }))).status).toBe(0)
+    now += REAUTH_WINDOW_MS
+    expect((await run(request({}))).status).toBe(428)
+    expect((await run(appRequest())).status).toBe(0)
+    now += APP_REAUTH_WINDOW_MS - REAUTH_WINDOW_MS - 1
+    expect((await run(appRequest())).status).toBe(0)
+    now += 1
+    expect(await run(appRequest())).toEqual({ status: 428, message: "staff.reauth_required" })
+  })
+
+  it("belongs to its app session: not another one, not the web session, not a plain bearer", async () => {
+    await run(appRequest({ headers: byPassword() }))
+
+    expect((await run(appRequest({ appSession: "appses_01JOTHERSESSIONAAAAAAAAAA" }))).status).toBe(
+      428
+    )
+    expect((await run(appRequest({ user: "user_2" }))).status).toBe(428)
+    expect((await run(request({}))).status).toBe(428)
+    expect(windowBindingOf(appRequest())).toMatchObject({ userId: "user_1", kind: "app" })
+  })
+
+  it("never stands in for a strict proof, and ends with the member's windows", async () => {
+    await run(appRequest({ headers: byPassword() }))
+    expect((await run(appRequest({ factor: true }), true)).status).toBe(428)
+
+    await endReauthWindows("user_1")
+    expect((await run(appRequest())).status).toBe(428)
   })
 })

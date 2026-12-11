@@ -328,6 +328,18 @@ export const RATE_LIMIT_PROFILES = {
     perIp: { max: 30, windowMs: 15 * MINUTE },
     perIdentityAnyIp: { max: 10, windowMs: 15 * MINUTE },
   },
+  // adr/0094 Ek 2026-12-11 §3: the staff app's refreshes per session (one each quarter
+  // hour, a few retries) and address: the session id is no secret, and a count of its own
+  // from any address would let whoever saw it lock the app out (PR #735 review D3). Its
+  // sign-ins per member, from any address
+  staff_app_refresh: {
+    name: "staff_app_refresh",
+    perIdentity: { max: 20, windowMs: 15 * MINUTE },
+  },
+  staff_app_session: {
+    name: "staff_app_session",
+    perIdentityAnyIp: { max: 10, windowMs: HOUR },
+  },
   // Personal data shown in full (a customer's tax id, a traveler's ID number): per
   // member from any address; the step-up window lets them through, this bounds how
   // many a stolen session could read (adr/0040 Ek 2026-12-07, review L4)

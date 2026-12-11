@@ -12,7 +12,12 @@ import {
   MAILBOX_MAX_BYTES,
   MAILBOX_PATHS,
   USAGE_REPORT_MAX_BYTES,
+  APP_ENTRY_MAX_BYTES,
+  APP_ENTRY_PATHS,
+  STAFF_DIRECTORY_MAX_BYTES,
+  STAFF_DIRECTORY_PATH,
 } from "@qticaret/types/control-plane"
+import { APP_ENTRY_ROUTE_MIDDLEWARES } from "./http/app-entry"
 import { SES_EVENTS_PATH, SES_INBOUND_PATH, SHOP_ENTRY_PATH } from "../lib/route-allowlist"
 import { routePath } from "./http/request"
 import { CP_RATE_LIMIT_PROFILES } from "../lib/rate-limit-profiles"
@@ -208,6 +213,19 @@ export default defineMiddlewares({
       methods: ["GET"],
       middlewares: [rateLimit(() => CP_RATE_LIMIT_PROFILES.shop_entry)],
     },
+    // adr/0094 Ek 2026-12-11 §5: the shop's staff directory, its exact bytes signed
+    {
+      matcher: STAFF_DIRECTORY_PATH,
+      methods: ["PUT"],
+      bodyParser: { sizeLimit: STAFF_DIRECTORY_MAX_BYTES, preserveRawBody: true },
+    },
+    // …and the staff app's entry gate: an address and a code, 1 KB
+    ...[APP_ENTRY_PATHS.code, APP_ENTRY_PATHS.shops].map((matcher) => ({
+      matcher,
+      methods: ["POST" as const],
+      bodyParser: { sizeLimit: APP_ENTRY_MAX_BYTES },
+    })),
+    ...APP_ENTRY_ROUTE_MIDDLEWARES,
     ...CP_ROUTE_MIDDLEWARES,
     ...TENANT_ROUTE_MIDDLEWARES,
     ...VAULT_ROUTE_MIDDLEWARES,
