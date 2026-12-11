@@ -4,6 +4,7 @@ import { changeStaffPasswordWorkflow } from "../../../../../workflows/staff/acco
 import { newPasswordBinding } from "../../../../../workflows/staff/account-steps"
 import { provedLoginOf } from "../../../../http/own-password"
 import { endReauthWindows } from "../../../../http/reauth-window"
+import { endOtherAppSessions } from "../../../../http/staff-app-session"
 import { endOtherSessions, renewSession } from "../../../../http/staff-sessions"
 import type { AdminPostStaffPasswordType } from "../../validators"
 
@@ -12,7 +13,8 @@ import type { AdminPostStaffPasswordType } from "../../validators"
  * member's own password. The current one was proved before this (and
  * their 2FA code, when they use it); the new one goes to the workflow
  * sealed for this request. Their other sessions end and this one gets a
- * new id.
+ * new id; their staff app sessions end too, but the one asking (adr/0094
+ * Ek 2026-12-11 §3).
  */
 export async function POST(
   req: AuthenticatedMedusaRequest<AdminPostStaffPasswordType>,
@@ -32,5 +34,6 @@ export async function POST(
   await endReauthWindows(userId)
   const ended = await endOtherSessions(req, userId)
   await renewSession(req, userId)
-  res.json({ changed: true, sessions_ended: ended })
+  const appEnded = await endOtherAppSessions(req, userId, "password_change")
+  res.json({ changed: true, sessions_ended: ended + appEnded })
 }

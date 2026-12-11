@@ -11,6 +11,7 @@ import { bearerTokenOf, claimsOf } from "./bearer"
 import { rejectRequest } from "./reject"
 import { forgetPasswordChange } from "./password-epoch-cache"
 import { reauthWindowStore } from "../../lib/staff/reauth-window"
+import { endAppSessions } from "./staff-app-session"
 
 /**
  * A changed password ends what was signed in before it (F15.1, F14
@@ -79,6 +80,8 @@ export function notePasswordChange(
           .catch((error: unknown) => {
             logger.warn({ event: "staff.reauth_window_end_failed", err: errorSummary(error) })
           })
+        // And every staff app session (adr/0094 Ek 2026-12-11 §3): a reset link changes it for all
+        await endAppSessions(req.scope, { userId, reason: "password_change" })
       }
       // An account its login never confirmed: what was typed into it is not the owner's
       const customerId = identity.app_metadata?.["customer_id"]
