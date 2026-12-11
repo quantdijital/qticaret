@@ -78,7 +78,6 @@
       "sales": "Satış",
       "catalog": "Katalog",
       "storefront": "Vitrin",
-      "content": "İçerik",
       "marketing": "Pazarlama"
     },
     "categories": "Kategoriler",
@@ -98,7 +97,15 @@
     "collections": "Koleksiyonlar",
     "looks": "Görünümler",
     "pages": "Sayfalar",
-    "chat": "Sohbet"
+    "chat": "Sohbet",
+    "sub": {
+      "allOrders": "Tüm siparişler",
+      "allCustomers": "Tüm müşteriler",
+      "allWholesalers": "Tüm toptancılar",
+      "allPromotions": "Tüm kampanyalar"
+    },
+    "moreBelow": "{{count}} aşağı",
+    "moreBelowLabel": "{{count}} satır daha aşağıda, kaydır"
   },
   "login": {
     "title": "Giriş yap",

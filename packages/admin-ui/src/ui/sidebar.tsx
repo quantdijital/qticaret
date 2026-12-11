@@ -355,10 +355,12 @@ function SidebarContent({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="sidebar-content"
       data-sidebar="content"
-      // The menu is longer than a short window: it scrolls up and down by design (e2e/support/scroll.ts)
+      // The menu is longer than a short window: it scrolls up and down by design (e2e/support/scroll.ts),
+      // by wheel, touch and keyboard, with no bar beside it (the owner, 2026-12-11)
       data-scroll-area="y"
       className={cn(
         "flex min-h-0 flex-1 flex-col gap-2 overflow-x-hidden overflow-y-auto group-data-[collapsible=icon]:overflow-hidden",
+        "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         className
       )}
       {...props}

@@ -160,3 +160,33 @@ describe("the menu's items behind a flag and a capability", () => {
     expect(accessFor({})(navItem("promotions"))).toBe(true)
   })
 })
+
+describe("the pages under an item (the owner, 2026-12-11)", () => {
+  it("keep the gates their section's own tabs have", () => {
+    expect(navItem("paymentLinks")).toMatchObject({
+      feature: "orders.payment_links",
+      needs: "paymentLinks",
+    })
+    expect(navItem("customers.abandonedCarts")).toMatchObject({ needs: "abandonedCarts" })
+    expect(navItem("customers.travelers")).toMatchObject({ needs: "travelerRequests" })
+    expect(navItem("customers.marketplaceBuyers")).toMatchObject({ needs: "travelerRequests" })
+    expect(navItem("promotions.giftCards")).toMatchObject({ feature: "promotions.gift_cards" })
+  })
+
+  it("offers a gated page only to a role that may", () => {
+    const carts = navItem("customers.abandonedCarts")
+    const query = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    })
+    const me = staff("owner")
+    query.setQueryData(STAFF_KEY, { ...me, can: { ...me.can, abandonedCarts: false } })
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={query}>{children}</QueryClientProvider>
+    )
+    const refused = renderHook(() => useNavAccess(), { wrapper }).result.current
+    expect(refused(carts)).toBe(false)
+    expect(accessFor({ role: "owner" })(carts)).toBe(true)
+    // The list of the customers itself is every role's
+    expect(refused(navItem("customers.all"))).toBe(true)
+  })
+})

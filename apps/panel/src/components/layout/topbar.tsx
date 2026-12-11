@@ -1,38 +1,21 @@
 import { useQuery } from "@tanstack/react-query"
-import { Link, useNavigate } from "@tanstack/react-router"
-import { ExternalLink, LogOut, Search, Settings, ShieldCheck } from "lucide-react"
+import { ExternalLink, Search } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Avatar, AvatarFallback } from "@qticaret/admin-ui/ui/avatar"
 import { Button } from "@qticaret/admin-ui/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@qticaret/admin-ui/ui/dropdown-menu"
 import { Kbd, KbdGroup } from "@qticaret/admin-ui/ui/kbd"
 import { Separator } from "@qticaret/admin-ui/ui/separator"
 import { SidebarTrigger } from "@qticaret/admin-ui/ui/sidebar"
 import { AssistantButton } from "@/features/assistant/assistant-button"
-import { useCurrentUser, useLogout } from "@/features/auth/api/me"
-import { useStaff } from "@/features/auth/api/staff"
-import { AppShopMenuItems } from "@/features/auth/components/app-shop-menu"
 import { NotificationBell } from "@/features/notifications/notification-bell"
 import { seoSettingsQuery } from "@/features/settings/api/seo"
 import { storefrontHome } from "@/features/storefront/layout/preview-url"
-import { isAppBuild } from "@/lib/connection"
 import { CommandMenu } from "./command-menu"
 
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  const letters = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : parts
-  return letters.map((part) => (part ?? "").slice(0, 1).toLocaleUpperCase("tr")).join("")
-}
-
-/** Search, the shop's storefront, the assistant (adr/0079 §9) and the account, above every page. */
+/**
+ * Search, the shop's storefront, the assistant (adr/0079 §9) and the bell,
+ * above every page; the account is at the menu's foot (nav-user.tsx).
+ */
 export function Topbar() {
   const { t } = useTranslation()
   const [commandOpen, setCommandOpen] = useState(false)
@@ -79,70 +62,8 @@ export function Topbar() {
         ) : null}
         <AssistantButton />
         <NotificationBell />
-        <AccountMenu />
       </div>
       <CommandMenu open={commandOpen} onOpenChange={setCommandOpen} />
     </header>
-  )
-}
-
-function AccountMenu() {
-  const { t } = useTranslation()
-  const navigate = useNavigate()
-  const user = useCurrentUser()
-  const staff = useStaff()
-  const logout = useLogout(() => void navigate({ to: "/login" }))
-  const fullName = [user?.first_name, user?.last_name].filter(Boolean).join(" ")
-  const name = fullName !== "" ? fullName : (user?.email ?? "")
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-9 gap-2 px-1.5" aria-label={t("nav.account")}>
-          <Avatar className="size-7">
-            <AvatarFallback className="bg-primary text-[11px] font-semibold text-primary-foreground">
-              {initials(name)}
-            </AvatarFallback>
-          </Avatar>
-          <span className="hidden max-w-40 truncate text-sm font-medium lg:inline">{name}</span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
-        <DropdownMenuLabel className="font-normal">
-          <span className="block truncate text-sm font-medium">{name}</span>
-          <span className="block truncate text-xs text-muted-foreground">{user?.email}</span>
-          {staff?.role ? (
-            <span className="mt-1 block text-xs text-muted-foreground">
-              {t(`staff.roles.${staff.role}`)}
-            </span>
-          ) : null}
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link to="/settings/security">
-            <ShieldCheck />
-            {t("settings.sections.security")}
-          </Link>
-        </DropdownMenuItem>
-        {staff?.can.settings ? (
-          <DropdownMenuItem asChild>
-            <Link to="/settings">
-              <Settings />
-              {t("topbar.storeSettings")}
-            </Link>
-          </DropdownMenuItem>
-        ) : null}
-        {isAppBuild() ? <AppShopMenuItems /> : null}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onSelect={() => {
-            logout.mutate()
-          }}
-        >
-          <LogOut />
-          {t("nav.logout")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
   )
 }
