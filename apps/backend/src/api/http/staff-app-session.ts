@@ -133,7 +133,7 @@ export function requireAppToken(req: MedusaRequest, res: MedusaResponse, next: M
  * been made.
  */
 export async function endAppSessions(
-  container: Container,
+  container: MedusaContainer,
   input: {
     userId: string
     reason: AppSessionEndReason
