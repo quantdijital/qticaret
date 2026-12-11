@@ -1,0 +1,75 @@
+import { moduleIntegrationTestRunner } from "@medusajs/test-utils"
+import { STAFF_PUSH_MODULE } from ".."
+import type StaffPushModuleService from "../service"
+import { groupsOf } from "../service"
+
+jest.setTimeout(60 * 1000)
+
+const KEY = "0".repeat(64)
+const subscription = (endpoint: string) => ({
+  endpoint,
+  keys: { p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u", auth: "tBHI" },
+})
+
+moduleIntegrationTestRunner<StaffPushModuleService>({
+  moduleName: STAFF_PUSH_MODULE,
+  resolve: "./src/modules/staff-push",
+  moduleOptions: { hashKey: KEY, encryptionKey: "1".repeat(64) },
+  testSuite: ({ service }) => {
+    it("keeps one row per subscription, sealed, found by its hash", async () => {
+      const endpoint = "https://fcm.googleapis.com/fcm/send/abc"
+      const { device, before } = await service.register({
+        user_id: "user_1",
+        subscription: subscription(endpoint),
+        label: "Telefon",
+        default_groups: ["orders", "stock"],
+      })
+
+      expect(before).toBeNull()
+      expect(device).toMatchObject({ user_id: "user_1", kind: "web", failure_count: 0 })
+      expect(device.sealed).not.toContain(endpoint)
+      expect(device.endpoint_hash).toBe(service.endpointHashOf(endpoint))
+      expect(service.subscriptionOf(device)).toEqual(subscription(endpoint))
+      expect(groupsOf(device)).toEqual(["orders", "stock"])
+    })
+
+    it("keeps the member's groups when they register again, a newcomer's default otherwise", async () => {
+      const endpoint = "https://updates.push.services.mozilla.com/wpush/v2/x"
+      const first = await service.register({
+        user_id: "user_1",
+        subscription: subscription(endpoint),
+        label: "Firefox",
+        groups: ["orders"],
+        default_groups: ["orders", "stock"],
+      })
+      await service.updateStaffPushDevices({ id: first.device.id, failure_count: 3 })
+
+      const again = await service.register({
+        user_id: "user_1",
+        subscription: subscription(endpoint),
+        label: "Firefox",
+        default_groups: ["orders", "stock"],
+      })
+      expect(again.device.id).toBe(first.device.id)
+      expect(groupsOf(again.device)).toEqual(["orders"])
+      expect(again.device.failure_count).toBe(0)
+
+      // Another member signed in on the same browser takes it over
+      const taken = await service.register({
+        user_id: "user_2",
+        subscription: subscription(endpoint),
+        label: "Firefox",
+        default_groups: ["stock"],
+      })
+      expect(taken.device.id).toBe(first.device.id)
+      expect(taken.before?.user_id).toBe("user_1")
+      expect(taken.device.user_id).toBe("user_2")
+      expect(groupsOf(taken.device)).toEqual(["stock"])
+      expect(await service.listStaffPushDevices({ user_id: "user_1" })).toEqual([])
+    })
+
+    it("reads a seal it cannot open as no subscription", () => {
+      expect(service.subscriptionOf({ sealed: "bm90IGEgc2VhbA==" })).toBeNull()
+    })
+  },
+})

@@ -1,0 +1,36 @@
+import { model } from "@medusajs/framework/utils"
+
+/** The kinds of device a push reaches: a browser now, a store app's FCM token later (adr/0094 §9). */
+export const PUSH_DEVICE_KINDS = ["web", "fcm"] as const
+
+/**
+ * A staff member's device that gets the bell's alerts as push (adr/0094
+ * §4): one browser subscription each. Personal and short-lived: the
+ * member's own, gone when they leave the team, when the push service says
+ * it is gone, or 90 days after it was last seen (docs/kvkk-envanter.md §4).
+ * The subscription (its address and keys) is sealed (Ş); it is found by a
+ * keyed hash of its address. No customer's data is kept here.
+ */
+export const StaffPushDevice = model
+  .define("staff_push_device", {
+    id: model.id({ prefix: "spdev" }).primaryKey(),
+    user_id: model.text(),
+    kind: model.enum([...PUSH_DEVICE_KINDS]).default("web"),
+    /** HMAC of the subscription's address (`PII_HASH_KEY`): one row per browser. */
+    endpoint_hash: model.text(),
+    /** The subscription `{ endpoint, p256dh, auth }`, sealed (`PII_ENCRYPTION_KEY`). */
+    sealed: model.text(),
+    /** The member's own name for it ("iPhone", "Chrome · Mac"). */
+    label: model.text(),
+    /** The alert groups (`ALERT_GROUPS`) this device gets. */
+    groups: model.json(),
+    /** When the device last registered or took a push. */
+    last_seen_at: model.dateTime(),
+    /** Failed sends in a row; at the limit the device is dropped. */
+    failure_count: model.number().default(0),
+  })
+  .indexes([
+    { on: ["endpoint_hash"], unique: true, where: "deleted_at IS NULL" },
+    { on: ["user_id"], where: "deleted_at IS NULL" },
+    { on: ["last_seen_at"], where: "deleted_at IS NULL" },
+  ])
