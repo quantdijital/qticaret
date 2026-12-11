@@ -10,6 +10,7 @@ import { AlertItem } from "@/features/notifications/alert-item"
 import { bellQuery, useMarkRead } from "@/features/notifications/api"
 import type { AdminNotification } from "@/features/notifications/api"
 import { errorText } from "@/lib/errors"
+import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
 
 /**
  * The bell (adr/0020): the shop's newest alerts; the ones this person has
@@ -23,11 +24,33 @@ export function NotificationBell() {
   const mark = useMarkRead()
   const notifications = list.data?.notifications ?? []
   const unread = list.data?.unread ?? 0
+  // A phone opens the full list as its own screen (spec §17), no popover over the bar
+  const phone = useIsMobile()
+  const name =
+    unread > 0 ? t("notifications.openUnread", { count: unread }) : t("notifications.open")
+  const dot =
+    unread > 0 ? (
+      // A dot keeps the top bar quiet; the count is in the button's name
+      <span
+        aria-hidden="true"
+        className="absolute top-1.5 right-1.5 size-2 rounded-full bg-destructive ring-2 ring-card"
+      />
+    ) : null
   const opened = (notification: AdminNotification) => {
     setOpen(false)
     if (!notification.read) {
       mark.mutate({ ids: [notification.id] })
     }
+  }
+  if (phone) {
+    return (
+      <Button asChild variant="ghost" size="icon" className="relative size-11 text-foreground">
+        <Link to="/notifications" aria-label={name}>
+          <Bell className="size-[22px]" />
+          {dot}
+        </Link>
+      </Button>
+    )
   }
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -36,18 +59,10 @@ export function NotificationBell() {
           variant="ghost"
           size="icon"
           className="relative size-8 text-muted-foreground hover:text-foreground"
-          aria-label={
-            unread > 0 ? t("notifications.openUnread", { count: unread }) : t("notifications.open")
-          }
+          aria-label={name}
         >
           <Bell />
-          {/* A dot keeps the top bar quiet; the count is in the button's name */}
-          {unread > 0 ? (
-            <span
-              aria-hidden="true"
-              className="absolute top-1.5 right-1.5 size-2 rounded-full bg-destructive ring-2 ring-card"
-            />
-          ) : null}
+          {dot}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-0">

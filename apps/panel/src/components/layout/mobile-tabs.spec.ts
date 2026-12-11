@@ -5,6 +5,8 @@ import type { NavItem } from "./navigation"
 describe("the phone's tab for a path", () => {
   it.each([
     ["/", "overview"],
+    // The bell's list belongs to Özet, whose bar holds the bell
+    ["/notifications", "overview"],
     ["/orders", "orders"],
     ["/orders/order_01", "orders"],
     ["/payment-links", "orders"],

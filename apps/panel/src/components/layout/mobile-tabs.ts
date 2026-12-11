@@ -39,6 +39,10 @@ const TAB_OF_ITEM: Record<string, TabKey> = {
  * "Daha fazla" (İade talepleri, reports, settings), a deep link included.
  */
 export function tabFor(pathname: string): TabKey {
+  // The bell is Özet's (its top bar): its list opens on that tab's stack
+  if (pathname === "/notifications") {
+    return "overview"
+  }
   const item = itemFor(pathname)
   return (item && TAB_OF_ITEM[item.key]) ?? "more"
 }

@@ -29,6 +29,8 @@ import {
 import type { AdminNotification, AlertGroup, AlertState } from "@/features/notifications/api"
 import type { NotificationSearch } from "@/features/notifications/search"
 import { errorText } from "@/lib/errors"
+import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
+import { NotificationsMobile } from "./notifications-mobile"
 
 const route = getRouteApi("/_auth/notifications")
 const N = "notifications.page"
@@ -80,6 +82,8 @@ export function NotificationsPage() {
       mark.mutate({ ids: [notification.id] })
     }
   }
+  // A phone has its own full-screen list by day (spec §17)
+  const phone = useIsMobile()
   const toggle = (id: string, on: boolean) => {
     const next = new Set(selected)
     if (on) {
@@ -90,6 +94,26 @@ export function NotificationsPage() {
     setSelected(next)
   }
 
+  if (phone) {
+    return (
+      <NotificationsMobile
+        list={list}
+        state={state}
+        page={page}
+        marking={mark.isPending}
+        onState={(next) => {
+          setSearch({ state: next, page: 1 })
+        }}
+        onPage={(next) => {
+          setSearch({ page: next + 1 })
+        }}
+        onOpen={opened}
+        onReadAll={() => {
+          markRead({ all: true })
+        }}
+      />
+    )
+  }
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
