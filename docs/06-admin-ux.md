@@ -206,6 +206,13 @@ Dashboard, Siparişler (aşama sekmeleri + detay: kargoya ver, teslim edildi, ta
 - Sonuç zilde yalnız onaylayana gelir (uygulandı / uygulanamadı / eski haline döndü / dönüş yapılamadı; geniş değişiklikte bir saat önce hatırlatma).
 - Bir ad birden çok kayda uyuyorsa yardımcı seçmez, sorar; adaylar cevabın altında düğme olur ("Kategori: Çakı · 42 ürün", "Koleksiyon: Çakı · 8 ürün").
 
+## Telefona kurulum ve anlık bildirimler (adr/0094 §2–§5, 2026-12-11)
+- **Kurulum (PWA):** panel telefona uygulama gibi kurulur; manifest mağazanın adı ve `brand_color`'ı ile `GET /admin/public-config/manifest`'ten gelir. Service worker (`public/sw.js`) yalnız bildirimi işler, sayfa önbelleği yoktur (her açılışta güncel panel).
+- **"Paneli telefona kur" kartı:** Genel bakış'ta, yalnız telefonda ve panel tarayıcı sekmesinde açıkken (ana ekrandan açılmışsa çıkmaz). Android'de **Kur** düğmesi tarayıcının kendi kurulum sorusunu açar (soru yoksa ya da reddedildiyse Chrome menüsü yönergesi); iPhone'da "Safari'de Paylaş › Ana Ekrana Ekle". Kapatılınca o tarayıcıda bir daha çıkmaz.
+- **Anlık bildirimler ayarı:** Ayarlar › Güvenlik › Hesabım'da "Anlık bildirimler" kartı: bu cihazı aç (izin yalnız düğmeye basınca istenir), uyarı grupları, deneme bildirimi, kendi cihazlarını listele ve kaldır. iPhone'da önce ana ekrana ekleme ister; sunucuda push kapalıysa ve izin engellenmişse bunu söyler. Bildirimde müşteri bilgisi yoktur.
+- **Açılışta yeniden kayıt:** abonelik hâlâ duruyorsa panel her açılışta cihazı sessizce yeniden kaydeder (90 günlük süre son kayıttan sayılır). Tarayıcıdaki abonelik başka bir personele aitse (paylaşılan bilgisayar) devralınmaz, düşürülür; o kişi bildirimi ayardan kendisi açar. Destek oturumunda yeniden kayıt yapılmaz.
+- **Cihazların düşmesi:** parola değişimi/sıfırlaması, diğer oturumları kapatma, 2FA sıfırlama/kapatma, rol değişimi ve ekipten çıkarılmada kişinin bütün cihazları silinir; çıkış yapan cihaz kendi kaydını siler. Hâlâ abone olan cihaz bir sonraki açılışta yeniden kaydolur.
+
 ## Kontrol listesi (her panel PR'ı)
 - [ ] docs/18 §9 listesi: yalnızca token, kara liste yok, tek birincil eylem, üç durum, sözlük, klavye/axe, mobil, açık/koyu
 - [ ] Rol kontrolü hem UI'da hem API'de: API `lib/staff/permissions.ts` (yeni yazma ucu birim testindeki listeye eklenir), UI `useCan`/`needs` (adr/0040)
