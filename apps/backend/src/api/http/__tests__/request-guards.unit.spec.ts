@@ -1,7 +1,7 @@
 import { measureGrowth } from "@qticaret/testing"
 import type { MedusaRequest } from "@medusajs/framework/http"
 import { logger } from "../../../lib/logging"
-import { csrfProtection } from "../csrf"
+import { csrfProtection, originOf } from "../csrf"
 import { adminLimitGuard, storeLimitGuard, uploadSizeGate } from "../request-limits"
 import { rejectAmbiguousPath, routePath } from "../request-path"
 import { applySecurityHeaders } from "../security-headers"
@@ -93,6 +93,12 @@ describe("csrfProtection", () => {
     ["another origin", { cookie: COOKIE, origin: "https://evil.example" }],
     ["no origin and no referer", { cookie: COOKIE }],
     ["an opaque origin", { cookie: COOKIE, origin: "null" }],
+    // The staff app's iOS origin reads "null" as a URL (adr/0094 Ek 2026-12-11 §3)
+    ["the staff app's scheme origin", { cookie: COOKIE, origin: "capacitor://localhost" }],
+    [
+      "a scheme referer with no origin",
+      { cookie: COOKIE, referer: "capacitor://localhost/index.html" },
+    ],
     [
       "an opaque origin with an allowed referer (a redirect, a sandboxed frame)",
       { cookie: COOKIE, origin: "null", referer: `${storeOrigin}/hesabim` },
@@ -212,6 +218,23 @@ describe("csrfProtection", () => {
     })
 
     expect(run(csrfProtection, req).next).toHaveBeenCalled()
+  })
+})
+
+describe('originOf: a "null" origin never matches (adr/0094 Ek 2026-12-11 §3)', () => {
+  it.each([
+    ['the header\'s own "null"', "null"],
+    ['a scheme URL, whose origin reads "null"', "capacitor://localhost"],
+    ["a file URL", "file:///index.html"],
+    ["no value", undefined],
+    ["no URL", "not a url"],
+  ])("gives none for %s", (_label, value) => {
+    expect(originOf(value)).toBeNull()
+  })
+
+  it("gives an http(s) origin without its path", () => {
+    expect(originOf("https://panel.example/ayarlar")).toBe("https://panel.example")
+    expect(originOf("https://localhost")).toBe("https://localhost")
   })
 })
 

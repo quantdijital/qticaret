@@ -61,6 +61,9 @@ describe("authRouteKind", () => {
   it.each([
     ["/auth/token/refresh", "token_refresh"],
     ["/auth/session", "session"],
+    // The shop's staff app (adr/0094 Ek 2026-12-11 §3)
+    ["/auth/app-refresh", "token_refresh"],
+    ["/auth/app-session", "session"],
     ["/auth/user/emailpass/register", "register"],
     ["/auth/user/emailpass/reset-password", "password_reset"],
     ["/auth/user/emailpass/update", "auth_default"],
