@@ -182,6 +182,18 @@ pnpm --filter @qticaret/panel-app assets   # node assets/generate.mjs (sharp)
 store listings). Android 12+ shows the adaptive icon on white as its splash
 (`windowSplashScreenBackground`); iOS shows `Splash` from `LaunchScreen.storyboard`.
 
+**Opening animation.** On a cold start the panel plays a short opening (~1.4 s): the splash's
+"Q/" opens into "QUANT / TİCARET", then lifts away into the app
+(`apps/panel/src/features/native/intro/`). Its overlay is written into the app build's
+`index.html` (`vite build --mode app` only), and its first frame is the splash itself: the same
+white, the Q/ at the same size and place (iOS: the aspect-filled 2732 square; Android 12+: the
+adaptive icon measured at 285dp). The shell keeps its splash over the web view until the page says
+the overlay is on screen (`AppIntro.shown()`, a plugin in `PanelBridgeViewController.swift` and
+`AppIntroPlugin.java`; 3 s at most), so no blank page shows in between. Not on resume, not on a
+reload in the same session; with reduced motion the still mark simply fades once the app is ready.
+If the splash's mark changes (size or place in `splash.svg` / `icon-foreground.svg`), change the
+first-frame numbers in `intro-markup.ts` with it.
+
 ## Signing and stores (owner's individual accounts)
 
 - **Apple:** in Xcode, target `App` → Signing & Capabilities → Team = the owner's individual
