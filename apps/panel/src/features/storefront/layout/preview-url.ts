@@ -55,8 +55,10 @@ export function storefrontHome(
 
 /**
  * The address the frame and the new tab open: the storefront's origin with
- * the signed path, else the server's absolute link; null when neither is
- * known (no canonical host set and no origin configured). With `page`, the
+ * the signed path, else the server's absolute link (the shop's canonical
+ * host, else its platform storefront: `previewLink` in the backend); null
+ * when neither is known (no domain bound and no storefront origin
+ * configured on the server). With `page`, the
  * storefront shows that page (a product's, a category's) with the draft
  * instead of the home page (`?sayfa=`); with `draftPage`, that content page
  * in draft, which only the editor's own session shows (`&icerik=`, adr/0073 §5).
