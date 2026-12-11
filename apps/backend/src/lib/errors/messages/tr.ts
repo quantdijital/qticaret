@@ -775,6 +775,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "summary_email.not_sent": "Örnek özet gönderilemedi; e-posta ayarlarını kontrol edin.",
   "staff_push.unknown": "Cihaz bulunamadı.",
   "staff_push.disabled": "Bildirimler bu sunucuda kapalı.",
+  "staff_push.renew_unknown":
+    "Bu cihazın bildirim kaydı bulunamadı; bildirimleri ayarlardan yeniden açın.",
   "staff_push.endpoint_invalid":
     "Bu tarayıcının bildirim adresi kabul edilmedi; başka bir tarayıcıyla deneyin.",
   "staff_push.keys_invalid": "Bu tarayıcının bildirim anahtarları geçersiz; izni yeniden verin.",

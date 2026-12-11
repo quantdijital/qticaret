@@ -33,7 +33,7 @@ import { ContactMessageDialog } from "@/features/customers/components/contact-me
 
 import { CustomersNav } from "@/features/customers/components/customers-nav"
 import { errorText } from "@/lib/errors"
-import { formatDateTime } from "@qticaret/admin-ui/lib/format"
+import { formatDateTime, formatRelative } from "@qticaret/admin-ui/lib/format"
 
 const route = getRouteApi("/_auth/customers/contact-messages")
 const M = "customers.contactMessages"
@@ -46,6 +46,8 @@ function useColumns(onOpen: (message: ContactMessage) => void): Column<ContactMe
     {
       key: "date",
       header: t(`${M}.columns.date`),
+      // On a phone the day sits under the sender (adr/0094 §8)
+      className: "hidden sm:table-cell",
       cell: (message) => (
         <span className="text-muted-foreground tabular-nums">
           {formatDateTime(message.created_at)}
@@ -56,11 +58,11 @@ function useColumns(onOpen: (message: ContactMessage) => void): Column<ContactMe
       key: "sender",
       header: t(`${M}.columns.sender`),
       cell: (message) => (
-        <div className="flex max-w-64 min-w-0 flex-col items-start">
+        <div className="flex max-w-64 min-w-0 flex-col items-start max-sm:max-w-none">
           {/* The row opens the message; this is its keyboard way in */}
           <button
             type="button"
-            className="max-w-full truncate text-left font-medium hover:underline"
+            className="max-w-full truncate text-left font-medium hover:underline max-sm:min-h-8"
             onClick={(event) => {
               event.stopPropagation()
               onOpen(message)
@@ -69,12 +71,23 @@ function useColumns(onOpen: (message: ContactMessage) => void): Column<ContactMe
             {message.name}
           </button>
           <span className="max-w-full truncate text-xs text-muted-foreground">{message.email}</span>
+          {/* On a phone the subject, the day and the first words sit here; their own
+              columns come back from sm up (adr/0094 §8) */}
+          <span className="max-w-full truncate text-xs text-muted-foreground sm:hidden">
+            {`${t(`${M}.subjects.${message.subject}`)} · ${formatRelative(message.created_at)}`}
+          </span>
+          {message.body ? (
+            <span className="line-clamp-2 max-w-full text-xs break-words text-foreground/80 sm:hidden">
+              {message.body}
+            </span>
+          ) : null}
         </div>
       ),
     },
     {
       key: "subject",
       header: t(`${M}.columns.subject`),
+      className: "hidden sm:table-cell",
       cell: (message) => (
         <div className="flex max-w-56 min-w-0 flex-col items-start">
           {/* A demo or quote request stands out as a chip, its company under it (2026-12-01) */}

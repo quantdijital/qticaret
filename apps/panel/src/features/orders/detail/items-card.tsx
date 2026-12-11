@@ -46,20 +46,22 @@ function ItemRow({
   money: (amount: string | number | null | undefined) => string
 }) {
   const { t } = useTranslation()
+  // A long name takes two lines on a phone, one on a wider screen
+  const title = "line-clamp-2 text-sm font-medium break-words sm:line-clamp-none sm:truncate"
   return (
-    <li className="flex items-center gap-4 border-t px-5 py-3.5">
+    <li className="flex items-center gap-3 border-t px-4 py-3.5 sm:gap-4 sm:px-5">
       <ProductThumb src={item.thumbnail} className="size-12" />
       <div className="flex min-w-0 flex-1 flex-col">
         {item.product_id ? (
           <Link
             to="/products/$id"
             params={{ id: item.product_id }}
-            className="truncate text-sm font-medium hover:underline"
+            className={`${title} hover:underline`}
           >
             {item.title}
           </Link>
         ) : (
-          <span className="truncate text-sm font-medium">{item.title}</span>
+          <span className={title}>{item.title}</span>
         )}
         <span className="truncate text-xs text-muted-foreground">
           {[item.subtitle, item.variant_sku].filter(Boolean).join(" · ")}
@@ -70,8 +72,12 @@ function ItemRow({
       <span className="hidden text-sm text-muted-foreground tabular-nums sm:inline">
         {formatCount(item.quantity)} × {money(item.unit_price)}
       </span>
-      <div className="flex w-32 flex-col items-end gap-0.5 text-right">
+      <div className="flex flex-col items-end gap-0.5 text-right max-sm:shrink-0 sm:w-32">
         <span className="text-sm font-medium tabular-nums">{money(line?.net ?? item.total)}</span>
+        {/* On a phone how many sits under the line's total: the packer needs it */}
+        <span className="text-xs text-muted-foreground tabular-nums sm:hidden">
+          {formatCount(item.quantity)} × {money(item.unit_price)}
+        </span>
         {line && Number(line.discount) > 0 ? (
           <span className="text-xs text-muted-foreground tabular-nums">
             {t("orders.detail.lineDiscount", { amount: money(line.discount) })}

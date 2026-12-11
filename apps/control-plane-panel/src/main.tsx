@@ -9,6 +9,8 @@ import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { ME_KEY } from "./features/auth/api"
 import type { Me } from "./features/auth/api"
+import { registerPanelWorker } from "./features/push/browser"
+import { captureInstallPrompt } from "./features/push/install-prompt"
 import { onSessionError } from "./lib/session-events"
 import { paintControlPlaneTheme } from "./lib/theme"
 import { routeTree } from "./routeTree.gen"
@@ -16,6 +18,14 @@ import { routeTree } from "./routeTree.gen"
 // Before the first paint: the look last shown here, else the defaults; the API's follows
 paintControlPlaneTheme()
 trackInputMode()
+
+// The installed panel (adr/0094 Ek 2026-12-11): Chrome's install offer held for
+// the install card; the push worker registered in a build, so a tapped
+// notification opens its page even before "Hesabım" is opened
+captureInstallPrompt()
+if (import.meta.env.PROD) {
+  void registerPanelWorker()
+}
 
 // Set once the router exists: a refusal of the session leads away from the page
 let leave: (error: unknown) => void = () => undefined

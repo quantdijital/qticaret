@@ -137,6 +137,7 @@ exports[`every admin route decided for a support session reaches only the listed
   "GET /admin/products/:id/variants/:variant_id",
   "GET /admin/products/:id/videos",
   "GET /admin/public-config",
+  "GET /admin/public-config/manifest",
   "GET /admin/regions",
   "GET /admin/regions/:id",
   "GET /admin/sales-channels",

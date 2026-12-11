@@ -12,8 +12,12 @@ import { MaintenanceBanner } from "./maintenance-banner"
 import { PlanStatusBanner } from "./plan-status-banner"
 import { SupportSessionBanner } from "./support-session-banner"
 import { ReauthHost } from "./reauth-host"
+import { AppLockGate } from "@/features/native/app-lock-gate"
 import { Topbar } from "./topbar"
 import { useDocumentIcon } from "./use-document-icon"
+import { useThemeColor } from "./use-theme-color"
+import { usePushMessages } from "@/features/push/use-push-messages"
+import { useRenewPushDevice } from "@/features/push/renew-device"
 import { useDocumentTitleName } from "@qticaret/admin-ui/hooks/use-document-title"
 import { useStoreName } from "@/features/settings/api/store"
 
@@ -39,6 +43,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   useDocumentTitleName(useStoreName())
   // The tab's icon is the shop's site icon, as the menu's mark is
   useDocumentIcon(appearance?.values.favicon_url)
+  // The phone's bar in the shop's colour; a push heard by the service worker rings the bell now
+  useThemeColor(appearance?.values.brand_color)
+  usePushMessages()
+  // A device still subscribed is saved again: the server drops them on a password or role change
+  useRenewPushDevice()
   const inSettings = useRouterState({
     select: (state) =>
       state.location.pathname === "/settings" || state.location.pathname.startsWith("/settings/"),
@@ -92,11 +101,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           <SupportSessionBanner />
           <PlanStatusBanner />
           <MaintenanceBanner />
-          {/* SidebarInset is the page's one <main>; this is the skip link's target */}
+          {/* SidebarInset is the page's one <main>; this is the skip link's target. The
+              phone's safe areas (notch, home bar) pad it in the installed panel (adr/0094 §2) */}
           <div
             id="content"
             tabIndex={-1}
-            className="w-full flex-1 px-[var(--page-padding)] py-6 outline-none lg:px-[var(--page-padding-wide)] lg:py-8"
+            className="w-full flex-1 pt-6 pr-[max(var(--page-padding),env(safe-area-inset-right))] pb-[calc(1.5rem_+_env(safe-area-inset-bottom))] pl-[max(var(--page-padding),env(safe-area-inset-left))] outline-none lg:pt-8 lg:pr-[var(--page-padding-wide)] lg:pb-8 lg:pl-[var(--page-padding-wide)]"
           >
             {children}
           </div>
@@ -104,6 +114,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* The assistant (adr/0079 §9): a column that pushes the page aside */}
         <AssistantPanel />
         <ReauthHost />
+        <AppLockGate />
       </SidebarProvider>
     </AssistantProvider>
   )

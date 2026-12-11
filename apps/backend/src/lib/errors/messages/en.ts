@@ -766,6 +766,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "summary_email.not_sent": "The sample summary could not be sent; check the e-mail settings.",
   "staff_push.unknown": "No such device.",
   "staff_push.disabled": "Notifications are off on this server.",
+  "staff_push.renew_unknown":
+    "This device's notification record was not found; turn notifications on again in settings.",
   "staff_push.endpoint_invalid":
     "This browser's notification address was not accepted; try another browser.",
   "staff_push.keys_invalid": "This browser's notification keys are not valid; allow them again.",

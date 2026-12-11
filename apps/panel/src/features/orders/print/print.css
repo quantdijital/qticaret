@@ -38,12 +38,16 @@
   flex: 1;
 }
 
-.print-toolbar button {
+/* The way back (opened in the panel's own tab) looks like the buttons beside it */
+.print-toolbar button,
+.print-toolbar a {
   border: 1px solid #a3a3a3;
   border-radius: 6px;
   background: #ffffff;
   padding: 6px 14px;
+  color: inherit;
   font: inherit;
+  text-decoration: none;
   cursor: pointer;
 }
 

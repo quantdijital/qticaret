@@ -9,6 +9,7 @@ import type {
   SupportThreadResponse,
   SupportUploadResponse,
 } from "@qticaret/types/control-plane"
+import { notifyStaffLater } from "../cp-push/notify"
 import { supportDeskIn } from "../../workflows/modules"
 import {
   markSupportReadWorkflow,
@@ -92,6 +93,12 @@ export async function openShopRequest(
     userId: input.author.id,
     extra: { category: input.category, images: input.attachment_ids?.length ?? 0 },
   })
+  // adr/0094 Ek 2026-12-11: a new request waits for the staff, on their phones too
+  notifyStaffLater(container, {
+    kind: "support.request_opened",
+    tenant_id: tenantId,
+    request_id: result.id,
+  })
   return await oneFor(container, tenantId, result.id)
 }
 
@@ -118,6 +125,11 @@ export async function postShopMessage(
     requestId: input.request_id,
     userId: input.author.id,
     extra: { images: input.attachment_ids?.length ?? 0 },
+  })
+  notifyStaffLater(container, {
+    kind: "support.shop_reply",
+    tenant_id: tenantId,
+    request_id: input.request_id,
   })
   return await oneFor(container, tenantId, input.request_id)
 }

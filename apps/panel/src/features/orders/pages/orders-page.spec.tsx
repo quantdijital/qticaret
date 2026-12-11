@@ -185,7 +185,8 @@ describe("OrdersPage", () => {
   })
 
   it("prints the picked orders' packing slips and pick list in a new tab", async () => {
-    const open = vi.fn()
+    // The tab opened: the panel stays where it was
+    const open = vi.fn(() => ({ opener: {} }))
     vi.stubGlobal("open", open)
     renderPage()
 
@@ -198,14 +199,12 @@ describe("OrdersPage", () => {
     expect(open).toHaveBeenNthCalledWith(
       1,
       "/print/orders?kind=slip&ids=order_1%2Corder_2",
-      "_blank",
-      "noopener"
+      "_blank"
     )
     expect(open).toHaveBeenNthCalledWith(
       2,
       "/print/orders?kind=pick&ids=order_1%2Corder_2",
-      "_blank",
-      "noopener"
+      "_blank"
     )
   })
 

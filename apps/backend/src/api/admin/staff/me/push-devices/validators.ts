@@ -23,23 +23,28 @@ const label = z
   .max(PUSH_LABEL_MAX)
   .refine((value) => isCleanText(value), "staff_push.label_invalid")
 
+// Its canonical WHATWG form goes on (security review B1): the one sealed and sent to
+const pushEndpoint = z.string().transform((value, ctx) => {
+  const endpoint = pushEndpointOf(value)
+  if (endpoint === null) {
+    ctx.addIssue({ code: "custom", message: "staff_push.endpoint_invalid" })
+    return z.NEVER
+  }
+  return endpoint
+})
+
 /**
  * A browser's subscription, as `PushSubscription.toJSON()` gives it: only a
  * push service's https address (lib/staff-push/endpoint.ts), never another.
+ * `old_endpoint`: the subscription it replaces (the service worker's
+ * `pushsubscriptionchange`), saved in its place only for the member it was
+ * saved for (security review, PR #734; workflows/staff-push/devices.ts).
  */
 const WebDevice = z
   .object({
     subscription: z
       .object({
-        // Its canonical WHATWG form goes on (security review B1): the one sealed and sent to
-        endpoint: z.string().transform((value, ctx) => {
-          const endpoint = pushEndpointOf(value)
-          if (endpoint === null) {
-            ctx.addIssue({ code: "custom", message: "staff_push.endpoint_invalid" })
-            return z.NEVER
-          }
-          return endpoint
-        }),
+        endpoint: pushEndpoint,
         expirationTime: z.number().nullable().optional(),
         keys: z
           .object({
@@ -49,6 +54,7 @@ const WebDevice = z
           .strict(),
       })
       .strict(),
+    old_endpoint: pushEndpoint.optional(),
     label,
     groups: groups.optional(),
   })
@@ -57,7 +63,9 @@ const WebDevice = z
 /**
  * A store app's FCM registration token (adr/0094 §9) and its phone: a
  * token's characters only, never an address the server would call (it
- * goes to FCM's one host as the message's target).
+ * goes to FCM's one host as the message's target). No `old_endpoint`: a
+ * renewal is a browser subscription's only; an app sends its new token,
+ * which is a registration of its own (strict: refused if sent).
  */
 const FcmDevice = z
   .object({

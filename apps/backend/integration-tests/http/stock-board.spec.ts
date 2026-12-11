@@ -1,4 +1,4 @@
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { seedDemo } from "../../src/scripts/seed"
 import { createAdminUser } from "../helpers/admin"
@@ -90,6 +90,35 @@ medusaIntegrationTestRunner({
       // The search narrows: an item with another SKU stays out
       expect(search.data.count).toBeLessThan(all.data.count)
       expect(search.data.items.every((item) => item.sku?.includes(sku))).toBe(true)
+    })
+
+    it("finds an item by its variant's barcode or EAN (adr/0094 §8)", async () => {
+      const container = getContainer()
+      await seedDemo(container)
+      const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+        entity: "product_variant",
+        fields: ["id", "inventory_items.inventory_item_id"],
+      })
+      const variant = (
+        data as unknown as { id: string; inventory_items?: { inventory_item_id: string }[] }[]
+      ).find((row) => row.inventory_items?.length)
+      const itemId = variant?.inventory_items?.[0]?.inventory_item_id
+      if (!variant || !itemId) {
+        throw new Error("the demo has no stocked variant")
+      }
+      await container
+        .resolve(Modules.PRODUCT)
+        .updateProductVariants(variant.id, { barcode: "RAF-QT-77", ean: "8690000123457" })
+
+      const byBarcode = await get("/admin/stock-board?q=RAF-QT-77")
+      const byEan = await get("/admin/stock-board?q=8690000123457")
+      const byPart = await get("/admin/stock-board?q=0000123457")
+      const nothing = await get("/admin/stock-board?q=RAF-QT-99")
+
+      expect(byBarcode.data.items.map((item) => item.id)).toEqual([itemId])
+      expect(byEan.data.items.map((item) => item.id)).toEqual([itemId])
+      expect(byPart.data.items.map((item) => item.id)).toContain(itemId)
+      expect(nothing.data.count).toBe(0)
     })
   },
 })
