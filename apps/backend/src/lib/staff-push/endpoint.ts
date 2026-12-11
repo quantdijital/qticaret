@@ -17,17 +17,44 @@ const EXACT_HOSTS = new Set([
 ])
 const HOST_SUFFIXES = [".push.apple.com", ".notify.windows.com"]
 
-/** Whether `value` is a push service's https address, on its default port. */
-export function isPushEndpoint(value: string): boolean {
-  if (value.length > ENDPOINT_MAX || !isHttpsUrl(value)) {
-    return false
+// Whitespace, control characters and a backslash: parsers disagree on them
+// (WHATWG drops a tab, the legacy `url.parse` web-push sends with may not)
+// eslint-disable-next-line no-control-regex -- control characters are what is refused
+const AMBIGUOUS = /[\s\\\u0000-\u001f\u007f]/
+// The address's authority as typed: a host name of letters, digits, dots and
+// hyphens, nothing else (no userinfo, no port, no `%`, no IPv6 literal)
+const AUTHORITY = /^https:\/\/([a-z0-9.-]+)(?=[/?#]|$)/
+const IPV4 = /^[0-9.]+$/
+
+/**
+ * The push service's https address in its one canonical form, or null
+ * (security review B1, PR #731). Only an address the WHATWG parser gives
+ * back unchanged is taken (`new URL(value).href === value`): the legacy
+ * `url.parse` web-push sends with reads such an address the same way, so
+ * the host checked here is the host called. Whitespace, a backslash,
+ * userinfo, a port, `%` in the host and IP literals are refused outright.
+ */
+export function pushEndpointOf(value: string): string | null {
+  if (value.length > ENDPOINT_MAX || AMBIGUOUS.test(value) || !isHttpsUrl(value)) {
+    return null
+  }
+  const authority = AUTHORITY.exec(value)?.[1]
+  if (!authority || IPV4.test(authority)) {
+    return null
   }
   const url = new URL(value)
-  if (url.port !== "") {
-    return false
+  if (url.href !== value || url.port !== "" || url.hostname !== authority) {
+    return null
   }
-  const host = url.hostname.toLowerCase()
+  const host = url.hostname
   return EXACT_HOSTS.has(host) || HOST_SUFFIXES.some((suffix) => host.endsWith(suffix))
+    ? url.href
+    : null
+}
+
+/** Whether `value` is a push service's canonical https address (`pushEndpointOf`). */
+export function isPushEndpoint(value: string): boolean {
+  return pushEndpointOf(value) !== null
 }
 
 /** The push service's host, for a log line: never the address, which is the device's token. */
