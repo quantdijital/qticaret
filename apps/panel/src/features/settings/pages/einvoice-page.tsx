@@ -16,7 +16,7 @@ export function EinvoicePage() {
   const { t } = useTranslation()
   return (
     <div className="flex flex-col gap-[var(--grid-gap)]">
-      <PageHeader title={t("settings.sections.einvoice")} description={t(`${E}.vatSubtitle`)} />
+      <PageHeader title={t("nav.taxes")} description={t(`${E}.vatSubtitle`)} />
       <VatRatesCard />
       <p className="text-[13px] text-muted-foreground">
         {t(`${E}.programMoved`)}{" "}

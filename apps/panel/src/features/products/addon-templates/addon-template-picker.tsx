@@ -82,7 +82,7 @@ export function AddonTemplatePicker({
         ) : offered.length === 0 ? (
           <p className="rounded-md border border-dashed px-4 py-3 text-[13px] text-muted-foreground">
             {t(`${T}.noneToPick`)}{" "}
-            <Link to="/settings/attributes" className="font-medium underline underline-offset-4">
+            <Link to="/attributes" className="font-medium underline underline-offset-4">
               {t(`${T}.openSettings`)}
             </Link>
           </p>

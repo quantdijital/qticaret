@@ -22,7 +22,7 @@ const ROUTES = join(process.cwd(), "src/routes")
 
 /**
  * The panel's screens as the router's files name them: `_auth/settings/
- * shipping/index.tsx` is `/settings/shipping`. A file without a component
+ * shipping/index.tsx` is `/shipping`. A file without a component
  * only sends elsewhere (an old address), so it is no screen; a `$param`
  * segment is no place one can name without a record.
  */
@@ -121,7 +121,7 @@ describe("the panel's map (adr/0079 §4)", () => {
       ...screenPaths(),
       ...EXTENSIONS.map((entry) => `/extensions/${entry.id}`),
     ])
-    expect(paths.has("/settings/shipping")).toBe(true)
+    expect(paths.has("/shipping")).toBe(true)
     expect(paths.has("/settings/sms")).toBe(false)
     expect(PANEL_MAP.filter((screen) => !paths.has(screen.path)).map((s) => s.key)).toEqual([])
   })

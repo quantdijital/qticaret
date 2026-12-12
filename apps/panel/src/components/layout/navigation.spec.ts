@@ -30,7 +30,9 @@ describe("itemFor: the menu item a page lights", () => {
   it("lights Eklentiler on its page, Ayarlar on a settings page", () => {
     expect(itemFor("/extensions")?.key).toBe("extensions")
     expect(itemFor("/extensions/paytr")?.key).toBe("extensions")
-    expect(itemFor("/settings/shipping")?.key).toBe("settings")
+    expect(itemFor("/settings/seo")?.key).toBe("settings")
+    expect(itemFor("/shipping")?.key).toBe("shipping")
+    expect(itemFor("/attributes/addon-templates/t1")?.key).toBe("attributes")
   })
 
   it("lights none on the alerts page, which belongs to the top bar's bell", () => {
@@ -52,8 +54,8 @@ describe("the menu's groups (the owner, 2026-12-11)", () => {
   it("puts each item under a short group: sales first, then catalog, marketing, storefront", () => {
     expect(NAV_GROUPS.map((group) => [group.key, group.items.map((item) => item.key)])).toEqual([
       [null, ["dashboard", "reports", "chat"]],
-      ["sales", ["orders", "orders.returns", "customers", "wholesale"]],
-      ["catalog", ["products", "categories", "brands", "collections", "inventory"]],
+      ["sales", ["orders", "orders.returns", "customers", "wholesale", "shipping", "taxes"]],
+      ["catalog", ["products", "attributes", "categories", "brands", "collections", "inventory"]],
       // SEO is Settings > SEO now, its one home
       ["marketing", ["promotions", "bulkMessages", "popups", "reviews"]],
       ["storefront", ["themeEditor", "looks", "menus", "pages", "content", "media"]],

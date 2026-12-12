@@ -35,7 +35,7 @@ import { AddonTemplateApplyDialog } from "./addon-template-apply-dialog"
 import { templateFailureOf } from "./template-failure"
 
 const T = "products.addonTemplates"
-const route = getRouteApi("/_auth/settings/attributes/addon-templates/$id")
+const route = getRouteApi("/_auth/attributes/addon-templates/$id")
 
 function NameCard({ template, flagOn }: { template: AddonTemplate; flagOn: boolean }) {
   const { t } = useTranslation()
@@ -150,7 +150,7 @@ export function AddonTemplatePage() {
   return (
     <div className="flex flex-col gap-[var(--grid-gap)]">
       <PageHeader
-        back={{ to: "/settings/attributes", label: t("attributes.title") }}
+        back={{ to: "/attributes", label: t("attributes.title") }}
         title={data.name}
         description={t(`${T}.dialogHint`)}
         action={
@@ -217,7 +217,7 @@ export function AddonTemplatePage() {
           remove.mutate(data.id, {
             onSuccess: () => {
               toast.success(t(`${T}.deleted`))
-              void navigate({ to: "/settings/attributes" })
+              void navigate({ to: "/attributes" })
             },
             onError: (failure) => toast.error(errorText(t, failure)),
           })

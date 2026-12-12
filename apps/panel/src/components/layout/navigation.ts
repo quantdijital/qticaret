@@ -8,6 +8,7 @@ import {
   FolderTree,
   Images,
   Layers,
+  ListChecks,
   LayoutDashboard,
   LayoutTemplate,
   ListTree,
@@ -16,10 +17,12 @@ import {
   MessagesSquare,
   Package,
   Paintbrush,
+  Percent,
   Settings,
   ShoppingBag,
   Store,
   Tag,
+  Truck,
   Undo2,
   Users,
   Warehouse,
@@ -76,6 +79,9 @@ export const NAV_GROUPS: NavGroup[] = [
       // ADR-0068: the wholesalers, their levels and orders, apart from the retail customers
       // (the owner, 2026-11-16), for owner and admin while the shop sells wholesale
       fromMap("wholesale", Store, { children: WHOLESALE_CHILDREN }),
+      // How orders go out and what they are taxed: menu items, not settings (the owner, 2026-12-12)
+      fromMap("shipping", Truck),
+      fromMap("taxes", Percent),
     ],
   },
   {
@@ -83,6 +89,8 @@ export const NAV_GROUPS: NavGroup[] = [
     key: "catalog",
     items: [
       fromMap("products", Package),
+      // What products are described by, right under them (the owner, 2026-12-12)
+      fromMap("attributes", ListChecks),
       fromMap("categories", FolderTree),
       fromMap("brands", Tag),
       // While the shop has collections on (on by default; Ayarlar > Özellikler)

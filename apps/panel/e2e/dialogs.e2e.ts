@@ -110,7 +110,7 @@ const CASES: Case[] = [
   { name: "new API key", path: "/settings/api", open: click("Yeni anahtar") },
   { name: "new redirect", path: "/settings/seo?part=redirects", open: click("Yönlendirme ekle") },
   { name: "new menu", path: "/storefront/menus", open: click("Menü ekle") },
-  { name: "new location", path: "/settings/shipping?part=locations", open: click("Depo ekle") },
+  { name: "new location", path: "/shipping?part=locations", open: click("Depo ekle") },
   // A product of one variant typed "Varyantlı ürün" keeps "Tüm varyant ayrıntıları" in a dialog
   // (its Varyantlar tab; a simple product has its fields in Genel and Stok, no dialog); several
   // variants open in their rows (the owner, 2026-11-25); the media dialog on the size scale
@@ -141,7 +141,7 @@ const CASES: Case[] = [
     path: "/inventory",
     open: firstOf('main button[aria-label$="stok geçmişi"]'),
   },
-  { name: "attribute template", path: "/settings/attributes", open: firstRow },
+  { name: "attribute template", path: "/attributes", open: firstRow },
   { name: "media detail", path: "/media", open: firstOf("main ul > li > button") },
 ]
 

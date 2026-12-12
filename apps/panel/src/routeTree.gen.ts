@@ -24,7 +24,9 @@ import { Route as AuthMoreRouteImport } from './routes/_auth/more'
 import { Route as AuthNotificationsRouteImport } from './routes/_auth/notifications'
 import { Route as AuthReportsRouteImport } from './routes/_auth/reports'
 import { Route as AuthSettingsRouteImport } from './routes/_auth/settings'
+import { Route as AuthTaxesRouteImport } from './routes/_auth/taxes'
 import { Route as SecuritySetupRouteImport } from './routes/security/setup'
+import { Route as AuthAttributesIndexRouteImport } from './routes/_auth/attributes/index'
 import { Route as AuthBrandsIndexRouteImport } from './routes/_auth/brands/index'
 import { Route as AuthBrandsIdRouteImport } from './routes/_auth/brands/$id'
 import { Route as AuthBulkMessagesIndexRouteImport } from './routes/_auth/bulk-messages/index'
@@ -99,6 +101,7 @@ import { Route as AuthSettingsStoreRouteImport } from './routes/_auth/settings/s
 import { Route as AuthSettingsStorefrontRouteImport } from './routes/_auth/settings/storefront'
 import { Route as AuthSettingsSubscriptionRouteImport } from './routes/_auth/settings/subscription'
 import { Route as AuthSettingsTeamRouteImport } from './routes/_auth/settings/team'
+import { Route as AuthShippingIndexRouteImport } from './routes/_auth/shipping/index'
 import { Route as AuthStorefrontLooksRouteImport } from './routes/_auth/storefront/looks'
 import { Route as AuthStorefrontMenusRouteImport } from './routes/_auth/storefront/menus'
 import { Route as AuthStorefrontPagesRouteImport } from './routes/_auth/storefront/pages'
@@ -109,6 +112,7 @@ import { Route as AuthWholesaleOrdersRouteImport } from './routes/_auth/wholesal
 import { Route as FullscreenPrintDepartureRouteImport } from './routes/_fullscreen/print/departure'
 import { Route as FullscreenPrintOrdersRouteImport } from './routes/_fullscreen/print/orders'
 import { Route as FullscreenStorefrontEditorRouteImport } from './routes/_fullscreen/storefront/editor'
+import { Route as AuthAttributesAddonTemplatesIdRouteImport } from './routes/_auth/attributes/addon-templates/$id'
 import { Route as AuthContentLandingsIdRouteImport } from './routes/_auth/content/landings/$id'
 import { Route as AuthCustomersWholesaleIndexRouteImport } from './routes/_auth/customers/wholesale/index'
 import { Route as AuthCustomersWholesaleIdRouteImport } from './routes/_auth/customers/wholesale/$id'
@@ -215,10 +219,20 @@ const AuthSettingsRoute = AuthSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AuthRoute,
 } as any)
+const AuthTaxesRoute = AuthTaxesRouteImport.update({
+  id: '/taxes',
+  path: '/taxes',
+  getParentRoute: () => AuthRoute,
+} as any)
 const SecuritySetupRoute = SecuritySetupRouteImport.update({
   id: '/security/setup',
   path: '/security/setup',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthAttributesIndexRoute = AuthAttributesIndexRouteImport.update({
+  id: '/attributes/',
+  path: '/attributes/',
+  getParentRoute: () => AuthRoute,
 } as any)
 const AuthBrandsIndexRoute = AuthBrandsIndexRouteImport.update({
   id: '/brands/',
@@ -596,6 +610,11 @@ const AuthSettingsTeamRoute = AuthSettingsTeamRouteImport.update({
   path: '/team',
   getParentRoute: () => AuthSettingsRoute,
 } as any)
+const AuthShippingIndexRoute = AuthShippingIndexRouteImport.update({
+  id: '/shipping/',
+  path: '/shipping/',
+  getParentRoute: () => AuthRoute,
+} as any)
 const AuthStorefrontLooksRoute = AuthStorefrontLooksRouteImport.update({
   id: '/storefront/looks',
   path: '/storefront/looks',
@@ -648,6 +667,12 @@ const FullscreenStorefrontEditorRoute =
     id: '/storefront/editor',
     path: '/storefront/editor',
     getParentRoute: () => FullscreenRoute,
+  } as any)
+const AuthAttributesAddonTemplatesIdRoute =
+  AuthAttributesAddonTemplatesIdRouteImport.update({
+    id: '/attributes/addon-templates/$id',
+    path: '/attributes/addon-templates/$id',
+    getParentRoute: () => AuthRoute,
   } as any)
 const AuthContentLandingsIdRoute = AuthContentLandingsIdRouteImport.update({
   id: '/content/landings/$id',
@@ -847,6 +872,7 @@ export interface FileRoutesByFullPath {
   '/notifications': typeof AuthNotificationsRoute
   '/reports': typeof AuthReportsRouteWithChildren
   '/settings': typeof AuthSettingsRouteWithChildren
+  '/taxes': typeof AuthTaxesRoute
   '/security/setup': typeof SecuritySetupRoute
   '/brands/$id': typeof AuthBrandsIdRoute
   '/bulk-messages/$id': typeof AuthBulkMessagesIdRoute
@@ -914,6 +940,7 @@ export interface FileRoutesByFullPath {
   '/print/departure': typeof FullscreenPrintDepartureRoute
   '/print/orders': typeof FullscreenPrintOrdersRoute
   '/storefront/editor': typeof FullscreenStorefrontEditorRoute
+  '/attributes/': typeof AuthAttributesIndexRoute
   '/brands/': typeof AuthBrandsIndexRoute
   '/bulk-messages/': typeof AuthBulkMessagesIndexRoute
   '/categories/': typeof AuthCategoriesIndexRoute
@@ -931,7 +958,9 @@ export interface FileRoutesByFullPath {
   '/reviews/': typeof AuthReviewsIndexRoute
   '/seo/': typeof AuthSeoIndexRoute
   '/settings/': typeof AuthSettingsIndexRoute
+  '/shipping/': typeof AuthShippingIndexRoute
   '/wholesale/': typeof AuthWholesaleIndexRoute
+  '/attributes/addon-templates/$id': typeof AuthAttributesAddonTemplatesIdRoute
   '/content/landings/$id': typeof AuthContentLandingsIdRoute
   '/customers/wholesale/$id': typeof AuthCustomersWholesaleIdRoute
   '/customers/wholesale/orders': typeof AuthCustomersWholesaleOrdersRoute
@@ -976,6 +1005,7 @@ export interface FileRoutesByTo {
   '/media': typeof AuthMediaRoute
   '/more': typeof AuthMoreRoute
   '/notifications': typeof AuthNotificationsRoute
+  '/taxes': typeof AuthTaxesRoute
   '/security/setup': typeof SecuritySetupRoute
   '/brands/$id': typeof AuthBrandsIdRoute
   '/bulk-messages/$id': typeof AuthBulkMessagesIdRoute
@@ -1043,6 +1073,7 @@ export interface FileRoutesByTo {
   '/print/departure': typeof FullscreenPrintDepartureRoute
   '/print/orders': typeof FullscreenPrintOrdersRoute
   '/storefront/editor': typeof FullscreenStorefrontEditorRoute
+  '/attributes': typeof AuthAttributesIndexRoute
   '/brands': typeof AuthBrandsIndexRoute
   '/bulk-messages': typeof AuthBulkMessagesIndexRoute
   '/categories': typeof AuthCategoriesIndexRoute
@@ -1060,7 +1091,9 @@ export interface FileRoutesByTo {
   '/reviews': typeof AuthReviewsIndexRoute
   '/seo': typeof AuthSeoIndexRoute
   '/settings': typeof AuthSettingsIndexRoute
+  '/shipping': typeof AuthShippingIndexRoute
   '/wholesale': typeof AuthWholesaleIndexRoute
+  '/attributes/addon-templates/$id': typeof AuthAttributesAddonTemplatesIdRoute
   '/content/landings/$id': typeof AuthContentLandingsIdRoute
   '/customers/wholesale/$id': typeof AuthCustomersWholesaleIdRoute
   '/customers/wholesale/orders': typeof AuthCustomersWholesaleOrdersRoute
@@ -1110,6 +1143,7 @@ export interface FileRoutesById {
   '/_auth/notifications': typeof AuthNotificationsRoute
   '/_auth/reports': typeof AuthReportsRouteWithChildren
   '/_auth/settings': typeof AuthSettingsRouteWithChildren
+  '/_auth/taxes': typeof AuthTaxesRoute
   '/security/setup': typeof SecuritySetupRoute
   '/_auth/': typeof AuthIndexRoute
   '/_auth/brands/$id': typeof AuthBrandsIdRoute
@@ -1178,6 +1212,7 @@ export interface FileRoutesById {
   '/_fullscreen/print/departure': typeof FullscreenPrintDepartureRoute
   '/_fullscreen/print/orders': typeof FullscreenPrintOrdersRoute
   '/_fullscreen/storefront/editor': typeof FullscreenStorefrontEditorRoute
+  '/_auth/attributes/': typeof AuthAttributesIndexRoute
   '/_auth/brands/': typeof AuthBrandsIndexRoute
   '/_auth/bulk-messages/': typeof AuthBulkMessagesIndexRoute
   '/_auth/categories/': typeof AuthCategoriesIndexRoute
@@ -1195,7 +1230,9 @@ export interface FileRoutesById {
   '/_auth/reviews/': typeof AuthReviewsIndexRoute
   '/_auth/seo/': typeof AuthSeoIndexRoute
   '/_auth/settings/': typeof AuthSettingsIndexRoute
+  '/_auth/shipping/': typeof AuthShippingIndexRoute
   '/_auth/wholesale/': typeof AuthWholesaleIndexRoute
+  '/_auth/attributes/addon-templates/$id': typeof AuthAttributesAddonTemplatesIdRoute
   '/_auth/content/landings/$id': typeof AuthContentLandingsIdRoute
   '/_auth/customers/wholesale/$id': typeof AuthCustomersWholesaleIdRoute
   '/_auth/customers/wholesale/orders': typeof AuthCustomersWholesaleOrdersRoute
@@ -1245,6 +1282,7 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/reports'
     | '/settings'
+    | '/taxes'
     | '/security/setup'
     | '/brands/$id'
     | '/bulk-messages/$id'
@@ -1312,6 +1350,7 @@ export interface FileRouteTypes {
     | '/print/departure'
     | '/print/orders'
     | '/storefront/editor'
+    | '/attributes/'
     | '/brands/'
     | '/bulk-messages/'
     | '/categories/'
@@ -1329,7 +1368,9 @@ export interface FileRouteTypes {
     | '/reviews/'
     | '/seo/'
     | '/settings/'
+    | '/shipping/'
     | '/wholesale/'
+    | '/attributes/addon-templates/$id'
     | '/content/landings/$id'
     | '/customers/wholesale/$id'
     | '/customers/wholesale/orders'
@@ -1374,6 +1415,7 @@ export interface FileRouteTypes {
     | '/media'
     | '/more'
     | '/notifications'
+    | '/taxes'
     | '/security/setup'
     | '/brands/$id'
     | '/bulk-messages/$id'
@@ -1441,6 +1483,7 @@ export interface FileRouteTypes {
     | '/print/departure'
     | '/print/orders'
     | '/storefront/editor'
+    | '/attributes'
     | '/brands'
     | '/bulk-messages'
     | '/categories'
@@ -1458,7 +1501,9 @@ export interface FileRouteTypes {
     | '/reviews'
     | '/seo'
     | '/settings'
+    | '/shipping'
     | '/wholesale'
+    | '/attributes/addon-templates/$id'
     | '/content/landings/$id'
     | '/customers/wholesale/$id'
     | '/customers/wholesale/orders'
@@ -1507,6 +1552,7 @@ export interface FileRouteTypes {
     | '/_auth/notifications'
     | '/_auth/reports'
     | '/_auth/settings'
+    | '/_auth/taxes'
     | '/security/setup'
     | '/_auth/'
     | '/_auth/brands/$id'
@@ -1575,6 +1621,7 @@ export interface FileRouteTypes {
     | '/_fullscreen/print/departure'
     | '/_fullscreen/print/orders'
     | '/_fullscreen/storefront/editor'
+    | '/_auth/attributes/'
     | '/_auth/brands/'
     | '/_auth/bulk-messages/'
     | '/_auth/categories/'
@@ -1592,7 +1639,9 @@ export interface FileRouteTypes {
     | '/_auth/reviews/'
     | '/_auth/seo/'
     | '/_auth/settings/'
+    | '/_auth/shipping/'
     | '/_auth/wholesale/'
+    | '/_auth/attributes/addon-templates/$id'
     | '/_auth/content/landings/$id'
     | '/_auth/customers/wholesale/$id'
     | '/_auth/customers/wholesale/orders'
@@ -1745,12 +1794,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthSettingsRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/taxes': {
+      id: '/_auth/taxes'
+      path: '/taxes'
+      fullPath: '/taxes'
+      preLoaderRoute: typeof AuthTaxesRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/security/setup': {
       id: '/security/setup'
       path: '/security/setup'
       fullPath: '/security/setup'
       preLoaderRoute: typeof SecuritySetupRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_auth/attributes/': {
+      id: '/_auth/attributes/'
+      path: '/attributes'
+      fullPath: '/attributes/'
+      preLoaderRoute: typeof AuthAttributesIndexRouteImport
+      parentRoute: typeof AuthRoute
     }
     '/_auth/brands/': {
       id: '/_auth/brands/'
@@ -2270,6 +2333,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthSettingsTeamRouteImport
       parentRoute: typeof AuthSettingsRoute
     }
+    '/_auth/shipping/': {
+      id: '/_auth/shipping/'
+      path: '/shipping'
+      fullPath: '/shipping/'
+      preLoaderRoute: typeof AuthShippingIndexRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/storefront/looks': {
       id: '/_auth/storefront/looks'
       path: '/storefront/looks'
@@ -2339,6 +2409,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/storefront/editor'
       preLoaderRoute: typeof FullscreenStorefrontEditorRouteImport
       parentRoute: typeof FullscreenRoute
+    }
+    '/_auth/attributes/addon-templates/$id': {
+      id: '/_auth/attributes/addon-templates/$id'
+      path: '/attributes/addon-templates/$id'
+      fullPath: '/attributes/addon-templates/$id'
+      preLoaderRoute: typeof AuthAttributesAddonTemplatesIdRouteImport
+      parentRoute: typeof AuthRoute
     }
     '/_auth/content/landings/$id': {
       id: '/_auth/content/landings/$id'
@@ -2711,6 +2788,7 @@ interface AuthRouteChildren {
   AuthNotificationsRoute: typeof AuthNotificationsRoute
   AuthReportsRoute: typeof AuthReportsRouteWithChildren
   AuthSettingsRoute: typeof AuthSettingsRouteWithChildren
+  AuthTaxesRoute: typeof AuthTaxesRoute
   AuthIndexRoute: typeof AuthIndexRoute
   AuthBrandsIdRoute: typeof AuthBrandsIdRoute
   AuthBulkMessagesIdRoute: typeof AuthBulkMessagesIdRoute
@@ -2747,6 +2825,7 @@ interface AuthRouteChildren {
   AuthStorefrontPreferencesRoute: typeof AuthStorefrontPreferencesRoute
   AuthWholesaleIdRoute: typeof AuthWholesaleIdRoute
   AuthWholesaleOrdersRoute: typeof AuthWholesaleOrdersRoute
+  AuthAttributesIndexRoute: typeof AuthAttributesIndexRoute
   AuthBrandsIndexRoute: typeof AuthBrandsIndexRoute
   AuthBulkMessagesIndexRoute: typeof AuthBulkMessagesIndexRoute
   AuthCategoriesIndexRoute: typeof AuthCategoriesIndexRoute
@@ -2761,7 +2840,9 @@ interface AuthRouteChildren {
   AuthPromotionsIndexRoute: typeof AuthPromotionsIndexRoute
   AuthReviewsIndexRoute: typeof AuthReviewsIndexRoute
   AuthSeoIndexRoute: typeof AuthSeoIndexRoute
+  AuthShippingIndexRoute: typeof AuthShippingIndexRoute
   AuthWholesaleIndexRoute: typeof AuthWholesaleIndexRoute
+  AuthAttributesAddonTemplatesIdRoute: typeof AuthAttributesAddonTemplatesIdRoute
   AuthContentLandingsIdRoute: typeof AuthContentLandingsIdRoute
   AuthCustomersWholesaleIdRoute: typeof AuthCustomersWholesaleIdRoute
   AuthCustomersWholesaleOrdersRoute: typeof AuthCustomersWholesaleOrdersRoute
@@ -2783,6 +2864,7 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthNotificationsRoute: AuthNotificationsRoute,
   AuthReportsRoute: AuthReportsRouteWithChildren,
   AuthSettingsRoute: AuthSettingsRouteWithChildren,
+  AuthTaxesRoute: AuthTaxesRoute,
   AuthIndexRoute: AuthIndexRoute,
   AuthBrandsIdRoute: AuthBrandsIdRoute,
   AuthBulkMessagesIdRoute: AuthBulkMessagesIdRoute,
@@ -2819,6 +2901,7 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthStorefrontPreferencesRoute: AuthStorefrontPreferencesRoute,
   AuthWholesaleIdRoute: AuthWholesaleIdRoute,
   AuthWholesaleOrdersRoute: AuthWholesaleOrdersRoute,
+  AuthAttributesIndexRoute: AuthAttributesIndexRoute,
   AuthBrandsIndexRoute: AuthBrandsIndexRoute,
   AuthBulkMessagesIndexRoute: AuthBulkMessagesIndexRoute,
   AuthCategoriesIndexRoute: AuthCategoriesIndexRoute,
@@ -2833,7 +2916,9 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthPromotionsIndexRoute: AuthPromotionsIndexRoute,
   AuthReviewsIndexRoute: AuthReviewsIndexRoute,
   AuthSeoIndexRoute: AuthSeoIndexRoute,
+  AuthShippingIndexRoute: AuthShippingIndexRoute,
   AuthWholesaleIndexRoute: AuthWholesaleIndexRoute,
+  AuthAttributesAddonTemplatesIdRoute: AuthAttributesAddonTemplatesIdRoute,
   AuthContentLandingsIdRoute: AuthContentLandingsIdRoute,
   AuthCustomersWholesaleIdRoute: AuthCustomersWholesaleIdRoute,
   AuthCustomersWholesaleOrdersRoute: AuthCustomersWholesaleOrdersRoute,

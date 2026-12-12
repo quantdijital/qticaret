@@ -45,7 +45,7 @@ describe("Settings menu", () => {
     render(<SettingsLayout />)
 
     const shop = screen.getByRole("button", { name: "Mağaza" })
-    for (const name of ["Mağaza", "Satış ve teslimat", "İletişim ve pazarlama", "Sistem"]) {
+    for (const name of ["Mağaza", "İletişim ve pazarlama", "Sistem"]) {
       expect(screen.getByRole("button", { name })).toHaveAttribute("aria-expanded", "true")
     }
     // An SMS provider's page belongs to E-mail and SMS, where SMS is a tab
@@ -78,11 +78,11 @@ describe("Settings home", () => {
   it("links every section under its group, with a line on what it holds", () => {
     render(<SettingsHomePage />)
 
-    expect(screen.getByRole("heading", { name: "Satış ve teslimat" })).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: /Kargo ve teslimat.*depolar/ })).toHaveAttribute(
-      "href",
-      "/settings/shipping"
-    )
+    // Kargo ve teslimat, KDV oranları and Ürün özellikleri are menu items (the owner, 2026-12-12)
+    expect(screen.queryByRole("heading", { name: "Satış ve teslimat" })).toBeNull()
+    for (const name of [/Kargo ve teslimat/, /KDV oranları/, /Ürün özellikleri/]) {
+      expect(screen.queryByRole("link", { name })).toBeNull()
+    }
     // F14: moving the shop in, the owner's
     expect(screen.getByRole("link", { name: /Taşıma.*yönlendirin/ })).toHaveAttribute(
       "href",
@@ -98,7 +98,7 @@ describe("Settings home", () => {
     // adr/0092: Pazaryerleri joined the selling group; it, Ödeme, Pazarlama and
     // Entegrasyonlar moved to Eklentiler (2026-12-12)
     // Yapay zekâ and Özellikler went to Eklentiler too (2026-12-12)
-    expect(screen.getAllByRole("link")).toHaveLength(15)
+    expect(screen.getAllByRole("link")).toHaveLength(12)
     expect(screen.queryByRole("link", { name: /^Ekip/ })).toBeNull()
     expect(screen.queryByRole("link", { name: /^İşler/ })).toBeNull()
     expect(screen.getByRole("link", { name: /Güvenlik.*ekip üyeleri/ })).toHaveAttribute(

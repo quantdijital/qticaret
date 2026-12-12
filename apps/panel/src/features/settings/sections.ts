@@ -2,18 +2,15 @@ import {
   Bell,
   Construction,
   FileClock,
-  FileText,
   Gauge,
   Import,
   KeyRound,
   LifeBuoy,
-  ListChecks,
   Scale,
   Palette,
   Search,
   ShieldCheck,
   Store,
-  Truck,
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import type { Capability } from "@/features/auth/api/staff"
@@ -43,10 +40,10 @@ export interface SettingsGroup {
 }
 
 /**
- * Settings by what they are about (the shop, selling and delivery, talking
+ * Settings by what they are about (the shop, talking
  * to customers, the system), so the list reads as a few groups, not one
  * long row. A subject's parts are tabs of one page (the owner, 2026-10-31):
- * accounting sits with invoices, warehouses with shipping, SMS with e-mail. Each key names its text: `settings.groups.*`, `settings.sections.*`.
+ * SMS with e-mail. Shipping, VAT and attributes are menu items of their own (2026-12-12). Each key names its text: `settings.groups.*`, `settings.sections.*`.
  */
 export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
   {
@@ -59,18 +56,8 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
       // The shop's one SEO home (the owner, 2026-11-23): its daily work for everyone, as under
       // Pazarlama before; its settings are tabs only for those who may change them
       { key: "seo", to: "/settings/seo", icon: Search },
-      { key: "attributes", to: "/settings/attributes", icon: ListChecks, needs: "settings" },
       // F13.1: the contracts and policies the shop's customers read
       { key: "legal", to: "/settings/legal", icon: Scale, needs: "settings" },
-    ],
-  },
-  {
-    key: "selling",
-    sections: [
-      // The VAT rates; the invoicing programs and the accountant's package are extensions (2026-12-12)
-      { key: "einvoice", to: "/settings/einvoice", icon: FileText, needs: "settings" },
-      // Carriers, options, returns and warehouses, in tabs
-      { key: "shipping", to: "/settings/shipping", icon: Truck, needs: "settings" },
     ],
   },
   {
