@@ -6505,7 +6505,10 @@
         "other": "Note added but not sent; the reason is in the message history."
       },
       "badgeSent": "Sent to customer",
-      "badgeNotSent": "Not sent"
+      "badgeNotSent": "Not sent",
+      "failed": "The note was not added.",
+      "retry": "Try again",
+      "sending": "Sending…"
     },
     "contracts": {
       "title": "Contract consent",

@@ -6505,7 +6505,10 @@
         "other": "Not eklendi ama müşteriye gönderilmedi; nedeni iletişim geçmişinde."
       },
       "badgeSent": "Müşteriye gönderildi",
-      "badgeNotSent": "Gönderilemedi"
+      "badgeNotSent": "Gönderilemedi",
+      "failed": "Not eklenemedi.",
+      "retry": "Yeniden dene",
+      "sending": "Gönderiliyor…"
     },
     "contracts": {
       "title": "Sözleşme onayı",
