@@ -92,6 +92,32 @@ describe("DataTable on a phone", () => {
     expect(open).toHaveBeenCalledWith(rows[2])
   })
 
+  it("leaves out a column the table hides on a phone, so a fact drawn in the name cell shows once", () => {
+    const stock: Column<Row>[] = [
+      {
+        key: "name",
+        header: "Ürün",
+        fill: true,
+        cell: (row) => (
+          <span>
+            {row.name} <span className="sm:hidden">{row.state}</span>
+          </span>
+        ),
+      },
+      {
+        key: "state",
+        header: "Durum",
+        className: "hidden sm:table-cell",
+        cell: (row) => row.state,
+      },
+      { key: "total", header: "Raf", align: "right", cell: (row) => row.total },
+    ]
+    render(<DataTable columns={stock} rows={rows} rowKey={(row) => row.id} empty="Boş" />)
+    const first = screen.getAllByRole("listitem")[0]
+    expect(first?.textContent.match(/Hazırlanacak/g)).toHaveLength(1)
+    expect(first).toHaveTextContent("₺1.240")
+  })
+
   it("holds its skeleton rows back for 200 ms, so a quick answer never flashes them", () => {
     vi.useFakeTimers()
     const { container } = render(

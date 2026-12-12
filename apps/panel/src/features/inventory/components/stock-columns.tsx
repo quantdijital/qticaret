@@ -60,7 +60,10 @@ export function useStockColumns(
                 <span className="truncate font-medium">{item.title ?? "—"}</span>
               )}
               <span className="truncate text-xs text-muted-foreground">
-                {[item.variant?.title, item.sku].filter(Boolean).join(" · ")}
+                {/* A single variant is often named as its product: not said twice */}
+                {[item.variant?.title === product?.title ? null : item.variant?.title, item.sku]
+                  .filter(Boolean)
+                  .join(" · ")}
               </span>
               {/* On phones sellable stock sits here; its own column comes back from sm up */}
               <span className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground sm:hidden">
