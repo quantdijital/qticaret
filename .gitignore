@@ -63,3 +63,7 @@ docs/gecis/*/kaynak/
 
 # The panel built for the Capacitor app (adr/0094), bundled by apps/panel-app
 apps/panel/dist-app/
+
+# Agent worktrees and the router plugin's scratch files
+.claude/worktrees/
+apps/panel/.tanstack/
