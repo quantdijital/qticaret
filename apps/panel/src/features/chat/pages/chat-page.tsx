@@ -215,7 +215,19 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
       ) : drawn ? (
         <aside className="w-64 shrink-0 bg-muted/40 xl:w-72">{list}</aside>
       ) : null}
-      <section aria-label={t("ai.chat.title")} className="flex min-w-0 flex-1 flex-col">
+      <section
+        aria-label={t("ai.chat.title")}
+        // `isolate`: the welcome's light sits under the section's own parts, never over them
+        className="relative isolate flex min-w-0 flex-1 flex-col"
+      >
+        {/* A new chat's soft light behind the greeting and the box (docs/18 §4.4: the one
+            glow allowed); it fades as the first message goes, never under a conversation */}
+        <div
+          aria-hidden="true"
+          data-ai-welcome-light=""
+          className="ai-welcome-light"
+          data-off={fresh ? undefined : ""}
+        />
         {mobile ? null : (
           <ChatHeader
             history={history}

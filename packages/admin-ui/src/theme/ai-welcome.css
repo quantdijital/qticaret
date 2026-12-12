@@ -1,0 +1,58 @@
+/*
+ * The chat welcome's light (the owner, 2026-12-12, after Gemini): the one
+ * glow the panel allows (docs/18 §4.4). Only behind a new chat's greeting
+ * and box; the shop's own hue, its colour taken down toward grey, as two
+ * wide blurred ellipses a little under the box. Static: no motion, no
+ * pulse. A barely seen tint in light mode, plainer in dark; text and the
+ * box keep their own contrast (the box has its own surface). It fades out
+ * as the first message goes (`data-off`), at once under reduced motion.
+ */
+.ai-welcome-light {
+  /* The brand's hue at about half its colour: never a loud wash of red or blue */
+  --ai-light: color-mix(in oklch, var(--brand) 50%, var(--muted-foreground));
+  --ai-light-a: 6%;
+  --ai-light-b: 3%;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 70% 48% at 50% 60%,
+      color-mix(in oklch, var(--ai-light) var(--ai-light-a), transparent) 0%,
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 42% 30% at 36% 68%,
+      color-mix(in oklch, var(--ai-light) var(--ai-light-b), transparent) 0%,
+      transparent 70%
+    );
+  transition: opacity 260ms ease-out;
+}
+
+.dark .ai-welcome-light {
+  --ai-light: color-mix(in oklch, var(--brand) 60%, var(--muted-foreground));
+  --ai-light-a: 25%;
+  --ai-light-b: 13%;
+}
+
+.ai-welcome-light[data-off] {
+  opacity: 0;
+}
+
+/* A phone: smaller, round the greeting and the box at the foot */
+@media (max-width: 767px) {
+  .ai-welcome-light {
+    background: radial-gradient(
+      ellipse 95% 36% at 50% 62%,
+      color-mix(in oklch, var(--ai-light) var(--ai-light-a), transparent) 0%,
+      transparent 72%
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-welcome-light {
+    transition: none;
+  }
+}

@@ -59,6 +59,10 @@ describe("the chat page", () => {
     expect(
       within(screen.getByRole("group", { name: "Önerilen sorular" })).getAllByRole("button")
     ).toHaveLength(4)
+    // The welcome's soft light (docs/18 §4.4), lit while the chat is new
+    const light = document.querySelector("[data-ai-welcome-light]")
+    expect(light).toHaveAttribute("aria-hidden", "true")
+    expect(light).not.toHaveAttribute("data-off")
   })
 
   it("sends a message: shown at once, 'Düşünüyor…', then the answer, the new conversation on top", async () => {
@@ -82,6 +86,8 @@ describe("the chat page", () => {
     const box = screen.getByRole("textbox")
     await userEvent.type(box, "Satışlar nasıl?{Shift>}{Enter}{/Shift}Ayrıntılı{Enter}")
 
+    // The first message goes: the light goes out, never under the conversation
+    expect(document.querySelector("[data-ai-welcome-light]")).toHaveAttribute("data-off")
     const log = screen.getByRole("log")
     expect(within(log).getByText(/Satışlar nasıl\?\s+Ayrıntılı/)).toBeInTheDocument()
     expect(within(log).getByRole("status")).toHaveTextContent("Düşünüyor…")
