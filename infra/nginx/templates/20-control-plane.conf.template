@@ -4,7 +4,7 @@
 # §3.4, docs/04): only the addresses in cp-allow.conf reach it (or
 # Cloudflare Access in front, README). /tenant-api is the shops' and stays
 # on the platform network; /public/shop-entry answers nothing once deployed.
-# Public from any address: the SES hooks and the staff app's entry gate.
+# Public from any address: the SES and Resend hooks and the staff app's entry gate.
 server {
     listen 443 ssl;
     http2 on;
@@ -40,6 +40,20 @@ server {
         include /etc/nginx/qt/proxy-common.conf;
         include /etc/nginx/qt/headers-api.conf;
         proxy_pass http://$qt_backend/hooks/ses-inbound;
+    }
+    # The shared Resend account's one webhook (adr/0036 Ek 2026-12-11; its Svix
+    # signature is checked by its route, then the report goes to its shop).
+    # POST only. Cloudflare Access bypasses this path too
+    location = /hooks/resend {
+        allow all;
+        limit_except POST {
+            deny all;
+        }
+        limit_req zone=qt_hooks burst=100 nodelay;
+        client_max_body_size 256k;
+        include /etc/nginx/qt/proxy-common.conf;
+        include /etc/nginx/qt/headers-api.conf;
+        proxy_pass http://$qt_backend/hooks/resend;
     }
     # The staff app's entry gate (adr/0094 Ek 2026-12-11 §5): public, its
     # POSTs and their preflight only; its CORS, limits and 1 KB body are the

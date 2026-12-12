@@ -105,6 +105,8 @@ medusaIntegrationTestRunner({
         type: "CNAME",
         name: host,
         values: ["edge.quantticaret.com"],
+        // `www-….com.tr` is a registered name's apex: the panel warns about a CNAME there
+        apex: true,
       })
       expect(own && "verification_token" in own).toBe(false)
       expect(platform?.dns).toBeNull()

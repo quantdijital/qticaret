@@ -153,6 +153,20 @@ describe("e-mail transports (adr/0036)", () => {
       key: "magaza_example:order.placed:email:order_1",
     })
     expect(refused).toMatchObject({ providerCode: "missing_api_key" })
+    expect(fake.messages[0]?.tenantId).toBeUndefined()
+  })
+
+  it("tags a managed shop's send with its control plane id (adr/0036 Ek 2026-12-11)", async () => {
+    await createResendTransport(fake.apiKey, {
+      baseUrl: fake.url,
+      tenant: "magaza_example",
+      tenantId: "ten_01JCP0TEST0000000000000000",
+    }).send({ ...email, idempotencyKey: "order.placed:email:order_2" })
+
+    expect(fake.messages[0]).toMatchObject({
+      tenant: "magaza_example",
+      tenantId: "ten_01JCP0TEST0000000000000000",
+    })
   })
 
   it("sends through Mailpit's HTTP endpoint", async () => {

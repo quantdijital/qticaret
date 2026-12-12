@@ -1,10 +1,12 @@
 import { z } from "@medusajs/framework/zod"
 import { CP_PUSH_ENV, checkCpPushEnv } from "./cp-push/vapid"
 import { parseTenantApiHosts } from "./fleet/push-target"
+import { EDGE_ENV, checkEdgeEnv } from "./domains/edge-env"
 import { parseRoutingTarget } from "./domains/verification"
 import { SHOP_DOMAINS_ENV, checkShopDomainsEnv } from "./tenants/domain-env"
 import { EMAIL_FORWARDING_ENV } from "./email-forwarding/env"
 import { EMAIL_RELAY_ENV, checkEmailRelayEnv } from "./email-relay/env"
+import { RESEND_REPORTS_ENV } from "./resend-reports/env"
 import { EMAIL_ENV, checkEmailEnv } from "./mail/env"
 import { MAILBOX_ENV, checkMailboxEnv } from "./mailbox/env"
 import { DOCKER_PROVISIONER_ENV, checkDockerProvisionerEnv } from "./provisioning/docker-env"
@@ -93,6 +95,11 @@ const envSchema = z.object({
     .max(1000)
     .refine((value) => routingTargetValid(undefined, value), "must list IP addresses")
     .optional(),
+  // adr/0061 Ek 2026-12-11: Cloudflare for SaaS. Both set: a proved custom
+  // domain becomes a custom hostname of the zone (CNAME to
+  // CP_DOMAIN_CNAME_TARGET, the fallback origin); both unset: off
+  // (domains/edge-env.ts)
+  ...EDGE_ENV,
   // The control plane's panel (apps/control-plane-panel): invitation links
   CP_PANEL_URL: z.url({ protocol: /^https?$/, error: "must be an http(s) URL" }),
   // E-mail (adr/0061 Ek C4): Mailpit on a developer's machine, the owners'
@@ -158,6 +165,8 @@ const envSchema = z.object({
   // docs/27 M7: the mailboxes' provider (Mailcow), its key here only
   ...MAILBOX_ENV,
   ...EMAIL_FORWARDING_ENV,
+  // adr/0036 Ek 2026-12-11: the shared Resend account's one webhook, handed on to its shops
+  ...RESEND_REPORTS_ENV,
   ...DOCKER_PROVISIONER_ENV,
   // adr/0094 Ek 2026-12-11: the staff app's origins (`capacitor://localhost`,
   // `https://localhost`, nothing else). Set: every shop is given them at its
@@ -289,6 +298,9 @@ const deployedEnvSchema = envSchema.superRefine((env, ctx) => {
     ctx.addIssue({ code: "custom", path: [path], message })
   })
   checkCpPushEnv(env, (path, message) => {
+    ctx.addIssue({ code: "custom", path: [path], message })
+  })
+  checkEdgeEnv(env, (path, message) => {
     ctx.addIssue({ code: "custom", path: [path], message })
   })
   provisionerIssues(env, (path, message) => {

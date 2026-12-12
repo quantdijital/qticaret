@@ -1,4 +1,5 @@
 import type { TenantStatus } from "@qticaret/types/control-plane"
+import type { EdgeRecordSet } from "../../lib/domains/cloudflare"
 import type {
   CompanyKind,
   ContactRole,
@@ -87,6 +88,10 @@ export interface DomainRecord {
   last_checked_at: Date | null
   next_check_at: Date | null
   check_attempts: number
+  edge_hostname_id: string | null
+  edge_status: string | null
+  edge_ssl_status: string | null
+  edge_records: EdgeRecordSet | null
   created_at: Date
 }
 
@@ -139,6 +144,10 @@ export const DOMAIN_FIELDS = [
   "last_checked_at",
   "next_check_at",
   "check_attempts",
+  "edge_hostname_id",
+  "edge_status",
+  "edge_ssl_status",
+  "edge_records",
   "created_at",
 ] as const
 

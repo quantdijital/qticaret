@@ -76,7 +76,15 @@ const resendErrorCode = (body: unknown): string | undefined => {
 
 export function createResendTransport(
   apiKey: string,
-  { tenant, ...options }: TransportOptions & { tenant: string }
+  {
+    tenant,
+    tenantId,
+    ...options
+  }: TransportOptions & {
+    tenant: string
+    /** The shop's control plane id (`ten_…`): what routes its reports (adr/0036 Ek 2026-12-11). */
+    tenantId?: string | undefined
+  }
 ): EmailTransport {
   const client = createHttpClient({
     ...options,
@@ -103,6 +111,8 @@ export function createResendTransport(
           tags: [
             { name: "template", value: tagOf(email.template) },
             { name: "tenant", value: tenant },
+            // The control plane hands the report to the shop this names
+            ...(tenantId ? [{ name: "tenant_id", value: tagOf(tenantId) }] : []),
           ],
           ...(email.headers ? { headers: email.headers } : {}),
         },

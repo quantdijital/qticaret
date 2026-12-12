@@ -21,6 +21,8 @@ export interface FakeMailMessage {
   template: string
   /** The sending shop's tag (Resend only; "" from Mailpit). */
   tenant: string
+  /** The sending shop's control plane id tag (Resend only, when it sent one). */
+  tenantId?: string
   /** The `Idempotency-Key` it came with; "" without one. */
   key: string
   /** The extra headers the sender set (List-Unsubscribe). */
@@ -186,7 +188,9 @@ export async function startFakeMail(options: { port?: number } = {}): Promise<Fa
         }
         const id = randomUUID()
         const tags = (body["tags"] ?? []) as { name: string; value: string }[]
+        const tenantId = tags.find((tag) => tag.name === "tenant_id")?.value
         messages.push({
+          ...(tenantId ? { tenantId } : {}),
           id,
           from: textOf(body["from"]),
           to: listOf(body["to"]),

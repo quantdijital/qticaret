@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto"
+import { generateEd25519KeyPair } from "@qticaret/server-kit"
 import {
   EnvValidationError,
   backendUrl,
@@ -455,6 +456,14 @@ describe("parseEnv", () => {
     }
     expect(errorOf({ ...deployed, ...resend, NODE_ENV: "production" })).toContain(
       "RESEND_WEBHOOK_SECRET: is required for resend in production and staging"
+    )
+    // adr/0036 Ek 2026-12-11: a managed shop hears of them from the control plane
+    const managed = {
+      CONTROL_PLANE_PUBLIC_KEYS: generateEd25519KeyPair().publicKey,
+      TENANT_ID: "ten_01JCP0TEST0000000000000000",
+    }
+    expect(errorOf({ ...deployed, ...resend, ...managed, NODE_ENV: "production" })).not.toContain(
+      "RESEND_WEBHOOK_SECRET"
     )
     expect(parseEnv({ ...validEnv, ...resend, NODE_ENV: "test" }).EMAIL_TRANSPORT).toBe("resend")
   })

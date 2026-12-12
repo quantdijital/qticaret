@@ -35,15 +35,13 @@ cleanup() {
 trap cleanup EXIT
 
 # --- the host's side: certificates, maps, allow list, static builds ---
-mkdir -p "$work/cfg/tls/custom" "$work/web/panel/assets" "$work/web/cp-panel/assets" "$work/acme" "$work/up"
+mkdir -p "$work/cfg/tls" "$work/web/panel/assets" "$work/web/cp-panel/assets" "$work/acme" "$work/up"
 docker run --rm -v "$work/cfg/tls:/t" --entrypoint sh "$TOOLS_IMAGE" -c "
   openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=$D -keyout /t/platform.key -out /t/platform.crt \
     -addext 'subjectAltName=DNS:$D,DNS:*.$D' 2> /dev/null
   openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=$SD -keyout /t/storefront.key -out /t/storefront.crt \
     -addext 'subjectAltName=DNS:$SD,DNS:*.$SD' 2> /dev/null
-  openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=own-shop.test -keyout /t/custom/own-shop.test.key \
-    -out /t/custom/own-shop.test.crt -addext 'subjectAltName=DNS:own-shop.test' 2> /dev/null
-  chmod 0644 /t/*.key /t/custom/*.key"
+  chmod 0644 /t/*.key"
 printf 'own-shop.test 100001;\nwww.own-shop.test 100001;\n' > "$work/cfg/domains.map"
 # primary.map is keyed by the shop's code (the host carries it), domains.map by its number
 printf 'shop-four own-four.test;\n' > "$work/cfg/primary.map"
@@ -244,6 +242,10 @@ check "tenant-api is not public" "$(req visitor cp.$D /tenant-api/plan) $(body v
 check "other address: refused" "$(req other cp.$D /)" "403 0"
 check "other address: SES hook still reaches it" "$(req other cp.$D /hooks/ses -X POST --data x) $(body other)" "200 0 UPSTREAM cp *"
 check "SES hook: the application sees only /hooks/ses" "$(req other cp.$D /hooks/ses?x=1 -X POST --data x) $(body other)" "200 0 UPSTREAM cp POST /hooks/ses"
+check "other address: Resend hook reaches it" "$(req other cp.$D /hooks/resend -X POST --data x) $(body other)" "200 0 UPSTREAM cp POST /hooks/resend"
+check "Resend hook: the application sees only /hooks/resend" "$(req other cp.$D '/hooks/resend?x=1' -X POST --data x) $(body other)" "200 0 UPSTREAM cp POST /hooks/resend"
+check "Resend hook: POST only" "$(req other cp.$D /hooks/resend)" "403 0"
+check "Resend hook: nothing under it" "$(req other cp.$D /hooks/resend/x -X POST --data x)" "403 0"
 check "other address: the app's entry gate reaches it" "$(req other cp.$D /public/app-entry/sign-in -X POST --data x) $(body other)" "200 0 UPSTREAM cp POST /public/app-entry/sign-in"
 check "the app's preflight reaches it" "$(req other cp.$D /public/app-entry/sign-in -X OPTIONS) $(body other)" "200 0 UPSTREAM cp OPTIONS /public/app-entry/sign-in"
 check "the app's entry gate: POST only" "$(req other cp.$D /public/app-entry/sign-in)" "403 0"
@@ -272,7 +274,10 @@ check "fallback name of a shop with its own domain: 301" "$(req visitor shop-fou
 check "unknown shop: not found page" "$(req visitor nosuch-vitrin.$D /) $(body visitor | grep -c 'Mağaza bulunamadı')" "404 0 2"
 check "no storefront domain: its names are nobody's" "$(req visitor shop-a.$SD /)" "000 35"
 check "own domain" "$(req visitor own-shop.test /) $(body visitor)" "200 0 UPSTREAM web *"
-check "own domain without a certificate file: no handshake" "$(req visitor www.own-shop.test /)" "000 35"
+check "another bound domain: served too" "$(req visitor www.own-shop.test /) $(body visitor)" "200 0 UPSTREAM web *"
+# Cloudflare for SaaS connects with the domain as SNI: it gets the platform's certificate (README)
+cert_cn=$(docker exec "$P-visitor" sh -c "curl -skv -o /dev/null --resolve own-shop.test:443:$NGX https://own-shop.test/ 2>&1 | grep -o 'subject: CN=[a-z.-]*' | head -1")
+check "own domain: the platform's certificate" "$cert_cn" "subject: CN=$D"
 check "own domain over http: 301" "$(req visitor own-shop.test /x http)" "301 0"
 check "own domain ACME path served from the webroot" "$(req visitor own-shop.test /.well-known/acme-challenge/none http)" "404 0"
 

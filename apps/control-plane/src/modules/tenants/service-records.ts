@@ -8,6 +8,7 @@ import {
 } from "@medusajs/framework/utils"
 import { TENANT_STATUSES, canTransitionTenant } from "@qticaret/types/control-plane"
 import type { TenantStatus } from "@qticaret/types/control-plane"
+import { readRecordSet } from "../../lib/domains/cloudflare"
 import { omit } from "../../lib/omit"
 import { issueShopNo } from "../../lib/tenants/shop-no"
 import { Tenant } from "./models/tenant"
@@ -257,11 +258,13 @@ export class TenantsRecords extends MedusaService({
     tenantId: string,
     @MedusaContext() sharedContext: Context = {}
   ): Promise<DomainRecord[]> {
-    return await this.listTenantDomains(
+    const rows = await this.listTenantDomains(
       { tenant_id: tenantId },
       { select: [...DOMAIN_FIELDS], order: { created_at: "ASC" }, take: 100 },
       sharedContext
     )
+    // The JSON column read back as the records it holds (Cloudflare for SaaS)
+    return rows.map((row) => ({ ...row, edge_records: readRecordSet(row.edge_records) }))
   }
 
   /** Whether any shop has or had the slug, a deleted one too: a code is never handed on. */

@@ -596,6 +596,11 @@
     "never": "Henüz denetlenmedi",
     "ssl": "SSL",
     "sslLater": "Sunucu kurulunca verilecek",
+    "sslEdge": {
+      "ready": "Cloudflare'de etkin",
+      "pending": "Cloudflare hazırlıyor ({{ssl}})",
+      "failed": "Cloudflare'de takıldı ({{status}}, {{ssl}}). Kayıtları denetleyip Doğrula'ya basın."
+    },
     "dns": {
       "title": "DNS kayıtları",
       "txtText": "Alan adının sahibi olduğunuzu göstermek için bu TXT kaydını alan adınızın DNS ayarlarına ekleyin.",
@@ -606,7 +611,11 @@
       "name": "Ad",
       "value": "Değer",
       "copy": "{{what}} kopyala",
-      "copied": "Kopyalandı."
+      "copied": "Kopyalandı.",
+      "apexText": "Bu bir kök alan adı. Çoğu DNS sağlayıcısı kökte CNAME kabul etmez: vitrin için www gibi bir alt alan adı ekleyin, kökü sağlayıcınızın yönlendirmesiyle (URL yönlendirme) ona çevirin. Sağlayıcınız CNAME düzleştirme (ALIAS/ANAME) sunuyorsa bu kaydı onunla ekleyebilirsiniz; aşağıdaki Cloudflare TXT kaydını da ekleyin.",
+      "edgeTitle": "Cloudflare kayıtları",
+      "edgeCertificate": "Sertifikanın verilmesi için bu TXT kaydını ekleyin.",
+      "edgeOwnership": "Kök alan adının Cloudflare'de etkinleşmesi için bu TXT kaydını ekleyin."
     },
     "reasons": {
       "txt_missing": "TXT kaydı bulunamadı. Kayıt yeni eklendiyse DNS'in yayılması birkaç saat sürebilir.",
@@ -615,7 +624,10 @@
       "expired": "Bir hafta içinde doğrulanamadı; otomatik denetim durdu.",
       "txt_lost": "TXT kaydı DNS'ten kaldırılmış. İki hafta içinde geri eklenmez ve adres platforma yönlenmezse alan adı doğrulamadan düşer, birincilse platform adresi birincil olur.",
       "routing_missing": "Adres henüz platforma yönlendirilmedi.",
-      "routing_mismatch": "Adres başka bir yere yönleniyor; yönlendirme kaydını denetleyin."
+      "routing_mismatch": "Adres başka bir yere yönleniyor; yönlendirme kaydını denetleyin.",
+      "edge_pending": "Alan adı doğrulandı; Cloudflare adresi etkinleştiriyor ve sertifikayı hazırlıyor. CNAME kaydı yerindeyse birkaç dakika sürer.",
+      "edge_failed": "Cloudflare adresi etkinleştiremedi ya da sertifikayı veremedi. CNAME kaydını (ve varsa CAA kayıtlarını) denetleyip Doğrula'ya basın.",
+      "edge_unavailable": "Cloudflare yanıt vermedi; kendiliğinden yeniden denenecek."
     }
   },
   "plan": {
@@ -853,6 +865,7 @@
       "domain_unknown": "Alan adı bulunamadı.",
       "domain_unverified": "Doğrulanmamış alan adı birincil yapılamaz.",
       "domains_full": "Bir mağazada en çok 50 özel alan adı olabilir; önce birini kaldırın.",
+      "edge_unavailable": "Cloudflare şu an yanıt vermedi; alan adı olduğu gibi kaldı. Biraz sonra yeniden deneyin.",
       "email_invalid": "E-posta adresi geçerli değil.",
       "enrolment_token_invalid": "Kurulum bağlantısı geçersiz ya da süresi dolmuş. Platform sahibinden yenisini isteyin.",
       "forbidden": "Bu işlem rolünüzle yapılamaz.",
@@ -1019,6 +1032,7 @@
       "database_failed": "Veritabanı işlemi tamamlanamadı.",
       "database_name_invalid": "Veritabanı adı geçerli değil.",
       "email_sender_kept": "Amazon SES göndericisi tam kaldırılamadı; kaydı tutuldu, işlem sürdü. Günlüğe bakın.",
+      "edge_cleanup_failed": "Alan adlarının Cloudflare kayıtları silinemedi; işlem yeniden çalıştırılabilir.",
       "mailboxes_kept": "Posta kutuları sağlayıcıda tam silinemedi; kayıtları tutuldu, işlem sürdü. Günlüğe bakın.",
       "env_value_invalid": "Mağazanın ayar değerlerinden biri geçerli değil.",
       "finish_failed": "Çalışmanın sonu kaydedilemedi.",

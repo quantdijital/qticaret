@@ -91,7 +91,12 @@ export function isApex(hostname: string): boolean {
 /** The records the panel shows the shop's owner: the proof, then where to point. */
 export interface DnsInstructions {
   txt: { name: string; value: string }
-  routing: { type: "CNAME" | "A"; name: string; values: string[] } | null
+  /**
+   * `apex`: a CNAME asked for at a zone's apex (Cloudflare for SaaS: no
+   * A records to give). Most DNS hosts refuse one there; the panel says to
+   * use `www`, or the host's CNAME flattening (ALIAS/ANAME) if it has one.
+   */
+  routing: { type: "CNAME" | "A"; name: string; values: string[]; apex?: true } | null
 }
 
 export function dnsInstructions(
@@ -101,8 +106,17 @@ export function dnsInstructions(
 ): DnsInstructions {
   const txt = { name: txtNameOf(hostname), value: txtValueOf(token) }
   // A subdomain points by CNAME; an apex by A records (or its DNS host's CNAME flattening)
-  if (target.cname && !(isApex(hostname) && target.addresses.length > 0)) {
-    return { txt, routing: { type: "CNAME", name: hostname, values: [target.cname] } }
+  const apex = isApex(hostname)
+  if (target.cname && !(apex && target.addresses.length > 0)) {
+    return {
+      txt,
+      routing: {
+        type: "CNAME",
+        name: hostname,
+        values: [target.cname],
+        ...(apex ? { apex: true as const } : {}),
+      },
+    }
   }
   if (target.addresses.length > 0) {
     return { txt, routing: { type: "A", name: hostname, values: target.addresses } }

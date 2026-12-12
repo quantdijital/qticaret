@@ -1,10 +1,13 @@
 import { validateAndTransformBody } from "@medusajs/framework/http"
 import {
   PLAN_DOCUMENT_MAX_BYTES,
+  RESEND_REPORT_MAX_BYTES,
+  RESEND_REPORT_PATH,
   SHOP_APP_SIGN_IN_MAX_BYTES,
   SHOP_APP_SIGN_IN_PATH,
   shopAppSignInRequestSchema,
   signedPlanDocumentSchema,
+  signedResendReportSchema,
 } from "@qticaret/types/control-plane"
 import { RATE_LIMIT_PROFILES } from "../../lib/security/rate-limit"
 import { requireControlPlaneRequest } from "./control-plane-request"
@@ -17,6 +20,11 @@ import { guardStaffSignIn } from "./sign-in-lock"
  * signature, the shop id and the serial. The body is held to 16 KB before
  * it is parsed (413 past it), then to the contract's strict schema (an
  * unknown field is a 400); pushes are rate limited per address.
+ *
+ * adr/0036 Ek 2026-12-11: a Resend report the control plane hands on, the
+ * same way (signed, this shop's, fresh), held to 32 KB. Bounces come in
+ * bursts after a campaign, so its limit is the webhooks' (600 a minute),
+ * apart from the plan push's.
  *
  * adr/0094 Ek 2026-12-11b: the one-step sign-in's ask, a signed request
  * over the platform's network (the shop's public proxy does not pass
@@ -33,6 +41,15 @@ export const CONTROL_PLANE_ROUTES = [
     middlewares: [
       rateLimit(() => RATE_LIMIT_PROFILES.control_plane_push),
       validateAndTransformBody(signedPlanDocumentSchema),
+    ],
+  },
+  {
+    matcher: RESEND_REPORT_PATH,
+    methods: ["POST" as const],
+    bodyParser: { sizeLimit: RESEND_REPORT_MAX_BYTES },
+    middlewares: [
+      rateLimit(() => RATE_LIMIT_PROFILES.webhook),
+      validateAndTransformBody(signedResendReportSchema),
     ],
   },
   {
