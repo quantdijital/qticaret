@@ -7520,7 +7520,10 @@
       "note": "Not",
       "edit": "Bilgileri düzenle",
       "records": "Kayıtlar"
-    }
+    },
+    "sectionGroups": "Gruplar ve segmentler",
+    "sectionContact": "İletişim mesajları",
+    "sectionAbandoned": "Terk edilen sepetler"
   },
   "categories": {
     "description": "Ürünlerinizin mağazada nasıl gruplanacağı",

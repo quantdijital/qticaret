@@ -7520,7 +7520,10 @@
       "note": "Note",
       "edit": "Edit details",
       "records": "Records"
-    }
+    },
+    "sectionGroups": "Groups and segments",
+    "sectionContact": "Contact messages",
+    "sectionAbandoned": "Abandoned carts"
   },
   "categories": {
     "description": "How your products are grouped in the shop",

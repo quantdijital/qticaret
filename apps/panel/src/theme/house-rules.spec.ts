@@ -175,7 +175,7 @@ describe("the panel's house rules (docs/18 §9)", () => {
       "features/storefront/editor/revisions-sheet.tsx",
       "features/assistant/assistant-panel.tsx",
       // the chat page on a phone: its list of conversations slides in like the menu (no record)
-      "features/chat/pages/chat-page.tsx",
+      "features/chat/components/chat-history-sheet.tsx",
       "features/products/layout/layout-sheet.tsx",
       // Eklentiler's detail: the side panel the panel's dialogs are moving to (2026-12-12)
       "features/extensions/components/extension-sheet.tsx",
