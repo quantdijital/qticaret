@@ -212,6 +212,25 @@ describe("the panel's house rules (docs/18 §9)", () => {
     expect(fades).toEqual([])
   })
 
+  it("changes screens at once: no view transition, on a phone neither (docs/18 §2)", () => {
+    // The owner, 2026-12-12: "sağdan/soldan kayma gibi saçma animasyonlar istemiyoruz"
+    expect(breaches(/\b(?:startViewTransition|viewTransition|defaultViewTransition)\b/g)).toEqual(
+      []
+    )
+    const styles = (dir: string): string[] =>
+      readdirSync(dir).flatMap((name) => {
+        const path = join(dir, name)
+        if (statSync(path).isDirectory()) {
+          return styles(path)
+        }
+        return name.endsWith(".css") &&
+          /view-transition-(?:name|class)/.test(readFileSync(path, "utf8"))
+          ? [relative(SRC, path)]
+          : []
+      })
+    expect(styles(SRC)).toEqual([])
+  })
+
   it("puts a notice's buttons in AlertAction and its icon level with the first line", () => {
     // The owner, 2026-11-09: "ikon ile metin yatayda hizalanmamış". Words and buttons in one
     // centred flex row put the words 6 px under the icon; `AlertAction` centres the buttons on

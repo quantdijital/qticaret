@@ -1,10 +1,12 @@
-import { act, render, screen, within } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { PhoneBackContext } from "../hooks/use-phone-back"
+import { useSelectableList } from "../hooks/use-select-mode"
 import { MobileTopBar } from "./mobile-top-bar"
 import { PageHeader } from "./page-header"
+import { phoneLine } from "./page-header-line"
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
@@ -13,26 +15,6 @@ vi.mock("@tanstack/react-router", () => ({
     </a>
   ),
 }))
-
-/** The observers the header made, to say its title went under the bar or came back. */
-const observers: { callback: IntersectionObserverCallback }[] = []
-
-function scrollTitle(under: boolean) {
-  act(() => {
-    for (const { callback } of observers) {
-      callback(
-        [
-          {
-            isIntersecting: !under,
-            boundingClientRect: { top: under ? -40 : 80 },
-            rootBounds: { top: 44 },
-          } as unknown as IntersectionObserverEntry,
-        ],
-        {} as IntersectionObserver
-      )
-    }
-  })
-}
 
 function bar(): HTMLElement {
   const el = document.querySelector<HTMLElement>("[data-slot=mobile-top-bar]")
@@ -43,7 +25,6 @@ function bar(): HTMLElement {
 }
 
 beforeEach(() => {
-  observers.length = 0
   vi.stubGlobal(
     "matchMedia",
     (query: string) =>
@@ -54,16 +35,6 @@ beforeEach(() => {
         removeEventListener: () => undefined,
       }) as unknown as MediaQueryList
   )
-  vi.stubGlobal(
-    "IntersectionObserver",
-    class {
-      constructor(callback: IntersectionObserverCallback) {
-        observers.push({ callback })
-      }
-      observe = () => undefined
-      disconnect = () => undefined
-    }
-  )
 })
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -72,37 +43,41 @@ afterEach(() => {
 function Phone({ children }: { children: ReactNode }) {
   return (
     <>
-      <MobileTopBar />
+      <MobileTopBar brand={<span>Mağaza logosu</span>} />
       <main>{children}</main>
     </>
   )
 }
 
+/** A list that can pick rows, as the orders list on a phone. */
+function PickingList() {
+  useSelectableList(true, () => undefined)
+  return null
+}
+
+const MORE = /headerMenu\.more|Diğer işlemler/
+const PICK = /^(list\.pick|Seç)$/
+const DONE = /^(list\.pickDone|Bitti)$/
+
 describe("PageHeader on a phone", () => {
-  it("shows a root's large title in the page and the same title small in the bar once it has scrolled under it", () => {
+  it("puts a tab's title in the bar beside the shop's mark, its live line under it, no prose", () => {
     render(
       <Phone>
         <PageHeader title="Siparişler" description="Gelen siparişler" meta="3 kargo bekliyor" />
       </Phone>
     )
-    const page = screen.getByRole("main")
-    // One heading: the bar's copy is hidden from screen readers
+    const top = bar()
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1)
-    expect(within(page).getByRole("heading", { level: 1, name: "Siparişler" })).toBeVisible()
+    expect(within(top).getByRole("heading", { level: 1, name: "Siparişler" })).toBeVisible()
+    expect(top).toHaveTextContent("Mağaza logosu")
+    expect(top).not.toHaveAttribute("data-pushed", "true")
+    expect(within(top).queryByRole("link")).toBeNull()
+    const page = screen.getByRole("main")
     expect(page).toHaveTextContent("3 kargo bekliyor")
-    // The description is prose: left out on a phone
     expect(page).not.toHaveTextContent("Gelen siparişler")
-    expect(bar()).not.toHaveAttribute("data-collapsed")
-
-    scrollTitle(true)
-    expect(bar()).toHaveAttribute("data-collapsed", "true")
-    expect(bar()).toHaveTextContent("Siparişler")
-
-    scrollTitle(false)
-    expect(bar()).not.toHaveAttribute("data-collapsed")
   })
 
-  it("puts a pushed screen's back link and title in the bar, its data line in the page", () => {
+  it("puts a record's back chevron before the mark, its short description as its live line", () => {
     render(
       <Phone>
         <PageHeader
@@ -113,61 +88,102 @@ describe("PageHeader on a phone", () => {
       </Phone>
     )
     const top = bar()
-    expect(top).toHaveAttribute("data-collapsed", "true")
+    expect(top).toHaveAttribute("data-pushed", "true")
     expect(within(top).getByRole("heading", { level: 1, name: "#1047" })).toBeVisible()
-    expect(within(top).getByRole("link", { name: "Siparişler" })).toHaveAttribute("href", "/orders")
+    const back = within(top).getByRole("link", { name: "Siparişler" })
+    expect(back).toHaveAttribute("href", "/orders")
+    // The chevron alone: the name is its accessible name only
+    expect(back).not.toHaveTextContent("Siparişler")
     expect(screen.getByRole("main")).toHaveTextContent("Bugün 11:02 · Mehmet Kaya")
   })
 
-  it("goes back to its section list when a layout gives one and the page names none (Ayarlar)", () => {
+  it("goes back as its layout says when the page names none, without its prose", () => {
     render(
       <Phone>
         <PhoneBackContext.Provider value={{ to: "/settings", label: "Ayarlar" }}>
-          <PageHeader title="Kargo ve teslimat" />
+          <PageHeader title="Kargo ve teslimat" description="Kargo firmaları ve ücretler" />
         </PhoneBackContext.Provider>
       </Phone>
     )
     const top = bar()
     expect(within(top).getByRole("link", { name: "Ayarlar" })).toHaveAttribute("href", "/settings")
     expect(within(top).getByRole("heading", { level: 1, name: "Kargo ve teslimat" })).toBeVisible()
+    expect(screen.getByRole("main")).not.toHaveTextContent("Kargo firmaları ve ücretler")
   })
 
-  it("says Geri for a long screen name, to leave the title room", () => {
-    render(
-      <Phone>
-        <PageHeader title="Kupa" back={{ to: "/attributes", label: "Özellik şablonları" }} />
-      </Phone>
-    )
-    const back = within(bar()).getByRole("link", { name: "Özellik şablonları" })
-    expect(back).not.toHaveTextContent("Özellik şablonları")
-  })
-
-  it("keeps two actions in the bar and puts more behind …", async () => {
+  it("keeps the last two actions in the bar and puts the rest behind …", async () => {
     render(
       <Phone>
         <PageHeader
           title="Ürünler"
           action={
             <>
-              <button type="button">Ekle</button>
               <button type="button">Dışa aktar</button>
               <button type="button">İçe aktar</button>
+              <button type="button">Ekle</button>
             </>
           }
         />
       </Phone>
     )
     const top = within(bar())
+    expect(top.getByRole("button", { name: "İçe aktar" })).toBeInTheDocument()
     expect(top.getByRole("button", { name: "Ekle" })).toBeInTheDocument()
     expect(top.queryByRole("button", { name: "Dışa aktar" })).toBeNull()
-    await userEvent.click(top.getByRole("button", { name: /headerMenu\.more|Diğer işlemler/ }))
+    await userEvent.click(top.getByRole("button", { name: MORE }))
     const sheet = screen.getByRole("dialog")
     expect(within(sheet).getByRole("button", { name: "Dışa aktar" })).toBeInTheDocument()
-    expect(within(sheet).getByRole("button", { name: "İçe aktar" })).toBeInTheDocument()
+  })
+
+  it("offers a list's Seç behind … when there is one, and Bitti alone while picking", async () => {
+    render(
+      <Phone>
+        <PickingList />
+        <PageHeader
+          title="Siparişler"
+          action={
+            <>
+              <button type="button">Dışa aktar</button>
+              <button type="button">Filtre</button>
+              <button type="button">Ekle</button>
+            </>
+          }
+        />
+      </Phone>
+    )
+    const top = within(bar())
+    expect(top.queryByRole("button", { name: PICK })).toBeNull()
+    await userEvent.click(top.getByRole("button", { name: MORE }))
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: PICK }))
+    expect(top.getByRole("button", { name: DONE })).toBeInTheDocument()
+    expect(top.queryByRole("button", { name: "Ekle" })).toBeNull()
+    await userEvent.click(top.getByRole("button", { name: DONE }))
+    expect(top.getByRole("button", { name: "Ekle" })).toBeInTheDocument()
+  })
+
+  it("shows Seç as a word in the bar when nothing else needs …", () => {
+    render(
+      <Phone>
+        <PickingList />
+        <PageHeader title="Siparişler" />
+      </Phone>
+    )
+    const top = within(bar())
+    expect(top.getByRole("button", { name: PICK })).toBeInTheDocument()
+    expect(top.queryByRole("button", { name: MORE })).toBeNull()
   })
 
   it("draws itself as on a wide screen when no bar is mounted", () => {
     render(<PageHeader title="Siparişler" description="Gelen siparişler" />)
     expect(screen.getByText("Gelen siparişler")).toBeInTheDocument()
+  })
+})
+
+describe("a record's live line on a phone", () => {
+  it("keeps its data and a short line, drops a sentence", () => {
+    expect(phoneLine("3 sipariş", "Uzun açıklama.")).toBe("3 sipariş")
+    expect(phoneLine(null, "Bugün 11:02 · Mehmet Kaya")).toBe("Bugün 11:02 · Mehmet Kaya")
+    expect(phoneLine(null, "Ürününüzün adı, görselleri ve fiyatı.")).toBeNull()
+    expect(phoneLine(null, "x".repeat(81))).toBeNull()
   })
 })

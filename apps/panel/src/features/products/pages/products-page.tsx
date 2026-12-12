@@ -18,7 +18,11 @@ import { useListPrefs } from "@/features/products/list-prefs"
 import { QuickSave, QuickToggle } from "@/features/products/quick-edit/quick-save"
 import { useQuickEdit } from "@/features/products/quick-edit/use-quick-edit"
 import { QuickEditDialog } from "@/features/products/quick-edit/quick-edit-dialog"
-import { ProductsHeaderActions } from "@/features/products/components/products-header-actions"
+import {
+  ProductsAddButton,
+  ProductsImportButton,
+} from "@/features/products/components/products-header-actions"
+import { SheetExportMenu } from "@/features/products/components/sheet-export-menu"
 import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
 import { usePhoneList } from "@qticaret/admin-ui/hooks/use-phone-list"
 import { ProductMobileRow } from "@/features/products/components/product-mobile-row"
@@ -126,12 +130,15 @@ export function ProductsPage() {
           quickDirty && !quickWindow.open ? (
             <QuickSave edit={quick} />
           ) : (
-            <ProductsHeaderActions
-              limitNoticeId={LIMIT_NOTICE}
-              onImport={() => {
-                setImporting(true)
-              }}
-            />
+            <>
+              <SheetExportMenu />
+              <ProductsImportButton
+                onImport={() => {
+                  setImporting(true)
+                }}
+              />
+              <ProductsAddButton limitNoticeId={LIMIT_NOTICE} />
+            </>
           )
         }
       />

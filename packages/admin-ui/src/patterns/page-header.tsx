@@ -60,6 +60,8 @@ export function PageHeader({
         action={action}
         badge={badge}
         back={back ?? sectionBack}
+        // A record's page names its own way back: a short description is its live line
+        record={back !== undefined}
       />
     )
   }

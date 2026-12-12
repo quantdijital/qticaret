@@ -10630,7 +10630,7 @@
       "title": "Menus",
       "description": "The storefront's header menu, top links and footer columns. Links point at your categories, products and pages, so they never break when an address changes.",
       "add": "Add menu",
-      "list": "Menus",
+      "list": "Places on the storefront",
       "listHint": "By where they show on the storefront.",
       "places": {
         "main": "Main menu",
@@ -18961,7 +18961,6 @@
     },
     "overview": {
       "title": "Summary",
-      "account": "My account",
       "period": "Period",
       "average": "avg. basket {{amount}}",
       "all": "All",

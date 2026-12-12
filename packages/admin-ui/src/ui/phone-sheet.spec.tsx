@@ -86,15 +86,13 @@ describe("Pickers on a phone", () => {
 
 /** The owner, 2026-12-12: "başlıklar butonların üstüne giriyor" as the page scrolled. */
 describe("MobileTopBar", () => {
-  it("gives the title its own column between the sides, never laid over them", () => {
+  it("lays out one row: back, the shop's mark, the title, the actions, none over another", () => {
     phone(true)
-    const { container } = render(<MobileTopBar />)
+    const { container } = render(<MobileTopBar brand={<span>logo</span>} />)
     const row = container.querySelector("[data-slot=mobile-top-bar-row]")
-    expect(row?.className).toContain(
-      "grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)]"
-    )
-    // Three cells; none is placed absolutely over another
-    expect(row?.children).toHaveLength(3)
+    expect(row?.className).toContain("flex")
+    expect(row?.children).toHaveLength(4)
+    expect(row?.querySelector("[data-slot=mobile-top-bar-brand]")).toHaveTextContent("logo")
     expect(row?.innerHTML).not.toContain("absolute")
   })
 })

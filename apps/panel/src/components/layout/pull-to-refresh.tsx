@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next"
 import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
 import { hapticLight } from "@/lib/app/haptics"
 import { cn } from "@qticaret/admin-ui/lib/utils"
-import { PULL_MAX, PULL_TRIGGER, depthOf, pullReach } from "./phone-transitions"
+import { PULL_MAX, PULL_TRIGGER, depthOf, pullReach } from "./phone-gestures"
 
 // The indicator stays this long at least, so a fast answer does not flicker
 const MIN_SPIN_MS = 450

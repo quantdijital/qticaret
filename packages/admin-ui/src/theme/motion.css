@@ -20,9 +20,8 @@
 }
 
 /*
- * A view transition moves the page alone (the phone's push and pop,
- * apps/panel styles/phone-motion.css): the rest of the screen never
- * cross-fades, whatever starts one.
+ * Screens change at once, on a phone too: the panel starts no view
+ * transition (house rules). Should one ever start, nothing cross-fades.
  */
 ::view-transition-old(root),
 ::view-transition-new(root) {

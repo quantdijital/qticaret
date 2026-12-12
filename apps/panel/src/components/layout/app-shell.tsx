@@ -15,6 +15,8 @@ import { ReauthHost } from "./reauth-host"
 import { AppLockGate } from "@/features/native/app-lock-gate"
 import { MobileTopBar } from "@qticaret/admin-ui/patterns/mobile-top-bar"
 import { PanelTabBar } from "./panel-tab-bar"
+import { PhoneStoreMark } from "./phone-store-mark"
+import { PhoneTabBack } from "./phone-tab-back"
 import { PullToRefresh } from "./pull-to-refresh"
 import { Topbar } from "./topbar"
 import { useDocumentIcon } from "./use-document-icon"
@@ -137,7 +139,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             the page full-bleed. */}
         <SidebarInset className="min-w-0 bg-background md:min-h-[calc(100svh-(--spacing(4)))] md:bg-card md:ring-1 md:ring-foreground/6 md:[--background:var(--card)] md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-0">
           {/* A phone's own bars (spec §2): the app bar here, the tabs at the foot; the top bar is wider screens' */}
-          <MobileTopBar />
+          <MobileTopBar brand={<PhoneStoreMark />} />
           <Topbar />
           <SupportSessionBanner />
           <PlanStatusBanner />
@@ -151,7 +153,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             tabIndex={-1}
             className="w-full flex-1 pt-6 pr-[max(var(--page-padding),var(--sar))] pb-[calc(1.5rem_+_var(--sab))] pl-[max(var(--page-padding),var(--sal))] outline-none max-md:pt-1 max-md:pb-[calc(1.5rem_+_max(var(--bottom-chrome),var(--sab)))] lg:pt-8 lg:pr-[var(--page-padding-wide)] lg:pb-8 lg:pl-[var(--page-padding-wide)]"
           >
-            {children}
+            <PhoneTabBack>{children}</PhoneTabBack>
           </div>
         </SidebarInset>
         {/* The assistant (adr/0079 §9): a column that pushes the page aside */}

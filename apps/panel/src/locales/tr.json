@@ -10630,7 +10630,7 @@
       "title": "Menüler",
       "description": "Vitrinin başlık menüsü, üst bağlantıları ve alt bilgi sütunları. Bağlantılar kategori, ürün ve sayfalarınıza bağlanır; adresleri değişse de kırılmaz.",
       "add": "Menü ekle",
-      "list": "Menüler",
+      "list": "Vitrindeki yerler",
       "listHint": "Vitrinde göründükleri yere göre.",
       "places": {
         "main": "Ana menü",
@@ -18961,7 +18961,6 @@
     },
     "overview": {
       "title": "Özet",
-      "account": "Hesabım",
       "period": "Dönem",
       "average": "ort. sepet {{amount}}",
       "all": "Tümü",

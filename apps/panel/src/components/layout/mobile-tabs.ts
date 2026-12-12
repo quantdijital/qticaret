@@ -79,3 +79,23 @@ export function moreGroups(allowed: (item: NavItem) => boolean): MoreGroup[] {
   groups.push({ title: null, rows: allowed(SETTINGS_ITEM) ? [SETTINGS_ITEM] : [] })
   return groups.filter((group) => group.rows.length > 0)
 }
+
+/**
+ * Where a phone's "‹" goes from a screen (2026-12-12), as a native app's
+ * stack: a settings page to Ayarlar (some live outside its layout), any
+ * other screen that is not a tab's own to the tab it belongs to (Stok to
+ * Daha fazla, a new product to Ürünler); a tab's own screen has none.
+ * The label is an i18n key.
+ */
+export function phoneTabBack(path: string): { to: string; label: string } | undefined {
+  const pathname = path.length > 1 ? path.replace(/\/$/, "") : path
+  if (pathname.startsWith("/settings/")) {
+    return { to: "/settings", label: "settings.title" }
+  }
+  if (MOBILE_TABS.some((tab) => tab.to === pathname)) {
+    return undefined
+  }
+  const key = tabFor(pathname)
+  const home = MOBILE_TABS.find((tab) => tab.key === key)
+  return home ? { to: home.to, label: `mobile.tabs.${key}` } : undefined
+}

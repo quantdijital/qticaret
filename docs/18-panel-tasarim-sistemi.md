@@ -38,11 +38,12 @@ Sürümler `apps/panel/package.json`'da exact ve ≥14 gün kuralıyla (docs/04)
 - **Yoğunluk:** tablolar ve listeler sıkı (satır 40 px), formlar ferah (kontrol 36 px). "Kompakt" tercihinde 32 / 32.
 - **Köşe:** tek kaynak (`--radius`), mağaza seçer: keskin 4, yumuşak 8, yuvarlak 12. Rozetler her zaman tam yuvarlak.
 - **Hareket (sahip, 2026-12-12: "genel animasyonlarımız hafif smooth olacak, gereksiz animasyon kullanılmamalı"):** yalnızca açılan/kapanan ve durum değiştiren öğelerde, `theme/motion.css`.
-  - Sayfa ve sekme içeriği değişince solma, kayma ya da kararma yok. Yeni veri yüklenirken eski satırlar olduğu gibi durur (`aria-busy`). Ekran geçişi (view transition) yalnız telefonda push/pop kaymasıdır; kök hiç solmaz.
+  - Sayfa ve sekme içeriği değişince solma, kayma ya da kararma yok. Yeni veri yüklenirken eski satırlar olduğu gibi durur (`aria-busy`). Ekranlar arası geçiş her genişlikte, telefonda da anındadır (sahip, 2026-12-12: "sağdan/soldan kayma gibi saçma animasyonlar istemiyoruz"): view transition yok.
   - Üzerine gelme ve basma: yalnız renk ya da gölge, en çok 150 ms.
   - Yan panel, sheet, menü, seçici ve ipucu: en çok 200 ms, ease-out, yalnız transform (kayma ya da hafif ölçek). Menüler anında kapanır; yalnız arka perde solar.
   - `transition-all` yok; özellikler adlarıyla yazılır. İskelet ilk 300 ms durağandır, sonra çok hafif nefes alır.
   - `prefers-reduced-motion`: hareket yok. Denetim: `house-rules.spec.ts`.
+- **Telefonun üst çubuğu (768 px altı, sahip 2026-12-12: "Mağaza logosu sabit her yerde görünmeli"):** her ekranda aynı tek satır, 52 px, düz zemin, sayfa kayınca altında ince çizgi (`patterns/mobile-top-bar.tsx`). Soldan: sekmenin kendi ekranı dışındaki her ekranda geri oku (kaydın sayfası kendi listesine, ayar sayfası Ayarlar'a, gerisi ait olduğu sekmeye: `phone-tab-back.tsx`), mağazanın logosu (28 px boy; logo yoksa site simgesi, o da yoksa baş harf), sayfanın başlığı (h1, sola dayalı, sığmazsa kısalır), sağda eylemler: yalnız simge, en çok iki, gerisi ve listenin "Seç"i "…" sayfasında ("…" yoksa "Seç" yazı olarak çubukta); seçerken yalnız "Bitti". Katlanan büyük başlık yok. Çubuğun altında yalnız sayfanın rozeti ve canlı satırı; ekranı anlatan açıklama telefonda gösterilmez (kaydın kısa, cümle olmayan açıklaması canlı satırı sayılır).
 - **Boş durum:** bir cümle + bir eylem. İllüstrasyon yok.
 - **Metin:** sade Türkçe, ünlem yok, jargon yok (docs/06 sözlüğü). Hata metni ne olduğunu ve ne yapılacağını söyler.
 - **Yerleşim:** sol menü (daraltılabilir, ikon modu), üst çubuk (arama, bildirim, hesap), içerik en çok 1280 px, sayfa başlığı deseni (başlık, bir cümle açıklama, sağda birincil eylem).

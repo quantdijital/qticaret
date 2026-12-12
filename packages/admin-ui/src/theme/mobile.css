@@ -4,7 +4,7 @@
  * Desktop and tablet read none of it: every rule is inside the phone's
  * media query, the variables have no effect without the shell's bars.
  *
- *   --mobile-bar-height  the top app bar's row (44 px), the status bar above it
+ *   --mobile-bar-height  the top app bar's row (52 px), the status bar above it
  *   --tabbar-height      the bottom tab bar (49 px), the home indicator under it
  *   --actionbar-height   the sticky action bar (a 50 px button, 10 px around)
  *   --bottom-chrome      what stands over the page's foot now: the tab bar, the
@@ -12,7 +12,7 @@
  *   --kb                 the on-screen keyboard's height (`useKeyboardOpen`)
  */
 :root {
-  --mobile-bar-height: 2.75rem;
+  --mobile-bar-height: 3.25rem;
   --tabbar-height: 3.0625rem;
   --actionbar-height: 4.375rem;
   --bottom-chrome: 0px;
