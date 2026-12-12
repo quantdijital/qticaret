@@ -38,6 +38,12 @@
 
 Bitenler: #292–#307 (2026-11-24 notunda); #230 (notlar); sayfa rolleri sayfa kimliğiyle (#231); ADR-0073 Ek 2 kararı (#232); ADR-0073 içerik sayfalarında bölümler, dilim S1–S5 (#225–#229); BirFatura F1 + F2 (#209, #210); ADR-0069 ürün videoları (dilim 1–6 ve 8; dilim 7 iptal); D4-1 (#185); vitrin `core.ts` köken denetimi (#186); toptan analitik L1/L2 + SMS L4 (#187). Sıra: 1 hemen; 2 test sunucusu kurulunca; 3 canlıya çıkışta; 5 ve 6 sahipte.
 
+## 2026-12-12 — canlıda özel alan adı (oflazknife.com), DNS çıkışı, haritaları üst panel yazar
+
+- **Sorun:** `oflazknife.com` panelde doğrulanamıyordu, sonra açılmıyordu (525). Üç neden: (1) güvenlik duvarı üst panelin genel DNS çözücülerine çıkışını kapatıyordu (#783); (2) `domains.map` boştu (elle yazılıyordu); (3) değişkenli sertifikada `platform.key` işçiye okunmuyordu (#784). Canlıda üçü de düzeltildi, site açık.
+- **Bu dal:** `domains.map`/`redirects.map`/`primary.map` üst panelden (`lib/domains/edge-maps*.ts`, `cp-edge-maps` işi, `edge-maps` birimi, nginx'e `SIGHUP`). Kök alan adı doğrulanınca `www` ikizi de bağlanır ve birincile 301 (sahip kararı). Canlıya yayın Oğuzhan'la: üst panel imajı + nginx ve üst panelin yeniden oluşturulması; o güne dek `/etc/qticaret/nginx/*.map` elle kalır.
+- **Takip:** Cloudflare for SaaS canlıda kapalı (`CP_CLOUDFLARE_*` yok); karar Oğuzhan'da. `qt-docker-user` elle yeniden çalıştırılınca `qt-mailcow-erisim` kuralı sıradan düşüyor (#783'te not).
+
 ## 2026-11-29/30 — canlı mimari kararı, Mağaza No, destek talepleri, F16 başlangıcı
 
 Karar (sahip, 2026-11-29; adr/0091, #578): Medusa kalır; mağaza başına backend süreci + veritabanı, gerisi ortak (PostgreSQL, Redis, depo, nginx, wildcard DNS/SSL, tek panel derlemesi). Panel `<mağaza-no>.panel.<platform>`, tek giriş sayfası. Tek backend, çekirdeği yeniden yazma, merkezi kimlik reddedildi.

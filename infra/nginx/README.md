@@ -22,18 +22,27 @@ Panel adları ve ara durumdaki `-vitrin` adları aynı jokere düşer (`*.<domai
 
 **Vitrin alan adı** (`QT_STOREFRONT_DOMAIN`) ayarlıyken yedek vitrinlerin kendi joker sunucusu vardır (`50-storefront`, kendi sertifikası `tls/storefront.crt`); boşken bu dosya açılışta düşürülür (`entrypoint/40-qt-storefront-domain.sh`, nginx imajının `docker-entrypoint.d`'sinde). Ayarlıyken `<kod>-vitrin.<domain>` adı sunulmaz, `<kod>.<vitrin-alan-adı>`'na 301 verir (kalıcı taşıma; dizine girmiş adlar yeni adreslerine geçer). Değeri değiştirmek üst panelde `STOREFRONT_DOMAIN`'i de değiştirmektir; var olan mağazaların depolarındaki `STORE_CORS`/`STOREFRONT_ORIGIN` yeniden yazılmadan eski adda kalır (docs/08).
 
-Dosya yalnız **özel alan adı** için gerekir, çünkü onun adı mağazayı taşımaz: `domains.map` (alan adı → Mağaza No, `www.mylarte.com 482913;`: vitrini numaralı takma addan, `s<no>-web.<bölge>`) ve `primary.map` (mağaza kodu → birincil alan adı, `mylarte www.mylarte.com;`: yedek vitrin adı buraya 301 verir, panelin `frame-src`'si onu da sayar; host kodu taşıdığı için koda göre). Alan adı başına sertifika dosyası yok (aşağıda "Özel alan adı ve Cloudflare for SaaS"). Alan adı bağlanınca (seyrek) `nginx -s reload` (bağlantıları düşürmez).
+Dosya yalnız **özel alan adı** için gerekir, çünkü onun adı mağazayı taşımaz: `domains.map` (alan adı → Mağaza No, `www.mylarte.com 482913;`: vitrini numaralı takma addan, `s<no>-web.<bölge>`) ve `primary.map` (mağaza kodu → birincil alan adı, `mylarte www.mylarte.com;`: yedek vitrin adı buraya 301 verir, panelin `frame-src`'si onu da sayar; host kodu taşıdığı için koda göre). Bu dosyaları **üst panel yazar** (aşağıda "Özel alan adı haritaları"); elle yazılmaz. Alan adı başına sertifika dosyası yok (aşağıda "Özel alan adı ve Cloudflare for SaaS").
 
 ## Sunucudaki dosyalar (`QT_CONFIG_DIR/nginx`, salt okunur bağlanır)
 
 ```
 tls/platform.crt, tls/platform.key        platformun joker sertifikası (aşağıda)
 tls/storefront.crt, tls/storefront.key    vitrin alan adınınki (yalnız QT_STOREFRONT_DOMAIN ayarlıysa)
-domains.map, primary.map                  boş olabilir
 cp-allow.conf                             ör. "allow 203.0.113.10;" (boşsa üst panel kimseye açılmaz)
 ```
 
-Üç dosya da var olmalıdır (boş olabilir); biri eksikse nginx açılmaz. `domains.map` ve `primary.map`'e satır yazan (bugün elle, ileride üst panel) yalnız doğrulanmış değer yazar: alan adı küçük harf punycode `^[a-z0-9-]+(\.[a-z0-9-]+)+$`, `domains.map`'te değer Mağaza No `^[1-9][0-9]{5,6}$`, `primary.map`'te anahtar mağaza kodu `^[a-z](?:[a-z0-9]|-(?=[a-z0-9])){2,29}$`; sonra `nginx -t`, başarısızsa geri alınır (bu dosyalar nginx yapılandırmasıdır: `;`, `}` ya da `$` taşıyan bir değer yapılandırmaya kod ekler).
+`cp-allow.conf` var olmalıdır (boş olabilir); yoksa nginx açılmaz.
+
+## Özel alan adı haritaları (üst panel yazar)
+
+`domains.map`, `redirects.map`, `primary.map` compose'un `edge-maps` biriminde durur: üst panel `/var/lib/qt-edge-maps`'e yazar (`CP_EDGE_MAPS_DIR`), nginx `/etc/qticaret/edge`'den salt okur. Üst panel bunları kayıtlardan üretir (`apps/control-plane/src/lib/domains/edge-maps.ts`): her dakika (`cp-edge-maps` işi) ve bir alan adı doğrulanınca, birincil yapılınca ya da silinince hemen. Metin değiştiyse dosyayı bütün olarak yazar (geçici dosya + `rename`) ve `com.quantticaret.role=edge` etiketli nginx'e `SIGHUP` gönderir (`docker kill --signal HUP`, `docker-api` üzerinden; `ALLOW_RESTARTS`). Yeniden yükleme bağlantıları düşürmez; nginx'in reddettiği dosyada çalışan yapılandırma kalır.
+
+- `domains.map`: alan adı → Mağaza No. Mağazanın **doğrulanmış** (`verified`/`active`) özel alan adları ve her birinin `www` ikizi (`oflazknife.com` için `www.oflazknife.com`, `www.<kök>` için kök), ikizi hiçbir mağaza kendisi kaydetmemişse (hangi durumda olursa olsun). Kapanmış (`closed`) mağaza yok.
+- `redirects.map`: böyle bir ikiz → mağazanın birincil özel alan adı (birincil platform alt alan adıysa eşlendiği ad). `10-default` buraya 301 verir: sahip ikinci kayıt eklemez, bir sayfa tek adreste (docs/13).
+- `primary.map`: mağaza kodu → birincil özel alan adı (yedek vitrin adı buraya 301; panelin `frame-src`'si).
+
+Bu dosyalar nginx yapılandırmasıdır (`;`, `}` ya da `$` taşıyan değer yapılandırmaya kod ekler): üst panel her değeri yazmadan önce denetler (alan adı `^[a-z0-9-]+(\.[a-z0-9-]+)+$` ve platform adı değil, Mağaza No `^[1-9][0-9]{5,6}$`, kod `^[a-z](?:[a-z0-9]|-(?=[a-z0-9])){2,29}$`); tutmayan satır yazılmaz, logda `cp.edge_maps_skipped`. nginx dosyaları `.ma[p]` deseniyle okur: henüz yazılmamışlarsa (yeni sunucu) açılır ve özel alan adı yoktur. Cloudflare for SaaS açıkken bir ikiz Cloudflare'de ayrı custom hostname değildir; ikizin de gelmesi için sahibi onu panelde ayrıca ekler.
 
 Statik derlemeler `QT_WEB_DIR`'de: `panel/` (`pnpm --filter panel build` çıktısı) ve `cp-panel/` (`pnpm --filter control-plane-panel build`; yönlendirme sayfası derlemede `VITE_SHOP_PANEL_URL_TEMPLATE=https://{code}.<domain>` ile kurulur: mağaza kodunu sorar ve `{code}` yerine yazıp oraya gönderir; değişken boşsa sayfa yerel geliştirmedeki gibi üst panele sorar, canlıda o yol 404 döner).
 
@@ -54,7 +63,7 @@ Cloudflare API belirteci yalnız o bölgenin DNS düzenleme yetkisiyle açılır
 
 Mağazanın kendi alan adı sunucuya doğrudan gelmez: müşteri `www.<alan> CNAME edge.<domain>` ekler, üst panel alan adını TXT kanıtından sonra platform bölgesinde **custom hostname** yapar, ziyaretçinin sertifikasını Cloudflare verir ve isteği fallback origin'e (`edge.<domain>`, bu sunucu) getirir. Cloudflare'in belgesine göre (Cloudflare for SaaS, "Connection request details") fallback origin'e giden bağlantıda **Host da SNI da özel alan adıdır**. Bu yüzden:
 
-- **Eşleme:** `default_server` (`10-default`) Host'u `domains.map`'te arar; satırı olmayan ad 444. `domains.map`'e satır bugün elle yazılır (yukarıdaki doğrulamayla), sonra `nginx -s reload`; alan adı üst panelde doğrulanınca satır eklenir, kaldırılınca silinir. Üretimini üst panelden yapmak ayrı iş.
+- **Eşleme:** `default_server` (`10-default`) Host'u `domains.map`'te arar; satırı olmayan ad 444. Satırları üst panel yazar (yukarıda "Özel alan adı haritaları"): alan adı doğrulanınca eklenir, kaldırılınca silinir.
 - **TLS:** `domains.map`'teki ad için el sıkışmada platformun sertifikası (`tls/platform.crt`, `*.<domain>`) sunulur (`00-http` `$qt_custom_cert`); listede olmayan ad yine el sıkışamaz (`tls/none.crt` yoktur, olmamalıdır). Sertifika özel alan adını kapsamadığı için Cloudflare bu adlarda "Full (strict)" doğrulamasından geçemez (526 beklenir): bölgede bir **Configuration Rule** yalnız platform dışı adlar için SSL'i "Full" yapar (Configuration Rules bütün planlarda var); platform adları "Full (strict)" kalır. Başka yollar neden değil: Origin CA sertifikası yalnız Cloudflare'deki kendi bölgelerimizin adlarına çıkar; sunucuda özel alan adı başına sertifika (HTTP-01) her alan adı için ayrı alma ve yenileme işi demek; custom hostname'e `custom_origin_server` verilirse SNI origin'in adı olur ama Cloudflare belgesi Host ile SNI ayrışınca "Full (strict)" kullanılamayacağını söyler; SNI'yi değiştirmek (`custom_origin_sni`, Origin Rules SNI override) yalnız Enterprise'da.
 - **HTTP-01 yok:** sertifika doğrulamasını Cloudflare kendi kenarında yanıtlar (`ssl.method: http`); `/.well-known/acme-challenge/` konumu eski elle bağlamadan kalma, kullanılmıyor.
 

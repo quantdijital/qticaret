@@ -98,22 +98,32 @@ map "${QT_STOREFRONT_DOMAIN}" $qt_fallback_store_host {
     "" "$qt_code-vitrin.${QT_DOMAIN}";
     default "$qt_code.${QT_STOREFRONT_DOMAIN}";
 }
-# A shop's own domains (written when a domain is bound; README "Özel alan
-# adı"): domain → Mağaza No, the storefront's numbered alias
+# A shop's own domains, written by the control plane from its records
+# (lib/domains/edge-maps.ts; README "Özel alan adı"): domain → Mağaza No,
+# the storefront's numbered alias. The files are in the `edge-maps` volume;
+# the pattern (`.ma[p]`) lets nginx start before the control plane has
+# written them (no file: no own domain), a plain name would not.
 map $host $qt_custom_shop {
     hostnames;
-    include /etc/qticaret/nginx/domains.map;
+    include /etc/qticaret/edge/domains.ma[p];
+    default "";
+}
+# A shop's apex or www twin it did not record itself → its primary address
+# (redirects.map; 10-default answers 301 there)
+map $host $qt_custom_redirect {
+    hostnames;
+    include /etc/qticaret/edge/redirects.ma[p];
     default "";
 }
 # A shop's primary own domain, by its code (primary.map: code → domain):
 # its fallback storefront name answers 301 there, and its panel may frame it
 # (the theme editor's preview, adr/0091 §3)
 map $qt_code $qt_code_primary {
-    include /etc/qticaret/nginx/primary.map;
+    include /etc/qticaret/edge/primary.ma[p];
     default "";
 }
 map $qt_vitrin_code $qt_vitrin_primary {
-    include /etc/qticaret/nginx/primary.map;
+    include /etc/qticaret/edge/primary.ma[p];
     default "";
 }
 map $qt_code_primary $qt_panel_primary_src {
@@ -128,7 +138,7 @@ map $qt_code_primary $qt_panel_primary_src {
 # exist: no handshake, as before.
 map $ssl_server_name $qt_custom_bound {
     hostnames;
-    include /etc/qticaret/nginx/domains.map;
+    include /etc/qticaret/edge/domains.ma[p];
     default "";
 }
 map $qt_custom_bound $qt_custom_cert {

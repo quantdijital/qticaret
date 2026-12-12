@@ -1,4 +1,5 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { requestEdgeMapsSync } from "../../../../../../../../lib/domains/edge-maps-sync"
 import { reissuePlanDocuments } from "../../../../../../../../lib/fleet/reissue"
 import { checkDomainWorkflow } from "../../../../../../../../workflows/tenants/domain-check"
 import { EDGE_UNAVAILABLE } from "../../../../../../../../workflows/tenants/domain-edge"
@@ -37,6 +38,7 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
   })
   if (result.proof_changed) {
     await reissuePlanDocuments(req.scope, [tenant.id])
+    requestEdgeMapsSync(req.scope)
   }
   res.json({
     domain: { id: result.id, verification: result.to, verification_error: result.error },

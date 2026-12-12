@@ -115,7 +115,7 @@ function dockerProvisioner(env: ReturnType<typeof parseEnv>): DockerProvisioner 
 }
 
 /** `docker` on PATH, as an absolute path (no host path is written in the code). */
-function dockerOnPath(): string {
+export function dockerOnPath(): string {
   for (const dir of (process.env["PATH"] ?? "").split(":").filter((each) => each.startsWith("/"))) {
     try {
       accessSync(join(dir, "docker"), constants.X_OK)

@@ -44,6 +44,10 @@ server {
     if ($qt_custom_shop = "") {
         return 444;
     }
+    # The www or apex twin the shop did not record: one address per page
+    if ($qt_custom_redirect != "") {
+        return 301 https://$qt_custom_redirect$request_uri;
+    }
     set $qt_storefront "s${qt_custom_shop}-web.${QT_TENANT_ZONE}:8000";
     include /etc/nginx/qt/storefront.conf;
 }
