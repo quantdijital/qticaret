@@ -41,7 +41,10 @@ docker run --rm -v "$work/cfg/tls:/t" --entrypoint sh "$TOOLS_IMAGE" -c "
     -addext 'subjectAltName=DNS:$D,DNS:*.$D' 2> /dev/null
   openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=$SD -keyout /t/storefront.key -out /t/storefront.crt \
     -addext 'subjectAltName=DNS:$SD,DNS:*.$SD' 2> /dev/null
-  chmod 0644 /t/*.key"
+  chmod 0600 /t/*.key
+  # As on the server (README Sertifika): the platform key readable by the
+  # workers (uid 101) alone, for the own domains' variable certificate
+  chown 101 /t/platform.key && chmod 0400 /t/platform.key"
 printf 'own-shop.test 100001;\nwww.own-shop.test 100001;\n' > "$work/cfg/domains.map"
 # primary.map is keyed by the shop's code (the host carries it), domains.map by its number
 printf 'shop-four own-four.test;\n' > "$work/cfg/primary.map"
@@ -96,6 +99,7 @@ edge() {
     -e 'NGINX_ENVSUBST_FILTER=^QT_' \
     -v "$here/nginx.conf:/etc/nginx/nginx.conf:ro" \
     -v "$here/templates:/etc/nginx/templates:ro" -v "$here/snippets:/etc/nginx/qt:ro" \
+    -v "$here/entrypoint/30-qt-custom-cert-key.sh:/docker-entrypoint.d/30-qt-custom-cert-key.sh:ro" \
     -v "$here/entrypoint/40-qt-storefront-domain.sh:/docker-entrypoint.d/40-qt-storefront-domain.sh:ro" \
     -v "$work/realip.conf:/etc/nginx/qt/realip-cloudflare.conf:ro" \
     -v "$work/writers.conf:/etc/nginx/qt/files-writers.conf:ro" \
@@ -267,6 +271,7 @@ check "another bound domain: served too" "$(req visitor www.own-shop.test /) $(b
 # Cloudflare for SaaS connects with the domain as SNI: it gets the platform's certificate (README)
 cert_cn=$(docker exec "$P-visitor" sh -c "curl -skv -o /dev/null --resolve own-shop.test:443:$NGX https://own-shop.test/ 2>&1 | grep -o 'subject: CN=[a-z.-]*' | head -1")
 check "own domain: the platform's certificate" "$cert_cn" "subject: CN=$D"
+check "platform key readable by the workers: no start warning" "$(docker logs "$P-nginx" 2>&1 | grep -c "not readable by the nginx user" || true)" "0"
 check "own domain over http: 301" "$(req visitor own-shop.test /x http)" "301 0"
 check "own domain ACME path served from the webroot" "$(req visitor own-shop.test /.well-known/acme-challenge/none http)" "404 0"
 
@@ -295,6 +300,7 @@ unset EDGE
 # A storefront domain that is not a host name, or is the platform's own: nginx does not start
 for bad in 'x.test;' "$D" "shop.$D"; do
   docker run --rm -e QT_DOMAIN=$D -e "QT_STOREFRONT_DOMAIN=$bad" \
+    -v "$here/entrypoint/30-qt-custom-cert-key.sh:/docker-entrypoint.d/30-qt-custom-cert-key.sh:ro" \
     -v "$here/entrypoint/40-qt-storefront-domain.sh:/docker-entrypoint.d/40-qt-storefront-domain.sh:ro" \
     "$NGINX_IMAGE" nginx -v > /dev/null 2>&1 && got=started || got=refused
   check "storefront domain '$bad': refused at start" "$got" "refused"
