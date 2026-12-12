@@ -109,7 +109,9 @@ test.describe("signed out", () => {
         await test.step(`${path} ${String(size.width)}`, async () => {
           await page.goto(path)
           await expect(pageHeading(page)).toBeVisible()
-          await page.waitForLoadState("networkidle")
+          // Not "networkidle": the sign-in form draws Turnstile with the page, and Cloudflare's box
+          // keeps talking to its server while it is open
+          await page.waitForLoadState("load")
           const issues = await shellIssues(page)
           if (issues.length > 0) {
             found[`${path} ${String(size.width)}`] = issues

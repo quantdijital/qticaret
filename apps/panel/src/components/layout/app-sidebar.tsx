@@ -102,7 +102,9 @@ export function AppSidebar({
           {/* No scrollbar, open or folded (the owner, 2026-12-11): the pill below says what is out of sight */}
           <SidebarContent
             ref={content}
-            className="gap-0 px-1 pt-1 pb-2 group-data-[collapsible=icon]:overflow-y-auto"
+            // An item scrolled into view (a keyboard's focus, a link brought up) stops above the
+            // "↓ aşağı" pill at the foot, which would otherwise lie over it and take its click
+            className="scroll-pb-14 gap-0 px-1 pt-1 pb-2 group-data-[collapsible=icon]:overflow-y-auto"
           >
             {/* A landmark screen readers list as the menu; `contents` keeps the sidebar's layout */}
             <nav aria-label={t("nav.label")} className="contents">

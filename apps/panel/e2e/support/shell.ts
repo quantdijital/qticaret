@@ -73,8 +73,13 @@ export async function shellIssues(page: Page): Promise<string[]> {
         break
       }
     }
+    // On a wide screen the page is a card set into the canvas (the inset shell, 2026-12): its
+    // frame (a margin of canvas round a rounded card) is the shell's, not a band under the page
+    const inset =
+      column.matches("[data-slot=sidebar-inset]") &&
+      parseFloat(getComputedStyle(column).marginBottom) > 0
     // The surface is the canvas' colour: a short page shows no seam under it
-    if (surface !== canvas()) {
+    if (!inset && surface !== canvas()) {
       issues.push(`page ${surface} on a canvas of ${canvas()} (${nameOf(column)})`)
     }
     // Something a person sees: text, a picture or a control, a filled or outlined box
@@ -155,8 +160,10 @@ export async function shellIssues(page: Page): Promise<string[]> {
       )
     }
     const top = Math.ceil(end) + 1
-    if (top < height - 1) {
-      for (const y of new Set([top, Math.round((top + height) / 2), height - 2])) {
+    // The bottom looked at: the screen's, or the inset card's own
+    const floor = inset ? Math.min(height, Math.floor(box.bottom)) : height
+    if (top < floor - 1) {
+      for (const y of new Set([top, Math.round((top + floor) / 2), floor - 2])) {
         for (const x of [from + 8, (from + right) / 2, right - 8].map(Math.round)) {
           const paint = paintAt(x, y)
           if (paint.color !== surface) {

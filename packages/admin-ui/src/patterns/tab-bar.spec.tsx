@@ -18,7 +18,9 @@ const items = [
 describe("the phone's tab bar", () => {
   it("marks the current tab and caps a count at 99+", () => {
     render(<TabBar items={items} current="orders" />)
-    const orders = screen.getByRole("link", { name: /Siparişler/ })
+    // Named by its label alone, the count its description
+    const orders = screen.getByRole("link", { name: "Siparişler" })
+    expect(orders).toHaveAccessibleDescription("99+")
     expect(orders).toHaveAttribute("aria-current", "page")
     expect(orders).toHaveTextContent("99+")
     expect(orders).toHaveAttribute("href", "/orders?stage=to_ship")

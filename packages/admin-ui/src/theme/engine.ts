@@ -143,9 +143,10 @@ function lightVars(
     "--secondary": n(100),
     "--secondary-foreground": n(900),
     "--muted": n(100),
-    // A lighter grey than before (0.48), held at AA on the darkest light surface
+    // A lighter grey than before (0.48), held at AA on the darkest light surface it is read
+    // on: the accent, a chosen option's ground (a little darker than the muted grey)
     "--muted-foreground": css(
-      standOut({ l: 0, c: g.c, h: g.h }, tone(g, NEUTRAL[100]), AA_TEXT, 0.54)
+      standOut({ l: 0, c: g.c, h: g.h }, tone(g, 0.955, g.accent), AA_TEXT, 0.54)
     ),
     "--accent": css(tone(g, 0.955, g.accent)),
     "--accent-foreground": css(tone(g, 0.35, g.accentText)),

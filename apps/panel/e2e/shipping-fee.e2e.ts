@@ -159,7 +159,7 @@ test.describe.serial("shipping fee", () => {
         "Kargo bedava eşiği: ₺1,00"
       )
       await page.getByRole("link", { name: "Kargo ayarlarında değiştir" }).click()
-      await expect(page).toHaveURL(/\/settings\/shipping\?part=options#free-shipping$/)
+      await expect(page).toHaveURL(/\/shipping\?part=options#free-shipping$/)
       await expect(
         feeCard(page).getByRole("radio", { name: /^Belli tutarın üstünde ücretsiz/ })
       ).toBeChecked()

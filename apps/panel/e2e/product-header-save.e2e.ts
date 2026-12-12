@@ -142,8 +142,11 @@ test.describe("product page header save", () => {
   }) => {
     const first = (await products(page))[0]
     test.skip(!first, "the demo shop has no product")
-    const header = page.locator("[data-page-header-sticky]")
     for (const width of [390, 1024]) {
+      // On a phone the header is the top bar (the title, "‹", the actions); wider, the sticky header
+      const header = page.locator(
+        width < 768 ? "[data-slot=mobile-top-bar]" : "[data-page-header-sticky]"
+      )
       await page.setViewportSize({ width, height: 800 })
       await openProduct(page, first?.id ?? "")
       // A change shows "Vazgeç" beside "Kaydet": the fullest the header gets

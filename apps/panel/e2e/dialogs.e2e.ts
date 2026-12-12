@@ -21,6 +21,17 @@ const click = (name: string | RegExp) => async (page: Page) => {
   return true
 }
 
+/** The command menu: the top bar's search, or on a phone the one in "Daha fazla" (2026-12-12). */
+const openCommandMenu = async (page: Page) => {
+  const trigger = page.locator("button:visible", { hasText: /Ara ya da bir sayfaya git/ })
+  if ((await trigger.count()) === 0) {
+    await page.goto("/more")
+    await expect(pageHeading(page)).toBeVisible()
+  }
+  await trigger.first().click()
+  return true
+}
+
 /** The first of the list's newest orders whose menu offers this action (a paid one for a refund). */
 const orderAction = (action: string) => async (page: Page) => {
   const links = await page
@@ -103,7 +114,7 @@ const CASES: Case[] = [
   { name: "order refund", path: "/orders", open: orderAction("Para iadesi") },
   { name: "order edit", path: "/orders", open: orderAction("Siparişi düzenle") },
   { name: "order cancel", path: "/orders", open: orderAction("Siparişi iptal et") },
-  { name: "command menu", path: "/", open: click(/Ara ya da bir sayfaya git/) },
+  { name: "command menu", path: "/", open: openCommandMenu },
   { name: "product import", path: "/products", open: click("İçe aktar") },
   { name: "new segment", path: "/customers/groups", open: click("Yeni segment") },
   { name: "team invite", path: "/settings/security?part=team", open: click("Davet et") },

@@ -23,6 +23,8 @@ async function seriousIssues(page: Page): Promise<string[]> {
     .exclude('iframe[sandbox=""]')
     // The theme editor's preview is the storefront itself, checked by the storefront's own tests
     .exclude("iframe[data-storefront-preview]")
+    // Cloudflare's Turnstile box on the sign-in pages is its own page, not the panel's
+    .exclude("[data-turnstile] iframe")
     .analyze()
   return results.violations
     .filter((violation) => violation.impact === "serious" || violation.impact === "critical")
@@ -58,7 +60,9 @@ test.describe("signed out", () => {
           await page.emulateMedia({ colorScheme: mode })
           await page.goto(path)
           await expect(pageHeading(page)).toBeVisible()
-          await page.waitForLoadState("networkidle")
+          // Not "networkidle": a sign-in form draws Turnstile with the page (2026-12-11), and
+          // Cloudflare's box keeps talking to its server for as long as it is open
+          await page.waitForLoadState("load")
           expect(await seriousIssues(page)).toEqual([])
         })
       }

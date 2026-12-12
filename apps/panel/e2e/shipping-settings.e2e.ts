@@ -47,8 +47,9 @@ test.describe("shipping settings", () => {
   })
 
   test("keeps the carriers' invoice details with the carriers", async ({ page, guard }) => {
-    await page.goto("/taxes?part=carriers")
-    await expect(page).toHaveURL(/\/settings\/shipping\?part=carriers$/)
+    // The old e-invoice tab's link: Kargo ve teslimat is a menu item now (2026-12-12)
+    await page.goto("/settings/einvoice?part=carriers")
+    await expect(page).toHaveURL(/\/shipping\?part=carriers$/)
     await expect(page.getByText("Kargo hizmetleri")).toBeVisible()
     await page.goto("/extensions/aras?part=setup")
     await expect(page.getByText("Faturadaki firma bilgisi")).toBeVisible()
