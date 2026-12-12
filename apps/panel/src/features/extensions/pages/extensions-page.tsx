@@ -1,5 +1,7 @@
 import { Link, useNavigate, useSearch } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
+import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
+import { useMobileBar } from "@qticaret/admin-ui/hooks/use-mobile-bar"
 import { PageHeader } from "@qticaret/admin-ui/patterns/page-header"
 import { FilterTabs } from "@qticaret/admin-ui/patterns/filter-tabs"
 import { SearchInput } from "@qticaret/admin-ui/patterns/search-input"
@@ -95,6 +97,22 @@ export function ExtensionsPage() {
     })).filter((each) => each.count > 0),
   ]
 
+  // On a phone the search is the page's, under the title: in the top bar it left the title
+  // that shrinks into it on scroll one word cut short (2026-12-12)
+  const mobile = useIsMobile()
+  const bar = useMobileBar()
+  const phone = mobile && bar.host
+  const searchField = (
+    <SearchInput
+      value={query}
+      onChange={(q) => {
+        go({ q: q || undefined })
+      }}
+      placeholder={t("extensions.search")}
+      className="sm:w-72"
+    />
+  )
+
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
@@ -116,17 +134,9 @@ export function ExtensionsPage() {
               ]
             : undefined
         }
-        action={
-          <SearchInput
-            value={query}
-            onChange={(q) => {
-              go({ q: q || undefined })
-            }}
-            placeholder={t("extensions.search")}
-            className="sm:w-72"
-          />
-        }
+        action={phone ? undefined : searchField}
       />
+      {phone ? searchField : null}
       {/* The categories as segments with their counts; they wrap on a narrow screen */}
       <div className="[&_[role=tablist]]:border-0 [&_[role=tablist]]:p-0">
         <FilterTabs

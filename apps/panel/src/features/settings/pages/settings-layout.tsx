@@ -16,6 +16,9 @@ import { revealIn } from "@/features/settings/reveal-in"
 import { useFeatureLookup } from "@/features/settings/api/features"
 import { inSection, visibleGroups } from "@/features/settings/sections"
 import { cn } from "@qticaret/admin-ui/lib/utils"
+import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
+import { useMobileBar } from "@qticaret/admin-ui/hooks/use-mobile-bar"
+import { PhoneBackContext } from "@qticaret/admin-ui/hooks/use-phone-back"
 
 /** The groups as a list on wide screens: all open at first, each can be closed. */
 function GroupedMenu({ pathname }: { pathname: string }) {
@@ -131,6 +134,12 @@ export function SettingsLayout() {
   const { t } = useTranslation()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const menu = useRef<HTMLElement>(null)
+  // A phone with the app shell: Ayarlar is the list of sections and each section a screen
+  // pushed from it, its back link in the top bar; no picker over its title (2026-12-12)
+  const mobile = useIsMobile()
+  const bar = useMobileBar()
+  const phone = mobile && bar.host
+  const root = pathname.replace(/\/$/, "") === "/settings"
   // A page opened from elsewhere (the command menu) has its link in view in the menu
   useEffect(() => {
     const current = menu.current?.querySelector<HTMLElement>("[aria-current=page]")
@@ -154,16 +163,22 @@ export function SettingsLayout() {
           "lg:max-h-[calc(100svh-var(--layout-topbar-height)-2*var(--page-padding-wide)+0.5rem)] lg:overflow-x-hidden lg:overflow-y-auto lg:overscroll-contain lg:scrollbar-none"
         )}
       >
-        <div className="lg:hidden">
-          <GroupedPicker pathname={pathname} />
-        </div>
+        {phone ? null : (
+          <div className="lg:hidden">
+            <GroupedPicker pathname={pathname} />
+          </div>
+        )}
         <div className="hidden lg:block">
           <GroupedMenu pathname={pathname} />
         </div>
       </nav>
       {/* The section grows to the window's foot (admin-ui theme/page-fill.css) */}
       <div className="flex min-w-0 flex-1 flex-col *:grow">
-        <Outlet />
+        <PhoneBackContext.Provider
+          value={phone && !root ? { to: "/settings", label: t("settings.title") } : undefined}
+        >
+          <Outlet />
+        </PhoneBackContext.Provider>
       </div>
     </div>
   )

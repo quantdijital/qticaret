@@ -64,4 +64,17 @@
     ) {
     flex-grow: 1;
   }
+
+  /*
+   * A phone's page scrolls as one column between its bars: a card is as tall as what it
+   * holds. Stretched to the tab bar, an empty list or a one-line notice stood in a screen-tall
+   * white box (Menüler, Görünümler, İadeler; 2026-12-12).
+   */
+  @media (max-width: 767.98px) {
+    [data-page-fill]
+      :where(.flex-col:has(> [data-slot="page-header"]))
+      > :is(section, [data-slot="page-grid"], [data-slot="card"]):last-child {
+      flex-grow: 0;
+    }
+  }
 }

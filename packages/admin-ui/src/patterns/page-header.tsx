@@ -5,6 +5,7 @@ import { useDocumentTitle } from "../hooks/use-document-title"
 import { useIsMobile } from "../hooks/use-mobile"
 import { cn } from "../lib/utils"
 import { useMobileBar } from "../hooks/use-mobile-bar"
+import { usePhoneBack } from "../hooks/use-phone-back"
 import { MetaLine } from "./page-header-parts"
 import { MobilePageHeader } from "./page-header-mobile"
 import type { PageHeaderProps } from "./page-header-parts"
@@ -47,6 +48,8 @@ export function PageHeader({
   const mobile = useIsMobile()
   const bar = useMobileBar()
   const phone = mobile && bar.host
+  // A section's screen on a phone goes back to its list (Ayarlar) when it names no back
+  const sectionBack = usePhoneBack()
   const ref = useHeaderHeight(sticky && !phone)
   if (phone) {
     return (
@@ -56,7 +59,7 @@ export function PageHeader({
         meta={meta}
         action={action}
         badge={badge}
-        back={back}
+        back={back ?? sectionBack}
       />
     )
   }

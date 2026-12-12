@@ -2,6 +2,7 @@ import { act, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { PhoneBackContext } from "../hooks/use-phone-back"
 import { MobileTopBar } from "./mobile-top-bar"
 import { PageHeader } from "./page-header"
 
@@ -116,6 +117,19 @@ describe("PageHeader on a phone", () => {
     expect(within(top).getByRole("heading", { level: 1, name: "#1047" })).toBeVisible()
     expect(within(top).getByRole("link", { name: "Siparişler" })).toHaveAttribute("href", "/orders")
     expect(screen.getByRole("main")).toHaveTextContent("Bugün 11:02 · Mehmet Kaya")
+  })
+
+  it("goes back to its section list when a layout gives one and the page names none (Ayarlar)", () => {
+    render(
+      <Phone>
+        <PhoneBackContext.Provider value={{ to: "/settings", label: "Ayarlar" }}>
+          <PageHeader title="Kargo ve teslimat" />
+        </PhoneBackContext.Provider>
+      </Phone>
+    )
+    const top = bar()
+    expect(within(top).getByRole("link", { name: "Ayarlar" })).toHaveAttribute("href", "/settings")
+    expect(within(top).getByRole("heading", { level: 1, name: "Kargo ve teslimat" })).toBeVisible()
   })
 
   it("says Geri for a long screen name, to leave the title room", () => {
