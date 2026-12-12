@@ -42,40 +42,42 @@ export function MobileTopBar({ className }: { className?: string }) {
       data-slot="mobile-top-bar"
       data-collapsed={shown ? "true" : undefined}
       className={cn(
-        "sticky top-0 z-30 border-b border-transparent bg-background pt-[var(--sat,0px)] transition-colors duration-150 ease-out data-[collapsed=true]:border-border md:hidden",
+        "sticky top-0 z-(--z-chrome) border-b border-transparent bg-background pt-[var(--sat,0px)] transition-colors duration-150 ease-out data-[collapsed=true]:border-border md:hidden",
         className
       )}
     >
-      <div className="relative flex h-(--mobile-bar-height) items-center gap-1 pr-[max(0.5rem,var(--sar,0px))] pl-[max(0.5rem,var(--sal,0px))]">
-        <div ref={leading} className="flex min-w-0 shrink-0 items-center empty:hidden" />
-        {select.available && !pushed ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            className={cn("h-11 px-2 text-[17px]", select.active && "font-semibold")}
-            aria-pressed={select.active}
-            onClick={() => {
-              setSelectMode(!select.active)
-            }}
-          >
-            {select.active ? t("list.pickDone") : t("list.pick")}
-          </Button>
-        ) : null}
-        {/* A root's: centred over the whole row, clear of the buttons on both sides. A pushed
-            screen's: between its back link and its actions, so a long name never runs under
-            the back link's words; it truncates instead */}
+      {/* Three columns: the sides as wide as what they hold, the title the room between them.
+          Centred on the screen while the sides match; never under a button when they do not
+          (a list's three actions, a pushed screen's back link): it truncates instead */}
+      <div
+        data-slot="mobile-top-bar-row"
+        className="grid h-(--mobile-bar-height) grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-1 pr-[max(0.5rem,var(--sar,0px))] pl-[max(0.5rem,var(--sal,0px))]"
+      >
+        <div className="flex min-w-0 items-center">
+          <div ref={leading} className="flex min-w-0 shrink-0 items-center empty:hidden" />
+          {select.available && !pushed ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              className={cn("h-11 px-2 text-[17px]", select.active && "font-semibold")}
+              aria-pressed={select.active}
+              onClick={() => {
+                setSelectMode(!select.active)
+              }}
+            >
+              {select.active ? t("list.pickDone") : t("list.pick")}
+            </Button>
+          ) : null}
+        </div>
         <div
           ref={title}
           className={cn(
-            "pointer-events-none flex items-center justify-center text-center text-[17px] leading-[22px] font-semibold transition-opacity duration-150 ease-out motion-reduce:transition-none",
-            pushed
-              ? "h-full min-w-0 flex-1 px-1"
-              : "absolute inset-y-0 left-1/2 w-[calc(100%-11rem)] -translate-x-1/2",
+            "pointer-events-none flex h-full min-w-0 items-center justify-center overflow-hidden px-1 text-center text-[17px] leading-[22px] font-semibold transition-opacity duration-150 ease-out motion-reduce:transition-none",
             "[&>*]:truncate",
             shown ? "opacity-100" : "opacity-0"
           )}
         />
-        <div ref={trailing} className="ml-auto flex shrink-0 items-center gap-1" />
+        <div ref={trailing} className="flex items-center justify-end gap-1" />
       </div>
     </div>
   )
