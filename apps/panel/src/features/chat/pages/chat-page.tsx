@@ -5,10 +5,9 @@ import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useDocumentTitle } from "@qticaret/admin-ui/hooks/use-document-title"
 import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
-import { EmptyState, ErrorState } from "@qticaret/admin-ui/patterns/states"
+import { EmptyState } from "@qticaret/admin-ui/patterns/states"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { cn } from "@qticaret/admin-ui/lib/utils"
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@qticaret/admin-ui/ui/sheet"
 import { AiCreditsLeft } from "@/features/ai/components/ai-credits-left"
 import { AI_ASSISTANT_FLAG } from "@/features/assistant/assistant-state"
 import { useFeatureState } from "@/features/settings/api/features"
@@ -17,11 +16,12 @@ import { ChatActionsContext } from "../actions/chat-actions-context"
 import { conversationQuery, conversationsQuery, loadedConversations } from "../api/queries"
 import { ChatComposer } from "../components/chat-composer"
 import { ChatHeader } from "../components/chat-header"
+import { ChatHistorySheet } from "../components/chat-history-sheet"
+import { ChatLoadFailed } from "../components/chat-load-failed"
 import { ChatPhoneBar } from "../components/chat-phone-bar"
 import { ChatEmpty } from "../components/chat-empty"
 import { ChatThread } from "../components/chat-thread"
 import { ConversationList } from "../components/conversation-list"
-import { PlannedButton } from "../components/planned-dialog"
 import { ThreadSkeleton } from "../components/thread-skeleton"
 import { useAskFromAddress } from "../use-ask-from-address"
 import { useChatTurn } from "../use-chat-turn"
@@ -35,8 +35,6 @@ interface Ask {
   ask?: string | undefined
   onAsked?: (() => void) | undefined
 }
-
-const isNotFound = (error: unknown) => (error as { status?: unknown } | null)?.status === 404
 
 /**
  * The chat page, as ChatGPT and Claude lay it out: the page's sheet edge
@@ -108,14 +106,15 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
   const handed = useHandedQuestion()
   const detail = useQuery({ ...conversationQuery(openId ?? ""), enabled: openId !== null })
 
+  const startNew = () => {
+    turn.forget()
+    open(null)
+  }
   const list = (
     <ConversationList
       openId={openId}
       onOpen={open}
-      onNew={() => {
-        turn.forget()
-        open(null)
-      }}
+      onNew={startNew}
       onDeleting={(id) => {
         if (id === openId) {
           open(null)
@@ -123,10 +122,6 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
       }}
     />
   )
-  const startNew = () => {
-    turn.forget()
-    open(null)
-  }
   const fresh = openId === null && !turn.pending && !turn.failed
   // While the conversation loads, its title as the list has it
   const listed = useInfiniteQuery(conversationsQuery())
@@ -188,32 +183,9 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
         />
       ) : null}
       {!history.docked ? (
-        <Sheet open={drawer} onOpenChange={setDrawer}>
-          {/* A phone's history rises from the bottom (spec §17), its planned actions above it */}
-          <SheetContent
-            side={mobile ? "bottom" : "left"}
-            className={
-              mobile
-                ? "h-[85dvh] gap-0 rounded-t-xl p-0 pt-2 pb-(--sab)"
-                : "w-[85%] gap-0 p-0 pt-12 sm:max-w-80"
-            }
-          >
-            {/* On a phone the sheet's head is one row: its name, the planned actions, the close
-                button's room (it stood alone over the list, under the close button; 2026-12-12) */}
-            {mobile ? (
-              <div className="flex h-12 shrink-0 items-center gap-2 pr-12 pl-4">
-                <SheetTitle className="min-w-0 flex-1 truncate text-base font-semibold">
-                  {t("ai.chat.list")}
-                </SheetTitle>
-                <PlannedButton compact={false} />
-              </div>
-            ) : (
-              <SheetTitle className="sr-only">{t("ai.chat.list")}</SheetTitle>
-            )}
-            <SheetDescription className="sr-only">{t("ai.chat.greetingText")}</SheetDescription>
-            {list}
-          </SheetContent>
-        </Sheet>
+        <ChatHistorySheet open={drawer} onOpenChange={setDrawer} mobile={mobile}>
+          {list}
+        </ChatHistorySheet>
       ) : drawn ? (
         <aside className="w-64 shrink-0 bg-muted/40 xl:w-72">{list}</aside>
       ) : null}
@@ -255,31 +227,15 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
             ) : openId !== null && detail.isPending ? (
               <ThreadSkeleton />
             ) : openId !== null && detail.isError ? (
-              <div className="mx-auto w-full max-w-3xl px-4 py-6">
-                {isNotFound(detail.error) ? (
-                  <EmptyState
-                    text={t("ai.chat.notFound")}
-                    action={
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => {
-                          open(null)
-                        }}
-                      >
-                        {t("ai.chat.newChat")}
-                      </Button>
-                    }
-                  />
-                ) : (
-                  <ErrorState
-                    text={t("ai.chat.loadError")}
-                    onRetry={() => {
-                      void detail.refetch()
-                    }}
-                  />
-                )}
-              </div>
+              <ChatLoadFailed
+                error={detail.error}
+                onNew={() => {
+                  open(null)
+                }}
+                onRetry={() => {
+                  void detail.refetch()
+                }}
+              />
             ) : (
               <ChatActionsContext.Provider value={actions}>
                 <ChatThread

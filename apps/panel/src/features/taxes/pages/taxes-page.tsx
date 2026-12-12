@@ -12,7 +12,7 @@ const E = "settings.einvoice"
  * since 2026-12-12; a line leads there, and old `?part=` links go there
  * (the route).
  */
-export function EinvoicePage() {
+export function TaxesPage() {
   const { t } = useTranslation()
   return (
     <div className="flex flex-col gap-[var(--grid-gap)]">

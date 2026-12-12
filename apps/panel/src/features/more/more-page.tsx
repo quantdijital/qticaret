@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { ChevronRight, ExternalLink, LogOut, Search } from "lucide-react"
+import { ExternalLink, LogOut, Search } from "lucide-react"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
+import { INSET_PRESS_CLASS, InsetRow, InsetSection } from "@qticaret/admin-ui/patterns/inset-group"
 import { PageHeader } from "@qticaret/admin-ui/patterns/page-header"
 import { Avatar, AvatarFallback } from "@qticaret/admin-ui/ui/avatar"
 import { useCurrentUser, useLogout } from "@/features/auth/api/me"
@@ -18,23 +19,13 @@ import { moreGroups } from "@/components/layout/mobile-tabs"
 import { navItem } from "@/components/layout/navigation"
 import { useNavAccess } from "@/components/layout/use-nav-access"
 
-// An inset group (spec §6): white rows on the grey ground, hairlines inset to the text
-const GROUP = "overflow-hidden rounded-xl bg-card"
-const ROW =
-  "group/row flex min-h-12 items-center gap-3.5 pl-4 text-base outline-none active:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-const ROW_TEXT =
-  "flex min-h-12 min-w-0 flex-1 items-center gap-2 border-b py-3 pr-4 group-last/item:border-b-0"
-
+/** A menu row: its name in the body's weight, what waits on it at the end. */
 function Row({ icon, label, end }: { icon?: ReactNode; label: string; end?: ReactNode }) {
   return (
-    <>
-      {icon}
-      <span className={ROW_TEXT}>
-        <span className="min-w-0 flex-1 truncate">{label}</span>
-        {end}
-        <ChevronRight className="size-4 shrink-0 text-muted-foreground/70" aria-hidden="true" />
-      </span>
-    </>
+    <InsetRow leading={icon} chevron className="gap-3.5">
+      <span className="min-w-0 flex-1 truncate text-base">{label}</span>
+      {end}
+    </InsetRow>
   )
 }
 
@@ -91,70 +82,80 @@ export function MorePage() {
         <Search className="size-[18px] shrink-0" aria-hidden="true" />
         {t("mobile.more.search")}
       </button>
-      <Link to="/settings/security" className={`${GROUP} ${ROW} gap-3 py-3 pr-4`}>
-        <Avatar className="size-12">
-          <AvatarFallback className="bg-muted text-base font-semibold">
-            {initials(name)}
-          </AvatarFallback>
-        </Avatar>
-        <span className="grid min-w-0 flex-1 leading-tight">
-          <span className="truncate text-[17px] font-medium">{name}</span>
-          <span className="truncate text-sm text-muted-foreground">
-            {[role, store].filter(Boolean).join(" · ")}
-          </span>
-        </span>
-        <ChevronRight className="size-4 shrink-0 text-muted-foreground/70" aria-hidden="true" />
-      </Link>
-      {groups.map((group, index) => (
-        <section key={group.title ?? `group-${String(index)}`} className="flex flex-col gap-1.5">
-          {group.title ? (
-            <h2 className="px-4 text-[13px] font-medium text-muted-foreground">{t(group.title)}</h2>
-          ) : null}
-          <ul className={GROUP}>
-            {group.rows.map((item) => {
-              const count = counts[item.key]
-              return (
-                <li key={item.key} className="group/item">
-                  <Link to={item.to} className={ROW}>
-                    <Row
-                      icon={icon(item.icon)}
-                      label={t(item.label)}
-                      end={
-                        count ? (
-                          <span className="text-[15px] text-muted-foreground tabular-nums">
-                            {count}
-                          </span>
-                        ) : null
-                      }
-                    />
-                  </Link>
-                </li>
-              )
-            })}
-            {index === 0 && storefront ? (
-              <li className="group/item">
-                <a href={storefront} target="_blank" rel="noopener noreferrer" className={ROW}>
-                  <Row icon={icon(ExternalLink)} label={t("topbar.viewStore")} />
-                </a>
-              </li>
-            ) : null}
-          </ul>
-        </section>
-      ))}
-      <ul className={GROUP}>
-        <li className="group/item">
-          <button
-            type="button"
-            className={`${ROW} w-full text-destructive-text`}
-            onClick={() => {
-              logout.mutate()
-            }}
+      <InsetSection>
+        <Link to="/settings/security" className={INSET_PRESS_CLASS}>
+          <InsetRow
+            chevron
+            leading={
+              <Avatar className="size-12">
+                <AvatarFallback className="bg-muted text-base font-semibold">
+                  {initials(name)}
+                </AvatarFallback>
+              </Avatar>
+            }
           >
-            <LogOut className="size-[22px] shrink-0" strokeWidth={1.6} aria-hidden="true" />
-            <span className={ROW_TEXT}>{t("nav.logout")}</span>
-          </button>
-        </li>
-      </ul>
+            <span className="grid min-w-0 flex-1 leading-tight">
+              <span className="truncate text-[17px] font-medium">{name}</span>
+              <span className="truncate text-sm text-muted-foreground">
+                {[role, store].filter(Boolean).join(" · ")}
+              </span>
+            </span>
+          </InsetRow>
+        </Link>
+      </InsetSection>
+      {groups.map((group, index) => (
+        <InsetSection
+          key={group.title ?? `group-${String(index)}`}
+          title={group.title ? t(group.title) : undefined}
+        >
+          {group.rows.map((item) => {
+            const count = counts[item.key]
+            return (
+              <Link key={item.key} to={item.to} className={INSET_PRESS_CLASS}>
+                <Row
+                  icon={icon(item.icon)}
+                  label={t(item.label)}
+                  end={
+                    count ? (
+                      <span className="text-[15px] text-muted-foreground tabular-nums">
+                        {count}
+                      </span>
+                    ) : null
+                  }
+                />
+              </Link>
+            )
+          })}
+          {index === 0 && storefront ? (
+            <a
+              href={storefront}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={INSET_PRESS_CLASS}
+            >
+              <Row icon={icon(ExternalLink)} label={t("topbar.viewStore")} />
+            </a>
+          ) : null}
+        </InsetSection>
+      ))}
+      <InsetSection>
+        <button
+          type="button"
+          className={`${INSET_PRESS_CLASS} text-destructive-text`}
+          onClick={() => {
+            logout.mutate()
+          }}
+        >
+          <InsetRow
+            className="gap-3.5"
+            leading={
+              <LogOut className="size-[22px] shrink-0" strokeWidth={1.6} aria-hidden="true" />
+            }
+          >
+            <span className="min-w-0 flex-1 truncate text-base">{t("nav.logout")}</span>
+          </InsetRow>
+        </button>
+      </InsetSection>
     </div>
   )
 }
