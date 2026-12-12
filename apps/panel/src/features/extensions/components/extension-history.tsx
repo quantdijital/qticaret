@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import type { TFunction } from "i18next"
+import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { formatDateTime } from "@qticaret/admin-ui/lib/format"
-import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
 import { useCan } from "@/features/auth/api/staff"
 import { resourceAuditQuery, staffNamesQuery } from "@/features/settings/api/audit"
 import type { AuditEntry } from "@/features/settings/api/audit"
@@ -12,8 +12,29 @@ import { historyAction } from "../text"
 
 const P = "extensions.page.activity"
 
-/** The changes the page lists; the aside reads the newest from the same answer. */
-export const HISTORY = 10
+/** The changes and failed calls the page lists; "Tümü" opens the rest. */
+export const HISTORY = 5
+
+/** A part of Etkinlik: its small title, a link beside it, the rows in a quiet frame. */
+function Block({
+  title,
+  action,
+  children,
+}: {
+  title: string
+  action?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-sm font-medium">{title}</h3>
+        {action}
+      </div>
+      <div className="overflow-hidden rounded-lg border bg-card">{children}</div>
+    </div>
+  )
+}
 
 /** Who did it: a person by name, else the key or the platform, as the audit log names them. */
 function actorOf(entry: AuditEntry, staff: Map<string, string> | undefined, t: TFunction): string {
@@ -41,9 +62,8 @@ function History({ resource }: { resource: { type: string; id: string } }) {
   ]
   const staff = useQuery(staffNamesQuery(ids)).data
   return (
-    <SectionCard
+    <Block
       title={t(`${P}.history`)}
-      flush
       action={
         <Link
           to="/settings/audit"
@@ -55,15 +75,15 @@ function History({ resource }: { resource: { type: string; id: string } }) {
       }
     >
       {entries.length === 0 ? (
-        <p className="border-t px-5 py-4 text-sm text-muted-foreground">
+        <p className="px-4 py-3 text-sm text-muted-foreground">
           {log.isPending ? t("extensions.live.loading") : t(`${P}.noHistory`)}
         </p>
       ) : (
-        <ul className="divide-y border-t">
+        <ul className="divide-y">
           {entries.map((entry) => (
             <li
               key={entry.id}
-              className="flex flex-col gap-0.5 px-5 py-3 text-[13px] sm:flex-row sm:items-baseline sm:justify-between sm:gap-3"
+              className="flex flex-col gap-0.5 px-4 py-2.5 text-[13px] sm:flex-row sm:items-baseline sm:justify-between sm:gap-3"
             >
               <span className="min-w-0 truncate">{historyAction(entry, t)}</span>
               <span className="shrink-0 text-muted-foreground tabular-nums">
@@ -73,7 +93,7 @@ function History({ resource }: { resource: { type: string; id: string } }) {
           ))}
         </ul>
       )}
-    </SectionCard>
+    </Block>
   )
 }
 
@@ -81,13 +101,13 @@ function History({ resource }: { resource: { type: string; id: string } }) {
 function Errors({ row }: { row: IntegrationView }) {
   const { t } = useTranslation()
   return (
-    <SectionCard title={t(`${P}.errors`)} flush>
+    <Block title={t(`${P}.errors`)}>
       {row.failures.length === 0 ? (
-        <p className="border-t px-5 py-4 text-sm text-muted-foreground">{t(`${P}.noErrors`)}</p>
+        <p className="px-4 py-3 text-sm text-muted-foreground">{t(`${P}.noErrors`)}</p>
       ) : (
-        <ul className="divide-y border-t">
-          {row.failures.map((failure) => (
-            <li key={`${failure.at}-${failure.path}`} className="flex flex-col gap-0.5 px-5 py-3">
+        <ul className="divide-y">
+          {row.failures.slice(0, HISTORY).map((failure) => (
+            <li key={`${failure.at}-${failure.path}`} className="flex flex-col gap-0.5 px-4 py-2.5">
               <span className="font-mono text-[12px]">
                 {failure.method} {failure.path}
               </span>
@@ -99,7 +119,7 @@ function Errors({ row }: { row: IntegrationView }) {
           ))}
         </ul>
       )}
-    </SectionCard>
+    </Block>
   )
 }
 
@@ -122,9 +142,9 @@ export function ExtensionActivity({
 }) {
   const allowed = useCan("audit")
   return (
-    <>
+    <div className="flex flex-col gap-6">
       {allowed && audit ? <History resource={audit} /> : null}
       {row ? <Errors row={row} /> : null}
-    </>
+    </div>
   )
 }

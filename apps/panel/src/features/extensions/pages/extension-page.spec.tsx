@@ -75,21 +75,29 @@ function renderPage(id: string, search: Record<string, string> = {}) {
   )
 }
 
+const scrolled = vi.fn()
+
 describe("ExtensionPage", () => {
   beforeEach(() => {
+    scrolled.mockReset()
+    Element.prototype.scrollIntoView = scrolled
     fetchMock.mockReset()
     navigate.mockReset()
   })
 
-  it("shows a connected service as an app's page: maker, state, what it does, its tabs", async () => {
+  it("shows a connected service as one column: its form, what it does, its activity", async () => {
     serve()
     renderPage("paytr")
     expect(await screen.findByRole("heading", { level: 1, name: "PayTR" })).toBeInTheDocument()
-    // Under the title, and on a phone beside the mark
-    expect(screen.getAllByText("Ödeme · PayTR").length).toBeGreaterThan(0)
-    expect(await screen.findByRole("tab", { name: "Ayarlar" })).toBeInTheDocument()
-    expect(screen.getByRole("tab", { name: "Genel" })).toHaveAttribute("aria-selected", "true")
-    expect(screen.getByRole("tab", { name: "Etkinlik" })).toBeInTheDocument()
+    // One muted line under the name: category, maker, the account's facts
+    expect(screen.getByText(/^Ödeme · PayTR/)).toBeInTheDocument()
+    // No tabs: the parts follow one another
+    expect(screen.queryByRole("tablist")).toBeNull()
+    const settings = await screen.findByRole("region", { name: "Ayarlar" })
+    // Connected: one row, no steps
+    expect(await within(settings).findByText("Bağlandı")).toBeInTheDocument()
+    expect(screen.queryByRole("list", { name: "Bağlantı adımları" })).toBeNull()
+    expect(screen.getByRole("region", { name: "Etkinlik" })).toBeInTheDocument()
     const does = screen.getByRole("region", { name: "Neler yapar" })
     expect(within(does).getByText("Canlıya geçmeden test modu")).toBeInTheDocument()
     // Taksit goes with it, a link to its own page
@@ -97,15 +105,19 @@ describe("ExtensionPage", () => {
       "href",
       "/extensions/installments"
     )
-    fireEvent.click(screen.getByRole("button", { name: "Yönet" }))
-    expect(navigate).toHaveBeenCalledTimes(1)
+    // The form is on the page: no "Yönet" repeating it
+    expect(screen.queryByRole("button", { name: "Yönet" })).toBeNull()
   })
 
   it("holds the service's own form on Kurulum, under the steps to connect", async () => {
     serve()
     renderPage("surat", { part: "setup" })
-    const tab = await screen.findByRole("tab", { name: "Kurulum" })
-    expect(tab).toHaveAttribute("aria-selected", "true")
+    const setup = await screen.findByRole("region", { name: "Kurulum" })
+    // `?part=setup` scrolls to it
+    await waitFor(() => {
+      expect(scrolled).toHaveBeenCalled()
+    })
+    expect(setup).toHaveAttribute("id", "extension-setup")
     const steps = await screen.findByRole("list", { name: "Bağlantı adımları" })
     expect(within(steps).getByText("Bilgileri girin").closest("li")).toHaveAttribute(
       "aria-current",
@@ -113,8 +125,9 @@ describe("ExtensionPage", () => {
     )
     // The carrier's own cards, as its settings page had them
     expect(await screen.findByText("Faturadaki firma bilgisi")).toBeInTheDocument()
-    // On Kurulum the form is the action: no "Bağla" in the header
-    expect(screen.queryByRole("button", { name: "Bağla" })).toBeNull()
+    // "Bağla" leads to the form
+    fireEvent.click(screen.getByRole("button", { name: "Bağla" }))
+    expect(scrolled).toHaveBeenCalledTimes(2)
   })
 
   it("turns a switch from the page's action, with the list's call", async () => {
@@ -137,7 +150,7 @@ describe("ExtensionPage", () => {
     serve(ADMIN)
     renderPage("ai_reviews")
     expect(await screen.findByRole("button", { name: "Kapat" })).toBeDisabled()
-    expect(screen.getByRole("heading", { name: "Önce gerekenler" })).toBeInTheDocument()
+    expect(screen.getByRole("list", { name: "Önce gerekenler" })).toBeInTheDocument()
     expect(screen.getByText("Yalnız mağaza sahibi değiştirir")).toBeInTheDocument()
   })
 

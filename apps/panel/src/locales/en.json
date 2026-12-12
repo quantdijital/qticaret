@@ -19339,7 +19339,6 @@
     },
     "page": {
       "tabs": {
-        "general": "Overview",
         "setup": "Set up",
         "settings": "Settings",
         "activity": "Activity"
@@ -19353,7 +19352,6 @@
       "turnOn": "Turn on",
       "turnOff": "Turn off",
       "builtIn": "Quant Ticaret",
-      "facts": "Details",
       "related": "Related extensions",
       "steps": {
         "label": "Connection steps",
@@ -19364,7 +19362,7 @@
       },
       "activity": {
         "history": "Recent changes",
-        "auditLink": "Open in audit log",
+        "auditLink": "All",
         "noHistory": "No changes recorded yet.",
         "errors": "Recent failed calls",
         "noErrors": "No errors recorded."
