@@ -111,6 +111,10 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
     <ConversationList
       openId={openId}
       onOpen={open}
+      onNew={() => {
+        turn.forget()
+        open(null)
+      }}
       onDeleting={(id) => {
         if (id === openId) {
           open(null)
@@ -215,7 +219,8 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
         {mobile ? null : (
           <ChatHeader
             history={history}
-            showNew={!fresh}
+            // The docked column has its own "Yeni sohbet" row; folded or a drawer, this icon
+            showNew={!drawn}
             onDrawer={() => {
               setDrawer(true)
             }}
@@ -227,6 +232,8 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
             {fresh ? (
               <ChatEmpty
                 onAsk={turn.send}
+                onDraft={actions.prefill}
+                onOpen={open}
                 shopName={shopName}
                 composer={centred ? composer : null}
               />

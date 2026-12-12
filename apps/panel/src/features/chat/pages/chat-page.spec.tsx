@@ -76,7 +76,9 @@ describe("the chat page", () => {
     })
     fetchMock.mockReturnValueOnce(Promise.resolve(new Response(body, { headers: STREAM })))
     renderPage()
-    await screen.findByText("Kasım satışları")
+    await within(screen.getByRole("navigation", { name: "Sohbetler" })).findByText(
+      "Kasım satışları"
+    )
     const box = screen.getByRole("textbox")
     await userEvent.type(box, "Satışlar nasıl?{Shift>}{Enter}{/Shift}Ayrıntılı{Enter}")
 
@@ -194,7 +196,9 @@ describe("the chat page", () => {
     )
     renderPage()
     await userEvent.click(
-      await screen.findByRole("button", { name: /^Kasım satışları(?!: işlemler)/ })
+      await within(screen.getByRole("navigation", { name: "Sohbetler" })).findByRole("button", {
+        name: /^Kasım satışları(?!: işlemler)/,
+      })
     )
     expect(route.id).toBe("c1")
     expect(await screen.findByText("İyi geçti.")).toBeInTheDocument()
