@@ -107,7 +107,7 @@ export function EditorShell({
           "relative flex min-h-0 shrink-0 flex-col bg-card",
           narrow
             ? "w-full"
-            : "w-[clamp(22rem,28vw,26rem)] border-r motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-left-4 motion-safe:duration-150"
+            : "w-[clamp(22rem,28vw,26rem)] border-r motion-safe:animate-in motion-safe:slide-in-from-left-4 motion-safe:duration-150"
         )}
       >
         <div
@@ -131,7 +131,7 @@ export function EditorShell({
             data-scroll-area="y"
             className={cn(
               LEVEL,
-              "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-right-2 motion-safe:duration-150"
+              "motion-safe:animate-in motion-safe:slide-in-from-right-2 motion-safe:duration-150"
             )}
           >
             {picker ?? form}

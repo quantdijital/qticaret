@@ -57,10 +57,7 @@ export function AudienceCount({
   }
   const excluded = preview.audience - preview.eligible
   return (
-    <div
-      aria-live="polite"
-      className={cn("flex flex-col gap-4 transition-opacity", stale && "opacity-60")}
-    >
+    <div aria-live="polite" aria-busy={stale || undefined} className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
         <span className="flex size-9 items-center justify-center rounded-md bg-accent text-accent-foreground">
           <Users className="size-4" aria-hidden="true" />

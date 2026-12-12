@@ -33,7 +33,7 @@ export function DesignFrame({ design }: { design: DesignCard }) {
       <DesignThumb
         summary={design.summary}
         className={cn(
-          "absolute inset-0 rounded-none border-0 transition-opacity",
+          "absolute inset-0 rounded-none border-0",
           loaded === address && address ? "opacity-0" : "opacity-100"
         )}
       />

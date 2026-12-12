@@ -229,11 +229,10 @@ export function MobileList<T>({
   return (
     <div
       data-slot="mobile-list"
-      className={cn(
-        "flex flex-col transition-opacity",
-        inset ? "gap-4" : "border-t",
-        stale && !more?.loading && "opacity-60"
-      )}
+      // Rows kept while the next ones load stand as they are, busy for a screen reader: dimmed and
+      // faded back they flickered on every view or page change (the owner, 2026-12-12)
+      aria-busy={stale && !more?.loading ? true : undefined}
+      className={cn("flex flex-col", inset ? "gap-4" : "border-t")}
     >
       {groups.map((group, index) => (
         <section key={`${group.label ?? ""}-${String(index)}`} className="flex flex-col gap-1.5">

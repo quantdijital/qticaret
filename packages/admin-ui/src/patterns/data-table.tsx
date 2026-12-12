@@ -187,7 +187,10 @@ export function DataTable<T>({
   return (
     <div
       data-slot="data-table"
-      className={cn("flex grow flex-col transition-opacity", stale && "opacity-60")}
+      // Rows kept while the next ones load stand as they are, busy for a screen reader: dimmed and
+      // faded back they flickered on every view or page change (the owner, 2026-12-12)
+      aria-busy={stale ? true : undefined}
+      className="flex grow flex-col"
     >
       <Table>
         <TableHeader className="sticky top-0 z-(--z-sticky) bg-muted">

@@ -18,7 +18,6 @@ import {
   SelectValue,
 } from "@qticaret/admin-ui/ui/select"
 import { formatCount } from "@qticaret/admin-ui/lib/format"
-import { cn } from "@qticaret/admin-ui/lib/utils"
 import { AlertItem } from "@/features/notifications/alert-item"
 import {
   ALERTS_PAGE_SIZE,
@@ -211,7 +210,8 @@ export function NotificationsPage() {
           </div>
         ) : (
           <ul
-            className={cn("divide-y border-t", list.isPlaceholderData && "opacity-60")}
+            className="divide-y border-t"
+            aria-busy={list.isPlaceholderData || undefined}
             aria-label={t("notifications.title")}
           >
             {rows.map((notification) => (
