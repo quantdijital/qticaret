@@ -36,7 +36,7 @@ export function PromptInput({
       <div
         data-slot="prompt-input-frame"
         className={cn(
-          "flex flex-col rounded-2xl border bg-background shadow-xs dark:bg-input/30",
+          "flex flex-col rounded-2xl border bg-muted/40 shadow-xs dark:bg-input/30",
           frameClassName
         )}
       >
@@ -122,7 +122,7 @@ export function PromptInputSubmit({
       size="icon-sm"
       aria-label={label}
       data-slot="prompt-input-submit"
-      className={cn("shrink-0 rounded-full", className)}
+      className={cn("shrink-0 rounded-full max-md:size-11", className)}
       {...props}
     >
       {waiting ? (

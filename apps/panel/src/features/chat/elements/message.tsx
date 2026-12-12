@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react"
 import { cn } from "@qticaret/admin-ui/lib/utils"
+import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import {
   Tooltip,
@@ -14,8 +15,8 @@ import {
  * the same anatomy (a row by its sender, its content, a toolbar under
  * it), mapped onto our own messages rather than the AI SDK's, and drawn
  * with the panel's tokens. The person's words sit in a bubble on the
- * right; a reply runs the column's whole width, with no mark or avatar
- * beside it (one AI mark at the entry point is enough).
+ * right; a reply runs the column's whole width beside the assistant's
+ * small mark (from a tablet up; a phone gives the reply the whole width).
  */
 
 type From = "user" | "assistant"
@@ -26,12 +27,28 @@ export function Message({ from, className, ...props }: ComponentProps<"div"> & {
       data-slot="message"
       data-from={from}
       className={cn(
-        "group/message flex w-full min-w-0",
+        "group/message flex w-full min-w-0 gap-3",
         from === "user" ? "justify-end" : "items-start",
         className
       )}
       {...props}
     />
+  )
+}
+
+/** Who speaks a reply: the AI mark in a small round frame, as an avatar stands. */
+export function AssistantMark({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      data-slot="assistant-mark"
+      className={cn(
+        "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border bg-card max-md:hidden",
+        className
+      )}
+    >
+      <AiSparkle className="size-3.5" />
+    </span>
   )
 }
 
@@ -60,12 +77,26 @@ export function MessageBubble({ className, ...props }: ComponentProps<"p">) {
   )
 }
 
-/** The row of small buttons under a reply (AI Elements' MessageActions). */
-export function MessageToolbar({ className, ...props }: ComponentProps<"div">) {
+/**
+ * The row of small buttons under a reply (AI Elements' MessageActions).
+ * `autohide`: with a mouse it shows while the message is pointed at or
+ * holds the keyboard (assistant-ui's autohide, every reply but the last);
+ * a touch screen, which cannot point, always shows it.
+ */
+export function MessageToolbar({
+  className,
+  autohide = false,
+  ...props
+}: ComponentProps<"div"> & { autohide?: boolean }) {
   return (
     <div
       data-slot="message-toolbar"
-      className={cn("-ml-1.5 flex items-center gap-0.5 text-muted-foreground", className)}
+      className={cn(
+        "-ml-1.5 flex items-center gap-0.5 text-muted-foreground",
+        autohide &&
+          "transition-opacity duration-150 pointer-fine:opacity-0 pointer-fine:group-focus-within/message:opacity-100 pointer-fine:group-hover/message:opacity-100",
+        className
+      )}
       {...props}
     />
   )

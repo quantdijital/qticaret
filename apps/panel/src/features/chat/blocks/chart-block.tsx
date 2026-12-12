@@ -9,6 +9,8 @@ import { Button } from "@qticaret/admin-ui/ui/button"
 import type { ChartBlock } from "../api/types"
 import { BlockCard } from "./block-card"
 import { cellNumber, formatAxis, formatCategory, formatNumber } from "./format"
+import { KpiStrip } from "./rich/kpi-tiles"
+import { kpisOf } from "./rich/shape"
 import { BlockRows, CsvButton } from "./table-block"
 
 /**
@@ -55,6 +57,8 @@ export function ChartBlockView({ block }: { block: ChartBlock }) {
         </Button>
       }
     >
+      {/* A line over time leads with its totals and their change */}
+      <KpiStrip kpis={kpisOf(block)} currency={currency} />
       {block.chart === "pie" ? (
         <ShareChart
           label={label}

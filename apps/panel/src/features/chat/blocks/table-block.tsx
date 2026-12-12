@@ -1,4 +1,5 @@
-import { Download } from "lucide-react"
+import { Download, List, Table2 } from "lucide-react"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { cn } from "@qticaret/admin-ui/lib/utils"
 import { Button } from "@qticaret/admin-ui/ui/button"
@@ -14,6 +15,9 @@ import { downloadCsv } from "@/lib/csv"
 import type { Column, Row } from "../api/types"
 import { BlockCard } from "./block-card"
 import { csvName, csvRows, formatCell, isNumeric } from "./format"
+import { StatTiles } from "./rich/kpi-tiles"
+import { RankedList } from "./rich/ranked-list"
+import { rankedOf, tilesOf } from "./rich/shape"
 
 interface DataTableProps {
   title: string
@@ -96,15 +100,56 @@ export function CsvButton({ title, columns, rows }: Omit<DataTableProps, "curren
   )
 }
 
-/** A table of a reply: its title, its rows, and the CSV of them. */
+/**
+ * A table of a reply, drawn by what it holds: a single row of numbers as
+ * tiles, named things with a number as a ranked list (with "Tablo olarak"
+ * for the grid), anything else as the table; the CSV of it either way.
+ */
 export function TableBlockView({ title, columns, rows, currency }: DataTableProps) {
+  const { t } = useTranslation()
+  const [grid, setGrid] = useState(false)
+  const block = { type: "table" as const, title, columns, rows }
+  const tiles = tilesOf(block)
+  const ranked = rankedOf(block)
+  const csv = <CsvButton title={title} columns={columns} rows={rows} />
+  const [only] = rows
+  if (tiles && only) {
+    return (
+      <BlockCard title={title} actions={csv}>
+        <StatTiles columns={tiles} row={only} currency={currency} />
+      </BlockCard>
+    )
+  }
   return (
     <BlockCard
       title={title}
       flush
-      actions={<CsvButton title={title} columns={columns} rows={rows} />}
+      actions={
+        <>
+          {ranked ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              className="text-muted-foreground"
+              aria-pressed={grid}
+              onClick={() => {
+                setGrid((now) => !now)
+              }}
+            >
+              {grid ? <List aria-hidden="true" /> : <Table2 aria-hidden="true" />}
+              {t(grid ? "ai.chat.rich.asList" : "ai.chat.rich.asTable")}
+            </Button>
+          ) : null}
+          {csv}
+        </>
+      }
     >
-      <BlockRows title={title} columns={columns} rows={rows} currency={currency} bare />
+      {ranked && !grid ? (
+        <RankedList label={title} shape={ranked} rows={rows} currency={currency} />
+      ) : (
+        <BlockRows title={title} columns={columns} rows={rows} currency={currency} bare />
+      )}
     </BlockCard>
   )
 }

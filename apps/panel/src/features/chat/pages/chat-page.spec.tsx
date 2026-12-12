@@ -58,7 +58,7 @@ describe("the chat page", () => {
     expect(screen.getByRole("heading", { name: "Mağazanız hakkında sorun" })).toBeInTheDocument()
     expect(
       within(screen.getByRole("group", { name: "Örnek sorular" })).getAllByRole("button")
-    ).toHaveLength(6)
+    ).toHaveLength(4)
   })
 
   it("sends a message: shown at once, 'Düşünüyor…', then the answer, the new conversation on top", async () => {
@@ -83,7 +83,8 @@ describe("the chat page", () => {
     const log = screen.getByRole("log")
     expect(within(log).getByText(/Satışlar nasıl\?\s+Ayrıntılı/)).toBeInTheDocument()
     expect(within(log).getByRole("status")).toHaveTextContent("Düşünüyor…")
-    expect(box).toBeDisabled()
+    // The box moved from the welcome to the foot: the one there waits
+    expect(screen.getByRole("textbox")).toBeDisabled()
     expect(fetchMock.mock.calls[0]?.[0]).toBe("/admin/ai/chat/turns/stream")
     expect(turnBody(0)).toEqual({
       message: "Satışlar nasıl?\nAyrıntılı",

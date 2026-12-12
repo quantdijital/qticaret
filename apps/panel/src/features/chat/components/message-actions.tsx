@@ -20,10 +20,17 @@ interface MessageActionsProps {
   onRegenerate?: (() => void) | undefined
   /** A turn is on its way: nothing more is asked until it lands. */
   waiting: boolean
+  /** An earlier reply's: shown on pointing at it (the last reply's always shows). */
+  autohide?: boolean
 }
 
 /** Under a reply: "Kopyala" (its words and tables as plain text) and, on the last one, "Yeniden üret". */
-export function MessageActions({ message, onRegenerate, waiting }: MessageActionsProps) {
+export function MessageActions({
+  message,
+  onRegenerate,
+  waiting,
+  autohide = false,
+}: MessageActionsProps) {
   const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
   const time = clockTime(message.created_at)
@@ -41,7 +48,7 @@ export function MessageActions({ message, onRegenerate, waiting }: MessageAction
   }, [copied])
 
   return (
-    <MessageToolbar>
+    <MessageToolbar autohide={autohide}>
       <MessageAction
         label={t(copied ? "ai.chat.copied" : "ai.chat.copy")}
         onClick={() => {

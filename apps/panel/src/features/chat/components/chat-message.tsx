@@ -1,15 +1,17 @@
 import { Link } from "@tanstack/react-router"
+import { Pencil } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { cn } from "@qticaret/admin-ui/lib/utils"
 import { ScreenChip } from "@/features/assistant/screen-chip"
 import { ActionCard } from "../actions/action-card"
+import { useChatActions } from "../actions/chat-actions-context"
 import type { Block, ChatMessage, ScreensBlock } from "../api/types"
 import { ChartBlockView } from "../blocks/chart-block"
 import { TableBlockView } from "../blocks/table-block"
 import { placeStyle, replyPlan, stepStyle } from "../blocks/reveal"
 import { NoteSuggestionView } from "../blocks/note-suggestion"
 import { TextBlockView } from "../blocks/text-block"
-import { Message, MessageBubble } from "../elements/message"
+import { Message, MessageAction, MessageBubble } from "../elements/message"
 
 /** Screen links, checked at run time: a block from a newer backend may reach here unread. */
 const isScreens = (block: { type: string; screens?: unknown }): block is ScreensBlock =>
@@ -68,11 +70,25 @@ export function BlockView({
   )
 }
 
-/** The person's own words: a bubble on the right, plain text as typed. */
-export function UserBubble({ text }: { text: string }) {
+/**
+ * The person's own words: a bubble on the right, plain text as typed.
+ * `onEdit` (a question already answered): a pencil beside it puts the
+ * words back in the box to change and ask again; the conversation has no
+ * branches, so the new question follows as a new turn.
+ */
+export function UserBubble({ text, onEdit }: { text: string; onEdit?: () => void }) {
   const { t } = useTranslation()
   return (
-    <Message from="user" data-chat-user="">
+    <Message from="user" data-chat-user="" className="items-center gap-1">
+      {onEdit ? (
+        <MessageAction
+          label={t("ai.chat.edit")}
+          className="transition-opacity duration-150 pointer-fine:opacity-0 pointer-fine:group-focus-within/message:opacity-100 pointer-fine:group-hover/message:opacity-100"
+          onClick={onEdit}
+        >
+          <Pencil aria-hidden="true" />
+        </MessageAction>
+      ) : null}
       <MessageBubble>
         <span className="sr-only">{t("ai.chat.you")}: </span>
         {text}
@@ -97,9 +113,19 @@ export function ChatMessageView({
   request?: string
 }) {
   const { t } = useTranslation()
+  const { prefill } = useChatActions()
   if (message.role === "user") {
-    const text = message.blocks.flatMap((block) => (block.type === "text" ? [block.text] : []))
-    return <UserBubble text={text.join("\n\n")} />
+    const text = message.blocks
+      .flatMap((block) => (block.type === "text" ? [block.text] : []))
+      .join("\n\n")
+    return (
+      <UserBubble
+        text={text}
+        onEdit={() => {
+          prefill(text)
+        }}
+      />
+    )
   }
   const plan = reveal ? replyPlan(message.blocks) : null
   return (
