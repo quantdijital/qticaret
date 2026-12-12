@@ -21,7 +21,10 @@
 #     cargo, e-invoice and SMS APIs over HTTPS; SMTP submission); never
 #     private ranges, link-local (cloud metadata 169.254.169.254), loopback;
 #   - of the services only the control plane, on CONTROL_PLANE_EGRESS_PORTS
-#     (HTTPS; SMTP submission for its own e-mail);
+#     (HTTPS; SMTP submission for its own e-mail), and DNS (53, UDP and TCP)
+#     to CONTROL_PLANE_RESOLVERS only: a shop domain's TXT proof and a
+#     mailbox domain's MX are asked of these public resolvers, not of the
+#     machine's (lib/domains/dns.ts, lib/mailbox/mx.ts);
 #   - to the host itself (its own services: aaPanel, MySQL, SSH, ...) only
 #     HOST_PORTS (mail submission, for a mail server on this same machine).
 # IPv4 only: the platform network has no IPv6.
@@ -40,6 +43,10 @@ SHOP_EGRESS_PORTS="${QT_SHOP_EGRESS_PORTS:-80,443,465,587}"
 # HTTPS APIs (SES, Mailcow) and its own e-mail (SMTP
 # submission: 465 TLS, 587 STARTTLS; docs/08 "Üst panelin e-postası")
 CONTROL_PLANE_EGRESS_PORTS="${QT_CONTROL_PLANE_EGRESS_PORTS:-443,465,587}"
+# The public resolvers the control plane asks directly; the same list as
+# PUBLIC_RESOLVERS in apps/control-plane/src/lib/domains/dns.ts and
+# lib/mailbox/mx.ts (change them together)
+CONTROL_PLANE_RESOLVERS="${QT_CONTROL_PLANE_RESOLVERS:-1.1.1.1 8.8.8.8 9.9.9.9}"
 HOST_PORTS="${QT_HOST_PORTS_FROM_PLATFORM:-465,587}"
 # New connections one shop address may hold to Postgres, PgBouncer and
 # Redis at once: one shop cannot take every slot the others share
@@ -126,6 +133,11 @@ for net in "${PRIVATE[@]}"; do
   $IPT -A "$FWD" -d "$net" -j DROP
 done
 $IPT -A "$FWD" -s "$CONTROL_PLANE" -p tcp -m multiport --dports "$CONTROL_PLANE_EGRESS_PORTS" -j ACCEPT
+for resolver in $CONTROL_PLANE_RESOLVERS; do
+  for proto in udp tcp; do
+    $IPT -A "$FWD" -s "$CONTROL_PLANE" -d "$resolver" -p "$proto" --dport 53 -j ACCEPT
+  done
+done
 $IPT -A "$FWD" -s "$SHOPS" -p tcp -m multiport --dports "$SHOP_EGRESS_PORTS" -j ACCEPT
 $IPT -A "$FWD" -j DROP
 

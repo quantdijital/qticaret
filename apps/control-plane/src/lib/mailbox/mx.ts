@@ -15,6 +15,9 @@ import { DNS_FAKE_ENV } from "../domains/dns"
 
 export type MxResolver = (domain: string) => Promise<string[]>
 
+/** Asked directly, past the machine's resolver: the firewall lets the control plane
+ * reach DNS on these alone (CONTROL_PLANE_RESOLVERS, infra/docker/firewall/docker-user.sh);
+ * change them together. */
 const PUBLIC_RESOLVERS = ["1.1.1.1", "8.8.8.8", "9.9.9.9"]
 const QUERY_TIMEOUT_MS = 2_000
 const TOTAL_TIMEOUT_MS = 5_000
