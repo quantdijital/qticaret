@@ -62,6 +62,9 @@ export function TabBar({
               <a
                 href={item.href}
                 aria-current={active ? "page" : undefined}
+                // The tab is named by its label alone; its count is its description, so the name
+                // stays "Siparişler" whether a count shows or not
+                aria-describedby={badge ? `tab-badge-${item.key}` : undefined}
                 onClick={(event) => onSelect?.(item, event)}
                 className={cn(
                   "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 pt-1 text-[10.5px] leading-[13px] font-medium outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
@@ -75,7 +78,11 @@ export function TabBar({
                     className={cn("size-[25px]", active && "text-[var(--brand,var(--primary))]")}
                   />
                   {badge ? (
-                    <span className="absolute -top-1 left-[60%] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-1 text-[11px] leading-none font-semibold text-destructive-foreground tabular-nums ring-2 ring-card">
+                    <span
+                      id={`tab-badge-${item.key}`}
+                      aria-hidden="true"
+                      className="absolute -top-1 left-[60%] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-1 text-[11px] leading-none font-semibold text-destructive-foreground tabular-nums ring-2 ring-card"
+                    >
                       {badge > 99 ? "99+" : badge}
                     </span>
                   ) : null}

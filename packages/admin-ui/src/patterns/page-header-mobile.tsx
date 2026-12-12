@@ -164,7 +164,11 @@ export function MobilePageHeader({
           {badge ? <div className="flex flex-wrap items-center gap-2">{badge}</div> : null}
           <MetaLine meta={line} />
         </header>
-      ) : null}
+      ) : (
+        // Nothing to show, but the page still has its header: the page-fill rules key on
+        // it (theme/page-fill.css), without it a KPI row was shrunk and cut (2026-12-12)
+        <span data-slot="page-header" hidden />
+      )}
     </>
   )
 }

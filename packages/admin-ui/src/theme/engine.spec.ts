@@ -27,6 +27,8 @@ const MODES: ResolvedMode[] = ["light", "dark"]
 const BASE_TEXT_PAIRS: [Var, Var][] = [
   ["--foreground", "--background"],
   ["--muted-foreground", "--background"],
+  // A chosen option's description (a card of choices drawn on the accent when checked)
+  ["--muted-foreground", "--accent"],
   ["--card-foreground", "--card"],
   ["--primary-foreground", "--primary"],
   ["--brand-foreground", "--brand"],

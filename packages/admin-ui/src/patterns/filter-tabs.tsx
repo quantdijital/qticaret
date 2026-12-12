@@ -177,9 +177,9 @@ export function FilterTabs<K extends string>({
                 <span
                   className={cn(
                     "grid h-[18px] min-w-[18px] place-items-center rounded-full px-1.5 text-[11px] font-medium tabular-nums",
-                    selected
-                      ? "bg-brand-soft text-brand-text"
-                      : "bg-foreground/6 text-muted-foreground"
+                    // Read at 11 px on the grey track: the plain text colours on a plain surface
+                    // (a tint under muted or brand text fell below AA, dark and light)
+                    selected ? "bg-muted text-foreground" : "bg-card text-muted-foreground"
                   )}
                 >
                   {tab.count}
