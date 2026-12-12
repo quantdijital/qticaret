@@ -28,14 +28,14 @@ test("keeps the SEO advisor's list and button inside their card on a phone", asy
   await guard.assertHealthy()
 })
 
-test("gives the integrations' buttons their own width on a phone", async ({ page, guard }) => {
+test("gives the extensions' buttons their own width on a phone", async ({ page, guard }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto("/settings/integrations")
+  await page.goto("/extensions?category=shipping")
   await expect(pageHeading(page)).toBeVisible()
-  const setUp = page.getByRole("link", { name: "Ayarla" }).first()
+  const setUp = page.getByRole("button", { name: /^(Bağla|Tamamla|Yönet):/ }).first()
   await expect(setUp).toBeVisible()
   const width = await setUp.evaluate((el) => el.getBoundingClientRect().width)
-  // Not stretched across the card (about 300px on a phone), as in Ödeme and Kargo
+  // Not stretched across the row (about 300px on a phone)
   expect(width).toBeLessThan(160)
   await guard.assertHealthy()
 })

@@ -1,61 +1,41 @@
 import { linkOptions } from "@tanstack/react-router"
 import { CHANNEL_PATHS } from "@/features/marketplaces/channels"
-import { settingsLinkOf } from "@/features/settings/integrations"
 import { purchasesAllowed } from "@/lib/connection"
 
+/** An entry's page tabs: Genel, Kurulum (its own form), Etkinlik (changes and errors). */
+export const EXTENSION_TABS = ["general", "setup", "activity"] as const
+export type ExtensionTab = (typeof EXTENSION_TABS)[number]
+
+/** An entry's own page, on a tab ("Bağla" opens Kurulum). */
+export const extensionLink = (id: string, tab?: ExtensionTab) =>
+  linkOptions({
+    to: "/extensions/$id",
+    params: { id },
+    search: tab && tab !== "general" ? { part: tab } : {},
+  })
+
 /**
- * Where each entry is set up today: the settings screen it lived on before
- * Eklentiler, so nothing is set up twice (the detail's Bağlantı tab and
- * the attention box's actions lead there).
+ * Where a tool's work is done, for the entries that have a screen of their
+ * own rather than a form (a marketplace's channel, pop-ups, gift cards,
+ * moving the shop in); none for the rest, which are set up on their page.
  */
-export function screenOf(id: string) {
+export function toolScreenOf(id: string) {
   switch (id) {
-    case "installments":
-      return linkOptions({ to: "/settings/payments", search: { part: "installments" } })
-    case "payment_links":
-      return linkOptions({ to: "/settings/payments", search: { part: "payment-links" } })
-    case "international":
-      return linkOptions({ to: "/settings/payments", search: { part: "international" } })
-    case "bank_transfer":
-    case "cash_on_delivery":
-      return linkOptions({ to: "/settings/payments/$provider", params: { provider: id } })
-    case "birfatura":
-    case "parasut":
-      return linkOptions({ to: "/settings/einvoice", search: { part: "program" } })
-    case "accounting_package":
-      return linkOptions({ to: "/settings/einvoice", search: { part: "accounting" } })
     case "trendyol":
       return linkOptions({ to: CHANNEL_PATHS.trendyol })
     case "n11":
       return linkOptions({ to: CHANNEL_PATHS.n11 })
-    case "product_feeds":
-      return linkOptions({ to: "/settings/marketing", search: { part: "feeds" } })
-    case "abandoned_cart":
-      return linkOptions({ to: "/settings/marketing", search: { part: "carts" } })
-    case "automations":
-      return linkOptions({ to: "/settings/marketing", search: { part: "automations" } })
-    case "bulk_messages":
-      return linkOptions({ to: "/settings/marketing", search: { part: "bulk" } })
     case "popups":
       return linkOptions({ to: "/popups" })
     case "gift_cards":
       return linkOptions({ to: "/promotions/gift-cards" })
-    case "smtp":
-    case "mailboxes":
-      return linkOptions({ to: "/settings/notifications", search: { part: "email" } })
-    case "ai_credits":
-    case "ai_own_keys":
-      return linkOptions({ to: "/settings/ai", search: { part: "services" } })
-    case "ai_reviews":
-    case "ai_storefront_search":
-      return linkOptions({ to: "/settings/ai" })
     case "woocommerce":
     case "shopify":
     case "wordpress":
     case "migration_files":
       return linkOptions({ to: "/settings/migration/new" })
     default:
-      return settingsLinkOf(id) ?? linkOptions({ to: "/settings/features" })
+      return null
   }
 }
 

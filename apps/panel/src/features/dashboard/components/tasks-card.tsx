@@ -74,7 +74,8 @@ export function taskRows(tasks: DashboardTasks, reach: Reach): TaskRow[] {
             key: "orphanPayments" as const,
             icon: RotateCcw,
             count: tasks.orphan_payments.refunding + tasks.orphan_payments.by_hand,
-            to: "/settings/payments",
+            to: "/extensions",
+            search: { category: "payments" },
             urgent: true,
           },
         ]
@@ -86,8 +87,8 @@ export function taskRows(tasks: DashboardTasks, reach: Reach): TaskRow[] {
             key: "accountingStopped" as const,
             icon: Calculator,
             count: tasks.accounting_stopped,
-            to: "/settings/einvoice",
-            search: { part: "accounting" },
+            to: "/extensions/accounting_package",
+            search: { part: "setup" },
             urgent: true,
           },
         ]

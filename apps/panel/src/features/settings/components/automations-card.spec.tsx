@@ -12,8 +12,8 @@ vi.mock("@/lib/sdk", () => ({ sdk: { client: { fetch: fetchMock } } }))
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock("@/features/auth/api/staff", () => ({ useCan: () => true }))
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ children, search }: { children: ReactNode; search: { part: string } }) => (
-    <a href={`/settings/marketing?part=${search.part}`}>{children}</a>
+  Link: ({ children, params }: { children: ReactNode; params: { id: string } }) => (
+    <a href={`/extensions/${params.id}`}>{children}</a>
   ),
 }))
 
@@ -110,7 +110,7 @@ describe("AutomationsCard (docs/27 M4)", () => {
     expect(screen.getByRole("switch", { name: "Stok geldi" })).toBeChecked()
     expect(screen.getByRole("link", { name: "Sepet hatırlatma ayarına git" })).toHaveAttribute(
       "href",
-      "/settings/marketing?part=carts"
+      "/extensions/abandoned_cart"
     )
   })
 

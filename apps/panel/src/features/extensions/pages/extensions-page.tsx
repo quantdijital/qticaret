@@ -10,8 +10,8 @@ import { packageName } from "@/features/settings/plan-rules"
 import { purchasesAllowed } from "@/lib/connection"
 import { AttentionBox, ConnectedServices } from "../components/extension-blocks"
 import { ExtensionRow } from "../components/extension-row"
-import { ExtensionSheet } from "../components/extension-sheet"
-import { packagesLink } from "../links"
+import { extensionLink, packagesLink } from "../links"
+import type { ExtensionTab } from "../links"
 import { EXTENSION_CATEGORIES } from "../registry"
 import type { ExtensionCategory } from "../registry"
 import type { ExtensionsSearch } from "../search"
@@ -28,14 +28,14 @@ const CARDS = 8
 /**
  * Eklentiler: every optional capability of the shop, by category, each
  * with where it stands now and the control it needs. A switch turns it
- * here with the same call (and the same question first) as its settings
- * screen; anything with an account or a form opens its detail. What waits
+ * here with the same call (and the same question first) as its own
+ * page; a row opens that page, "Bağla" its Kurulum tab. What waits
  * for the shop stands on top, with the action that fixes it.
  */
 export function ExtensionsPage() {
   const { t } = useTranslation()
-  const search: ExtensionsSearch = useSearch({ from: "/_auth/extensions" })
-  const navigate = useNavigate({ from: "/extensions" })
+  const search: ExtensionsSearch = useSearch({ from: "/_auth/extensions/" })
+  const navigate = useNavigate({ from: "/extensions/" })
   const { views, facts, ready } = useExtensions()
   const toggler = useToggle(facts)
   const plan = usePlan()
@@ -45,8 +45,9 @@ export function ExtensionsPage() {
   const go = (next: Partial<ExtensionsSearch>) => {
     void navigate({ search: (was) => ({ ...was, ...next }), replace: true })
   }
-  const open = (id: string | undefined) => {
-    void navigate({ search: (was) => ({ ...was, item: id }) })
+  // An entry opens its own page; "Bağla" and "Tamamla" its Kurulum
+  const open = (id: string, tab?: ExtensionTab) => {
+    void navigate(extensionLink(id, tab))
   }
 
   const textOf = (view: ExtensionView) => [
@@ -62,7 +63,6 @@ export function ExtensionsPage() {
   const connected = views.filter(
     (view) => view.entry.kind === "connect" && view.entry.mark && isRunning(view)
   )
-  const selected = views.find((view) => view.entry.id === search.item)
 
   const name = plan?.package_name ?? (plan?.package_code ? packageName(plan.package_code) : null)
   const packageLine = (
@@ -143,7 +143,7 @@ export function ExtensionsPage() {
       ) : (
         <>
           {overview ? <AttentionBox views={waiting} /> : null}
-          {overview ? <ConnectedServices views={connected.slice(0, CARDS)} onOpen={open} /> : null}
+          {overview ? <ConnectedServices views={connected.slice(0, CARDS)} /> : null}
           {shown.length === 0 ? (
             <p className="rounded-lg border border-dashed px-6 py-10 text-center text-sm text-muted-foreground">
               {t("extensions.noMatch", { search: query })}
@@ -172,8 +172,8 @@ export function ExtensionsPage() {
                       key={view.entry.id}
                       view={view}
                       toggler={toggler}
-                      onOpen={() => {
-                        open(view.entry.id)
+                      onOpen={(tab) => {
+                        open(view.entry.id, tab)
                       }}
                     />
                   ))}
@@ -183,16 +183,6 @@ export function ExtensionsPage() {
           )}
         </>
       )}
-      <ExtensionSheet
-        view={selected}
-        views={views}
-        facts={facts}
-        toggler={toggler}
-        onOpen={open}
-        onClose={() => {
-          open(undefined)
-        }}
-      />
       {toggler.confirm}
     </div>
   )

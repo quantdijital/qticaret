@@ -52,7 +52,7 @@ export const SETUP_STEPS: readonly SetupStep[] = [
   },
   {
     key: "payment",
-    panelPath: "/settings/payments",
+    panelPath: "/extensions?category=payments",
     isDone: (facts) => facts.paymentConnected,
   },
   {

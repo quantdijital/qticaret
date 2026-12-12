@@ -13,6 +13,7 @@ vi.mock("@/lib/sdk", () => ({ sdk: { client: { fetch: fetchMock } } }))
 vi.mock("@/features/auth/api/staff", () => ({ useCan: () => reach.settings }))
 // A link as an anchor with its search in the address: rendered without a router
 vi.mock("@tanstack/react-router", () => ({
+  linkOptions: (options: unknown) => options,
   Link: ({
     to,
     search,
@@ -69,8 +70,8 @@ describe("SetupChecklistCard", () => {
       "/settings/store?part=legal",
       // The share image on Settings > SEO's own tab
       "/settings/seo?part=pages",
-      "/settings/marketing",
-      "/settings/marketing",
+      "/extensions/$id?part=setup",
+      "/extensions/$id?part=setup",
     ])
   })
 

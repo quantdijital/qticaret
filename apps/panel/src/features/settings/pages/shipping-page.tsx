@@ -72,8 +72,9 @@ function CarriersCard({
                 <AccountBadges account={account} name={name} />
                 <Button asChild variant="outline" size="sm">
                   <Link
-                    to="/settings/shipping/$carrier"
-                    params={{ carrier: carrier.id }}
+                    to="/extensions/$id"
+                    params={{ id: carrier.id }}
+                    search={{ part: "setup" }}
                     aria-describedby={nameId}
                   >
                     {t(stored ? `${S}.manage` : `${S}.connect`)}

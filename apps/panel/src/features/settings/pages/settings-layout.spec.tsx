@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react"
+import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 import { describe, expect, it, vi } from "vitest"
@@ -95,8 +95,9 @@ describe("Settings home", () => {
     // adr/0071 §13: AI joined the system group
     // Ekip is a tab of Güvenlik and İşler one of Denetim kaydı (the owner, 2026-11-23)
     // adr/0061 Ek "Destek talepleri": Destek joined the system group (the owner's)
-    // adr/0092: Pazaryerleri joined the selling group
-    expect(screen.getAllByRole("link")).toHaveLength(21)
+    // adr/0092: Pazaryerleri joined the selling group; it, Ödeme, Pazarlama and
+    // Entegrasyonlar moved to Eklentiler (2026-12-12)
+    expect(screen.getAllByRole("link")).toHaveLength(17)
     expect(screen.queryByRole("link", { name: /^Ekip/ })).toBeNull()
     expect(screen.queryByRole("link", { name: /^İşler/ })).toBeNull()
     expect(screen.getByRole("link", { name: /Güvenlik.*ekip üyeleri/ })).toHaveAttribute(
@@ -137,22 +138,19 @@ describe("Settings home", () => {
     staff.allowed = () => true
   })
 
-  it("offers Pazaryerleri only while the package has a marketplace channel", () => {
-    expect(
-      render(<SettingsHomePage />).getByRole("link", { name: /^Pazaryerleri/ })
-    ).toHaveAttribute("href", "/settings/marketplaces/trendyol")
-    cleanup()
-    // Each channel is sold on its own: any one of them brings the menu
-    flags.on = new Set(["marketplaces.n11"])
-    // ...and the entry leads to the first channel sold, not to a page the package lacks
-    expect(
-      render(<SettingsHomePage />).getByRole("link", { name: /^Pazaryerleri/ })
-    ).toHaveAttribute("href", "/settings/marketplaces/n11")
-    cleanup()
-    flags.on = new Set()
+  it("leaves the connected services to Eklentiler: nothing reachable twice", () => {
+    flags.on = new Set(["marketplaces.trendyol", "marketplaces.n11"])
     render(<SettingsHomePage />)
-    expect(screen.queryByRole("link", { name: /^Pazaryerleri/ })).toBeNull()
-    expect(screen.getAllByRole("link")).toHaveLength(20)
+    for (const path of [
+      "/settings/payments",
+      "/settings/marketing",
+      "/settings/integrations",
+      "/settings/marketplaces/trendyol",
+    ]) {
+      expect(
+        screen.getAllByRole("link").filter((link) => link.getAttribute("href") === path)
+      ).toEqual([])
+    }
     flags.on = new Set(["marketplaces.trendyol"])
   })
 })

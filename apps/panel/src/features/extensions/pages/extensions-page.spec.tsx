@@ -29,7 +29,8 @@ vi.mock("@tanstack/react-router", () => ({
     children: ReactNode
   }) => {
     const path = to.replace(/\$(\w+)/g, (_, name: string) => params?.[name] ?? "")
-    const tail = query ? `?${new URLSearchParams(query).toString()}` : ""
+    const tail =
+      query && Object.keys(query).length > 0 ? `?${new URLSearchParams(query).toString()}` : ""
     return (
       <a href={`${path}${tail}`} {...rest}>
         {children}
@@ -94,29 +95,32 @@ describe("ExtensionsPage", () => {
     expect(within(section("Kargo")).queryByText("DHL eCommerce")).toBeNull()
   })
 
-  it("puts what waits for the shop on top, each with its action on the screen that fixes it", async () => {
+  it("puts what waits for the shop on top, each with its action on the entry's Kurulum", async () => {
     serve()
     renderPage()
     const box = await screen.findByRole("region", { name: "Sizi bekleyenler" })
     expect(await within(box).findByText("· Barkod aralığında 40 numara kaldı")).toBeInTheDocument()
     expect(within(box).getByRole("link", { name: "Aralık ekle" })).toHaveAttribute(
       "href",
-      "/settings/shipping/ptt"
+      "/extensions/ptt?part=setup"
     )
     expect(within(box).getByRole("link", { name: "Hesabı bağla" })).toHaveAttribute(
       "href",
-      "/settings/marketplaces/trendyol"
+      "/extensions/trendyol?part=setup"
     )
     expect(screen.getByText("2 eklentide eksik var")).toBeInTheDocument()
   })
 
-  it("shows the connected services as cards", async () => {
+  it("shows the connected services as cards, each a link to its page", async () => {
     serve()
     renderPage()
     await screen.findByRole("heading", { name: "Bağlı hizmetler" })
     const list = within(section("Bağlı hizmetler"))
-    expect(list.getByRole("button", { name: /PayTR/ })).toBeInTheDocument()
-    expect(list.getByRole("button", { name: /Aras Kargo/ })).toBeInTheDocument()
+    expect(list.getByRole("link", { name: /PayTR/ })).toHaveAttribute("href", "/extensions/paytr")
+    expect(list.getByRole("link", { name: /Aras Kargo/ })).toHaveAttribute(
+      "href",
+      "/extensions/aras"
+    )
   })
 
   it("turns a flag with the same call as Ayarlar > Özellikler", async () => {
@@ -171,17 +175,22 @@ describe("ExtensionsPage", () => {
     expect(screen.queryByRole("region", { name: "Sizi bekleyenler" })).toBeNull()
   })
 
-  it("opens an entry's detail with its facts", async () => {
-    search.current = { item: "paytr" }
+  it("opens an entry's page from its row, and Bağla on the page's Kurulum", async () => {
     serve()
     renderPage()
-    const sheet = await screen.findByRole("dialog")
-    expect(within(sheet).getByRole("heading", { name: "PayTR" })).toBeInTheDocument()
-    expect(await within(sheet).findByText("Canlı")).toBeInTheDocument()
-    expect(within(sheet).getByRole("tab", { name: "Bağlantı" })).toBeInTheDocument()
-    expect(within(sheet).getByRole("link", { name: "Ayarlarda aç" })).toHaveAttribute(
-      "href",
-      "/settings/payments/paytr"
-    )
+    fireEvent.click(await screen.findByRole("button", { name: "Sürat Kargo" }))
+    expect(navigate).toHaveBeenLastCalledWith({
+      to: "/extensions/$id",
+      params: { id: "surat" },
+      search: {},
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Bağla: Sürat Kargo" }))
+    expect(navigate).toHaveBeenLastCalledWith({
+      to: "/extensions/$id",
+      params: { id: "surat" },
+      search: { part: "setup" },
+    })
+    // No side panel any more: the page is the detail
+    expect(screen.queryByRole("dialog")).toBeNull()
   })
 })

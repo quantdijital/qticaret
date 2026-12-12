@@ -1,4 +1,5 @@
 import { ACTION_ENTRIES } from "./actions"
+import { EXTENSION_ENTRIES } from "./extensions"
 import { MENU_ENTRIES } from "./menu"
 import { PAGE_ENTRIES } from "./pages"
 import { SEO_ENTRIES } from "./seo"
@@ -35,4 +36,5 @@ export const PANEL_MAP: readonly PanelMapEntry[] = [
   ...SETTINGS_SELLING_ENTRIES,
   ...SETTINGS_MESSAGES_ENTRIES,
   ...SETTINGS_SYSTEM_ENTRIES,
+  ...EXTENSION_ENTRIES,
 ]

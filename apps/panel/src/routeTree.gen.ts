@@ -18,7 +18,6 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as AuthIndexRouteImport } from './routes/_auth/index'
 import { Route as AuthChatRouteImport } from './routes/_auth/chat'
-import { Route as AuthExtensionsRouteImport } from './routes/_auth/extensions'
 import { Route as AuthInventoryRouteImport } from './routes/_auth/inventory'
 import { Route as AuthMediaRouteImport } from './routes/_auth/media'
 import { Route as AuthMoreRouteImport } from './routes/_auth/more'
@@ -45,6 +44,8 @@ import { Route as AuthCustomersContactMessagesRouteImport } from './routes/_auth
 import { Route as AuthCustomersGroupsRouteImport } from './routes/_auth/customers/groups'
 import { Route as AuthCustomersMarketplaceBuyersRouteImport } from './routes/_auth/customers/marketplace-buyers'
 import { Route as AuthCustomersTravelersRouteImport } from './routes/_auth/customers/travelers'
+import { Route as AuthExtensionsIndexRouteImport } from './routes/_auth/extensions/index'
+import { Route as AuthExtensionsIdRouteImport } from './routes/_auth/extensions/$id'
 import { Route as AuthOrdersIndexRouteImport } from './routes/_auth/orders/index'
 import { Route as AuthOrdersIdRouteImport } from './routes/_auth/orders/$id'
 import { Route as AuthOrdersChargebacksRouteImport } from './routes/_auth/orders/chargebacks'
@@ -184,11 +185,6 @@ const AuthChatRoute = AuthChatRouteImport.update({
   path: '/chat',
   getParentRoute: () => AuthRoute,
 } as any)
-const AuthExtensionsRoute = AuthExtensionsRouteImport.update({
-  id: '/extensions',
-  path: '/extensions',
-  getParentRoute: () => AuthRoute,
-} as any)
 const AuthInventoryRoute = AuthInventoryRouteImport.update({
   id: '/inventory',
   path: '/inventory',
@@ -320,6 +316,16 @@ const AuthCustomersMarketplaceBuyersRoute =
 const AuthCustomersTravelersRoute = AuthCustomersTravelersRouteImport.update({
   id: '/customers/travelers',
   path: '/customers/travelers',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthExtensionsIndexRoute = AuthExtensionsIndexRouteImport.update({
+  id: '/extensions/',
+  path: '/extensions/',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthExtensionsIdRoute = AuthExtensionsIdRouteImport.update({
+  id: '/extensions/$id',
+  path: '/extensions/$id',
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthOrdersIndexRoute = AuthOrdersIndexRouteImport.update({
@@ -835,7 +841,6 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/support': typeof SupportRoute
   '/chat': typeof AuthChatRouteWithChildren
-  '/extensions': typeof AuthExtensionsRoute
   '/inventory': typeof AuthInventoryRoute
   '/media': typeof AuthMediaRoute
   '/more': typeof AuthMoreRoute
@@ -855,6 +860,7 @@ export interface FileRoutesByFullPath {
   '/customers/groups': typeof AuthCustomersGroupsRoute
   '/customers/marketplace-buyers': typeof AuthCustomersMarketplaceBuyersRoute
   '/customers/travelers': typeof AuthCustomersTravelersRoute
+  '/extensions/$id': typeof AuthExtensionsIdRoute
   '/orders/$id': typeof AuthOrdersIdRoute
   '/orders/chargebacks': typeof AuthOrdersChargebacksRoute
   '/orders/invoices': typeof AuthOrdersInvoicesRoute
@@ -915,6 +921,7 @@ export interface FileRoutesByFullPath {
   '/collections/': typeof AuthCollectionsIndexRoute
   '/content/': typeof AuthContentIndexRoute
   '/customers/': typeof AuthCustomersIndexRoute
+  '/extensions/': typeof AuthExtensionsIndexRoute
   '/orders/': typeof AuthOrdersIndexRoute
   '/payment-links/': typeof AuthPaymentLinksIndexRoute
   '/popups/': typeof AuthPopupsIndexRoute
@@ -965,7 +972,6 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/support': typeof SupportRoute
-  '/extensions': typeof AuthExtensionsRoute
   '/inventory': typeof AuthInventoryRoute
   '/media': typeof AuthMediaRoute
   '/more': typeof AuthMoreRoute
@@ -983,6 +989,7 @@ export interface FileRoutesByTo {
   '/customers/groups': typeof AuthCustomersGroupsRoute
   '/customers/marketplace-buyers': typeof AuthCustomersMarketplaceBuyersRoute
   '/customers/travelers': typeof AuthCustomersTravelersRoute
+  '/extensions/$id': typeof AuthExtensionsIdRoute
   '/orders/$id': typeof AuthOrdersIdRoute
   '/orders/chargebacks': typeof AuthOrdersChargebacksRoute
   '/orders/invoices': typeof AuthOrdersInvoicesRoute
@@ -1043,6 +1050,7 @@ export interface FileRoutesByTo {
   '/collections': typeof AuthCollectionsIndexRoute
   '/content': typeof AuthContentIndexRoute
   '/customers': typeof AuthCustomersIndexRoute
+  '/extensions': typeof AuthExtensionsIndexRoute
   '/orders': typeof AuthOrdersIndexRoute
   '/payment-links': typeof AuthPaymentLinksIndexRoute
   '/popups': typeof AuthPopupsIndexRoute
@@ -1096,7 +1104,6 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/support': typeof SupportRoute
   '/_auth/chat': typeof AuthChatRouteWithChildren
-  '/_auth/extensions': typeof AuthExtensionsRoute
   '/_auth/inventory': typeof AuthInventoryRoute
   '/_auth/media': typeof AuthMediaRoute
   '/_auth/more': typeof AuthMoreRoute
@@ -1117,6 +1124,7 @@ export interface FileRoutesById {
   '/_auth/customers/groups': typeof AuthCustomersGroupsRoute
   '/_auth/customers/marketplace-buyers': typeof AuthCustomersMarketplaceBuyersRoute
   '/_auth/customers/travelers': typeof AuthCustomersTravelersRoute
+  '/_auth/extensions/$id': typeof AuthExtensionsIdRoute
   '/_auth/orders/$id': typeof AuthOrdersIdRoute
   '/_auth/orders/chargebacks': typeof AuthOrdersChargebacksRoute
   '/_auth/orders/invoices': typeof AuthOrdersInvoicesRoute
@@ -1177,6 +1185,7 @@ export interface FileRoutesById {
   '/_auth/collections/': typeof AuthCollectionsIndexRoute
   '/_auth/content/': typeof AuthContentIndexRoute
   '/_auth/customers/': typeof AuthCustomersIndexRoute
+  '/_auth/extensions/': typeof AuthExtensionsIndexRoute
   '/_auth/orders/': typeof AuthOrdersIndexRoute
   '/_auth/payment-links/': typeof AuthPaymentLinksIndexRoute
   '/_auth/popups/': typeof AuthPopupsIndexRoute
@@ -1230,7 +1239,6 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/support'
     | '/chat'
-    | '/extensions'
     | '/inventory'
     | '/media'
     | '/more'
@@ -1250,6 +1258,7 @@ export interface FileRouteTypes {
     | '/customers/groups'
     | '/customers/marketplace-buyers'
     | '/customers/travelers'
+    | '/extensions/$id'
     | '/orders/$id'
     | '/orders/chargebacks'
     | '/orders/invoices'
@@ -1310,6 +1319,7 @@ export interface FileRouteTypes {
     | '/collections/'
     | '/content/'
     | '/customers/'
+    | '/extensions/'
     | '/orders/'
     | '/payment-links/'
     | '/popups/'
@@ -1360,7 +1370,6 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/support'
-    | '/extensions'
     | '/inventory'
     | '/media'
     | '/more'
@@ -1378,6 +1387,7 @@ export interface FileRouteTypes {
     | '/customers/groups'
     | '/customers/marketplace-buyers'
     | '/customers/travelers'
+    | '/extensions/$id'
     | '/orders/$id'
     | '/orders/chargebacks'
     | '/orders/invoices'
@@ -1438,6 +1448,7 @@ export interface FileRouteTypes {
     | '/collections'
     | '/content'
     | '/customers'
+    | '/extensions'
     | '/orders'
     | '/payment-links'
     | '/popups'
@@ -1490,7 +1501,6 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/support'
     | '/_auth/chat'
-    | '/_auth/extensions'
     | '/_auth/inventory'
     | '/_auth/media'
     | '/_auth/more'
@@ -1511,6 +1521,7 @@ export interface FileRouteTypes {
     | '/_auth/customers/groups'
     | '/_auth/customers/marketplace-buyers'
     | '/_auth/customers/travelers'
+    | '/_auth/extensions/$id'
     | '/_auth/orders/$id'
     | '/_auth/orders/chargebacks'
     | '/_auth/orders/invoices'
@@ -1571,6 +1582,7 @@ export interface FileRouteTypes {
     | '/_auth/collections/'
     | '/_auth/content/'
     | '/_auth/customers/'
+    | '/_auth/extensions/'
     | '/_auth/orders/'
     | '/_auth/payment-links/'
     | '/_auth/popups/'
@@ -1689,13 +1701,6 @@ declare module '@tanstack/react-router' {
       path: '/chat'
       fullPath: '/chat'
       preLoaderRoute: typeof AuthChatRouteImport
-      parentRoute: typeof AuthRoute
-    }
-    '/_auth/extensions': {
-      id: '/_auth/extensions'
-      path: '/extensions'
-      fullPath: '/extensions'
-      preLoaderRoute: typeof AuthExtensionsRouteImport
       parentRoute: typeof AuthRoute
     }
     '/_auth/inventory': {
@@ -1878,6 +1883,20 @@ declare module '@tanstack/react-router' {
       path: '/customers/travelers'
       fullPath: '/customers/travelers'
       preLoaderRoute: typeof AuthCustomersTravelersRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/extensions/': {
+      id: '/_auth/extensions/'
+      path: '/extensions'
+      fullPath: '/extensions/'
+      preLoaderRoute: typeof AuthExtensionsIndexRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/extensions/$id': {
+      id: '/_auth/extensions/$id'
+      path: '/extensions/$id'
+      fullPath: '/extensions/$id'
+      preLoaderRoute: typeof AuthExtensionsIdRouteImport
       parentRoute: typeof AuthRoute
     }
     '/_auth/orders/': {
@@ -2686,7 +2705,6 @@ const AuthSettingsRouteWithChildren = AuthSettingsRoute._addFileChildren(
 
 interface AuthRouteChildren {
   AuthChatRoute: typeof AuthChatRouteWithChildren
-  AuthExtensionsRoute: typeof AuthExtensionsRoute
   AuthInventoryRoute: typeof AuthInventoryRoute
   AuthMediaRoute: typeof AuthMediaRoute
   AuthMoreRoute: typeof AuthMoreRoute
@@ -2705,6 +2723,7 @@ interface AuthRouteChildren {
   AuthCustomersGroupsRoute: typeof AuthCustomersGroupsRoute
   AuthCustomersMarketplaceBuyersRoute: typeof AuthCustomersMarketplaceBuyersRoute
   AuthCustomersTravelersRoute: typeof AuthCustomersTravelersRoute
+  AuthExtensionsIdRoute: typeof AuthExtensionsIdRoute
   AuthOrdersIdRoute: typeof AuthOrdersIdRoute
   AuthOrdersChargebacksRoute: typeof AuthOrdersChargebacksRoute
   AuthOrdersInvoicesRoute: typeof AuthOrdersInvoicesRoute
@@ -2734,6 +2753,7 @@ interface AuthRouteChildren {
   AuthCollectionsIndexRoute: typeof AuthCollectionsIndexRoute
   AuthContentIndexRoute: typeof AuthContentIndexRoute
   AuthCustomersIndexRoute: typeof AuthCustomersIndexRoute
+  AuthExtensionsIndexRoute: typeof AuthExtensionsIndexRoute
   AuthOrdersIndexRoute: typeof AuthOrdersIndexRoute
   AuthPaymentLinksIndexRoute: typeof AuthPaymentLinksIndexRoute
   AuthPopupsIndexRoute: typeof AuthPopupsIndexRoute
@@ -2757,7 +2777,6 @@ interface AuthRouteChildren {
 
 const AuthRouteChildren: AuthRouteChildren = {
   AuthChatRoute: AuthChatRouteWithChildren,
-  AuthExtensionsRoute: AuthExtensionsRoute,
   AuthInventoryRoute: AuthInventoryRoute,
   AuthMediaRoute: AuthMediaRoute,
   AuthMoreRoute: AuthMoreRoute,
@@ -2776,6 +2795,7 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthCustomersGroupsRoute: AuthCustomersGroupsRoute,
   AuthCustomersMarketplaceBuyersRoute: AuthCustomersMarketplaceBuyersRoute,
   AuthCustomersTravelersRoute: AuthCustomersTravelersRoute,
+  AuthExtensionsIdRoute: AuthExtensionsIdRoute,
   AuthOrdersIdRoute: AuthOrdersIdRoute,
   AuthOrdersChargebacksRoute: AuthOrdersChargebacksRoute,
   AuthOrdersInvoicesRoute: AuthOrdersInvoicesRoute,
@@ -2805,6 +2825,7 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthCollectionsIndexRoute: AuthCollectionsIndexRoute,
   AuthContentIndexRoute: AuthContentIndexRoute,
   AuthCustomersIndexRoute: AuthCustomersIndexRoute,
+  AuthExtensionsIndexRoute: AuthExtensionsIndexRoute,
   AuthOrdersIndexRoute: AuthOrdersIndexRoute,
   AuthPaymentLinksIndexRoute: AuthPaymentLinksIndexRoute,
   AuthPopupsIndexRoute: AuthPopupsIndexRoute,

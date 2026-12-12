@@ -194,7 +194,7 @@ describe("AiConnectHint behind the same button", () => {
     await user.click(button)
     expect(await screen.findByRole("link", { name: "Bağla" })).toHaveAttribute(
       "href",
-      "/settings/ai"
+      "/extensions"
     )
     expect(netFetch).not.toHaveBeenCalled()
     await user.click(screen.getByRole("button", { name: "İpucunu kapat" }))

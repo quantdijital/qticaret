@@ -6,8 +6,6 @@ import { CustomerMessagesCard } from "@/features/settings/components/customer-me
 import { EmailLimitCard } from "@/features/settings/components/email-limit-card"
 import { EmailForwardingCard } from "@/features/email-forwarding/components/email-forwarding-card"
 import { SenderDomainCard } from "@/features/settings/components/sender-domain-card"
-import { SmtpCard } from "@/features/settings/components/smtp-card"
-import { MailboxesCard } from "@/features/mailboxes/components/mailboxes-card"
 import { StaffAlertsCard } from "@/features/settings/components/staff-alerts-card"
 import { SummaryEmailCard } from "@/features/settings/components/summary-email-card"
 import { SuppressionsCard } from "@/features/settings/components/suppressions-card"
@@ -17,7 +15,7 @@ const N = "settings.notifications"
 
 /**
  * Settings > Messages (F9, adr/0036), in tabs (the owner, 2026-10-31: the
- * e-mail and SMS settings on one page): the shop's own mail server, the domain e-mail goes from, the
+ * e-mail and SMS settings on one page): the domain e-mail goes from (the own mail server and the mailboxes are extensions), the
  * day's limit and the addresses no message goes to; the SMS account, its
  * limit and İYS; the customers' messages, their words and switches
  * (adr/0036 Ek 2026-11-10); the staff's alerts and how they read.
@@ -35,12 +33,10 @@ export function NotificationsPage() {
             label: t(`${N}.tabs.email`),
             content: (
               <>
-                <SmtpCard />
                 <SenderDomainCard />
                 <EmailForwardingCard />
                 <EmailLimitCard />
                 <SuppressionsCard />
-                <MailboxesCard />
               </>
             ),
           },

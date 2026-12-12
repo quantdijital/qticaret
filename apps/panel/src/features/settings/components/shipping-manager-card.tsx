@@ -83,7 +83,12 @@ export function ShippingManagerCard({
             {blocked(each) ? (
               <p className="pl-7 text-[13px] text-warning-text" data-testid="shipping-manager-why">
                 {t(`${M}.notConnected`)}{" "}
-                <Link to="/settings/einvoice" className="font-medium text-foreground underline">
+                <Link
+                  to="/extensions/$id"
+                  params={{ id: "birfatura" }}
+                  search={{ part: "setup" }}
+                  className="font-medium text-foreground underline"
+                >
                   {t(`${M}.einvoiceLink`)}
                 </Link>
               </p>

@@ -29,7 +29,8 @@ describe("itemFor: the menu item a page lights", () => {
 
   it("lights Eklentiler on its page, Ayarlar on a settings page", () => {
     expect(itemFor("/extensions")?.key).toBe("extensions")
-    expect(itemFor("/settings/payments")?.key).toBe("settings")
+    expect(itemFor("/extensions/paytr")?.key).toBe("extensions")
+    expect(itemFor("/settings/shipping")?.key).toBe("settings")
   })
 
   it("lights none on the alerts page, which belongs to the top bar's bell", () => {

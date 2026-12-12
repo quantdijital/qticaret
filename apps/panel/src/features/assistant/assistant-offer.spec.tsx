@@ -49,7 +49,7 @@ describe("turning the AI chat on in one step (2026-12-03)", () => {
     renderWith(<AssistantButton />)
     await user.click(screen.getByRole("button", { name: "Yardımcı" }))
     expect(await screen.findByText(/kişisel bilgi yazmayın/)).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: "Ayarlar" })).toHaveAttribute("href", "/settings/ai")
+    expect(screen.getByRole("link", { name: "Ayarlar" })).toHaveAttribute("href", "/extensions/$id")
     // On credits: the card says each question uses them
     expect(screen.getByText(/platform kredisinden düşer/)).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Yapay zekâyı aç" }))

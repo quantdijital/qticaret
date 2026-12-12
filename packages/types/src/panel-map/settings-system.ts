@@ -92,21 +92,6 @@ export const SETTINGS_SYSTEM_ENTRIES = [
     },
   },
   {
-    key: "settings.integrations",
-    parent: "settings",
-    path: "/settings/integrations",
-    needs: "settings",
-    label: "settings.sections.integrations",
-    keywords: {
-      tr: ["entegrasyon", "bağlantı", "pazaryeri", "google", "search console", "uygulama"],
-      en: ["integration", "connection", "marketplace", "google", "apps"],
-    },
-    help: {
-      tr: "Mağazanın bağlandığı dış servisler ve durumları.",
-      en: "The outside services the shop connects to, and their state.",
-    },
-  },
-  {
     key: "settings.ai",
     parent: "settings",
     path: "/settings/ai",
