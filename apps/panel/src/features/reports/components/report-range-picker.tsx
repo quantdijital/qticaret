@@ -17,7 +17,7 @@ const P = "period.custom"
  * The days a report reads (F11.1): the dashboard's presets, or a range
  * of Turkish days up to a year and a day; the address keeps the choice.
  */
-export function ReportRangePicker() {
+export function ReportRangePicker({ phone = false }: { phone?: boolean }) {
   const { t } = useTranslation()
   const search = route.useSearch()
   const navigate = useNavigate()
@@ -28,7 +28,14 @@ export function ReportRangePicker() {
   const [to, setTo] = useState(custom?.to ?? today)
   const valid = from !== "" && to !== "" && from <= to && to <= today
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div
+      className={
+        phone
+          ? // The screen's width: the presets shared out on one row, the range under them
+            "flex flex-col gap-2 [&_[data-slot=toggle-group]]:w-full [&_[data-slot=toggle-group-item]]:flex-1"
+          : "flex flex-wrap items-center gap-2"
+      }
+    >
       <PeriodPicker
         periods={PERIODS}
         labelOf={(key) => t(`period.${key}`)}
@@ -44,7 +51,10 @@ export function ReportRangePicker() {
       />
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button variant={custom ? "secondary" : "outline"} className="shadow-card">
+          <Button
+            variant={custom ? "secondary" : "outline"}
+            className={phone ? "w-full shadow-card" : "shadow-card"}
+          >
             <CalendarRange aria-hidden="true" />
             {custom
               ? t(`${P}.chosen`, { from: formatDate(custom.from), to: formatDate(custom.to) })

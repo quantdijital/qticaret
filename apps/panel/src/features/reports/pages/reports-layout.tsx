@@ -1,6 +1,8 @@
 import { Outlet, useRouterState } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 import { useDocumentTitle } from "@qticaret/admin-ui/hooks/use-document-title"
+import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
+import { useMobileBar } from "@qticaret/admin-ui/hooks/use-mobile-bar"
 import { PageHeader } from "@qticaret/admin-ui/patterns/page-header"
 import { ReportExportButton } from "@/features/reports/components/report-export"
 import { ReportRangePicker } from "@/features/reports/components/report-range-picker"
@@ -49,6 +51,16 @@ export function ReportsLayout() {
   // The open tab's name before the page's in the browser tab ("Ürünler · Raporlar")
   const open = tabs.find((tab) => tab.to === path)
   useDocumentTitle(open ? `${open.label} · ${t("nav.reports")}` : undefined)
+  // A phone with the app shell: the period is the screen's width under the title, not in the
+  // top bar, where it ran off the screen and dragged the page wider (2026-12-12)
+  const mobile = useIsMobile()
+  const bar = useMobileBar()
+  const phone = mobile && bar.host
+  const file =
+    // Searches have no file: their lists are the page; customers' is the list's export
+    kind === "search" || kind === "customers" ? null : (
+      <ReportExportButton report={kind} format="xlsx" />
+    )
   return (
     <div className="flex flex-col gap-[var(--grid-gap)]">
       <PageHeader
@@ -56,15 +68,17 @@ export function ReportsLayout() {
         title={open && open.to !== "/reports" ? open.label : t("nav.reports")}
         description={t("reports.description")}
         action={
-          <div className="flex flex-wrap items-center gap-2">
-            <ReportRangePicker />
-            {/* Searches have no file: their lists are the page; customers' is the list's export */}
-            {kind === "search" || kind === "customers" ? null : (
-              <ReportExportButton report={kind} format="xlsx" />
-            )}
-          </div>
+          phone ? (
+            file
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <ReportRangePicker />
+              {file}
+            </div>
+          )
         }
       />
+      {phone ? <ReportRangePicker phone /> : null}
       <Outlet />
       {report.data?.capped ? (
         <p className="text-xs text-muted-foreground">

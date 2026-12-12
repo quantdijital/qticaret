@@ -14,6 +14,7 @@ import {
 } from "@qticaret/admin-ui/ui/table"
 import { formatCount, formatDateTime, formatMoney } from "@qticaret/admin-ui/lib/format"
 import { L, addressLines, totalRows } from "@/features/customers/legacy-orders"
+import { plainText } from "@/features/customers/legacy-text"
 
 /** The erased mark (KVKK): the order stays, its personal parts do not. */
 export function ErasedBadge() {
@@ -69,10 +70,13 @@ export function LinesTable({ order }: { order: AdminLegacyOrder }) {
         {order.lines.map((line, index) => (
           <TableRow key={`${line.title}-${String(index)}`}>
             <TableCell className="max-w-0 min-w-40 whitespace-normal">
-              <span className="block font-medium break-words">{line.title}</span>
+              <span className="block font-medium break-words">{plainText(line.title)}</span>
               {line.variant || line.sku ? (
                 <span className="block text-xs break-words text-muted-foreground">
-                  {[line.variant, line.sku ? t(`${L}.lines.sku`, { sku: line.sku }) : null]
+                  {[
+                    line.variant ? plainText(line.variant) : null,
+                    line.sku ? t(`${L}.lines.sku`, { sku: line.sku }) : null,
+                  ]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>
