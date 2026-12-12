@@ -1,8 +1,10 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import type { KeyboardEvent, ReactNode } from "react"
 import { useTranslation } from "react-i18next"
+import { isNativeApp } from "@/features/native/platform"
 import { DictationButton, LevelMeter } from "./dictation-button"
-import { dictationSupported, useDictation } from "./use-dictation"
+import { nativeDictationAvailable } from "./native-recognition"
+import { useDictation, webDictationSupported } from "./use-dictation"
 
 interface ComposerDictation {
   listening: boolean
@@ -26,8 +28,24 @@ export function useComposerDictation(
   disabled = false
 ): ComposerDictation {
   const { t } = useTranslation()
-  // Read once: the browser does not gain or lose a recogniser while the page is open
-  const [supported] = useState(dictationSupported)
+  const [native] = useState(isNativeApp)
+  // Read once: the browser does not gain or lose a recogniser while the page is open;
+  // the store app asks the phone (an Android without a speech service has none)
+  const [supported, setSupported] = useState(webDictationSupported)
+  useEffect(() => {
+    if (!native) {
+      return undefined
+    }
+    let live = true
+    void nativeDictationAvailable().then((available) => {
+      if (live) {
+        setSupported(available)
+      }
+    })
+    return () => {
+      live = false
+    }
+  }, [native])
   const dictation = useDictation({ base: () => draft, onText: setDraft })
   const listening = dictation.state === "listening"
   return {
@@ -42,7 +60,8 @@ export function useComposerDictation(
     ) : null,
     status: listening ? (
       <span role="status" className="flex min-w-0 items-center gap-2 px-1.5 text-foreground">
-        <LevelMeter on />
+        {/* The phone's recogniser holds the microphone: no level is read beside it */}
+        {native ? null : <LevelMeter on />}
         <span className="truncate max-md:hidden">{t("ai.chat.dictation.listening")}</span>
         <span className="truncate md:hidden">{t("ai.chat.dictation.listeningShort")}</span>
       </span>

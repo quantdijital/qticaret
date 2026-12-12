@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { isNativeApp } from "@/features/native/platform"
+import { NativeRecognition } from "./native-recognition"
 
 /*
  * Speaking into the chat's box (the browser's Web Speech API, as
- * assistant-ui's WebSpeech dictation adapter does): words heard so far
+ * assistant-ui's WebSpeech dictation adapter does; in the store app the
+ * phone's own recogniser, `native-recognition.ts`): words heard so far
  * show in the box as they come, the final ones stay; a tap or a pause
  * ends it, Esc puts the box back as it was. Nothing is recorded or sent
- * anywhere by us: the browser does the listening.
+ * anywhere by us: the browser or the phone does the listening.
  */
 
 /** The part of the browser's recogniser the hook uses (its own types are not in lib.dom). */
@@ -29,7 +31,8 @@ interface RecognitionResultEvent {
 
 type RecognitionClass = new () => Recognition
 
-const recogniser = (): RecognitionClass | null => {
+/** The browser's recogniser, if it has one (Chrome, Edge, Safari; not Firefox). */
+const webRecogniser = (): RecognitionClass | null => {
   if (typeof window === "undefined") {
     return null
   }
@@ -41,11 +44,18 @@ const recogniser = (): RecognitionClass | null => {
 }
 
 /**
- * Whether this screen can take speech: a browser with a recogniser.
- * The store app's web view has none that works (Android's says "not
- * allowed", iOS's is missing), so it is left out there until a native path.
+ * The recogniser this screen listens with: the phone's in the store app
+ * (its web view's own says "not allowed" on Android and is missing on
+ * iOS), the browser's elsewhere.
  */
-export const dictationSupported = (): boolean => !isNativeApp() && recogniser() !== null
+const recogniser = (): RecognitionClass | null =>
+  isNativeApp() ? NativeRecognition : webRecogniser()
+
+/**
+ * Whether this browser can take speech, known at once. The store app
+ * asks the phone (`nativeDictationAvailable`), so it is false here.
+ */
+export const webDictationSupported = (): boolean => !isNativeApp() && webRecogniser() !== null
 
 export type DictationState = "idle" | "listening"
 

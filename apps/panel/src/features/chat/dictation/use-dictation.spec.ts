@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { SILENCE_MS, dictationSupported, useDictation } from "./use-dictation"
+import { SILENCE_MS, webDictationSupported, useDictation } from "./use-dictation"
 
 const native = vi.hoisted(() => ({ app: false }))
 vi.mock("@/features/native/platform", () => ({ isNativeApp: () => native.app }))
@@ -65,12 +65,12 @@ describe("speaking into the chat's box", () => {
   })
 
   it("is offered where the browser has a recogniser, not in the store app", () => {
-    expect(dictationSupported()).toBe(true)
+    expect(webDictationSupported()).toBe(true)
     native.app = true
-    expect(dictationSupported()).toBe(false)
+    expect(webDictationSupported()).toBe(false)
     native.app = false
     vi.stubGlobal("webkitSpeechRecognition", undefined)
-    expect(dictationSupported()).toBe(false)
+    expect(webDictationSupported()).toBe(false)
   })
 
   it("listens in Turkish only on start, then shows words as they come after what was typed", () => {
