@@ -35,10 +35,10 @@ server {
     }
     set $qt_backend "${qt_code}.k.${QT_TENANT_ZONE}:9000";
     # Dictation where the browser has no speech service (Firefox, Brave): Whisper runs in a
-    # worker (transformers.js; its ONNX runtime and .wasm are our own assets), so:
-    # 'wasm-unsafe-eval' to compile WebAssembly; the model from huggingface.co, which
-    # redirects its large files to *.hf.co (us.aws.cdn.hf.co, cas-bridge.xethub.hf.co, by region).
-    set $qt_panel_csp "default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://files.${QT_DOMAIN}; font-src 'self' data:; connect-src 'self' https://files.${QT_DOMAIN} https://huggingface.co https://*.hf.co; frame-src 'self' blob: https://challenges.cloudflare.com https://www.youtube-nocookie.com https://player.vimeo.com https://${qt_fallback_store_host} ${qt_panel_primary_src}; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+    # worker (transformers.js; its ONNX runtime and .wasm are our own assets), so
+    # 'wasm-unsafe-eval' to compile WebAssembly. The model is mirrored to files.${QT_DOMAIN}/models/
+    # (the panel built with VITE_ASR_MODEL_BASE, docs/25): no Hugging Face host here.
+    set $qt_panel_csp "default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://files.${QT_DOMAIN}; font-src 'self' data:; connect-src 'self' https://files.${QT_DOMAIN}; frame-src 'self' blob: https://challenges.cloudflare.com https://www.youtube-nocookie.com https://player.vimeo.com https://${qt_fallback_store_host} ${qt_panel_primary_src}; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
     root /srv/web/panel;
     limit_req zone=qt_req burst=200 nodelay;

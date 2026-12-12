@@ -89,6 +89,7 @@ vi.mock("@huggingface/transformers", () => library)
 describe("the speech model's worker", () => {
   afterEach(() => {
     vi.restoreAllMocks()
+    vi.unstubAllEnvs()
   })
 
   it("loads Whisper small on WebAssembly and writes Turkish down", async () => {
@@ -108,18 +109,25 @@ describe("the speech model's worker", () => {
       window.dispatchEvent(new MessageEvent("message", { data }))
     }
 
+    // Built with the mirror: the files come from our host, by commit
+    vi.stubEnv("VITE_ASR_MODEL_BASE", "https://files.example.com/models")
     tell({ type: "load" })
     await vi.waitFor(() => {
       expect(posted).toContainEqual({ type: "ready" })
     })
     expect(posted).toContainEqual({ type: "progress", percent: 25 })
     expect(library.env).toMatchObject({ allowLocalModels: false, useWasmCache: false })
+    expect(library.env).toMatchObject({
+      remoteHost: "https://files.example.com/models/",
+      remotePathTemplate: "{model}/{revision}/",
+    })
     // The runtime from our own assets, not jsDelivr
     expect(library.env.backends.onnx.wasm.wasmPaths).toBeUndefined()
     expect(library.pipeline).toHaveBeenCalledWith(
       "automatic-speech-recognition",
       "onnx-community/whisper-small",
       expect.objectContaining({
+        revision: "36050c46d777d46dc4b5f43f6d90574fc38f8732",
         device: "wasm",
         dtype: { encoder_model: "q8", decoder_model_merged: "q8" },
       })
