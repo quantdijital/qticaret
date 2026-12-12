@@ -94,6 +94,15 @@
   --layout-sidebar-width: 16rem;
   --layout-sidebar-width-icon: 3.5rem;
   --layout-topbar-height: 3.75rem;
+  /* Layers, low to high: one scale, no loose numbers. A sticky part of the page (a header, a
+     table's head, a form's foot); the phone's bars; windows and sheets with their scrim; what
+     opens from a control (a menu, a list to pick from, a popover), over the window it opened
+     from; the app lock over everything */
+  --z-sticky: 10;
+  --z-chrome: 30;
+  --z-overlay: 50;
+  --z-popover: 60;
+  --z-lock: 100;
   --page-padding: 1.5rem;
   --page-padding-wide: 2rem;
   --grid-gap: 1rem;

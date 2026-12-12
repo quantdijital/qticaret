@@ -43,7 +43,7 @@ function Dock({ children }: { children: ReactNode }) {
     <div
       ref={box}
       data-slot="selection-dock"
-      className="fixed inset-x-0 bottom-(--kb) z-30 border-t bg-card pr-[var(--sar,0px)] pb-[var(--sab,0px)] pl-[var(--sal,0px)] md:hidden [&>[role=region]]:border-t-0 [&>[role=region]]:bg-transparent [&>[role=region]]:px-4 [&>[role=region]]:py-3 [&>[role=region]>[aria-live]]:w-full [&>[role=region]>[aria-live]]:text-base"
+      className="fixed inset-x-0 bottom-(--kb) z-(--z-chrome) border-t bg-card pr-[var(--sar,0px)] pb-[var(--sab,0px)] pl-[var(--sal,0px)] md:hidden [&>[role=region]]:border-t-0 [&>[role=region]]:bg-transparent [&>[role=region]]:px-4 [&>[role=region]]:py-3 [&>[role=region]>[aria-live]]:w-full [&>[role=region]>[aria-live]]:text-base"
     >
       {children}
     </div>,

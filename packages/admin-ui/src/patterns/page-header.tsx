@@ -149,7 +149,7 @@ export function PageHeader({
         ref={ref}
         data-slot="page-header"
         data-page-header-sticky=""
-        className="sticky top-[var(--layout-topbar-height)] z-10 -my-2 bg-background py-2"
+        className="sticky top-[var(--layout-topbar-height)] z-(--z-sticky) -my-2 bg-background py-2"
       >
         {row}
       </header>

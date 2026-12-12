@@ -29,7 +29,7 @@ export function ActionBar({ className, children, ...props }: ComponentProps<"div
       data-slot="action-bar"
       {...props}
       className={cn(
-        "fixed inset-x-0 bottom-(--kb) z-30 flex items-center gap-2 border-t bg-card pt-2.5 pr-[max(1rem,var(--sar,0px))] pb-[max(0.625rem,var(--sab,0px))] pl-[max(1rem,var(--sal,0px))] md:hidden",
+        "fixed inset-x-0 bottom-(--kb) z-(--z-chrome) flex items-center gap-2 border-t bg-card pt-2.5 pr-[max(1rem,var(--sar,0px))] pb-[max(0.625rem,var(--sab,0px))] pl-[max(1rem,var(--sal,0px))] md:hidden",
         "[&_[data-slot=button]]:h-12.5 [&_[data-slot=button]]:rounded-xl [&_[data-slot=button]]:text-base",
         "[&_[data-slot=button][data-size^=icon]]:w-12.5",
         className

@@ -95,7 +95,7 @@ export function PullToRefresh() {
       data-slot="pull-to-refresh"
       role={busy ? "status" : undefined}
       aria-label={busy ? t("mobile.refreshing") : undefined}
-      className="pointer-events-none fixed inset-x-0 z-30 flex justify-center md:hidden"
+      className="pointer-events-none fixed inset-x-0 z-(--z-chrome) flex justify-center md:hidden"
       style={{
         top: "calc(var(--sat, 0px) + var(--mobile-bar-height))",
         transform: `translateY(${String(shown - 40)}px)`,

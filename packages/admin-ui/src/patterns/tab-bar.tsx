@@ -50,7 +50,7 @@ export function TabBar({
       aria-label={t("mobile.tabs")}
       data-slot="tab-bar"
       hidden={hidden}
-      className="fixed inset-x-0 bottom-0 z-30 border-t bg-card pr-[var(--sar,0px)] pb-[var(--sab,0px)] pl-[var(--sal,0px)] select-none md:hidden"
+      className="fixed inset-x-0 bottom-0 z-(--z-chrome) border-t bg-card pr-[var(--sar,0px)] pb-[var(--sab,0px)] pl-[var(--sal,0px)] select-none md:hidden"
     >
       <ul className="flex h-(--tabbar-height)">
         {items.map((item) => {

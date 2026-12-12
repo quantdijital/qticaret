@@ -190,7 +190,7 @@ export function DataTable<T>({
       className={cn("flex grow flex-col transition-opacity", stale && "opacity-60")}
     >
       <Table>
-        <TableHeader className="sticky top-0 z-10 bg-muted">
+        <TableHeader className="sticky top-0 z-(--z-sticky) bg-muted">
           <TableRow className="hover:bg-transparent">
             {selection ? (
               <TableHead className={boxCell}>
