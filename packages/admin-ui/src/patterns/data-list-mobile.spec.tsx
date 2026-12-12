@@ -184,6 +184,48 @@ describe("usePhoneList", () => {
     expect(result.current.rows).toEqual(page(7))
   })
 
+  it("goes back to the first page when opened on a later one", () => {
+    const onPage = vi.fn()
+    renderHook(() =>
+      usePhoneList({
+        rows: page(2),
+        page: 2,
+        pageSize: 1,
+        count: 3,
+        stale: false,
+        resetKey: "a",
+        rowKey: (row) => row.id,
+        onPage,
+      })
+    )
+    expect(onPage).toHaveBeenCalledWith(0)
+  })
+
+  it("starts again from the first page when a kept page comes back changed", () => {
+    const onPage = vi.fn()
+    const { result, rerender } = renderHook(
+      (props: { rows: { id: string }[]; page: number }) =>
+        usePhoneList({
+          rows: props.rows,
+          page: props.page,
+          pageSize: 1,
+          count: 3,
+          stale: false,
+          resetKey: "a",
+          rowKey: (row) => row.id,
+          onPage,
+        }),
+      { initialProps: { rows: page(0), page: 0 } }
+    )
+    rerender({ rows: page(1), page: 1 })
+    expect(result.current.rows).toEqual([...page(0), ...page(1)])
+    // Pulled to refresh: the shown page's records came again, changed
+    rerender({ rows: page(5), page: 1 })
+    expect(onPage).toHaveBeenCalledWith(0)
+    rerender({ rows: page(4), page: 0 })
+    expect(result.current.rows).toEqual(page(4))
+  })
+
   it("leaves a wide screen's paging alone", () => {
     phone(false)
     const { result } = renderHook(() =>

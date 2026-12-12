@@ -8,11 +8,25 @@ class FakeWorker implements WorkerLike {
   told: ToWorker[] = []
   terminated = false
   private listener: ((event: MessageEvent<FromWorker>) => void) | null = null
+  private failures: (() => void)[] = []
   postMessage(message: ToWorker) {
     this.told.push(message)
   }
-  addEventListener(_type: "message", listener: (event: MessageEvent<FromWorker>) => void) {
-    this.listener = listener
+  addEventListener(
+    type: "message" | "error" | "messageerror",
+    listener: ((event: MessageEvent<FromWorker>) => void) | (() => void)
+  ) {
+    if (type === "message") {
+      this.listener = listener as (event: MessageEvent<FromWorker>) => void
+    } else {
+      this.failures.push(listener as () => void)
+    }
+  }
+  /** The worker's script broke (an `error` event). */
+  crash() {
+    for (const failure of this.failures) {
+      failure()
+    }
   }
   terminate() {
     this.terminated = true
@@ -61,15 +75,45 @@ describe("the speech model's client", () => {
     await expect(second).resolves.toBeUndefined()
   })
 
-  it("stops the worker when a download is cancelled; the next use makes a new one", () => {
+  it("stops the worker when a download is cancelled: what waited fails, the next use makes a new one", async () => {
     const workers: FakeWorker[] = []
     const client = createWhisperClient(() => {
       const made = new FakeWorker()
       workers.push(made)
       return made
     })
-    void client.load()
+    const waiting = client.load()
     client.dispose()
+    expect(workers[0]?.terminated).toBe(true)
+    await expect(waiting).rejects.toBeInstanceOf(WhisperLoadError)
+    void client.load()
+    expect(workers).toHaveLength(2)
+  })
+
+  it("fails a transcription that waits when the client is stopped", async () => {
+    const worker = new FakeWorker()
+    const client = createWhisperClient(() => worker)
+    const loading = client.load()
+    worker.say({ type: "ready" })
+    await loading
+    const words = client.transcribe(new Float32Array(16))
+    await vi.waitFor(() => {
+      expect(worker.told).toHaveLength(2)
+    })
+    client.dispose()
+    await expect(words).rejects.toThrow("transcribe")
+  })
+
+  it("fails what waits when the worker breaks, and starts a new one next time", async () => {
+    const workers: FakeWorker[] = []
+    const client = createWhisperClient(() => {
+      const made = new FakeWorker()
+      workers.push(made)
+      return made
+    })
+    const loading = client.load()
+    workers[0]?.crash()
+    await expect(loading).rejects.toBeInstanceOf(WhisperLoadError)
     expect(workers[0]?.terminated).toBe(true)
     void client.load()
     expect(workers).toHaveLength(2)

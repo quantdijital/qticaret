@@ -56,6 +56,16 @@ export function useComposerDictation(
   useEffect(() => {
     startWhisper.current = whisper.start
   }, [whisper.start])
+  // The hand-over waits a tick for Whisper to be the engine; leaving the page drops it
+  const handOver = useRef<number | null>(null)
+  useEffect(
+    () => () => {
+      if (handOver.current !== null) {
+        window.clearTimeout(handOver.current)
+      }
+    },
+    []
+  )
   const speech = useDictation({
     base,
     onText: setDraft,
@@ -63,7 +73,8 @@ export function useComposerDictation(
       rememberWhisper()
       setEngine("whisper")
       // The person asked to speak: the other engine listens now, not on a second tap
-      window.setTimeout(() => {
+      handOver.current = window.setTimeout(() => {
+        handOver.current = null
         startWhisper.current()
       }, 0)
     },

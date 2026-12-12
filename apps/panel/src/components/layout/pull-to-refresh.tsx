@@ -28,6 +28,16 @@ export function PullToRefresh() {
   const [busy, setBusy] = useState(false)
   const start = useRef<number | null>(null)
   const reachRef = useRef(0)
+  const spin = useRef<number | null>(null)
+  // Leaving (another tab, a desktop width) drops the indicator's last wait
+  useEffect(
+    () => () => {
+      if (spin.current !== null) {
+        window.clearTimeout(spin.current)
+      }
+    },
+    []
+  )
 
   useEffect(() => {
     if (!root || busy) {
@@ -66,8 +76,9 @@ export function PullToRefresh() {
         .catch(() => undefined)
         .finally(() => {
           const left = MIN_SPIN_MS - (performance.now() - began)
-          window.setTimeout(
+          spin.current = window.setTimeout(
             () => {
+              spin.current = null
               setBusy(false)
             },
             Math.max(0, left)

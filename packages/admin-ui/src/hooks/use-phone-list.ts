@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useIsMobile } from "./use-mobile"
 
 /** The phone list's next page: loaded as its end comes into view, or by its button. */
@@ -37,6 +37,11 @@ interface Loaded<T> {
  * kept and the next one is added under them, so the list grows as it is
  * scrolled instead of a pager. Wider, the page's records as they are and
  * no `more`: the pager stays.
+ *
+ * The kept pages always run on from the first: a phone opened on a later
+ * page (an address kept from a wider screen) goes back to the first, and a
+ * page whose records changed on a refetch (pull to refresh) starts the
+ * list again, so no older page is shown beside newer ones.
  */
 export function usePhoneList<T>({
   rows,
@@ -55,12 +60,34 @@ export function usePhoneList<T>({
   if (current.key !== resetKey) {
     current = { key: resetKey, pages: new Map() }
   }
-  if (phone && rows && !stale && current.pages.get(page) !== rows) {
-    current = { key: resetKey, pages: new Map(current.pages).set(page, rows) }
+  const held = current.pages.get(page)
+  const follows = page === 0 || current.pages.has(page - 1)
+  if (phone && rows && !stale && held !== rows && (held !== undefined || follows)) {
+    // A new page joins the kept ones; one held already that came again changed (a refetch) starts afresh
+    current = {
+      key: resetKey,
+      pages:
+        held === undefined
+          ? new Map(current.pages).set(page, rows)
+          : page === 0
+            ? new Map([[0, rows]])
+            : new Map(),
+    }
   }
   if (current !== loaded) {
     setLoaded(current)
   }
+  // A page that does not follow the kept ones sends the list back to its first
+  const detached = phone && page !== 0 && !current.pages.has(page) && !current.pages.has(page - 1)
+  const openPage = useRef(onPage)
+  useEffect(() => {
+    openPage.current = onPage
+  })
+  useEffect(() => {
+    if (detached) {
+      openPage.current(0)
+    }
+  }, [detached])
   if (!phone) {
     return { rows, more: undefined }
   }
