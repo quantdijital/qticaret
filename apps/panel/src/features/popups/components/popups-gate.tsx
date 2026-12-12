@@ -38,7 +38,9 @@ export function PopupsGate({
       <p className="max-w-md text-sm text-muted-foreground">{t("popups.gate.off")}</p>
       {canTurnOn ? (
         <Button asChild variant="outline">
-          <Link to="/settings/features">{t("popups.gate.turnOn")}</Link>
+          <Link to="/extensions/$id" params={{ id: "popups" }}>
+            {t("popups.gate.turnOn")}
+          </Link>
         </Button>
       ) : null}
     </section>

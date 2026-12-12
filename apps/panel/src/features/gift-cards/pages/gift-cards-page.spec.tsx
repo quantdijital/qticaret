@@ -128,9 +128,9 @@ describe("GiftCardsPage", () => {
   it("points to the features page while it is off, and asks the server for no cards", async () => {
     answers(false)
     renderPage()
-    expect(await screen.findByRole("link", { name: "Özelliklere git" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Eklentiye git" })).toHaveAttribute(
       "href",
-      "/settings/features"
+      "/extensions/$id"
     )
     expect(screen.queryByRole("button", { name: "Hediye kartı oluştur" })).toBeNull()
     expect(fetchMock.mock.calls.map((call) => call[0] as unknown)).toEqual(["/admin/features"])

@@ -25,7 +25,9 @@ export function LinkGate({ gate, children }: { gate: LinkGateState; children: Re
       </p>
       {gate.access === "off" && gate.canTurnOn ? (
         <Button asChild variant="outline">
-          <Link to="/settings/features">{t(`${P}.turnOn`)}</Link>
+          <Link to="/extensions/$id" params={{ id: "payment_links" }}>
+            {t(`${P}.turnOn`)}
+          </Link>
         </Button>
       ) : null}
     </section>

@@ -25,7 +25,9 @@ export function BulkGate({ gate, children }: { gate: BulkGateState; children: Re
       </p>
       {gate.access === "off" && gate.canTurnOn ? (
         <Button asChild variant="outline">
-          <Link to="/settings/features">{t(`${B}.turnOn`)}</Link>
+          <Link to="/extensions/$id" params={{ id: "bulk_messages" }}>
+            {t(`${B}.turnOn`)}
+          </Link>
         </Button>
       ) : null}
     </section>

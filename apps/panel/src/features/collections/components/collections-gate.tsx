@@ -35,7 +35,9 @@ export function CollectionsGate({ children }: { children: ReactNode }) {
         <p className="max-w-md text-sm text-muted-foreground">{t("collections.gate.off")}</p>
         {staff.data?.can.settings ? (
           <Button asChild variant="outline">
-            <Link to="/settings/features">{t("collections.gate.turnOn")}</Link>
+            <Link to="/extensions/$id" params={{ id: "collections" }}>
+              {t("collections.gate.turnOn")}
+            </Link>
           </Button>
         ) : null}
       </section>

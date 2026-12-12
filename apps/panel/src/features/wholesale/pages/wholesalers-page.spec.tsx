@@ -139,9 +139,9 @@ describe("WholesalersPage", () => {
     serve([account()])
     renderWith(clientWith({ flag: false }), <WholesalersPage />)
     expect(screen.getByText(/Toptan satış bu mağazada kapalı/)).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: "Özelliklere git" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Eklentiye git" })).toHaveAttribute(
       "href",
-      "/settings/features"
+      "/extensions/$id"
     )
     expect(screen.queryByRole("button", { name: "Yeni toptancı" })).not.toBeInTheDocument()
     await waitFor(() => {

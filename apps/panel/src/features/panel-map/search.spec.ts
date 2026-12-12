@@ -123,7 +123,10 @@ describe("the real map's everyday words", () => {
     ["indirim kodu", "promotions"],
     ["iade süresi", "settings.shipping.returns"],
     ["kalkış", "products.dated"],
-    ["yapay zeka", "settings.ai"],
+    ["yapay zeka", "extensions.ai_credits"],
+    ["mağaza notları", "extensions.ai_assistant"],
+    ["marka dili", "extensions.ai_writing"],
+    ["özellik aç", "extensions.catalog"],
     ["sifre degistir", "settings.security.account"],
   ])("%s → %s", (query, key) => {
     expect(first(query)).toBe(key)

@@ -82,7 +82,10 @@ describe("the offered note's card", () => {
 
     expect(await screen.findByText("Not kaydedildi")).toBeInTheDocument()
     expect(posts).toEqual([{ text: TEXT, source: "assistant" }])
-    expect(screen.getByRole("link", { name: "Notları aç" })).toHaveAttribute("href", "/settings/ai")
+    expect(screen.getByRole("link", { name: "Notları aç" })).toHaveAttribute(
+      "href",
+      "/extensions/$id"
+    )
     expect(screen.queryByRole("button", { name: "Kaydet" })).not.toBeInTheDocument()
   })
 
@@ -173,7 +176,7 @@ describe("the shop notes' quiet line", () => {
     )
     expect(screen.getByRole("link", { name: "Mağaza notlarınız kullanıldı" })).toHaveAttribute(
       "href",
-      "/settings/ai"
+      "/extensions/$id"
     )
     rerender(
       <QueryClientProvider client={client}>

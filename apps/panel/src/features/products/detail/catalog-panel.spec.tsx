@@ -186,9 +186,9 @@ describe("CatalogPanel", () => {
 
       const alert = await screen.findByRole("alert")
       expect(alert).toHaveTextContent(message)
-      expect(within(alert).getByRole("link", { name: "Özelliklere git" })).toHaveAttribute(
+      expect(within(alert).getByRole("link", { name: "Eklentiye git" })).toHaveAttribute(
         "href",
-        "/settings/features"
+        "/extensions/$id"
       )
     })
 

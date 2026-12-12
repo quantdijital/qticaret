@@ -145,7 +145,9 @@ export function ChatMessageView({
       ))}
       {(message.notes_used ?? 0) > 0 ? (
         <Link
-          to="/settings/ai"
+          to="/extensions/$id"
+          params={{ id: "ai_assistant" }}
+          search={{ part: "setup" }}
           data-notes-used=""
           className="-mt-2 self-start text-xs leading-5 text-muted-foreground hover:text-foreground hover:underline"
         >

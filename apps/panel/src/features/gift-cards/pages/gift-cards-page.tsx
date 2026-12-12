@@ -81,7 +81,9 @@ function GiftCardsOff() {
       <Gift className="size-8 text-muted-foreground" aria-hidden="true" />
       <p className="max-w-md text-sm text-muted-foreground">{t("giftCards.off")}</p>
       <Button asChild variant="outline">
-        <Link to="/settings/features">{t("giftCards.turnOn")}</Link>
+        <Link to="/extensions/$id" params={{ id: "gift_cards" }}>
+          {t("giftCards.turnOn")}
+        </Link>
       </Button>
     </div>
   )

@@ -97,14 +97,16 @@ describe("Settings home", () => {
     // adr/0061 Ek "Destek talepleri": Destek joined the system group (the owner's)
     // adr/0092: Pazaryerleri joined the selling group; it, Ödeme, Pazarlama and
     // Entegrasyonlar moved to Eklentiler (2026-12-12)
-    expect(screen.getAllByRole("link")).toHaveLength(17)
+    // Yapay zekâ and Özellikler went to Eklentiler too (2026-12-12)
+    expect(screen.getAllByRole("link")).toHaveLength(15)
     expect(screen.queryByRole("link", { name: /^Ekip/ })).toBeNull()
     expect(screen.queryByRole("link", { name: /^İşler/ })).toBeNull()
     expect(screen.getByRole("link", { name: /Güvenlik.*ekip üyeleri/ })).toHaveAttribute(
       "href",
       "/settings/security"
     )
-    expect(screen.getByRole("link", { name: /Yapay zekâ/ })).toHaveAttribute("href", "/settings/ai")
+    expect(screen.queryByRole("link", { name: /Yapay zekâ/ })).toBeNull()
+    expect(screen.queryByRole("link", { name: /Özellikler/ })).toBeNull()
     expect(screen.getByRole("link", { name: /Bakım modu/ })).toHaveAttribute(
       "href",
       "/settings/maintenance"

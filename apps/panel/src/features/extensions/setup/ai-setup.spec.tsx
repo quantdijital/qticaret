@@ -42,6 +42,10 @@ function serve(ownKeys: boolean, { keyConfigured = true } = {}) {
         features: [{ key: "ai.reviews", default: false, owner: "tenant", enabled: false }],
       })
     }
+    if (url.startsWith("/admin/ai/usage")) {
+      // The credits' use and report: `ai-parts.spec.tsx` reads them
+      return new Promise(() => undefined)
+    }
     return Promise.resolve({ key_configured: keyConfigured, accounts: [] })
   })
 }

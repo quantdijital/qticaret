@@ -25,7 +25,11 @@ export function AddonNotice({ text, features, tone }: AddonNoticeProps) {
     >
       <span>{text}</span>
       {features ? (
-        <Link to="/settings/features" className="font-medium underline underline-offset-4">
+        <Link
+          to="/extensions/$id"
+          params={{ id: "addons" }}
+          className="font-medium underline underline-offset-4"
+        >
           {t("products.addons.features")}
         </Link>
       ) : null}

@@ -11,10 +11,8 @@ import {
   Scale,
   Palette,
   Search,
-  Sparkles,
   ShieldCheck,
   Store,
-  ToggleRight,
   Truck,
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
@@ -107,10 +105,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
       // One's own account, the team (a tab for those who may see it) and fraud, in tabs
       // (the owner, 2026-11-23: Ekip joined Güvenlik)
       { key: "security", to: "/settings/security", icon: ShieldCheck },
-      // adr/0071 §13: the AI services and their use; the owner connects, the admin tests and reads
-      { key: "ai", to: "/settings/ai", icon: Sparkles, needs: "settings" },
       { key: "api", to: "/settings/api", icon: KeyRound, needs: "keys" },
-      { key: "features", to: "/settings/features", icon: ToggleRight, needs: "settings" },
       // F14: moving the shop in from its old platform, the owner's alone
       { key: "migration", to: "/settings/migration", icon: Import, needs: "migration" },
       // The audit log and the long jobs, in tabs (the owner, 2026-11-23); a role without the

@@ -227,4 +227,72 @@ export const EXTENSION_ENTRIES = [
       en: "The daily limit, sending hours and unsubscribing for bulk e-mail and SMS.",
     },
   },
+  {
+    key: "extensions.catalog",
+    parent: "extensions",
+    path: "/extensions",
+    search: { category: "catalog" },
+    label: "extensions.categories.catalog",
+    keywords: {
+      tr: [
+        "özellik aç",
+        "özellik kapat",
+        "modül",
+        "koleksiyon aç",
+        "toptan satış aç",
+        "tarihli ürün",
+        "dijital ürün",
+      ],
+      en: ["turn on feature", "feature flags", "modules", "collections", "wholesale"],
+    },
+    help: {
+      tr: "Mağazanın katalog özellikleri (koleksiyon, toptan satış, tarihli ve dijital ürün, ek seçenek) açılıp kapanır.",
+      en: "Turn the shop's catalog features on or off (collections, wholesale, dated and digital products, add-ons).",
+    },
+  },
+  {
+    key: "extensions.ai_credits",
+    parent: "extensions",
+    path: "/extensions/ai_credits",
+    search: { part: "setup" },
+    label: "extensions.items.ai_credits.name",
+    keywords: {
+      tr: ["yapay zeka", "yapay zeka kredisi", "kredi yükle", "yapay zeka kullanımı", "maliyet"],
+      en: ["ai", "ai credits", "top up", "ai usage", "cost"],
+    },
+    help: {
+      tr: "Yapay zekâ kredisi, bu ayki kullanım ve görev, kişi, gün kırılımında kullanım raporu.",
+      en: "AI credits, this month's use and the usage report by task, person and day.",
+    },
+  },
+  {
+    key: "extensions.ai_assistant",
+    parent: "extensions",
+    path: "/extensions/ai_assistant",
+    search: { part: "setup" },
+    label: "extensions.items.ai_assistant.name",
+    keywords: {
+      tr: ["yardımcı", "sohbet", "mağaza notları", "yapay zeka notları", "hitap"],
+      en: ["assistant", "chat", "shop notes", "ai notes"],
+    },
+    help: {
+      tr: "Panel yardımcısını açar, her konuşmada okuduğu mağaza notlarını düzenlersiniz.",
+      en: "Turn on the panel assistant and edit the shop notes it reads on every turn.",
+    },
+  },
+  {
+    key: "extensions.ai_writing",
+    parent: "extensions",
+    path: "/extensions/ai_writing",
+    search: { part: "setup" },
+    label: "extensions.items.ai_writing.name",
+    keywords: {
+      tr: ["marka dili", "yazım tonu", "üslup", "yönerge", "sahne", "otomatik açıklama"],
+      en: ["brand voice", "tone", "style guide", "scenes", "product copy"],
+    },
+    help: {
+      tr: "Yapay zekânın yazarken uyacağı marka dili, ürün görselleri için sahneler ve önerilerin kullanılma oranı.",
+      en: "The brand voice AI follows when it writes, scenes for product images and how often suggestions are used.",
+    },
+  },
 ] satisfies readonly PanelMapEntry[]

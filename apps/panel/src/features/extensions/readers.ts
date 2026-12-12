@@ -1,5 +1,5 @@
 import { formatCount, formatDateTime } from "@qticaret/admin-ui/lib/format"
-import { FEATURE_REQUIRES } from "@/features/settings/feature-groups"
+import { FEATURE_REQUIRES } from "./flag-rules"
 import { INTERNATIONAL_READY_FLAG } from "@/features/settings/international"
 import { invoicingProviderOf } from "@/features/settings/api/einvoice"
 import type { ExtensionFacts, ReadResult, Reading } from "./facts"
@@ -251,6 +251,7 @@ export function readExtension(entry: ExtensionEntry, facts: ExtensionFacts): Rea
     case "automations":
       return readAutomations(facts)
     case "accounting_package":
+    case "ai_writing":
     case "mailboxes":
     case "wordpress":
     case "migration_files":

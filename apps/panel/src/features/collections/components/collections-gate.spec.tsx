@@ -47,9 +47,9 @@ describe("CollectionsGate", () => {
     // The page keeps its own heading while off (the panel's page walkers wait for it)
     expect(screen.getByRole("heading", { level: 1, name: "Koleksiyonlar" })).toBeInTheDocument()
     expect(screen.getByText(/Koleksiyonlar bu mağazada kapalı/)).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: "Özelliklere git" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Eklentiye git" })).toHaveAttribute(
       "href",
-      "/settings/features"
+      "/extensions/$id"
     )
   })
 

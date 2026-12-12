@@ -65,7 +65,12 @@ export function NoteSuggestionView({ text }: { text: string }) {
   }
   const saved = savedHere || (notes.data?.notes ?? []).some((note) => same(note.text, text))
   const open = (
-    <Link to="/settings/ai" className="font-medium text-primary-text hover:underline">
+    <Link
+      to="/extensions/$id"
+      params={{ id: "ai_assistant" }}
+      search={{ part: "setup" }}
+      className="font-medium text-primary-text hover:underline"
+    >
       {t(`${N}.open`)}
     </Link>
   )

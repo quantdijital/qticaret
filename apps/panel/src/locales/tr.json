@@ -414,13 +414,11 @@
       "payments": "Ödeme",
       "shipping": "Kargo ve teslimat",
       "seo": "SEO",
-      "features": "Özellikler",
       "jobs": "İşler",
       "audit": "Denetim kaydı",
       "attributes": "Ürün özellikleri",
       "locations": "Depolar",
       "integrations": "Entegrasyonlar",
-      "ai": "Yapay zekâ",
       "notifications": "E-posta ve SMS",
       "sms": "SMS",
       "marketing": "Pazarlama",
@@ -861,208 +859,6 @@
       }
     },
     "features": {
-      "title": "Özellikler",
-      "subtitle": "Mağazanıza göre açıp kapatabileceğiniz özellikler.",
-      "list": "Özellikler",
-      "empty": "Şu an açıp kapatılabilecek bir özellik yok. Kapıda ödeme gibi özellikler eklendikçe burada görünecek.",
-      "locked": "Platform tarafından yönetilir; buradan değiştirilemez.",
-      "search": "Özellik ara",
-      "noMatch": "Aramanızla eşleşen özellik yok.",
-      "lockedBadge": "Platformda",
-      "notInPackage": "Paketinizde yok; açmak için paketinizi yükseltin.",
-      "notInPackageBadge": "Paketinizde yok",
-      "ownerOnly": "Bunu yalnız mağaza sahibi açıp kapatabilir.",
-      "requires": "Çalışması için “{{name}}” özelliğinin de açık olması gerekir.",
-      "groups": {
-        "catalog": {
-          "title": "Katalog ve ürün",
-          "description": "Ürün türleri, tarihli ürünler ve ürün sayfasının parçaları."
-        },
-        "customers": {
-          "title": "Müşteriler ve pazarlama",
-          "description": "Toptancılar ve izinli müşterilere toplu mesaj."
-        },
-        "seo": {
-          "title": "Arama motorları (SEO)",
-          "description": "Yayın denetimi ve arama motorlarına bildirim."
-        },
-        "sales": {
-          "title": "Satış ve ödeme",
-          "description": "Ödeme yolları, hediye kartı ve stoksuz satış."
-        },
-        "restricted": {
-          "title": "Yaş sınırlı ürünler",
-          "description": "Yaş sınırlı ürünlerin işaretlenmesi ve ödemede yaş beyanı."
-        },
-        "ai": {
-          "title": "Yapay zekâ",
-          "description": "Kendi servis anahtarınız ve müşteri metinleriyle çalışan görevler."
-        },
-        "other": {
-          "title": "Diğer",
-          "description": "Henüz bir gruba yerleşmemiş özellikler."
-        }
-      },
-      "flags": {
-        "ai": {
-          "assistant": {
-            "label": "Panel yardımcısı",
-            "summary": "Panelde soru yazarak aradığınız ekranı bulursunuz.",
-            "description": "Panelin sağındaki yardımcıya ne yapmak istediğinizi yazarsınız; yardımcı ilgili ekranı gösterir. Personelin yazdığı metin mağazanın bağlı yapay zekâ servisine gider; müşteri adı ya da telefon gibi kişisel bilgi yazılmamalıdır. Yalnız mağaza sahibi açabilir."
-          },
-          "reviews": {
-            "label": "Yorum ve sorularda yapay zekâ",
-            "summary": "Yorumları özetler, yorum ve sorulara yanıt taslağı hazırlar.",
-            "description": "Ürün yorumları özetlenir; yorumlara ve sorulara yanıt taslağı hazırlanır. Müşterilerin yazdığı metin, yazar adı ve iletişim bilgisi ayıklanarak bağlı servise gider."
-          },
-          "own_keys": {
-            "label": "Kendi yapay zekâ anahtarınız",
-            "summary": "Platformun izin verdiği mağaza yapay zekâya kendi anahtarıyla bağlanır.",
-            "description": "Platformun izin verdiği mağaza yapay zekâ servislerine kendi hesabının anahtarıyla bağlanır; kullanım ücretini servis doğrudan mağazaya yansıtır. Bağlantılar Ayarlar > Yapay zekâ'da."
-          },
-          "platform_credits": {
-            "label": "Platform kredisi",
-            "summary": "Yapay zekâ işlemleri platformun kredisiyle çalışır; mağazanın kendi servis anahtarı gerekmez.",
-            "description": "Yapay zekâ işlemleri platformun kredisiyle çalışır; mağazanın kendi servis anahtarı gerekmez. Paketiniz her ay ücretsiz kredi verebilir; ek kredi yüklenebilir."
-          },
-          "storefront_search": {
-            "label": "Kendi cümlesiyle arama",
-            "summary": "Müşteri vitrinde aradığını kendi cümlesiyle yazabilir.",
-            "description": "Müşteri vitrinde aradığını cümleyle yazar (ör. \"500 liranın altında kamp bıçağı\"); cümle mağazanın kendi yapay zekâ anahtarıyla arama filtrelerine çevrilir. Müşterinin yazdığı metin bağlı servise gider."
-          }
-        },
-        "catalog": {
-          "non_physical": {
-            "label": "Dijital ve hizmet ürünleri",
-            "summary": "Kargo gerektirmeyen ürünler: e-kitap, hediye kodu, kurs, hizmet.",
-            "description": "Kargo gerektirmeyen ürünler (e-kitap, hediye kodu, kurs, hizmet) satılabilir; bu ürünlerde kargo ve ölçü istenmez."
-          },
-          "restricted": {
-            "label": "Kısıtlı ürünler",
-            "summary": "Ürün ve kategoriler yaş sınırlı olarak işaretlenebilir.",
-            "description": "Ürün ve kategoriler yaş sınırlı (silah ve kesici alet, alkol, tütün, yetişkin içeriği) işaretlenebilir. İşaretli ürünler arama motorlarına yetişkinlere yönelik olarak bildirilir ve ürün feed'lerine girmez."
-          },
-          "addons": {
-            "label": "Ürün ek seçenekleri",
-            "summary": "Ürünlere ücretli ya da ücretsiz ek seçenek eklenebilir.",
-            "description": "Ürünler ücretli ya da ücretsiz ek seçenek sunabilir: müşterinin yazdığı bir metin ya da birkaç seçenekten biri. Ek seçeneğin ücreti sunucuda hesaplanır ve satır fiyatına eklenir; ayarları ürün sayfasındaki Ek seçenekler kartında."
-          },
-          "booking": {
-            "label": "Tarihli ürünler",
-            "summary": "Tur, etkinlik, kurs gibi kalkış tarihli ve kontenjanlı hizmetler.",
-            "description": "Kalkış tarihli hizmetler (tur, etkinlik, kurs, atölye) satılabilir: her kalkışın kendi kontenjanı olur, sepette yer süreli tutulur. Dijital ve hizmet ürünlerinin de açık olması gerekir."
-          },
-          "product_videos": {
-            "label": "Ürün videoları",
-            "summary": "Ürün sayfalarında yüklenen videolar ve YouTube bağlantıları.",
-            "description": "Ürün sayfalarında mağazanın yüklediği videolar ve YouTube bağlantıları gösterilir. Yüklenen videolar paketin depolama sınırından düşer."
-          },
-          "collections": {
-            "label": "Koleksiyonlar",
-            "summary": "Ürünleri bir tema altında toplayan, kendi sayfası olan listeler.",
-            "description": "Koleksiyonlar ürünleri bir tema altında toplar (yaz seçkisi, hediye fikirleri); her birinin kendi sayfası olur ve menülerde, vitrin bölümlerinde kullanılabilir. Kapatınca koleksiyon sayfaları ve bağlantıları vitrinden kalkar, koleksiyonlar silinmez; yeniden açınca her şey geri gelir."
-          }
-        },
-        "marketing": {
-          "campaigns": {
-            "label": "Toplu e-posta ve SMS",
-            "summary": "İzinli müşterilere panelden toplu e-posta ve SMS gönderilir.",
-            "description": "İzin vermiş müşterilere panelden toplu e-posta ve SMS kampanyası gönderilebilir."
-          },
-          "popups": {
-            "label": "Pop-up'lar",
-            "summary": "Vitrinde bilgi, kampanya ve bülten pop-up'ları gösterilir.",
-            "description": "Pazarlama > Pop-up'lar ekranından vitrinde bilgi, kampanya kodu ya da bülten kaydı pop-up'ı gösterilir; sayfa, cihaz, ziyaretçi ve sıklık seçilir. Kapatılınca hiçbir pop-up görünmez, kayıtlar silinmez."
-          }
-        },
-        "seo": {
-          "indexnow": {
-            "label": "Değişen sayfaları IndexNow ile bildir",
-            "summary": "Değişen sayfalar Bing ve Yandex'e hemen bildirilir.",
-            "description": "Ürün, kategori ve marka sayfası eklenince, değişince ya da kalkınca Bing, Yandex ve diğer IndexNow arama motorlarına haber verilir. Mağazanın ana alan adı gerekir; Google bu protokole katılmıyor."
-          },
-          "publish_gate": {
-            "label": "SEO yayın kapısı",
-            "summary": "Kritik eksiği olan ya da puanı düşük ürün yayına alınmaz.",
-            "description": "Kritik eksiği olan (fiyat ya da görsel yok) ya da SEO puanı 50'nin altındaki ürün yayına alınamaz. Kapalıyken danışman yalnızca öneri verir."
-          }
-        },
-        "stock": {
-          "preorder": {
-            "label": "Stoksuz satış (ön sipariş)",
-            "summary": "Stoku biten varyant ön siparişle satılmaya devam eder.",
-            "description": "Stoku biten varyant satılmaya devam edebilir: ön sipariş ya da tedarikçiden gönderim için. Ürün sayfasında varyant bazında açılır; arama motorlarına \"ön sipariş\" olarak bildirilir."
-          }
-        },
-        "promotions": {
-          "gift_cards": {
-            "label": "Hediye kartı ve mağaza kredisi",
-            "summary": "Hediye kartı verilir; iade ve iyi niyet tutarı hesaba yazılır.",
-            "description": "Hediye kartı oluşturulup müşteriye verilebilir; müşteri kodu sepette kullanır, kalan bakiyesi sonraki alışverişte geçer. Mağaza kredisiyle iade ya da iyi niyet tutarı hesaba yazılabilir."
-          }
-        },
-        "payments": {
-          "cash_on_delivery": {
-            "label": "Kapıda ödeme",
-            "summary": "Müşteri ödemeyi teslimatta kuryeye yapar.",
-            "description": "Müşteri ödemeyi teslimatta kuryeye yapabilir. Ücret, üst tutar ve kapıda tahsilat yapan kargo seçenekleri Ayarlar > Ödeme > Kapıda ödeme'de."
-          }
-        },
-        "compliance": {
-          "age_verification": {
-            "label": "Yaş doğrulama",
-            "summary": "Yaş sınırlı ürünlü sepette ödemeden önce yaş beyanı istenir.",
-            "description": "Sepette yaş sınırlı ürün varsa müşteri ödemeden önce doğum tarihini girerek yaşını beyan eder; sınırın altındaysa ödeme alınmaz. Doğum tarihi saklanmaz. Sınır Ayarlar > Yasal metinler'de."
-          }
-        },
-        "orders": {
-          "payment_links": {
-            "label": "Ödeme bağlantısıyla sipariş",
-            "summary": "Ekip siparişi hazırlar, müşteri bağlantıyla öder.",
-            "description": "Ekip panelden sipariş hazırlar; müşteri vitrindeki ödeme bağlantısıyla öder."
-          }
-        },
-        "customers": {
-          "wholesale": {
-            "label": "Toptancı müşteriler",
-            "summary": "Toptancılar kendi fiyatlarını KDV hariç görür ve sipariş verir.",
-            "description": "Panelden toptancı açılır; toptancı giriş yaptığında ürünleri toptan seviyesinin ya da kendine özel fiyatlarla, KDV hariç görür ve sipariş verir. Herkese açık fiyatlar değişmez. Kapatılırsa toptancılar perakende fiyat görür; kayıtları ve fiyatları silinmez."
-          }
-        },
-        "sales": {
-          "international_ready": {
-            "label": "Yurt dışı satış izni",
-            "summary": "Platform yöneticisi yasal ön koşullar tamamlanınca yurt dışı satışa izin verir.",
-            "description": "İngilizce ön bilgilendirme ve mesafeli satış sözleşmesi ile avukat ve mali müşavir onayı tamamlanınca platform yöneticisi açar. Açıkken mağaza Ayarlar › Ödemeler › Yurt dışı'ndan yurt dışı satışı açabilir."
-          }
-        },
-        "exchange_rates": {
-          "accept_rate_jump": {
-            "label": "Büyük kur değişimini kabul et",
-            "summary": "Günde %20'den fazla oynayan TCMB kuru, platform yöneticisi onaylayınca fiyatlara uygulanır.",
-            "description": "Kur bir günde %20'den fazla değişirse fiyatlar güncellenmez ve panel zilinde uyarı çıkar; platform yöneticisi kuru doğruladıktan sonra bu izinle uygulanır."
-          }
-        },
-        "storefront": {
-          "marketing_sections": {
-            "label": "Tanıtım bölümleri",
-            "summary": "Vitrin düzenleyicide paketler, karşılaştırma tablosu, logo duvarı ve müşteri sözleri bölümleri açılır.",
-            "description": "Tema düzenleyicide paketler ve fiyatlar, karşılaştırma tablosu, logo duvarı ve müşteri sözleri bölümleri eklenebilir. Kapatılınca bu bölümler vitrinde çizilmez, ayarları silinmez."
-          }
-        },
-        "marketplaces": {
-          "trendyol": {
-            "label": "Trendyol pazaryeri",
-            "summary": "Ürünler Trendyol'a gönderilir, stok ve fiyat eşitlenir, siparişler panele gelir.",
-            "description": "Paketinize bağlıdır. Açıkken Ayarlar'dan Trendyol hesabınızı (satıcı no, API anahtarı ve gizli anahtar) bağlayabilirsiniz. Kapatılırsa senkron durur; kayıtlı hesap silinmez."
-          },
-          "n11": {
-            "label": "n11 pazaryeri",
-            "summary": "Ürünler n11'e gönderilir; kategori eşleme n11 desteği gelince açılır.",
-            "description": "Paketinize bağlıdır. n11 entegrasyonu hazırlanıyor; açık olsa da şimdilik n11 sayfasında kategori eşleme yok."
-          }
-        }
-      },
       "collectionsOff": {
         "title": "Koleksiyonlar kapatılsın mı?",
         "description": "Koleksiyon sayfaları, menülerdeki ve vitrin bölümlerindeki koleksiyon bağlantıları kalkar. Koleksiyonlar silinmez; yeniden açınca hepsi geri gelir.",
@@ -2749,8 +2545,6 @@
       "notifications": "E-posta gönderici ve sınırı, SMS ve İYS, şablonlar, personel uyarıları",
       "sms": "SMS hizmeti ve günlük gönderim sınırı",
       "integrations": "Bağlı dış servislerin çalışıp çalışmadığı",
-      "ai": "Metin taslağı yazan servisler, anahtarları ve bu ayki kullanım",
-      "features": "Açılıp kapatılabilen mağaza özellikleri",
       "audit": "Panelde kim neyi ne zaman değiştirdi, dışa aktarma gibi uzun süren işler ve dosyaları",
       "marketing": "Sepet hatırlatması, ürün feed'leri, Merchant Center ve dönüşüm ölçümü",
       "accounting": "Mali müşavire aylık paket",
@@ -4823,7 +4617,7 @@
       "badge": "Ürün rozeti",
       "badgeHint": "Kartta görselin üstünde görünür, ör. \"Sınırlı\". En çok {{max}} karakter; boş bırakırsanız rozet olmaz.",
       "badgeTooLong": "En çok {{max}} karakter.",
-      "giftCardFeatures": "Özelliklere git",
+      "giftCardFeatures": "Eklentiye git",
       "kindGiftCard": "Hediye kartı dijital üründür; türü değiştirilemez."
     },
     "booking": {
@@ -4996,7 +4790,7 @@
         "reminder_daysHint": "Kalkıştan bu kadar gün önce müşteriye hatırlatma e-postası gider. 0: gönderilmez."
       },
       "errors": {
-        "disabled": "Tarihli ürünler için önce Ayarlar > Özellikler'den hem tarihli ürünleri hem dijital ve hizmet ürünlerini açın.",
+        "disabled": "Tarihli ürünler için önce Eklentiler'den hem tarihli ürünleri hem dijital ve hizmet ürünlerini açın.",
         "kind": "Tarihli ürün yalnız hizmet türünde olabilir; türü değiştirmeden önce tarihli satışı kapatın.",
         "range": "Tarih aralığıyla satış (konaklama, kiralama) henüz kullanılamıyor.",
         "notDated": "Bu ürün tarihli satılmıyor; önce katalog bilgilerinden tarihli satışı açın.",
@@ -5059,7 +4853,7 @@
       "add": "Ek seçenek ekle",
       "limit": "Bir üründe en çok {{max}} ek seçenek olabilir.",
       "flagOff": "Ek seçenekler kapalı: vitrinde gösterilmiyor ve buradan değiştirilemiyor.",
-      "features": "Özelliklere git",
+      "features": "Eklentiye git",
       "removedNote": "Kaldırılan ek seçeneği sepetine eklemiş müşteriler, ödemeden önce seçimlerini değiştirmek zorunda kalır.",
       "new": "Yeni ek seçenek",
       "sheetHint": "Müşteri bu alanı ürün sayfasında görür; ücret sepete eklerken sunucuda hesaplanır.",
@@ -5118,7 +4912,7 @@
       "edit": "{{item}}: düzenle",
       "remove": "{{item}}: kaldır",
       "errors": {
-        "disabled": "Ek seçenekler kapalı. Açmak için Ayarlar > Özellikler'e gidin.",
+        "disabled": "Ek seçenekler kapalı. Açmak için Eklentiler'e gidin.",
         "requiredFree": "Ücretli ek seçenek zorunlu olamaz. Fiyatı 0 yapın ya da zorunluluğu kaldırın.",
         "tooMany": "Bir üründe en çok 5 ek seçenek olabilir.",
         "label": "Ad 1-60 karakter olmalı ve görünmez karakter içermemeli.",
@@ -9725,7 +9519,7 @@
     },
     "gate": {
       "off": "Koleksiyonlar bu mağazada kapalı. Koleksiyonlarınız silinmedi; açınca burada yeniden yönetilir.",
-      "turnOn": "Özelliklere git"
+      "turnOn": "Eklentiye git"
     },
     "placeholders": {
       "name": "Örn. Yaz koleksiyonu",
@@ -10493,7 +10287,7 @@
     "copyFailed": "Kod kopyalanamadı; seçip elle kopyalayın.",
     "empty": "Henüz hediye kartı yok.",
     "off": "Hediye kartları kapalı. Açtığınızda müşterilere hediye kartı ve mağaza kredisi verebilirsiniz.",
-    "turnOn": "Özelliklere git",
+    "turnOn": "Eklentiye git",
     "columns": {
       "code": "Kod",
       "value": "Tutar",
@@ -14850,7 +14644,7 @@
     "channelFilter": "Kanal",
     "allChannels": "Tüm kanallar",
     "off": "Toplu e-posta ve SMS bu mağazada kapalı. Açınca izinli müşterilerinize panelden kampanya mesajı gönderebilirsiniz.",
-    "turnOn": "Özelliklerden aç",
+    "turnOn": "Eklentilerden aç",
     "noAccess": "Toplu mesajları yalnız mağaza sahibi ve yöneticiler hazırlayıp gönderebilir.",
     "columns": {
       "name": "Ad",
@@ -15649,7 +15443,7 @@
     "deleted": "Pop-up silindi.",
     "gate": {
       "off": "Pop-up'lar kapalı. Açıldığında kayıtlı pop-up'lar olduğu gibi döner.",
-      "turnOn": "Özelliklerden aç"
+      "turnOn": "Eklentilerden aç"
     },
     "state": {
       "off": "Kapalı",
@@ -15847,7 +15641,7 @@
     "newFromDescription": "Önceki bağlantının müşterisi, ürünleri ve notu dolduruldu; fiyatlar bugünkü haliyle yeniden hesaplanır.",
     "off": "Ödeme bağlantıları bu mağazada kapalı. Açıldığında panelden sipariş hazırlayıp müşteriye ödeme bağlantısı gönderebilirsiniz.",
     "noAccess": "Ödeme bağlantılarını yalnız mağaza sahibi, yöneticiler ve operasyon ekibi hazırlayabilir.",
-    "turnOn": "Özelliklerden aç",
+    "turnOn": "Eklentilerden aç",
     "views": "Bağlantı durumları",
     "allStatuses": "Tümü",
     "status": {
@@ -16462,7 +16256,7 @@
     "gate": {
       "off": "Toptan satış bu mağazada kapalı. Açınca toptancılar ve toptan seviyeleri burada yönetilir.",
       "denied": "Toptancıları yalnızca mağaza sahibi ve yöneticiler görebilir.",
-      "turnOn": "Özelliklere git"
+      "turnOn": "Eklentiye git"
     },
     "kind": {
       "label": "Müşteri türü",
@@ -17077,15 +16871,15 @@
         "assistant_turn_limit": "Bu sohbet çok uzadı. Yeni sohbet başlatıp yeniden sorun.",
         "assistant_daily_limit": "Yardımcının bugünkü kullanım sınırına ulaşıldı. Yarın yeniden deneyebilirsiniz.",
         "credits_exhausted": "Bu ayın yapay zekâ kredisi bitti.",
-        "assistant_no_tool_service": "Yardımcıyı çalıştırabilecek bağlı bir yapay zekâ servisi yok. Mağaza sahibi Ayarlar › Yapay zekâ'dan bağlayabilir.",
-        "assistant_off": "Yardımcı kapalı. Mağaza sahibi Ayarlar › Yapay zekâ'dan açabilir."
+        "assistant_no_tool_service": "Yardımcıyı çalıştırabilecek bağlı bir yapay zekâ servisi yok. Mağaza sahibi Eklentiler › Yapay zekâ'dan bağlayabilir.",
+        "assistant_off": "Yardımcı kapalı. Mağaza sahibi Eklentiler › Yapay zekâ'dan açabilir."
       },
       "setting": {
         "title": "Yardımcı",
         "description": "Panelin sağında açılan yardımcı: ne yapmak istediğinizi yazınca işin yapıldığı ekranı gösterir, satış, sipariş, stok gibi kısa soruları mağazanın verisinden cevaplar. Kısayolu ⌘J / Ctrl+J.",
         "detail": "Personelin yazdığı metin ve sorulan raporların özeti (müşteri adı olmadan) yapay zekâ servisine gider. Sohbet en çok 24 saat tutulur; Yeni sohbet ya da oturumu kapatınca hemen silinir.",
         "ownerOnly": "Personelin yazdığı metin dış servise gittiği için bu ayarı yalnız mağaza sahibi açıp kapatabilir.",
-        "connect": "Şu an sohbeti çalıştırabilecek bir yapay zekâ servisi yok; Ayarlar > Yapay zekâ'ya bakın.",
+        "connect": "Şu an sohbeti çalıştırabilecek bir yapay zekâ servisi yok; Eklentiler > Yapay zekâ'ya bakın.",
         "confirmTitle": "Yardımcı açılsın mı?",
         "confirmDescription": "Açmadan önce yardımcının ne yaptığını ve metnin nereye gittiğini okuyun.",
         "confirmWhat": "Ne yapar: personelin sorusuna göre paneldeki ilgili ekranı gösterir. Kendiliğinden hiçbir şeyi değiştirmez.",
@@ -17096,7 +16890,7 @@
       "offer": {
         "title": "Yapay zekâ sohbeti",
         "text": "Mağazanızın satışlarını, siparişlerini ve ürünlerini sorarsınız; cevap metin, tablo ya da grafik olarak gelir. Yardımcı da aradığınız ekranı açar. Yazılan soru yapay zekâ servisine gider, bu yüzden müşteri adı gibi kişisel bilgi yazmayın.",
-        "credits": "Her soru platform kredisinden düşer; ayrıntılar Ayarlar > Yapay zekâ'da.",
+        "credits": "Her soru platform kredisinden düşer; ayrıntılar Eklentiler > Yapay zekâ'da.",
         "enable": "Yapay zekâyı aç",
         "settings": "Ayarlar",
         "blocked": "Şu an sohbeti çalıştırabilecek bir yapay zekâ servisi yok.",
@@ -17106,7 +16900,6 @@
       }
     },
     "title": "Yapay zekâ",
-    "description": "Ürün metinlerini ve görsel taslaklarını yapay zekâ hazırlar; platform kredisiyle çalışır.",
     "notInPlan": "Kendi anahtarınızla kullanım mağazanıza açık değil; kayıtlı anahtarlar kullanılmıyor, isterseniz silebilirsiniz.",
     "capabilities": {
       "text": "Metin yazma",
@@ -17370,7 +17163,7 @@
       "no_service": "Bu işi yapabilen bağlı bir yapay zekâ servisi yok.",
       "service_unavailable": "Seçilen servis artık bu işi yapamıyor. Listeden başka bir servis seçin.",
       "own_keys_not_in_plan": "Kendi yapay zekâ anahtarınızı bağlamak mağazanıza açık değil; yapay zekâ platform kredisiyle çalışır.",
-      "key_rejected": "{{name}} anahtarı kabul etmedi. Anahtarı Ayarlar › Yapay zekâ'dan değiştirin.",
+      "key_rejected": "{{name}} anahtarı kabul etmedi. Anahtarı Eklentiler › Yapay zekâ'dan değiştirin.",
       "provider_balance": "{{name}} hesabında bakiye ya da kota kalmamış.",
       "provider_busy": "{{name}} şu an yoğun. Biraz sonra yeniden deneyin.",
       "provider_quota": "{{name}} hesabınızın kotası bu iş için yetmiyor. Ücretsiz kullanım bu işi kapsamıyor olabilir; servisin faturalandırmasını açın ya da başka bir servisle deneyin.",
@@ -17380,7 +17173,7 @@
       "provider_response_invalid": "{{name}} beklenmeyen bir yanıt verdi.",
       "input_unsupported": "Bu içerik servise gönderilemiyor (tür ya da boyut uygun değil).",
       "daily_limit_reached": "Bugünkü yapay zekâ kullanım sınırına ulaşıldı. Yarın yeniden deneyebilirsiniz.",
-      "reviews_off": "Yorum ve sorularda yapay zekâ kapalı. Ayarlar › Yapay zekâ sayfasından açılabilir.",
+      "reviews_off": "Yorum ve sorularda yapay zekâ kapalı. Eklentiler › Yapay zekâ sayfasından açılabilir.",
       "feature_off": "Bu özellik mağazada kapalı.",
       "not_enough_reviews": "Özet için bu ürünün en az 3 onaylı yorumu olmalı.",
       "credits_exhausted": "Krediniz bitti.",
@@ -17443,7 +17236,7 @@
         "keep": "Sahnelerime kaydet",
         "name": "Sahne adı",
         "namePlaceholder": "Sahne adı (boşsa ilk sözcükler)",
-        "full": "En çok {{count}} sahne kaydedilebilir. Ayarlar > Yapay zekâ sayfasından birini silin ya da kaydetmeden deneyin."
+        "full": "En çok {{count}} sahne kaydedilebilir. Eklentiler > Yapay zekâ sayfasından birini silin ya da kaydetmeden deneyin."
       }
     },
     "scenes": {
@@ -17525,11 +17318,6 @@
       "replyDraftFor": "{{author}} yorumu için yanıt taslağı",
       "answerDraftFor": "{{author}} sorusu için yanıt taslağı",
       "note": "Metin, yazar adı ve iletişim bilgisi ayıklanarak servise gider. Taslak forma düşer; siz gönderirsiniz."
-    },
-    "tabs": {
-      "services": "Servisler",
-      "writing": "Yazım yönergesi",
-      "usage": "Kullanım"
     },
     "guidance": {
       "title": "Yazım yönergesi",
@@ -19495,6 +19283,10 @@
         "name": "Kendi anahtarınız",
         "text": "DeepSeek, Gemini, Qwen ve diğerleri"
       },
+      "ai_writing": {
+        "name": "Yazım ve sahneler",
+        "text": "Yapay zekânın marka diliniz ve sahneleriniz"
+      },
       "restricted": {
         "name": "Yaş sınırlı ürünler",
         "text": "İşaretli ürünler feed'lere girmez"
@@ -19828,6 +19620,14 @@
       "ai_own_keys": {
         "text": "DeepSeek, Gemini, Qwen gibi servislere kendi anahtarınızla bağlanırsınız; kullanım ücretini doğrudan servise ödersiniz.",
         "does": ["Servis başına anahtar", "Bağlantı testi", "Verinin nerede işlendiği notu"]
+      },
+      "ai_writing": {
+        "text": "Yapay zekânın ürün metni yazarken uyacağı marka dilini ve kuralları, “Sahneye yerleştir” için kendi sahnelerinizi burada tanımlarsınız; önerilerin ne sıklıkla kullanıldığını da görürsünüz.",
+        "does": [
+          "Marka dili ve yazım kuralları",
+          "Ürün görselleri için kendi sahneleriniz",
+          "Önerilerin kullanılma oranı"
+        ]
       },
       "restricted": {
         "text": "İşaretlediğiniz ürünler yaş sınırlı sayılır ve ürün feed'lerine girmez.",

@@ -80,6 +80,10 @@ export const SETTINGS = [
   "/extensions/ptt?part=setup",
   "/extensions/birfatura?part=setup",
   "/extensions/ai_credits",
+  // Ayarlar > Yapay zekâ's parts (2026-12-12)
+  "/extensions/ai_credits?part=setup",
+  "/extensions/ai_assistant?part=setup",
+  "/extensions/ai_writing?part=setup",
   "/settings/notifications",
   "/settings/notifications?part=sms",
   // The messages the shop sends its customers, and the staff's own alerts
@@ -104,7 +108,6 @@ export const SETTINGS = [
   "/settings/seo?part=pages",
   "/settings/seo?part=search",
   "/settings/attributes",
-  "/settings/features",
   // The audit log, and the long jobs as its tab (the owner, 2026-11-23)
   "/settings/audit",
   "/settings/audit?part=jobs",

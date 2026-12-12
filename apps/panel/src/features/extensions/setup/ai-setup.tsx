@@ -2,17 +2,15 @@ import { useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 import { ErrorState, LoadingRows } from "@qticaret/admin-ui/patterns/states"
 import { aiServicesQuery } from "@/features/ai/api/ai"
-import { AssistantSetting } from "@/features/assistant/assistant-setting"
 import { useCan } from "@/features/auth/api/staff"
 import { hasOwnTextKey, ownKeysShown } from "@/features/settings/ai-own-key"
 import { providerAccountsQuery } from "@/features/settings/api/payments"
 import { AccountAlert } from "@/features/settings/components/account-form"
-import { AiCreditsAlertSetting } from "@/features/settings/components/ai-credits-alert-setting"
-import { AiCreditsCard } from "@/features/settings/components/ai-credits-card"
 import { AiReviewsCard } from "@/features/settings/components/ai-reviews-card"
 import { AiServicesTable } from "@/features/settings/components/ai-services-table"
 import { AiStorefrontSearchCard } from "@/features/settings/components/ai-storefront-search-card"
 import { errorText } from "@/lib/errors"
+import { AiAssistantSetup, AiCreditsSetup, AiWritingSetup } from "./ai-parts"
 
 export const AI_SETUPS = [
   "ai_credits",
@@ -20,6 +18,7 @@ export const AI_SETUPS = [
   "ai_assistant",
   "ai_storefront_search",
   "ai_own_keys",
+  "ai_writing",
 ] as const
 export type AiSetupId = (typeof AI_SETUPS)[number]
 
@@ -65,26 +64,24 @@ function OwnKeys({ storefront }: { storefront: boolean }) {
 }
 
 /**
- * Kurulum for the AI entries: the cards Ayarlar > Yapay zekâ held for
- * each (the credits and their alert, AI on reviews, the panel assistant,
- * search in the shopper's own words, the shop's own keys).
+ * Kurulum for the AI entries: everything Ayarlar > Yapay zekâ held (the
+ * credits and the use, AI on reviews, the panel assistant and its notes,
+ * search in the shopper's own words, the own keys, the writing guidance
+ * and scenes), each on its entry's page since 2026-12-12.
  */
 export function AiSetup({ id }: { id: AiSetupId }) {
   switch (id) {
     case "ai_credits":
-      return (
-        <div className="flex flex-col gap-6">
-          <AiCreditsCard />
-          <AiCreditsAlertSetting />
-        </div>
-      )
+      return <AiCreditsSetup />
     case "ai_reviews":
       return <AiReviewsCard />
     case "ai_assistant":
-      return <AssistantSetting />
+      return <AiAssistantSetup />
     case "ai_storefront_search":
       return <OwnKeys storefront />
     case "ai_own_keys":
       return <OwnKeys storefront={false} />
+    case "ai_writing":
+      return <AiWritingSetup />
   }
 }

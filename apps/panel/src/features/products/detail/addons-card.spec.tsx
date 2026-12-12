@@ -261,9 +261,9 @@ describe("AddonsCard (adr/0052)", () => {
     renderCard()
     const note = await screen.findByRole("status")
     expect(note).toHaveTextContent("Ek seçenekler kapalı")
-    expect(within(note).getByRole("link", { name: "Özelliklere git" })).toHaveAttribute(
+    expect(within(note).getByRole("link", { name: "Eklentiye git" })).toHaveAttribute(
       "href",
-      "/settings/features"
+      "/extensions/$id"
     )
     expect(screen.getAllByRole("listitem")).toHaveLength(2)
     expect(screen.queryByRole("button", { name: "Ek seçenek ekle" })).toBeNull()
@@ -295,10 +295,10 @@ describe("AddonsCard (adr/0052)", () => {
     await user.click(within(dialog).getByRole("button", { name: "Kaydet" }))
 
     const alert = await within(dialog).findByRole("alert")
-    expect(alert).toHaveTextContent("Açmak için Ayarlar > Özellikler'e gidin.")
-    expect(within(alert).getByRole("link", { name: "Özelliklere git" })).toHaveAttribute(
+    expect(alert).toHaveTextContent("Açmak için Eklentiler'e gidin.")
+    expect(within(alert).getByRole("link", { name: "Eklentiye git" })).toHaveAttribute(
       "href",
-      "/settings/features"
+      "/extensions/$id"
     )
   })
 

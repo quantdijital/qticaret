@@ -92,51 +92,6 @@ export const SETTINGS_SYSTEM_ENTRIES = [
     },
   },
   {
-    key: "settings.ai",
-    parent: "settings",
-    path: "/settings/ai",
-    needs: "settings",
-    label: "settings.sections.ai",
-    keywords: {
-      tr: ["yapay zeka", "chatgpt", "openai", "gemini", "claude", "otomatik açıklama"],
-      en: ["ai", "artificial intelligence", "chatgpt", "openai", "gemini", "claude"],
-    },
-    help: {
-      tr: "Yapay zekâ servislerini bağlar, kullanımını ve yazım yönergesini düzenlersiniz.",
-      en: "Connect AI services and manage their use and the writing guide.",
-    },
-  },
-  {
-    key: "settings.ai.services",
-    parent: "settings.ai",
-    path: "/settings/ai",
-    search: { part: "services" },
-    label: "ai.tabs.services",
-    keywords: {
-      tr: ["api anahtarı", "yapay zeka bağla", "kullanım", "maliyet"],
-      en: ["api key", "connect ai", "usage", "cost"],
-    },
-    help: {
-      tr: "Bağlı yapay zekâ servisleri, sınamaları ve kullanım özeti.",
-      en: "The connected AI services, their tests and a usage summary.",
-    },
-  },
-  {
-    key: "settings.ai.writing",
-    parent: "settings.ai",
-    path: "/settings/ai",
-    search: { part: "writing" },
-    label: "ai.tabs.writing",
-    keywords: {
-      tr: ["marka dili", "yazım tonu", "üslup", "yönerge"],
-      en: ["brand voice", "tone", "style guide"],
-    },
-    help: {
-      tr: "Yapay zekânın yazarken uyacağı marka dili ve kurallar.",
-      en: "The brand voice and rules AI follows when it writes.",
-    },
-  },
-  {
     key: "settings.api",
     parent: "settings",
     path: "/settings/api",
@@ -149,21 +104,6 @@ export const SETTINGS_SYSTEM_ENTRIES = [
     help: {
       tr: "Dış yazılımların mağazaya bağlanması için API anahtarları.",
       en: "API keys for outside software to connect to the shop.",
-    },
-  },
-  {
-    key: "settings.features",
-    parent: "settings",
-    path: "/settings/features",
-    needs: "settings",
-    label: "settings.sections.features",
-    keywords: {
-      tr: ["özellik aç", "özellik kapat", "modül", "hediye kartı aç", "toptan satış aç"],
-      en: ["turn on feature", "feature flags", "modules"],
-    },
-    help: {
-      tr: "Mağazada kullanılan özellikleri (koleksiyon, hediye kartı, toptan satış, tarihli ürün) açıp kapatırsınız.",
-      en: "Turn the shop's features on or off (collections, gift cards, wholesale, dated products).",
     },
   },
   {

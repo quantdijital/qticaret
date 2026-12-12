@@ -28,9 +28,9 @@ describe("the wholesale screens' words", () => {
     "wholesale.nav.tiers",
     "wholesale.nav.orders",
     "orders.wholesaleMatchesLink",
-    // Ayarlar > Özellikler lists the flag by its key (`customers.wholesale`)
-    "settings.features.flags.customers.wholesale.label",
-    "settings.features.flags.customers.wholesale.description",
+    // Eklentiler lists the flag as an entry (Özellikler's until 2026-12-12)
+    "extensions.items.wholesale.name",
+    "extensions.about.wholesale.text",
   ])("name %s in both languages", (path) => {
     expect(typeof at(tr, path)).toBe("string")
     expect(typeof at(en, path)).toBe("string")

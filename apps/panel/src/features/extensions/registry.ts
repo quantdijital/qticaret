@@ -166,6 +166,8 @@ export const EXTENSIONS: readonly ExtensionEntry[] = [
   flag("ai_assistant", "ai", "ai.assistant"),
   flag("ai_storefront_search", "ai", "ai.storefront_search"),
   flag("ai_own_keys", "ai", "ai.own_keys"),
+  // The writing guidance, scenes and how often suggestions are used (Ayarlar > Yapay zekâ's until 2026-12-12)
+  { id: "ai_writing", category: "ai", kind: "open" },
   // Katalog
   flag("restricted", "catalog", "catalog.restricted"),
   flag("age_verification", "catalog", "compliance.age_verification"),

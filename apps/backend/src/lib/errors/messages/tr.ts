@@ -200,8 +200,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "catalog.handle_invalid":
     "Adres (handle) yalnızca küçük harf, rakam ve tire içerebilir; Türkçe karakter kullanmayın.",
   "catalog.handle_required": "Başlıktan bir adres üretilemedi; adresi (handle) kendiniz girin.",
-  "catalog.kind_disabled":
-    "Dijital ve hizmet ürünleri için önce Ayarlar > Özellikler'den bu özelliği açın.",
+  "catalog.kind_disabled": "Dijital ve hizmet ürünleri için önce Eklentiler'den bu özelliği açın.",
   "catalog.mpn_invalid": "MPN geçersiz karakter içeriyor.",
   "catalog.primary_category_not_assigned":
     "Birincil kategori, ürünün eklendiği kategorilerden biri olmalı.",
@@ -311,7 +310,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "gift_card.text_link": "Ad ve mesajda bağlantı, web adresi ya da e-posta adresi olamaz.",
   "gift_card.unknown": "Bu koda ait hediye kartı bulunamadı.",
   "catalog.gift_card_disabled":
-    "Hediye kartı satmak için önce Ayarlar > Özellikler'den hediye kartlarını açın.",
+    "Hediye kartı satmak için önce Eklentiler'den hediye kartlarını açın.",
   "catalog.gift_card_kind": "Hediye kartı dijital üründür; türü değiştirilemez.",
   "catalog.core_gift_card":
     "Ürünü hediye kartı yapmak için ürün sayfasındaki 'Hediye kartı' seçeneğini kullanın.",
@@ -330,7 +329,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "catalog.summary_link":
     "Kısa açıklamadaki bağlantılar mağazanın kendi sayfalarına ya da https:// ile başlayan adreslere gidebilir.",
   "catalog.addons_disabled":
-    "Ek seçenekler kapalı. Açmak için Ayarlar > Özellikler'e gidin; sepette ek seçenekli ürün varsa çıkarın.",
+    "Ek seçenekler kapalı. Açmak için Eklentiler'e gidin; sepette ek seçenekli ürün varsa çıkarın.",
   "addons.id_invalid": "Ek seçeneğin kimliği geçerli değil.",
   "addons.id_duplicate": "Aynı kimlik iki kez kullanılmış.",
   "addons.label_invalid": "Ad 1-60 karakter olmalı ve görünmez karakter içermemeli.",
@@ -350,7 +349,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Bu değişiklikle bazı ürünlerde 5 ek seçenek sınırı aşılır; önce o ürünlerden ek seçenek kaldırın.",
   // adr/0076: dated products
   "catalog.booking_disabled":
-    "Tarihli ürünler için önce Ayarlar > Özellikler'den hem tarihli ürünleri hem dijital ve hizmet ürünlerini açın.",
+    "Tarihli ürünler için önce Eklentiler'den hem tarihli ürünleri hem dijital ve hizmet ürünlerini açın.",
   "catalog.booking_kind":
     "Tarihli ürün yalnız hizmet türünde olabilir; türü değiştirmeden önce tarihli satışı kapatın.",
   "catalog.booking_range_unavailable":
@@ -898,13 +897,13 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "statements.account_missing": "Bu ödeme sağlayıcısı bağlı değil; önce hesabı bağlayın.",
   // adr/0071 §12: the AI core; a service's own words are never shown
   "ai.no_service":
-    "Bu işi yapabilecek bağlı bir yapay zekâ servisi yok. Ayarlar > Yapay zekâ sayfasından bir servis bağlayın.",
+    "Bu işi yapabilecek bağlı bir yapay zekâ servisi yok. Eklentiler > Yapay zekâ sayfasından bir servis bağlayın.",
   "ai.service_unavailable":
     "Seçilen servis bağlı değil ya da bu işi yapamıyor. Listeden başka bir servis seçin.",
   "ai.own_keys_not_in_plan":
     "Kendi yapay zekâ anahtarınızı bağlamak mağazanıza açık değil; yapay zekâ platform kredisiyle çalışır.",
   "ai.key_rejected":
-    "Servis anahtarı (API key) kabul etmedi. Ayarlar > Yapay zekâ sayfasından anahtarı kontrol edin.",
+    "Servis anahtarı (API key) kabul etmedi. Eklentiler > Yapay zekâ sayfasından anahtarı kontrol edin.",
   "ai.provider_balance":
     "Servis hesabınızda bakiye ya da kullanım hakkı kalmamış. Servisin kendi panelinden hesabınızı kontrol edin.",
   "ai.provider_busy": "Servis şu anda çok yoğun (rate limit). Biraz sonra yeniden deneyin.",
@@ -1015,7 +1014,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "ai.faq_all_published": "Seçilen soruların hepsi ürün sayfasında zaten yayımlanmış.",
   "ai.assistant_off": "Yardımcı bu mağazada kapalı.",
   "ai.assistant_no_tool_service":
-    "Yardımcıyı çalıştırabilecek bağlı bir yapay zekâ servisi yok. Ayarlar > Yapay zekâ'dan bağlayın.",
+    "Yardımcıyı çalıştırabilecek bağlı bir yapay zekâ servisi yok. Eklentiler > Yapay zekâ'dan bağlayın.",
   "ai.assistant_turn_limit":
     "Yardımcı bu soruyu yanıtlayamadı. Sorunuzu daha kısa yazmayı deneyin.",
   "ai.assistant_daily_limit":
@@ -1064,7 +1063,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "ai.faq_use_faq_route": "SSS taslağı, seçilen sorular eklenerek kabul edilir.",
   // Aşama 9: reviews and questions
   "ai.reviews_off":
-    "Yorum ve sorularda yapay zekâ kapalı. Ayarlar > Yapay zekâ sayfasından açabilirsiniz.",
+    "Yorum ve sorularda yapay zekâ kapalı. Eklentiler > Yapay zekâ sayfasından açabilirsiniz.",
   "ai.feature_off": "Bu özellik mağazada kapalı.",
   "ai.not_enough_reviews": "Özet için bu ürünün en az 3 onaylı yorumu olmalı.",
   // Aşama 7: a scene the shop wrote
@@ -1319,7 +1318,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Önce Türkçe metni yayımlayın; bu dildeki metin yayındaki Türkçe sürümün çevirisidir.",
   "legal.translation_no_starter": "Bu metin için bu dilde başlangıç metni yok.",
   "catalog.restriction_disabled":
-    "Ürün ya da kategoriyi yaş sınırlı işaretlemek için önce Ayarlar > Özellikler'den “Kısıtlı ürünler” özelliğini açın.",
+    "Ürün ya da kategoriyi yaş sınırlı işaretlemek için önce Eklentiler'den “Kısıtlı ürünler” özelliğini açın.",
   "catalog.category_unknown": "Kategori bulunamadı.",
   "catalog.category_image_unknown":
     "Kategori görseli mağazanın yüklediği dosyalardan olmalı; medya kütüphanesinden seçin.",
@@ -1608,7 +1607,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Bu depoda stok, rezervasyon ya da gelecek stok var; önce stoğu başka bir depoya taşıyın ya da sıfırlayın.",
   "stock.location_is_default": "Varsayılan depo silinemez; önce başka bir depoyu varsayılan yapın.",
   "stock.location_unknown": "Depo bulunamadı.",
-  "stock.preorder_disabled": "Stoksuz satış için önce Ayarlar > Özellikler'den bu özelliği açın.",
+  "stock.preorder_disabled": "Stoksuz satış için önce Eklentiler'den bu özelliği açın.",
   "stock.text_invalid": "Metinde kullanılamayan karakterler var.",
   "tr_address.district_id_invalid": "İlçe seçimi geçerli değil.",
   "tr_address.district_not_in_province": "Seçilen ilçe bu ile ait değil.",

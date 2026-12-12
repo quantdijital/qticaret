@@ -28,7 +28,9 @@ export function WholesaleGate({ children }: { children: ReactNode }) {
       </p>
       {gate.access === "off" && gate.canTurnOn ? (
         <Button asChild variant="outline">
-          <Link to="/settings/features">{t("wholesale.gate.turnOn")}</Link>
+          <Link to="/extensions/$id" params={{ id: "wholesale" }}>
+            {t("wholesale.gate.turnOn")}
+          </Link>
         </Button>
       ) : null}
     </section>
