@@ -168,7 +168,7 @@ describe("blocks built from a dataset", () => {
 describe("the reply", () => {
   const screens = [
     { key: "reports.sales", label: "nav.reports.sales" },
-    { key: "settings.shipping", label: "nav.shipping" },
+    { key: "shipping", label: "nav.shipping" },
   ] as unknown as PanelScreen[]
 
   it("keeps paragraphs, lists and bold; takes out markup, tables' rules, addresses and contacts", () => {

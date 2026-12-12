@@ -81,7 +81,7 @@ export function PromotionSettingsCard() {
               </span>
             </span>
             <Link
-              to="/settings/shipping"
+              to="/shipping"
               search={{ part: "options" }}
               hash={FREE_SHIPPING_ANCHOR}
               className="text-[13px] font-medium text-primary-text underline-offset-2 hover:underline"

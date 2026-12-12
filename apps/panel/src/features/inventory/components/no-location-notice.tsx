@@ -11,7 +11,7 @@ export function NoLocationNotice() {
       <span>
         {t("inventory.noLocation")}{" "}
         <Link
-          to="/settings/shipping"
+          to="/shipping"
           search={{ part: "locations" }}
           className="font-medium underline underline-offset-2"
         >

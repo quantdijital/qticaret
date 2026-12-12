@@ -80,7 +80,7 @@ const toolAnswer = {
           {
             id: "call_2",
             type: "function",
-            function: { name: "explain_screen", arguments: '{"key":"settings.shipping"}' },
+            function: { name: "explain_screen", arguments: '{"key":"shipping"}' },
           },
         ],
       },
@@ -97,9 +97,7 @@ describe("tool calling connector (adr/0079 §2)", () => {
     const result = await connector.converse(REQUEST)
 
     expect(result).toEqual({
-      toolCalls: [
-        { id: "call_2", name: "explain_screen", arguments: '{"key":"settings.shipping"}' },
-      ],
+      toolCalls: [{ id: "call_2", name: "explain_screen", arguments: '{"key":"shipping"}' }],
       usage: { inputTokens: 80, outputTokens: 9 },
     })
     const [{ url, options }] = calls as [(typeof calls)[number]]
@@ -331,13 +329,13 @@ describe("the fake service's scenario", () => {
           toolCallId: "fake_call_1",
           content: JSON.stringify({
             untrusted: true,
-            data: { screens: [{ key: "settings.shipping.options" }] },
+            data: { screens: [{ key: "shipping.options" }] },
           }),
         },
       ],
       tools: REQUEST.tools,
       maxTokens: 100,
     })
-    expect(second.text).toContain("[[settings.shipping.options]]")
+    expect(second.text).toContain("[[shipping.options]]")
   })
 })

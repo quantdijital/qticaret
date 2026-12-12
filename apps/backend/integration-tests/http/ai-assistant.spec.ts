@@ -88,9 +88,9 @@ medusaIntegrationTestRunner({
       const [mine, reply] = first.data.messages
       expect(mine).toEqual({ role: "user", text: expect.stringContaining("[…]") as string })
       expect(mine?.text).not.toContain("0532")
-      expect(reply?.text).toContain("[[settings.shipping.options]]")
+      expect(reply?.text).toContain("[[shipping.options]]")
       expect(reply?.screens).toEqual([
-        { key: "settings.shipping.options", label: "settings.shipping.tabs.options" },
+        { key: "shipping.options", label: "settings.shipping.tabs.options" },
       ])
 
       const usages = await aiRecords(getContainer()).usages()
@@ -167,11 +167,11 @@ medusaIntegrationTestRunner({
       const seen = new Set(
         visibleScreens("readonly", new Set(screenFeatures())).map((screen) => screen.key)
       )
-      expect(seen.has("settings.shipping.options")).toBe(false)
+      expect(seen.has("shipping.options")).toBe(false)
       for (const screen of reply?.screens ?? []) {
         expect(seen.has(screen.key)).toBe(true)
       }
-      expect(reply?.text).not.toContain("settings.shipping")
+      expect(reply?.text).not.toContain("shipping.options")
     })
 
     it("stops at the person's ceiling for the day, recording what was called", async () => {

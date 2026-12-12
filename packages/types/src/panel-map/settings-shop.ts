@@ -107,21 +107,6 @@ export const SETTINGS_SHOP_ENTRIES = [
     },
   },
   {
-    key: "settings.attributes",
-    parent: "settings",
-    path: "/settings/attributes",
-    needs: "settings",
-    label: "settings.sections.attributes",
-    keywords: {
-      tr: ["ürün özelliği", "nitelik", "filtre", "malzeme", "ek seçenek", "kişiselleştirme"],
-      en: ["product attribute", "filter", "material", "add-on", "personalisation"],
-    },
-    help: {
-      tr: "Ürünlere eklenen özellikleri (malzeme, uzunluk) ve vitrin filtrelerini tanımlarsınız.",
-      en: "Define the attributes products carry (material, length) and the storefront's filters.",
-    },
-  },
-  {
     key: "settings.legal",
     parent: "settings",
     path: "/settings/legal",

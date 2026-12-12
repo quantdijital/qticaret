@@ -1,13 +1,16 @@
 import type { PanelMapEntry } from "./types"
 
-/** Settings › Satış ve teslimat: payments, invoices and shipping, each with its tabs. */
-export const SETTINGS_SELLING_ENTRIES = [
+/**
+ * Menu items that were settings until 2026-12-12 (the owner: "ayarlarda
+ * değil, sidebarda"): Kargo ve teslimat with its tabs and KDV oranları
+ * under Satış, Ürün özellikleri under Katalog.
+ */
+export const SELLING_ENTRIES = [
   {
-    key: "settings.einvoice",
-    parent: "settings",
-    path: "/settings/einvoice",
+    key: "taxes",
+    path: "/taxes",
     needs: "settings",
-    label: "settings.sections.einvoice",
+    label: "nav.taxes",
     keywords: {
       tr: ["kdv", "vergi", "vergi oranı", "kdv dahil", "yüzde 20"],
       en: ["vat", "tax", "tax rate", "tax included"],
@@ -18,11 +21,10 @@ export const SETTINGS_SELLING_ENTRIES = [
     },
   },
   {
-    key: "settings.shipping",
-    parent: "settings",
-    path: "/settings/shipping",
+    key: "shipping",
+    path: "/shipping",
     needs: "settings",
-    label: "settings.sections.shipping",
+    label: "nav.shipping",
     keywords: {
       tr: ["kargo", "teslimat", "gönderim", "kargo firması", "kargo ayarları"],
       en: ["shipping", "delivery", "carrier", "shipping settings"],
@@ -33,9 +35,9 @@ export const SETTINGS_SELLING_ENTRIES = [
     },
   },
   {
-    key: "settings.shipping.carriers",
-    parent: "settings.shipping",
-    path: "/settings/shipping",
+    key: "shipping.carriers",
+    parent: "shipping",
+    path: "/shipping",
     search: { part: "carriers" },
     label: "settings.shipping.tabs.carriers",
     keywords: {
@@ -57,9 +59,9 @@ export const SETTINGS_SELLING_ENTRIES = [
     },
   },
   {
-    key: "settings.shipping.options",
-    parent: "settings.shipping",
-    path: "/settings/shipping",
+    key: "shipping.options",
+    parent: "shipping",
+    path: "/shipping",
     search: { part: "options" },
     label: "settings.shipping.tabs.options",
     keywords: {
@@ -91,9 +93,9 @@ export const SETTINGS_SELLING_ENTRIES = [
     },
   },
   {
-    key: "settings.shipping.returns",
-    parent: "settings.shipping",
-    path: "/settings/shipping",
+    key: "shipping.returns",
+    parent: "shipping",
+    path: "/shipping",
     search: { part: "returns" },
     label: "settings.shipping.tabs.returns",
     keywords: {
@@ -106,9 +108,9 @@ export const SETTINGS_SELLING_ENTRIES = [
     },
   },
   {
-    key: "settings.shipping.locations",
-    parent: "settings.shipping",
-    path: "/settings/shipping",
+    key: "shipping.locations",
+    parent: "shipping",
+    path: "/shipping",
     search: { part: "locations" },
     label: "settings.shipping.tabs.locations",
     keywords: {
@@ -118,6 +120,20 @@ export const SETTINGS_SELLING_ENTRIES = [
     help: {
       tr: "Ürünlerin tutulduğu ve gönderildiği depolar.",
       en: "The warehouses products are kept in and shipped from.",
+    },
+  },
+  {
+    key: "attributes",
+    path: "/attributes",
+    needs: "settings",
+    label: "nav.attributes",
+    keywords: {
+      tr: ["ürün özelliği", "nitelik", "filtre", "malzeme", "ek seçenek", "kişiselleştirme"],
+      en: ["product attribute", "filter", "material", "add-on", "personalisation"],
+    },
+    help: {
+      tr: "Ürünlere eklenen özellikleri (malzeme, uzunluk) ve vitrin filtrelerini tanımlarsınız.",
+      en: "Define the attributes products carry (material, length) and the storefront's filters.",
     },
   },
 ] satisfies readonly PanelMapEntry[]

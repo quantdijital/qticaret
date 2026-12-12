@@ -108,8 +108,8 @@ describe("the panel assistant", () => {
       answer(
         200,
         turn(
-          "**Kargo** ücretini [[settings.shipping.options]] ekranında, [[orders]] ve [[admin.secret]] değil. <img src=x onerror=alert(1)> [bak](https://kotu.example)",
-          [{ key: "settings.shipping.options", label: "settings.shipping.tabs.options" }]
+          "**Kargo** ücretini [[shipping.options]] ekranında, [[orders]] ve [[admin.secret]] değil. <img src=x onerror=alert(1)> [bak](https://kotu.example)",
+          [{ key: "shipping.options", label: "settings.shipping.tabs.options" }]
         )
       )
     )
@@ -139,7 +139,7 @@ describe("the panel assistant", () => {
     expect(panel.querySelector("img, a")).toBeNull()
 
     await user.click(within(panel).getByRole("button", { name: /^Götür: / }))
-    expect(navigate).toHaveBeenCalledWith({ to: "/settings/shipping", search: { part: "options" } })
+    expect(navigate).toHaveBeenCalledWith({ to: "/shipping", search: { part: "options" } })
     expect(screen.getByRole("complementary")).toBeInTheDocument()
   })
 
