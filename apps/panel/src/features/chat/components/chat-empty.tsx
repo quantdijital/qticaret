@@ -1,12 +1,14 @@
 import type { CSSProperties, ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
+import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import { useCurrentUser } from "@/features/auth/api/me"
 import { insightsQuery } from "@/features/dashboard/api/insights"
 import { hiddenThisWeek } from "@/features/dashboard/insights/dismissed"
 import { Suggestion, Suggestions } from "../elements/suggestion"
 import { isAskable } from "../questions"
 import { inShop, useStartChips } from "./start-cards"
+import { TodayLine, WelcomeLists } from "./welcome-extras"
 
 const EXAMPLES = ["sales", "top", "stock", "payments", "returns", "customers"] as const
 
@@ -28,17 +30,24 @@ function useInsightQuestions(): string[] {
 const rise = (index: number) => ({ "--ai-i": index + 1 }) as CSSProperties
 
 /**
- * A new chat, as ChatGPT and Claude open one: a single greeting line in
- * the middle naming the shop ("Atölye Bıçak'ta bugün ne yapalım?"), the
- * box under it, and at most four small chips made of the shop's own state
- * ("12 sipariş kargo bekliyor") that ask their question on a click.
+ * A new chat, restrained but not bare: the assistant's small mark and a
+ * greeting naming the shop ("Atölye Bıçak'ta bugün ne yapalım?"), today's
+ * numbers in one muted line, the box, at most four chips made of the
+ * shop's open work, then two plain lists (the last chats, things to try).
+ * The group sits a little above the middle.
  */
 export function ChatEmpty({
   onAsk,
+  onDraft,
+  onOpen,
   shopName,
   composer,
 }: {
   onAsk: (question: string) => void
+  /** Puts words in the box without sending them (a change to finish). */
+  onDraft: (text: string) => void
+  /** Opens a recent conversation. */
+  onOpen?: ((id: string) => void) | undefined
   /** The shop's own name, when it has one: the greeting names it. */
   shopName?: string | undefined
   /** The box, standing under the greeting (a wide screen); none: it stays at the foot. */
@@ -51,12 +60,16 @@ export function ChatEmpty({
     shopName === undefined ? null : i18n.language.startsWith("tr") ? inShop(shopName) : shopName
   return (
     <div
-      className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 px-4 pt-8 pb-[12vh] md:px-6"
+      className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-5 px-4 pt-8 pb-[10vh] md:px-6"
       style={{ "--ai-step": "60ms" } as CSSProperties}
     >
-      <h2 className="text-center text-2xl leading-9 font-medium tracking-tight text-balance md:text-[28px]">
-        {at === null ? t("ai.chat.greeting") : t("ai.chat.greetingShop", { at, shop: shopName })}
-      </h2>
+      <div className="flex flex-col items-center gap-2">
+        <h2 className="flex items-center gap-2.5 text-center text-2xl leading-9 font-medium tracking-tight text-balance md:text-[28px]">
+          <AiSparkle aria-hidden="true" className="size-5 shrink-0 max-sm:hidden" />
+          {at === null ? t("ai.chat.greeting") : t("ai.chat.greetingShop", { at, shop: shopName })}
+        </h2>
+        <TodayLine />
+      </div>
       {composer}
       {chips.length > 0 ? (
         <Suggestions
@@ -80,6 +93,7 @@ export function ChatEmpty({
           ))}
         </Suggestions>
       ) : null}
+      <WelcomeLists onOpen={onOpen} onAsk={onAsk} onDraft={onDraft} className="mt-4" />
     </div>
   )
 }

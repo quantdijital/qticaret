@@ -16810,6 +16810,22 @@
         "payments": "Payment methods",
         "returns": "Return rate",
         "customers": "New customers"
+      },
+      "recent": "Recent chats",
+      "today": {
+        "lead": "Today",
+        "orders_one": "{{formatted}} order",
+        "orders_other": "{{formatted}} orders",
+        "sales": "{{amount}} in sales",
+        "returns_one": "{{formatted}} return request waiting",
+        "returns_other": "{{formatted}} return requests waiting"
+      },
+      "try": {
+        "title": "Try these",
+        "sales": "How are this week's sales against last week?",
+        "top": "Which are my 5 best sellers this month?",
+        "raise": "Raise the prices in a category by 10%",
+        "draftHint": "Goes into the box; add the category's name and send. The change waits for your approval."
       }
     },
     "assistant": {

@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from "@tanstack/react-query"
-import { Loader2, MoreHorizontal, Pencil, Search, Trash2 } from "lucide-react"
+import { Loader2, MoreHorizontal, Pencil, Search, SquarePen, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -27,6 +27,8 @@ import {
 interface ConversationListProps {
   openId: string | null
   onOpen: (id: string) => void
+  /** "Yeni sohbet", the column's first row. */
+  onNew: () => void
   /**
    * A conversation is about to be deleted: the page leaves it first if it is the open one,
    * so its messages are not asked for again once it is gone.
@@ -100,12 +102,12 @@ function ConversationRow({
 
 /**
  * The asker's conversations as a plain list (ChatGPT's and Claude's
- * history): a small search field, then the latest first under "Bugün /
- * Son 7 gün / Daha eski", each with its menu (rename, delete after
- * asking), and "Daha fazla göster" while the server has more. A new chat
- * is the page's own button, not the list's.
+ * history): "Yeni sohbet" as its first row (a row like the others, not a
+ * button's box), a small search field, then the latest first under
+ * "Bugün / Son 7 gün / Daha eski", each with its menu (rename, delete
+ * after asking), and "Daha fazla göster" while the server has more.
  */
-export function ConversationList({ openId, onOpen, onDeleting }: ConversationListProps) {
+export function ConversationList({ openId, onOpen, onNew, onDeleting }: ConversationListProps) {
   const { t } = useTranslation()
   const list = useInfiniteQuery(conversationsQuery())
   const remove = useDeleteConversation()
@@ -125,6 +127,17 @@ export function ConversationList({ openId, onOpen, onDeleting }: ConversationLis
   return (
     <nav aria-label={t("ai.chat.list")} className="flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 flex-col gap-1 px-2 pt-2 pb-1 md:pt-3">
+        <button
+          type="button"
+          onClick={onNew}
+          className={cn(
+            "flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-sm transition-colors hover:bg-muted",
+            FOCUS
+          )}
+        >
+          <SquarePen aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+          {t("ai.chat.newChat")}
+        </button>
         {conversations.length > 0 ? (
           <div className="relative">
             <Search
