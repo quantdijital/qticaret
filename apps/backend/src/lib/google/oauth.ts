@@ -32,9 +32,15 @@ export const SEARCH_CONSOLE_SCOPE = "https://www.googleapis.com/auth/webmasters"
 /**
  * The panel page Google's callback returns to (adr/0022 §4): a path, never
  * an address, so the browser stays on the origin the callback came in on
- * (the panel's) and no redirect leaves it.
+ * (the panel's) and no redirect leaves it. Google's entry on Eklentiler,
+ * its Kurulum; the panel's old `/settings/marketing?google=` still leads
+ * there for a consent begun before the move.
  */
-export const GOOGLE_PANEL_PATH = "/settings/marketing"
+const GOOGLE_PANEL_PATH = "/extensions/google"
+
+/** Where the callback sends the browser, with the word the panel reads once. */
+export const googlePanelReturn = (outcome: string): string =>
+  `${GOOGLE_PANEL_PATH}?${new URLSearchParams({ part: "setup", google: outcome }).toString()}`
 
 export interface GoogleClient {
   clientId: string

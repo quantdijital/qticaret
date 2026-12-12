@@ -1,7 +1,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { errorSummary, logger } from "../../../lib/logging"
 import { isValidationError } from "../../../lib/errors"
-import { GOOGLE_PANEL_PATH } from "../../../lib/google/oauth"
+import { googlePanelReturn } from "../../../lib/google/oauth"
 import { planModeFor } from "../../../lib/plan-guard"
 import {
   dropGoogleStateWorkflow,
@@ -27,7 +27,7 @@ export async function GET(
 ): Promise<void> {
   const { state, code, error } = req.validatedQuery as GoogleCallbackQueryType
   const back = (outcome: string) => {
-    res.redirect(303, `${GOOGLE_PANEL_PATH}?${new URLSearchParams({ google: outcome }).toString()}`)
+    res.redirect(303, googlePanelReturn(outcome))
   }
   if (!state) {
     back("failed")

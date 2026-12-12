@@ -1,0 +1,8 @@
+[
+  { "brand_color": "#2f6feb", "button": "ink" },
+  { "brand_color": "#2F6FEB", "button": "ink" },
+  { "brand_color": " #2f6feb ", "button": "ink" },
+  { "brand_color": "", "button": "ink" },
+  { "brand_color": "#b42318", "button": "brand" },
+  { "brand_color": "#B42318", "button": "brand" }
+]

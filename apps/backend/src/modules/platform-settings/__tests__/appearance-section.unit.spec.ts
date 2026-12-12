@@ -1,4 +1,6 @@
-import { appearanceSection } from "../sections/appearance"
+import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
+import { appearanceSection, upgrade } from "../sections/appearance"
 import { parseStored } from "../sections/stored"
 
 const { patch } = appearanceSection
@@ -67,6 +69,21 @@ describe("appearance section: the main buttons' fill", () => {
       mode: "dark",
       button: "ink",
     })
+  })
+
+  // The cases packages/types' `buttonForSavedLook` is held to: the panel and the server agree
+  const shared = JSON.parse(
+    readFileSync(
+      resolve(
+        __dirname,
+        "../../../../../../packages/types/src/__tests__/saved-look-buttons.cases.json"
+      ),
+      "utf8"
+    )
+  ) as { brand_color: string; button: "ink" | "brand" }[]
+
+  it.each(shared)("gives $button buttons to a look saved with $brand_color", (look) => {
+    expect(upgrade({ brand_color: look.brand_color })).toMatchObject({ button: look.button })
   })
 
   it("leaves a saved choice as it is", () => {

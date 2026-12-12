@@ -38,10 +38,14 @@ export type ThemeButton = (typeof THEME_BUTTONS)[number]
 /**
  * A saved look from before the button choice existed: a shop that picked a
  * colour of its own keeps it on its buttons (nothing it chose changes
- * unannounced); one still on the default colour gets the new ink buttons.
+ * unannounced); one still on the default colour, or with none, gets the new
+ * ink buttons. Mirrors the server's `upgrade` (platform-settings
+ * appearance.ts); both are held to `__tests__/saved-look-buttons.cases.json`.
  */
-export const buttonForSavedLook = (brandColor: string): ThemeButton =>
-  brandColor.toLowerCase() === DEFAULT_BRAND_COLOR ? "ink" : "brand"
+export const buttonForSavedLook = (brandColor: string): ThemeButton => {
+  const color = brandColor.trim().toLowerCase()
+  return color === "" || color === DEFAULT_BRAND_COLOR ? "ink" : "brand"
+}
 
 /** The menu open with its labels, icons only, or icons that open it while pointed at. */
 export const SIDEBAR_MODES = ["expanded", "collapsed", "auto"] as const

@@ -51,7 +51,7 @@ export function attentionPath(key: AttentionKey, facts: { late_before: string; c
     pending_questions: "/reviews/questions?status=pending",
     pending_reviews: "/reviews?status=pending",
     unread_contact: "/customers/contact-messages?status=new",
-    failed_payments: "/settings/payments",
+    failed_payments: "/extensions?category=payments",
     marketplace_issues: `/settings/marketplaces/${facts.channel ?? ""}?part=issues`,
   }
   return paths[key]

@@ -50,9 +50,10 @@ const logoUrl = z
  * a colour of its own keeps it on its buttons, so nothing it picked changes
  * unannounced; one still on the default colour never chose and gets the new
  * ink buttons. A row that has the field is left alone. Mirrors
- * `buttonForSavedLook` in packages/types.
+ * `buttonForSavedLook` in packages/types; both are held to its
+ * `__tests__/saved-look-buttons.cases.json`.
  */
-function upgrade(stored: Record<string, unknown>): Record<string, unknown> {
+export function upgrade(stored: Record<string, unknown>): Record<string, unknown> {
   if ("button" in stored) {
     return stored
   }
