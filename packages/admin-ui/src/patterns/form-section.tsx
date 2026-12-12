@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef } from "react"
+import { createContext, useContext, useId, useLayoutEffect, useRef } from "react"
 import type { ReactNode, RefObject } from "react"
 import { cn } from "../lib/utils"
 import { useFieldHintStyle } from "../hooks/use-field-hints"
@@ -11,16 +11,33 @@ interface FormSectionProps {
   className?: string
 }
 
+const Stacked = createContext(false)
+
+/**
+ * The sections inside keep their title over the fields at every width: a
+ * page of one narrow column (an extension's page) that must not split
+ * left and right.
+ */
+export function StackedFormSections({ children }: { children: ReactNode }) {
+  return <Stacked.Provider value>{children}</Stacked.Provider>
+}
+
 /**
  * A group of fields (docs/18 §7 FormSection): what it is about on the left
- * on wide screens, the fields on a card on the right; stacked on phones.
+ * on wide screens, the fields on a card on the right; stacked on phones
+ * and under `StackedFormSections`.
  */
 export function FormSection({ title, description, children, className }: FormSectionProps) {
   // Under `FieldHints style="tip"` the sentence folds into an (i) beside the title
   const tip = useFieldHintStyle() === "tip" && Boolean(description)
+  const stacked = useContext(Stacked)
   return (
     <section
-      className={cn("grid gap-4 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] lg:gap-8", className)}
+      className={cn(
+        "grid",
+        stacked ? "gap-3" : "gap-4 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] lg:gap-8",
+        className
+      )}
     >
       <div className="flex flex-col gap-1">
         {tip ? (
@@ -35,7 +52,7 @@ export function FormSection({ title, description, children, className }: FormSec
           <p className="text-[13px] leading-5 text-muted-foreground">{description}</p>
         ) : null}
       </div>
-      <div className="flex min-w-0 flex-col gap-5 rounded-lg border bg-card p-5 shadow-card">
+      <div className="flex min-w-0 flex-col gap-5 rounded-xl border bg-card p-5 shadow-card">
         {children}
       </div>
     </section>
@@ -134,7 +151,7 @@ export function Field({
         {children}
         <HiddenHint id={hintId}>{hint}</HiddenHint>
         {error ? (
-          <p role="alert" className="text-xs text-destructive-text">
+          <p role="alert" className="-mt-0.5 text-xs text-destructive-text">
             {error}
           </p>
         ) : null}
@@ -152,12 +169,13 @@ export function Field({
         name
       )}
       {children}
+      {/* One 12 px line right under its control (6 px), as a counter sits in it (field-counter.tsx) */}
       {error ? (
-        <p role="alert" className="text-xs text-destructive-text">
+        <p role="alert" className="-mt-0.5 text-xs text-destructive-text">
           {error}
         </p>
       ) : hint ? (
-        <p className="text-xs text-muted-foreground">{hint}</p>
+        <p className="-mt-0.5 text-xs text-muted-foreground">{hint}</p>
       ) : null}
     </div>
   )

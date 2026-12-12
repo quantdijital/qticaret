@@ -70,7 +70,7 @@ function useColumns(): Column<SupportSummary>[] {
 function Unmanaged() {
   const { t } = useTranslation()
   return (
-    <section className="flex flex-col items-center gap-3 rounded-lg border bg-card p-8 text-center shadow-card">
+    <section className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-card">
       <Unplug className="size-8 text-muted-foreground" aria-hidden="true" />
       <h2 className="text-base font-semibold">{t(`${S}.unmanaged.title`)}</h2>
       <p className="max-w-prose text-sm text-muted-foreground">{t(`${S}.unmanaged.text`)}</p>
@@ -109,7 +109,7 @@ export function SupportDeskPage() {
         action={connection === "ok" ? newButton : undefined}
       />
       {list.isError || connection === "unavailable" ? (
-        <section className="rounded-lg border bg-card p-5 shadow-card">
+        <section className="rounded-xl border bg-card p-5 shadow-card">
           <ErrorState
             text={list.isError ? errorText(t, list.error) : t(`${S}.unavailable`)}
             onRetry={() => void list.refetch()}
@@ -118,7 +118,7 @@ export function SupportDeskPage() {
       ) : connection === "unmanaged" ? (
         <Unmanaged />
       ) : (
-        <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+        <section className="overflow-hidden rounded-xl border bg-card shadow-card">
           <DataTable
             columns={columns}
             rows={list.data?.requests}

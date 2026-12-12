@@ -18,14 +18,16 @@ export function LinkGate({ gate, children }: { gate: LinkGateState; children: Re
     return <LoadingRows rows={6} />
   }
   return (
-    <section className="flex flex-col items-center gap-3 rounded-lg border bg-card p-8 text-center shadow-card">
+    <section className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-card">
       <Link2 className="size-8 text-muted-foreground" aria-hidden="true" />
       <p className="max-w-md text-sm text-muted-foreground">
         {t(gate.access === "off" ? `${P}.off` : `${P}.noAccess`)}
       </p>
       {gate.access === "off" && gate.canTurnOn ? (
         <Button asChild variant="outline">
-          <Link to="/settings/features">{t(`${P}.turnOn`)}</Link>
+          <Link to="/extensions/$id" params={{ id: "payment_links" }}>
+            {t(`${P}.turnOn`)}
+          </Link>
         </Button>
       ) : null}
     </section>

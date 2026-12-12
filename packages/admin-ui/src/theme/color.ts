@@ -33,7 +33,7 @@ export const NEUTRAL = {
   950: 0.145,
 } as const
 export type NeutralStep = keyof typeof NEUTRAL
-export const NEUTRAL_CHROMA = 0.006
+export const NEUTRAL_CHROMA = 0.002
 
 export const WHITE: Oklch = { mode: "oklch", l: 1, c: 0, h: 0 }
 

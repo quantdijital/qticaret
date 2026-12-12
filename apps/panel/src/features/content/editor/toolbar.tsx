@@ -106,7 +106,10 @@ export function Toolbar({
   const run = (action: (chain: ReturnType<Editor["chain"]>) => ReturnType<Editor["chain"]>) => () =>
     action(editor.chain().focus()).run()
   return (
-    <div className="flex flex-wrap items-center gap-0.5 border-b bg-card px-2 py-1.5">
+    <div
+      data-slot="rich-editor-toolbar"
+      className="flex flex-wrap items-center gap-0.5 border-b px-1.5 py-1"
+    >
       {bare ? null : (
         <Select
           value={state.block}
@@ -117,7 +120,11 @@ export function Toolbar({
             }
           }}
         >
-          <SelectTrigger size="sm" className="h-8 w-32" aria-label={label("block")}>
+          <SelectTrigger
+            size="sm"
+            className="h-8 w-32 border-transparent bg-transparent shadow-none hover:bg-accent dark:bg-transparent dark:hover:bg-accent"
+            aria-label={label("block")}
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

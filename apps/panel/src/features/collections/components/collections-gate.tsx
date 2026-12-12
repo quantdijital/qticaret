@@ -30,12 +30,14 @@ export function CollectionsGate({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("nav.collections")} />
-      <section className="flex flex-col items-center gap-3 rounded-lg border bg-card p-8 text-center shadow-card">
+      <section className="flex flex-col items-center gap-3 rounded-xl border bg-card p-8 text-center shadow-card">
         <Layers className="size-8 text-muted-foreground" aria-hidden="true" />
         <p className="max-w-md text-sm text-muted-foreground">{t("collections.gate.off")}</p>
         {staff.data?.can.settings ? (
           <Button asChild variant="outline">
-            <Link to="/settings/features">{t("collections.gate.turnOn")}</Link>
+            <Link to="/extensions/$id" params={{ id: "collections" }}>
+              {t("collections.gate.turnOn")}
+            </Link>
           </Button>
         ) : null}
       </section>

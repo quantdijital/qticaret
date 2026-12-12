@@ -9,7 +9,12 @@ import * as React from "react"
 let page: string | undefined
 let name = typeof document === "undefined" ? "" : document.title
 
+const listeners = new Set<() => void>()
+
 function apply() {
+  for (const listener of listeners) {
+    listener()
+  }
   if (typeof document === "undefined") {
     return
   }
@@ -44,4 +49,23 @@ export function useDocumentTitleName(next: string | undefined) {
       apply()
     }
   }, [next])
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+/**
+ * The open page's own title, as it gave the tab ("Sipariş #1042"); none
+ * on a page without one. The top bar's trail ends with it on a record.
+ */
+export function usePageTitle(): string | undefined {
+  return React.useSyncExternalStore(
+    subscribe,
+    () => page,
+    () => undefined
+  )
 }

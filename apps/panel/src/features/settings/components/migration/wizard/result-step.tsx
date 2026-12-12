@@ -125,7 +125,7 @@ export function ResultStep({ job, file, onRestarted = () => undefined }: ResultS
           {tiles.map((each) => (
             <li
               key={each}
-              className="flex h-full flex-col gap-0.5 rounded-lg border bg-card px-4 py-3 shadow-card"
+              className="flex h-full flex-col gap-0.5 rounded-xl border bg-card px-4 py-3 shadow-card"
             >
               <span className="text-xl font-semibold tabular-nums">
                 {formatCount(summary.counts[each]?.["created"] ?? 0)}
@@ -167,7 +167,7 @@ export function ResultStep({ job, file, onRestarted = () => undefined }: ResultS
                   to={
                     step === "addresses" ? "/settings/migration/addresses" : "/settings/migration"
                   }
-                  className="flex h-full items-center gap-3 rounded-lg border bg-card px-4 py-3 text-sm shadow-card hover:bg-muted/50"
+                  className="flex h-full items-center gap-3 rounded-xl border bg-card px-4 py-3 text-sm shadow-card hover:bg-muted/50"
                 >
                   <span className="grid size-6 shrink-0 place-items-center rounded-full bg-muted text-[13px] font-medium">
                     {index + 1}

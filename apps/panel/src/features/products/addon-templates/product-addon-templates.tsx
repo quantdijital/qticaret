@@ -76,7 +76,7 @@ export function ProductAddonTemplates({
             </Badge>
             <span className="ml-auto flex items-center gap-1">
               <Button asChild size="sm" variant="ghost">
-                <Link to="/settings/attributes">{t(`${T}.editInSettings`)}</Link>
+                <Link to="/attributes">{t(`${T}.editInSettings`)}</Link>
               </Button>
               {template.via === "product" ? (
                 <Button

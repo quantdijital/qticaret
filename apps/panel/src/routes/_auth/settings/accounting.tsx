@@ -1,8 +1,9 @@
-import { createFileRoute, redirect } from "@tanstack/react-router"
+import { createFileRoute } from "@tanstack/react-router"
+import { movedTo } from "@/features/extensions/moved"
 
-// Accounting lives on the invoices page now (the owner, 2026-10-31): old links land on its tab
+// The accountant's package is an extension now (2026-12-12)
 export const Route = createFileRoute("/_auth/settings/accounting")({
   beforeLoad: () => {
-    throw redirect({ to: "/settings/einvoice", search: { part: "accounting" } })
+    throw movedTo("accounting_package", "invoicing")
   },
 })

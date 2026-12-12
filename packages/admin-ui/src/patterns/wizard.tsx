@@ -31,7 +31,7 @@ export function Wizard({ steps, current, reached, onStepSelect, children, footer
   const step = steps[current]
   return (
     <div className="flex flex-col gap-6">
-      <div className="rounded-lg border bg-card px-5 py-5 shadow-card">
+      <div className="rounded-xl border bg-card px-5 py-5 shadow-card">
         <Stepper
           steps={steps.map((item, index) => ({
             key: item.key,
@@ -58,7 +58,7 @@ export function Wizard({ steps, current, reached, onStepSelect, children, footer
       ) : null}
       <div className="flex flex-col gap-6">{children}</div>
       {/* Sticks to the bottom of the screen while the step is longer than it */}
-      <div className="sticky bottom-0 z-20 -mx-[var(--page-padding)] -mb-6 border-t bg-card/95 backdrop-blur-sm lg:-mx-[var(--page-padding-wide)] lg:-mb-8">
+      <div className="sticky bottom-0 z-(--z-sticky) -mx-[var(--page-padding)] -mb-6 border-t bg-card/95 backdrop-blur-sm lg:-mx-[var(--page-padding-wide)] lg:-mb-8">
         <div className="flex items-center justify-between gap-3 px-[var(--page-padding)] py-3 lg:px-[var(--page-padding-wide)]">
           {footer}
         </div>

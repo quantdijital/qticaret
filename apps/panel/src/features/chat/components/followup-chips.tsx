@@ -1,7 +1,7 @@
-import { CornerDownRight } from "lucide-react"
 import { useId } from "react"
 import { useTranslation } from "react-i18next"
 import { areChoices, choiceOf } from "../choices"
+import { Suggestion } from "../elements/suggestion"
 
 interface FollowupChipsProps {
   questions: readonly string[]
@@ -9,9 +9,6 @@ interface FollowupChipsProps {
   disabled: boolean
   onAsk: (question: string) => void
 }
-
-const CHIP =
-  "ai-chip inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-left text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
 
 /**
  * The records a name fitted (adr/0093 Ek "Belirsiz adlar"), offered to
@@ -45,7 +42,7 @@ function ChoiceButtons({
                 onClick={() => {
                   onAsk(line)
                 }}
-                className="ai-chip flex w-full min-w-0 flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-left text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 sm:w-auto"
+                className="flex w-full min-w-0 flex-col items-start gap-0.5 rounded-lg border bg-background px-3 py-2 transition-colors hover:bg-accent text-left text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 sm:w-auto"
               >
                 <span className="text-xs leading-5 text-muted-foreground">
                   {t(`ai.chat.choices.types.${choice.type}`)}
@@ -83,20 +80,14 @@ export function FollowupChips({ questions, disabled, onAsk }: FollowupChipsProps
     <ul aria-label={t("ai.chat.followups")} className="flex flex-wrap gap-2">
       {questions.map((question) => (
         <li key={question} className="max-w-full">
-          <button
-            type="button"
+          <Suggestion
             disabled={disabled}
             onClick={() => {
               onAsk(question)
             }}
-            className={CHIP}
           >
-            <CornerDownRight
-              aria-hidden="true"
-              className="size-3.5 shrink-0 text-muted-foreground"
-            />
-            <span className="break-words">{question}</span>
-          </button>
+            {question}
+          </Suggestion>
         </li>
       ))}
     </ul>

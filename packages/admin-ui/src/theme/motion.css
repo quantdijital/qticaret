@@ -1,0 +1,29 @@
+/*
+ * Motion (docs/18 §2, Hareket): quiet and short, never on content. A page or a
+ * tab's content changes at once; hover and press colours 150 ms; sheets,
+ * side panels and menus 200 ms or less, ease-out, by transform. Reduced
+ * motion: none (styles.css).
+ */
+
+/*
+ * A loading placeholder holds still: a quick answer never flickers. Only a
+ * wait past 300 ms breathes, faintly.
+ */
+[data-slot="skeleton"] {
+  animation: qt-skeleton 1.6s var(--ease-out) 300ms infinite;
+}
+
+@keyframes qt-skeleton {
+  50% {
+    opacity: 0.7;
+  }
+}
+
+/*
+ * Screens change at once, on a phone too: the panel starts no view
+ * transition (house rules). Should one ever start, nothing cross-fades.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}

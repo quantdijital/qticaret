@@ -115,7 +115,7 @@ export function PartNav({
       ref={bar}
       aria-label={t(`${L}.label`)}
       data-part-nav=""
-      className="sticky top-[calc(var(--layout-topbar-height)+var(--page-header-height,0px))] z-10 -my-2 bg-background py-2"
+      className="sticky top-[calc(var(--layout-topbar-height)+var(--page-header-height,0px))] z-(--z-sticky) -my-2 bg-background py-2"
     >
       {wide ? (
         <ul className="flex flex-wrap gap-1.5">

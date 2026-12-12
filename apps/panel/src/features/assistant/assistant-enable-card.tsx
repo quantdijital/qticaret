@@ -62,7 +62,7 @@ export function AssistantEnableCard({ onClose, className }: AssistantEnableCardP
       aria-labelledby="assistant-offer-title"
       data-slot="assistant-offer"
       className={cn(
-        "flex flex-col gap-3 rounded-lg border bg-card p-4 text-card-foreground shadow-card",
+        "flex flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-card",
         className
       )}
     >
@@ -105,7 +105,9 @@ export function AssistantEnableCard({ onClose, className }: AssistantEnableCardP
           </Button>
         )}
         <Button asChild size="sm" variant="ghost">
-          <Link to="/settings/ai">{t(`${O}.settings`)}</Link>
+          <Link to="/extensions/$id" params={{ id: "ai_assistant" }}>
+            {t(`${O}.settings`)}
+          </Link>
         </Button>
       </div>
       <AssistantEnableConfirm open={asking} onOpenChange={setAsking} onConfirm={enable} />

@@ -64,7 +64,7 @@ export function CategoryReportPage() {
       {report.data ? (
         <CategoryTable report={report.data} />
       ) : (
-        <Skeleton className="h-96 rounded-lg" />
+        <Skeleton className="h-96 rounded-xl" />
       )}
     </>
   )

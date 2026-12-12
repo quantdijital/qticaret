@@ -44,9 +44,9 @@ describe("PopupsGate", () => {
     expect(screen.queryByText("Pop-up listesi")).toBeNull()
     expect(screen.getByRole("heading", { level: 1, name: "Pop-up'lar" })).toBeInTheDocument()
     expect(screen.getByText(/Pop-up'lar kapalı/)).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: "Özelliklerden aç" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Eklentilerden aç" })).toHaveAttribute(
       "href",
-      "/settings/features"
+      "/extensions/$id"
     )
   })
 

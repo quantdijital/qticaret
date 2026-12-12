@@ -1,10 +1,8 @@
-import { ShieldCheck, TriangleAlert } from "lucide-react"
+import { Coins, ShieldCheck, TriangleAlert } from "lucide-react"
 import { useEffect, useId, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { formatCount } from "@qticaret/admin-ui/lib/format"
 import { StatusBadge } from "@qticaret/admin-ui/patterns/status-badge"
-import { AiAura, useAiAuraState } from "@qticaret/admin-ui/ui/ai-aura"
-import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import type { ActionBlock } from "../api/types"
 import { ExternalLinkStrip } from "./action-extras"
@@ -91,7 +89,6 @@ export function ActionCard({ block, request, fresh = false }: ActionCardProps) {
   const frame = useRef<HTMLDivElement>(null)
   const [all, setAll] = useState(false)
   const running = view === "confirmed" || view === "undoing" || card.due
-  const settled = useAiAuraState(running)
   const said = useSaidState(view, action.title)
 
   // A card that just landed takes the keyboard, so Onayla is one Tab away
@@ -112,19 +109,16 @@ export function ActionCard({ block, request, fresh = false }: ActionCardProps) {
   const table = action.table
   const shown = table ? table.rows.slice(0, PREVIEW_ROWS) : []
   return (
-    <AiAura
+    <div
       ref={frame}
       role="group"
       tabIndex={-1}
       aria-labelledby={titleId}
       data-action-card={view}
-      state={running ? "active" : settled}
-      fill="card"
-      lift="none"
-      className="flex min-w-0 flex-col gap-3 rounded-lg bg-card p-3 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:p-4"
+      aria-busy={running || undefined}
+      className="flex min-w-0 flex-col gap-3 rounded-xl border p-3 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:p-4"
     >
       <div className="flex items-start gap-2">
-        <AiSparkle className="mt-1" />
         <h3 id={titleId} className="min-w-0 flex-1 text-sm leading-6 font-semibold text-pretty">
           {action.title}
         </h3>
@@ -151,10 +145,10 @@ export function ActionCard({ block, request, fresh = false }: ActionCardProps) {
       {action.warnings.length > 0 ? (
         <ul aria-label={t("ai.chat.action.warnings")} className="flex flex-col gap-1">
           {action.warnings.map((warning) =>
-            // The credits an AI run may spend read in the AI's colour, not as a warning
+            // The credits an AI run may spend read as a plain line, not as a warning
             warning.code === "ai_credits" ? (
               <li key={warning.code} className="flex items-start gap-2 text-sm leading-6">
-                <AiSparkle className="mt-1" />
+                <Coins aria-hidden="true" className="mt-1 size-4 shrink-0 text-muted-foreground" />
                 {warning.text}
               </li>
             ) : (
@@ -181,7 +175,7 @@ export function ActionCard({ block, request, fresh = false }: ActionCardProps) {
             {...(namesBody(action.kind)
               ? { "aria-labelledby": bodyId }
               : { "aria-label": t(bodyLabelOf(action.kind)) })}
-            className="max-h-48 overflow-y-auto rounded-md border bg-muted/40 p-3 text-sm leading-6 break-words whitespace-pre-wrap"
+            className="max-h-48 overflow-y-auto rounded-md bg-muted/60 p-3 text-sm leading-6 break-words whitespace-pre-wrap"
           >
             {action.body}
           </div>
@@ -189,7 +183,7 @@ export function ActionCard({ block, request, fresh = false }: ActionCardProps) {
       )}
       {table ? (
         <div className="flex min-w-0 flex-col gap-2">
-          <div className="overflow-hidden rounded-md border">
+          <div className="-mx-3 overflow-hidden border-y sm:-mx-4">
             <ActionRowsTable
               label={action.title}
               columns={table.columns}
@@ -231,6 +225,6 @@ export function ActionCard({ block, request, fresh = false }: ActionCardProps) {
       <span role="status" className="sr-only">
         {said}
       </span>
-    </AiAura>
+    </div>
   )
 }

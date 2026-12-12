@@ -1,36 +1,14 @@
 import { Link } from "@tanstack/react-router"
 import { ArrowLeft } from "lucide-react"
 import { useLayoutEffect, useRef } from "react"
-import type { ReactNode } from "react"
 import { useDocumentTitle } from "../hooks/use-document-title"
+import { useIsMobile } from "../hooks/use-mobile"
 import { cn } from "../lib/utils"
-
-interface PageHeaderProps {
-  title: string
-  /** One sentence; none when the title says it all. */
-  description?: string | undefined
-  /** The page's one primary action; secondary ones belong in a menu. */
-  action?: ReactNode
-  /** Next to the title: a status badge. */
-  badge?: ReactNode
-  /**
-   * The list this page belongs to, in the view it came from (`search`).
-   * `inline`: a small arrow button before the title instead of a line of
-   * its own over it (a long editor, where that line is a row lost); its
-   * `label` is then the button's accessible name ("Ürünlere dön").
-   */
-  back?:
-    { to: string; search?: Record<string, string>; label: string; inline?: boolean } | undefined
-  /**
-   * Held under the top bar while the page scrolls (a long editor whose
-   * save sits in the header, WordPress's): the title keeps one line, the
-   * back link scrolls away. Its height is the page's `--page-header-height`,
-   * so what sticks under it (a section bar, a side column) stands below.
-   * The header must sit straight in the page's column (`flex-col` with
-   * `--grid-gap`): it sticks within that.
-   */
-  sticky?: boolean
-}
+import { useMobileBar } from "../hooks/use-mobile-bar"
+import { usePhoneBack } from "../hooks/use-phone-back"
+import { MetaLine } from "./page-header-parts"
+import { MobilePageHeader } from "./page-header-mobile"
+import type { PageHeaderProps } from "./page-header-parts"
 
 /** A sticky header's height, kept on the page while it is drawn. */
 function useHeaderHeight(sticky: boolean) {
@@ -59,13 +37,34 @@ function useHeaderHeight(sticky: boolean) {
 export function PageHeader({
   title,
   description,
+  meta,
   action,
   badge,
   back,
   sticky = false,
 }: PageHeaderProps) {
   useDocumentTitle(title)
-  const ref = useHeaderHeight(sticky)
+  // A phone with the app shell's top bar: the header draws into it (spec §4)
+  const mobile = useIsMobile()
+  const bar = useMobileBar()
+  const phone = mobile && bar.host
+  // A section's screen on a phone goes back to its list (Ayarlar) when it names no back
+  const sectionBack = usePhoneBack()
+  const ref = useHeaderHeight(sticky && !phone)
+  if (phone) {
+    return (
+      <MobilePageHeader
+        title={title}
+        description={description}
+        meta={meta}
+        action={action}
+        badge={badge}
+        back={back ?? sectionBack}
+        // A record's page names its own way back: a short description is its live line
+        record={back !== undefined}
+      />
+    )
+  }
   const inline = back?.inline === true
   const backButton =
     back && inline ? (
@@ -124,7 +123,7 @@ export function PageHeader({
           <h1
             title={sticky ? title : undefined}
             className={cn(
-              "min-w-0 text-2xl leading-8 font-semibold tracking-[-0.015em]",
+              "min-w-0 text-[22px] leading-8 font-semibold tracking-[-0.025em]",
               sticky ? "truncate" : "wrap-anywhere"
             )}
           >
@@ -133,6 +132,7 @@ export function PageHeader({
           {sticky && badge ? <span className="flex shrink-0">{badge}</span> : badge}
         </div>
         {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
+        <MetaLine meta={meta} />
       </div>
       {action ? (
         <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{action}</div>
@@ -141,7 +141,7 @@ export function PageHeader({
   )
   if (!sticky) {
     return (
-      <header className="flex flex-col gap-3">
+      <header data-slot="page-header" className="flex flex-col gap-3">
         {backLink}
         {row}
       </header>
@@ -152,8 +152,9 @@ export function PageHeader({
       {backLink}
       <header
         ref={ref}
+        data-slot="page-header"
         data-page-header-sticky=""
-        className="sticky top-[var(--layout-topbar-height)] z-10 -my-2 bg-background py-2"
+        className="sticky top-[var(--layout-topbar-height)] z-(--z-sticky) -my-2 bg-background py-2"
       >
         {row}
       </header>

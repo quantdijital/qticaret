@@ -59,8 +59,13 @@
       "hint": "Türkiye saatiyle; bir uç boş kalabilir.",
       "range": "{{from}} – {{to}}"
     },
+    "loadMore": "Daha fazla yükle",
+    "loadingMore": "Yükleniyor…",
+    "moreViews": "Diğer",
     "next": "Sonraki sayfa",
     "page": "Sayfa {{page}} / {{pages}}",
+    "pick": "Seç",
+    "pickDone": "Bitti",
     "previous": "Önceki sayfa",
     "range": "{{total}} kayıttan {{from}}–{{to}} arası",
     "selectPage": "Bu sayfadaki tüm satırları seç",
@@ -90,5 +95,9 @@
     "image": "Görsel",
     "open": "Görseli büyüt: {{name}}",
     "dropHere": "Görselleri buraya bırakın"
+  },
+  "mobile": {
+    "back": "Geri",
+    "tabs": "Sekmeler"
   }
 }

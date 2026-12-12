@@ -14,12 +14,10 @@ describe("the panel's scrollbar", () => {
     expect(read("styles.css")).toContain('@import "./theme/scrollbar.css";')
   })
 
-  it("is thin with token colours on every scrolling box", () => {
+  it("is 6 px with token colours on every scrolling box", () => {
+    expect(CSS).toContain("--scrollbar-size:6px;")
     expect(CSS).toContain(
-      squash(`* {
-        scrollbar-width: thin;
-        scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-      }`)
+      "::-webkit-scrollbar{width:var(--scrollbar-size);height:var(--scrollbar-size);}"
     )
     expect(CSS).toContain("--scrollbar-base:var(--muted-foreground);")
     expect(CSS).toContain("--scrollbar-thumb:color-mix(inoklch,var(--scrollbar-base)")
@@ -34,9 +32,18 @@ describe("the panel's scrollbar", () => {
     expect(colours).toBeNull()
   })
 
-  it("draws Safari's bar the same way, never alongside the standard one", () => {
-    expect(CSS).toContain("@supports(scrollbar-color:auto)")
-    expect(CSS).toContain("@supportsnot(scrollbar-color:auto){::-webkit-scrollbar{")
+  it("gives the standard properties to Firefox alone, so Chromium keeps the 6 px bar", () => {
+    // Chromium ignores `::-webkit-scrollbar` on a box with `scrollbar-width`/`scrollbar-color`
+    const firefox = CSS.indexOf("@supports(-moz-appearance:none){")
+    expect(firefox).toBeGreaterThan(-1)
+    expect(CSS.indexOf("scrollbar-width:thin")).toBeGreaterThan(firefox)
+    expect(CSS.slice(0, firefox)).not.toMatch(/scrollbar-(?:width|color):/)
+    expect(CSS).toContain(
+      squash(`* {
+        scrollbar-width: thin;
+        scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+      }`)
+    )
     expect(CSS).toContain("::-webkit-scrollbar-thumb:hover")
   })
 
@@ -47,10 +54,13 @@ describe("the panel's scrollbar", () => {
     )
   })
 
-  it("hides only the folded menu's bar", () => {
-    expect(CSS.match(/scrollbar-width:none/g)).toHaveLength(1)
+  it("hides a bar only where asked: the folded menu and `scrollbar-none`", () => {
+    expect(CSS.match(/scrollbar-width:none/g)).toHaveLength(2)
     expect(CSS).toContain(
       '[data-collapsible="icon"][data-slot="sidebar-content"]{scrollbar-width:none;}'
+    )
+    expect(CSS).toContain(
+      "@utilityscrollbar-none{scrollbar-width:none;&::-webkit-scrollbar{display:none;}}"
     )
   })
 })

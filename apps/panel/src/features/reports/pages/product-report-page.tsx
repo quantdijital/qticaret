@@ -64,7 +64,7 @@ export function ProductReportPage() {
       {report.data ? (
         <ProductTable report={report.data} />
       ) : (
-        <Skeleton className="h-96 rounded-lg" />
+        <Skeleton className="h-96 rounded-xl" />
       )}
     </>
   )

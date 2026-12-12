@@ -68,7 +68,7 @@ export function AiCreditsTab({ shop }: { shop: TenantDetail }) {
         ) : data ? (
           <WalletSummary wallet={data} />
         ) : (
-          <Skeleton className="h-24 rounded-lg" />
+          <Skeleton className="h-24 rounded-xl" />
         )}
       </SectionCard>
       {wallet.isError ? null : (

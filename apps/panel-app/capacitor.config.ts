@@ -36,6 +36,7 @@ const config: CapacitorConfig = {
     // above). A plugin added to package.json must be added here too, or iOS never gets it.
     includePlugins: [
       "@aparajita/capacitor-biometric-auth",
+      "@capacitor-community/speech-recognition",
       "@capacitor-firebase/messaging",
       "@capacitor/app",
       "@capacitor/preferences",

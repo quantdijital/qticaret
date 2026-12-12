@@ -4,7 +4,6 @@ import { useState } from "react"
 import type { ComponentProps } from "react"
 import { useTranslation } from "react-i18next"
 import { formatCount } from "@qticaret/admin-ui/lib/format"
-import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { ScreenChip } from "@/features/assistant/screen-chip"
 import type { ActionBlock, ActionTargetType, Column, Row } from "../api/types"
@@ -110,7 +109,6 @@ export function OutcomeLines({ action }: { action: ActionBlock }) {
   return (
     <div data-outcome-lines="" className="flex min-w-0 flex-col gap-2">
       <p className="flex items-start gap-2 text-sm leading-6">
-        <AiSparkle className="mt-1" />
         <span>
           {t("ai.chat.action.lines.written", {
             count: result.changed,
@@ -122,7 +120,7 @@ export function OutcomeLines({ action }: { action: ActionBlock }) {
         </span>
       </p>
       {lines.length > 0 ? (
-        <div className="overflow-hidden rounded-md border">
+        <div className="-mx-3 overflow-hidden border-y sm:-mx-4">
           <ActionRowsTable
             label={title}
             columns={LINE_COLUMNS(t)}
@@ -217,9 +215,9 @@ const WHERE: Readonly<Record<string, string>> = {
   "plan.restricted": "settings.subscription",
   "plan.restricted_suspended": "settings.subscription",
   "ai.action_ai_quota": "settings.subscription",
-  "ai.credits_exhausted": "settings.ai",
-  "ai.credits_daily_cap": "settings.ai",
-  "ai.daily_limit_reached": "settings.ai",
+  "ai.credits_exhausted": "extensions.ai_credits",
+  "ai.credits_daily_cap": "extensions.ai_credits",
+  "ai.daily_limit_reached": "extensions.ai_credits",
 }
 
 /** A run stopped by the shop's plan or its credits: the screen where that is seen. */

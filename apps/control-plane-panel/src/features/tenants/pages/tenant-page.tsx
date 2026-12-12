@@ -148,8 +148,8 @@ export function TenantPage() {
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("common.loading")} back={back} />
-        <Skeleton className="h-48 rounded-lg" />
-        <Skeleton className="h-64 rounded-lg" />
+        <Skeleton className="h-48 rounded-xl" />
+        <Skeleton className="h-64 rounded-xl" />
       </div>
     )
   }

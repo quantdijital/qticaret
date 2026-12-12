@@ -27,7 +27,11 @@ interface ConfirmDialogProps {
   children?: ReactNode
 }
 
-/** Asks before an action that cannot be taken back. */
+/**
+ * Asks before an action that cannot be taken back: beside the button that
+ * asked (a menu's choice: beside the menu's button), a side panel when
+ * nothing asked (a shortcut), a bottom sheet on a phone (`AlertDialogContent`).
+ */
 export function ConfirmDialog({
   open,
   onOpenChange,

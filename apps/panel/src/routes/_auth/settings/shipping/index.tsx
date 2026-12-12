@@ -1,8 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, redirect } from "@tanstack/react-router"
 import { settingsTabSearch } from "@/features/settings/tab-search"
-import { ShippingPage } from "@/features/settings/pages/shipping-page"
 
+// Kargo ve teslimat is a menu item under Satış now (the owner, 2026-12-12): the tab goes along
 export const Route = createFileRoute("/_auth/settings/shipping/")({
   validateSearch: settingsTabSearch,
-  component: ShippingPage,
+  beforeLoad: ({ search }) => {
+    throw redirect({ to: "/shipping", search })
+  },
 })

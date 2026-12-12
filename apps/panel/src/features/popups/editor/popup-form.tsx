@@ -105,7 +105,7 @@ export function PopupForm({
             {existing || !canWrite ? null : (
               <label
                 htmlFor="popup-activate"
-                className="flex cursor-pointer items-center justify-between gap-4 rounded-lg border bg-card px-4 py-3 shadow-card"
+                className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border bg-card px-4 py-3 shadow-card"
               >
                 <span className="text-sm font-medium">{t(`${F}.activate`)}</span>
                 <Controller

@@ -156,13 +156,13 @@ export function ReturnsPage() {
         <Alert data-testid="return-code-missing">
           <AlertDescription>
             {t(`${R}.codeMissing`)}{" "}
-            <Link to="/settings/shipping" className="font-medium text-foreground underline">
+            <Link to="/shipping" className="font-medium text-foreground underline">
               {t(`${R}.codeMissingLink`)}
             </Link>
           </AlertDescription>
         </Alert>
       ) : null}
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         <FilterTabs
           label={t(`${R}.queue`)}
           value={view}

@@ -2,7 +2,7 @@ import { useRef } from "react"
 import { useTranslation } from "react-i18next"
 import { Field } from "@qticaret/admin-ui/patterns/form-section"
 import { Input } from "@qticaret/admin-ui/ui/input"
-import { cn } from "@qticaret/admin-ui/lib/utils"
+import { FieldCounter } from "@qticaret/admin-ui/patterns/field-counter"
 import { renderSample } from "../seo-sample"
 
 interface TemplateFieldProps {
@@ -81,14 +81,8 @@ export function TemplateField({
           <span className="text-muted-foreground">{t("settings.seo.preview")} </span>
           {preview || "—"}
         </p>
-        <span
-          className={cn(
-            "shrink-0 text-xs tabular-nums",
-            preview.length > limit ? "text-warning-text" : "text-muted-foreground"
-          )}
-        >
-          {preview.length}/{limit}
-        </span>
+        {/* What it counts is the filled-in preview, so it sits in the preview's frame */}
+        <FieldCounter count={preview.length} max={limit} limit="guide" className="shrink-0" />
       </div>
     </Field>
   )

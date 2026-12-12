@@ -33,7 +33,7 @@ function ReportBody({ campaign }: { campaign: BulkMessage }) {
   }
   if (!report.data.started_at) {
     return (
-      <section className="rounded-lg border bg-card p-5 text-sm text-muted-foreground shadow-card">
+      <section className="rounded-xl border bg-card p-5 text-sm text-muted-foreground shadow-card">
         {campaign.scheduled_at
           ? t(`${R}.notStartedAt`, { when: formatDateTime(campaign.scheduled_at) })
           : t(`${R}.notStarted`)}

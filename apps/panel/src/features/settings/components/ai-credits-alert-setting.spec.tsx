@@ -105,7 +105,7 @@ describe("aiCreditsAlert: the bell's words", () => {
     const low = aiCreditsAlert(t, { kind: "ai_credits", level: "low", left: 1200, threshold: 2000 })
     expect(low?.title).toBe("Yapay zekâ krediniz azaldı")
     expect(low?.description).toBe("1.200 kredi kaldı (uyarı eşiği 2.000).")
-    expect(low?.link.to).toBe("/settings/ai")
+    expect(low?.link.to).toBe("/extensions/$id")
     const empty = aiCreditsAlert(t, { kind: "ai_credits", level: "empty", left: 0, threshold: 50 })
     expect(empty?.title).toBe("Yapay zekâ krediniz bitti")
     expect(aiCreditsAlert(t, { kind: "orders" })).toBeNull()

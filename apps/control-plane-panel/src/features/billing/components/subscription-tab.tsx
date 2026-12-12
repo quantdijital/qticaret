@@ -235,7 +235,7 @@ export function SubscriptionTab({ tenantId }: { tenantId: string }) {
   }
   const detail = query.data
   if (!detail) {
-    return <Skeleton className="h-64 rounded-lg" />
+    return <Skeleton className="h-64 rounded-xl" />
   }
   return (
     <div className="flex flex-col gap-4">

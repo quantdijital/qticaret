@@ -55,10 +55,14 @@ describe("the chat page", () => {
     expect(within(list).getByRole("heading", { name: "Bugün" })).toBeInTheDocument()
     expect(within(list).getByRole("heading", { name: "Daha eski" })).toBeInTheDocument()
     expect(within(list).queryByRole("heading", { name: "Son 7 gün" })).toBeNull()
-    expect(screen.getByRole("heading", { name: "Mağazanız hakkında sorun" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Bugün ne yapalım?" })).toBeInTheDocument()
     expect(
-      within(screen.getByRole("group", { name: "Örnek sorular" })).getAllByRole("button")
-    ).toHaveLength(6)
+      within(screen.getByRole("group", { name: "Önerilen sorular" })).getAllByRole("button")
+    ).toHaveLength(4)
+    // The welcome's soft light (docs/18 §4.4), lit while the chat is new
+    const light = document.querySelector("[data-ai-welcome-light]")
+    expect(light).toHaveAttribute("aria-hidden", "true")
+    expect(light).not.toHaveAttribute("data-off")
   })
 
   it("sends a message: shown at once, 'Düşünüyor…', then the answer, the new conversation on top", async () => {
@@ -76,14 +80,19 @@ describe("the chat page", () => {
     })
     fetchMock.mockReturnValueOnce(Promise.resolve(new Response(body, { headers: STREAM })))
     renderPage()
-    await screen.findByText("Kasım satışları")
+    await within(screen.getByRole("navigation", { name: "Sohbetler" })).findByText(
+      "Kasım satışları"
+    )
     const box = screen.getByRole("textbox")
     await userEvent.type(box, "Satışlar nasıl?{Shift>}{Enter}{/Shift}Ayrıntılı{Enter}")
 
+    // The first message goes: the light goes out, never under the conversation
+    expect(document.querySelector("[data-ai-welcome-light]")).toHaveAttribute("data-off")
     const log = screen.getByRole("log")
     expect(within(log).getByText(/Satışlar nasıl\?\s+Ayrıntılı/)).toBeInTheDocument()
     expect(within(log).getByRole("status")).toHaveTextContent("Düşünüyor…")
-    expect(box).toBeDisabled()
+    // The box moved from the welcome to the foot: the one there waits
+    expect(screen.getByRole("textbox")).toBeDisabled()
     expect(fetchMock.mock.calls[0]?.[0]).toBe("/admin/ai/chat/turns/stream")
     expect(turnBody(0)).toEqual({
       message: "Satışlar nasıl?\nAyrıntılı",
@@ -137,6 +146,13 @@ describe("the chat page", () => {
     expect(screen.queryByRole("status")).toBeNull()
     expect(route.id).toBe("c9")
     expect(screen.getByRole("button", { name: "Götür: Raporlar" })).toBeInTheDocument()
+    // What it did stays with the reply, folded: one line that opens to the steps
+    const did = screen.getByRole("button", { name: "1 adımda hazırlandı" })
+    expect(did).toHaveAttribute("aria-expanded", "false")
+    await userEvent.click(did)
+    expect(screen.getByRole("list", { name: "Tamamlanan adımlar" })).toHaveTextContent(
+      "Satış raporu okundu"
+    )
     const rows = within(screen.getByRole("navigation", { name: "Sohbetler" })).getAllByRole(
       "listitem"
     )
@@ -186,7 +202,9 @@ describe("the chat page", () => {
     )
     renderPage()
     await userEvent.click(
-      await screen.findByRole("button", { name: /^Kasım satışları(?!: işlemler)/ })
+      await within(screen.getByRole("navigation", { name: "Sohbetler" })).findByRole("button", {
+        name: /^Kasım satışları(?!: işlemler)/,
+      })
     )
     expect(route.id).toBe("c1")
     expect(await screen.findByText("İyi geçti.")).toBeInTheDocument()

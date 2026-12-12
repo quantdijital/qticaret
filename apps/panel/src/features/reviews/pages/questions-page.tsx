@@ -22,7 +22,6 @@ import type { ReviewStatus } from "@/features/reviews/api/reviews"
 import { AiButton } from "@/features/ai/components/ai-button"
 import { useCan } from "@/features/auth/api/staff"
 import { QuestionDialog } from "@/features/reviews/components/question-dialog"
-import { ReviewsNav } from "@/features/reviews/components/reviews-nav"
 import { errorText } from "@/lib/errors"
 import { formatDate } from "@qticaret/admin-ui/lib/format"
 
@@ -149,7 +148,7 @@ function QuestionCard({
         </div>
       </div>
       {question.answers.length > 0 ? (
-        <ul className="flex flex-col gap-2 border-l-2 pl-4">
+        <ul className="flex flex-col gap-2 rounded-lg bg-muted/50 px-4 py-3">
           {question.answers.map((row) => (
             <li key={row.id} className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex min-w-0 flex-[1_1_18rem] flex-col gap-0.5">
@@ -245,9 +244,8 @@ export function QuestionsPage() {
   const shown = opened ? (rows.find((row) => row.id === opened.id) ?? opened) : null
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("reviews.title")} description={t(`${Q}.description`)} />
-      <ReviewsNav />
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <PageHeader title={t("reviews.sectionQuestions")} description={t(`${Q}.description`)} />
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         <FilterTabs
           label={t(`${Q}.views`)}
           value={status}

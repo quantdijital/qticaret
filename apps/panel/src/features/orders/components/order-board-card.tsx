@@ -4,10 +4,12 @@ import { Info, Inbox } from "lucide-react"
 import type { ReactNode } from "react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { usePhoneList } from "@qticaret/admin-ui/hooks/use-phone-list"
 import { DataTable } from "@qticaret/admin-ui/patterns/data-table"
 import type { Column } from "@qticaret/admin-ui/patterns/data-table"
 import { FilterBar } from "@qticaret/admin-ui/patterns/filter-bar"
 import { FilterTabs } from "@qticaret/admin-ui/patterns/filter-tabs"
+import { SelectionDock } from "@qticaret/admin-ui/patterns/selection-dock"
 import { Pagination } from "@qticaret/admin-ui/patterns/pagination"
 import { SearchInput } from "@qticaret/admin-ui/patterns/search-input"
 import { ErrorState } from "@qticaret/admin-ui/patterns/states"
@@ -17,6 +19,9 @@ import type { ShipResult } from "@/features/orders/api/shipping"
 import { BulkBar } from "@/features/orders/components/bulk-bar"
 import { useColumns } from "@/features/orders/components/order-columns"
 import { useOrderFilters } from "@/features/orders/components/order-filters"
+import { OrderMobileRow } from "@/features/orders/components/order-mobile-row"
+import { useOrderSwipe } from "@/features/orders/components/order-swipe"
+import { usePhoneStages } from "@/features/orders/components/phone-stages"
 import type {
   ExtraOrderFilters,
   OrderFilterChange,
@@ -68,18 +73,37 @@ export function OrderBoardCard({
     list: ShipResult[]
     orders: Map<string, BoardOrder>
   } | null>(null)
+  // A phone: "Kargola" and "Fiş" behind a row; one order's results in the same window
+  const { swipe, sheet: shipSheet } = useOrderSwipe((list, order) => {
+    setResults({ list, orders: new Map([[order.id, order]]) })
+  })
   const refilter = (next: OrderFilterChange) => {
     setPicked(new Map())
     onRefilter(next)
   }
-  const filterBar = useOrderFilters(search, refilter, extraFilters)
+  // A phone: four views in one control, the other stages in the filter sheet (spec §5)
+  const stages = usePhoneStages(filters.stage, refilter)
+  const filterBar = stages.filterBar(useOrderFilters(search, refilter, extraFilters))
+  const phoneList = usePhoneList({
+    rows: board.data?.orders,
+    page,
+    pageSize: ORDER_PAGE_SIZE,
+    count: board.data?.count,
+    stale: board.isPlaceholderData,
+    resetKey: JSON.stringify({ ...filters, extra: extraFilters?.values }),
+    rowKey: (order) => order.id,
+    onPage: (next) => {
+      onSearch({ page: next + 1 })
+    },
+  })
   const narrowed =
     isFiltered(search) ||
     (extraFilters?.filters ?? []).some((filter) => extraFilters?.values[filter.key] !== undefined)
   return (
     <>
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card" data-list-inset="">
         <FilterTabs
+          segments={stages.segments}
           label={t("orders.views")}
           value={filters.stage}
           onChange={(next) => {
@@ -115,16 +139,18 @@ export function OrderBoardCard({
         />
         {board.data && notice ? notice(board.data) : null}
         {picked.size > 0 ? (
-          <BulkBar
-            picked={picked}
-            onClear={() => {
-              setPicked(new Map())
-            }}
-            onShipped={(list) => {
-              setResults({ list, orders: picked })
-              setPicked(new Map())
-            }}
-          />
+          <SelectionDock>
+            <BulkBar
+              picked={picked}
+              onClear={() => {
+                setPicked(new Map())
+              }}
+              onShipped={(list) => {
+                setResults({ list, orders: picked })
+                setPicked(new Map())
+              }}
+            />
+          </SelectionDock>
         ) : null}
         {board.isError ? (
           <div className="px-5 pb-5">
@@ -134,8 +160,12 @@ export function OrderBoardCard({
           <>
             <DataTable
               columns={columns}
-              rows={board.data?.orders}
+              rows={phoneList.rows}
               rowKey={(order) => order.id}
+              mobileRow={(order) => <OrderMobileRow order={order} />}
+              mobileInset
+              more={phoneList.more}
+              swipe={swipe}
               loading={board.isPending}
               stale={board.isPlaceholderData}
               onRowClick={(order) => {
@@ -172,7 +202,7 @@ export function OrderBoardCard({
                 </div>
               }
             />
-            {board.data && board.data.count > 0 ? (
+            {board.data && board.data.count > 0 && !phoneList.more ? (
               <Pagination
                 page={page}
                 pageSize={ORDER_PAGE_SIZE}
@@ -185,6 +215,7 @@ export function OrderBoardCard({
           </>
         )}
       </section>
+      {shipSheet}
       <ShipResultsDialog
         results={results?.list ?? null}
         orders={results?.orders ?? new Map()}

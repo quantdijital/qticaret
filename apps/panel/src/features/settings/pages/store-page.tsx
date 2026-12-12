@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
+import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
+import { useMobileBar } from "@qticaret/admin-ui/hooks/use-mobile-bar"
 import { PageGrid } from "@qticaret/admin-ui/patterns/page-grid"
 import { PageHeader } from "@qticaret/admin-ui/patterns/page-header"
 import { spanOf } from "@qticaret/admin-ui/lib/page-spans"
@@ -37,6 +39,11 @@ export function StorePage() {
   const section = useQuery(sectionQuery<StoreSettings>("store"))
   const legal = useQuery(sectionQuery<LegalSettings>("legal"))
   const appearance = useQuery(appearanceQuery())
+  // On a phone the two copy chips are the page's, under the title: in the top bar they ran off
+  // the screen and dragged the page wider (2026-12-12)
+  const mobile = useIsMobile()
+  const bar = useMobileBar()
+  const phone = mobile && bar.host
   const queries = [store, section, legal, appearance]
   const failed = queries.find((query) => query.isError)?.error
   const loaded =
@@ -70,8 +77,13 @@ export function StorePage() {
       <PageHeader
         title={t(`${S}.title`)}
         description={t(`${S}.subtitle`)}
-        action={<ShopNoChip />}
+        action={phone ? undefined : <ShopNoChip />}
       />
+      {phone ? (
+        <div className="flex flex-col gap-2 empty:hidden">
+          <ShopNoChip />
+        </div>
+      ) : null}
       <SettingsTabs
         label={t(`${S}.title`)}
         tabs={[

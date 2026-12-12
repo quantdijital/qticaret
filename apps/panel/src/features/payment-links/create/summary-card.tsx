@@ -5,7 +5,6 @@ import { ErrorState, LoadingRows } from "@qticaret/admin-ui/patterns/states"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { LinkLines, LinkTotals } from "@/features/payment-links/components/link-lines"
 import { errorText } from "@/lib/errors"
-import { cn } from "@qticaret/admin-ui/lib/utils"
 import type { LinkPreviewState } from "./use-link-preview"
 
 const S = "paymentLinks.summary"
@@ -38,10 +37,7 @@ export function SummaryCard({
         ) : !preview ? (
           <LoadingRows rows={3} />
         ) : (
-          <div
-            aria-busy={stale || undefined}
-            className={cn("flex flex-col gap-3 transition-opacity", stale && "opacity-60")}
-          >
+          <div aria-busy={stale || undefined} className="flex flex-col gap-3">
             <LinkLines lines={preview.lines} currency={preview.currency_code} short={short} />
             <LinkTotals
               itemsTotal={preview.items_total}

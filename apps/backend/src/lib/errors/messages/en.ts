@@ -198,7 +198,7 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "catalog_import.write_failed": "The product could not be saved.",
   "catalog.handle_invalid": "The handle may contain only lowercase letters, digits and hyphens.",
   "catalog.handle_required": "No handle could be made from the title; enter one yourself.",
-  "catalog.kind_disabled": "Turn on digital and service products in Settings > Features first.",
+  "catalog.kind_disabled": "Turn on digital and service products in Extensions first.",
   "catalog.mpn_invalid": "The MPN contains invalid characters.",
   "catalog.primary_category_not_assigned":
     "The primary category must be one of the product's categories.",
@@ -305,7 +305,7 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "gift_card.text_invalid": "The text contains a character that cannot be used.",
   "gift_card.text_link": "Names and the message cannot contain a link, a web address or an e-mail.",
   "gift_card.unknown": "No gift card was found for this code.",
-  "catalog.gift_card_disabled": "Turn on gift cards in Settings > Features first to sell them.",
+  "catalog.gift_card_disabled": "Turn on gift cards in Extensions first to sell them.",
   "catalog.gift_card_kind": "A gift card is a digital product; its kind cannot change.",
   "catalog.core_gift_card":
     "To make a product a gift card, use the 'Gift card' option on the product page.",
@@ -324,7 +324,7 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "catalog.summary_link":
     "Links in the short description go to the shop's own pages or to addresses starting with https://.",
   "catalog.addons_disabled":
-    "Add-ons are off. Turn them on in Settings > Features; remove items with add-ons from the cart.",
+    "Add-ons are off. Turn them on in Extensions; remove items with add-ons from the cart.",
   "addons.id_invalid": "The add-on's id is not valid.",
   "addons.id_duplicate": "The same id is used twice.",
   "addons.label_invalid": "A name is 1-60 characters, without invisible characters.",
@@ -344,7 +344,7 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "This change would give some products more than 5 add-ons; remove add-ons from them first.",
   // adr/0076: dated products
   "catalog.booking_disabled":
-    "Turn on both dated products and digital and service products in Settings > Features first.",
+    "Turn on both dated products and digital and service products in Extensions first.",
   "catalog.booking_kind":
     "A dated product must be a service; stop selling it by date before changing its kind.",
   "catalog.booking_range_unavailable":
@@ -892,12 +892,12 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "statements.account_missing":
     "This payment provider is not connected; connect the account first.",
   // adr/0071 §12: the AI core; a service's own words are never shown
-  "ai.no_service": "No connected AI service can do this. Connect a service under Settings > AI.",
+  "ai.no_service": "No connected AI service can do this. Connect a service under Extensions > AI.",
   "ai.service_unavailable":
     "The chosen service is not connected or cannot do this. Pick another service from the list.",
   "ai.own_keys_not_in_plan":
     "Connecting your own AI key is not open to your shop; AI runs on platform credits.",
-  "ai.key_rejected": "The service did not accept the API key. Check the key under Settings > AI.",
+  "ai.key_rejected": "The service did not accept the API key. Check the key under Extensions > AI.",
   "ai.provider_balance":
     "Your account at the service has no balance or quota left. Check your account in the service's own dashboard.",
   "ai.provider_busy": "The service is too busy right now (rate limit). Try again in a moment.",
@@ -1016,7 +1016,7 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "ai.faq_all_published": "Every selected question is already published on the product page.",
   "ai.assistant_off": "The assistant is off for this shop.",
   "ai.assistant_no_tool_service":
-    "No connected AI service can run the assistant. Connect one under Settings > AI.",
+    "No connected AI service can run the assistant. Connect one under Extensions > AI.",
   "ai.assistant_turn_limit": "The assistant could not answer this. Try a shorter question.",
   "ai.assistant_daily_limit":
     "The assistant's limit for today has been reached. Try again tomorrow.",
@@ -1065,7 +1065,7 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "Your package's AI operations for this month are used up; no text was written.",
   "ai.faq_use_faq_route": "A FAQ draft is accepted by adding the selected questions.",
   // Aşama 9: reviews and questions
-  "ai.reviews_off": "AI on reviews and questions is off. You can turn it on under Settings > AI.",
+  "ai.reviews_off": "AI on reviews and questions is off. You can turn it on under Extensions > AI.",
   "ai.feature_off": "This feature is off for the shop.",
   "ai.not_enough_reviews": "A summary needs at least 3 approved reviews of this product.",
   // Aşama 7: a scene the shop wrote
@@ -1322,7 +1322,7 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "Publish the Turkish text first; the text in this language translates the Turkish version in force.",
   "legal.translation_no_starter": "There is no starter for this text in this language.",
   "catalog.restriction_disabled":
-    "Turn on “Restricted products” in Settings > Features before marking a product or category adults only.",
+    "Turn on “Restricted products” in Extensions before marking a product or category adults only.",
   "catalog.category_unknown": "The category was not found.",
   "catalog.category_image_unknown":
     "The category's picture must be one of the shop's uploads; choose it from the media library.",
@@ -1605,7 +1605,7 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "stock.location_is_default":
     "The default location cannot be deleted; make another one the default first.",
   "stock.location_unknown": "Location not found.",
-  "stock.preorder_disabled": "Turn on selling past stock in Settings > Features first.",
+  "stock.preorder_disabled": "Turn on selling past stock in Extensions first.",
   "stock.text_invalid": "The text has characters that cannot be used.",
   "tr_address.district_id_invalid": "The district is not valid.",
   "tr_address.district_not_in_province": "The selected district is not in this province.",

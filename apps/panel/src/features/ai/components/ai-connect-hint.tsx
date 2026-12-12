@@ -29,7 +29,8 @@ export function AiConnectHint({ onClose, words = "ai.hint" }: AiConnectHintProps
           <>
             {" "}
             <Link
-              to="/settings/ai"
+              to="/extensions"
+              search={{ category: "ai" }}
               className="font-medium text-primary-text underline-offset-4 hover:underline"
             >
               {t("ai.hint.connect")}

@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { Link, getRouteApi, useNavigate } from "@tanstack/react-router"
-import { PackageOpen, Plus } from "lucide-react"
+import { getRouteApi, useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { DataTable } from "@qticaret/admin-ui/patterns/data-table"
@@ -9,8 +8,8 @@ import { FilterTabs } from "@qticaret/admin-ui/patterns/filter-tabs"
 import { PageHeader } from "@qticaret/admin-ui/patterns/page-header"
 import { Pagination } from "@qticaret/admin-ui/patterns/pagination"
 import { SearchInput } from "@qticaret/admin-ui/patterns/search-input"
+import { SelectionDock } from "@qticaret/admin-ui/patterns/selection-dock"
 import { ErrorState } from "@qticaret/admin-ui/patterns/states"
-import { Button } from "@qticaret/admin-ui/ui/button"
 import { SearchWithScan } from "@/features/native/search-with-scan"
 import type { BulkAction } from "@/features/products/api/bulk"
 import { productCountsQuery, productsQuery } from "@/features/products/api/products"
@@ -19,11 +18,18 @@ import { useListPrefs } from "@/features/products/list-prefs"
 import { QuickSave, QuickToggle } from "@/features/products/quick-edit/quick-save"
 import { useQuickEdit } from "@/features/products/quick-edit/use-quick-edit"
 import { QuickEditDialog } from "@/features/products/quick-edit/quick-edit-dialog"
-import { ProductsHeaderActions } from "@/features/products/components/products-header-actions"
+import {
+  ProductsAddButton,
+  ProductsImportButton,
+} from "@/features/products/components/products-header-actions"
+import { SheetExportMenu } from "@/features/products/components/sheet-export-menu"
 import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
+import { usePhoneList } from "@qticaret/admin-ui/hooks/use-phone-list"
+import { ProductMobileRow } from "@/features/products/components/product-mobile-row"
 import { useRecordWalk } from "@qticaret/admin-ui/hooks/use-record-walk"
 import type { ProductFilters } from "@/features/products/api/products"
 import { BulkBar } from "@/features/products/bulk/bulk-bar"
+import { useProductSwipe } from "@/features/products/components/product-swipe"
 import { BulkEditDialog } from "@/features/products/bulk/bulk-edit-dialog"
 import { FactsDialog } from "@/features/attributes/facts/facts-dialog"
 import { useProductColumns } from "@/features/products/components/product-columns"
@@ -31,7 +37,8 @@ import { useProductFilters } from "@/features/products/components/product-filter
 import { ProductSort } from "@/features/products/components/product-sort"
 import type { FilterValues } from "@/features/products/components/product-filters"
 import { useDuplicateAndOpen } from "@/features/products/use-duplicate"
-import { SampleOffer } from "@/features/sample-catalog/sample-offer"
+import { ProductsEmpty } from "@/features/products/components/products-empty"
+import { useProductsSearch } from "@/features/products/use-products-search"
 import { SheetImportDialog } from "@/features/products/components/sheet-import-dialog"
 import { productScoresQuery } from "@/features/seo/api/advisor"
 import { LimitNotice } from "@/features/settings/components/limit-notice"
@@ -71,6 +78,7 @@ export function ProductsPage() {
   // on a phone a tap on a product opens them in a window instead (adr/0094 §8)
   const quick = useQuickEdit()
   const phone = useIsMobile()
+  const swipe = useProductSwipe()
   const quickWindow = useRecordWalk(list.data?.products, (product) => product.id)
   const columns = useProductColumns(
     new Map((scores.data ?? []).map((score) => [score.entity_id, score])),
@@ -93,28 +101,22 @@ export function ProductsPage() {
   // The products whose descriptions' facts are being brought over; none while closed
   const [factsFor, setFactsFor] = useState<string[]>([])
   // A change of search, view or filter starts from the first page
-  const setSearch = (
-    next: { q?: string; status?: typeof status; page?: number } & Partial<FilterValues>
-  ) => {
-    const merged = { ...values, ...next }
-    void navigate({
-      to: "/products",
-      search: {
-        q: (next.q ?? q) || undefined,
-        status: (next.status ?? status) === "all" ? undefined : (next.status ?? status),
-        page: next.page && next.page > 1 ? next.page : undefined,
-        category: merged.category,
-        brand: merged.brand,
-        stock: merged.stock,
-        missing: merged.missing,
-        kind: merged.kind,
-        sort: merged.sort,
-      },
-      replace: true,
-    })
-  }
+  const setSearch = useProductsSearch({ ...filters, status })
   const filterBar = useProductFilters(values, (next) => {
     setSearch({ ...next, page: 1 })
+  })
+  // A phone reads the list as one, the next page under it (spec §5)
+  const phoneList = usePhoneList({
+    rows: list.data?.products,
+    page,
+    pageSize: prefs.pageSize,
+    count: list.data?.count,
+    stale: list.isPlaceholderData,
+    resetKey: JSON.stringify(filters),
+    rowKey: (product) => product.id,
+    onPage: (next) => {
+      setSearch({ page: next + 1 })
+    },
   })
 
   return (
@@ -128,12 +130,15 @@ export function ProductsPage() {
           quickDirty && !quickWindow.open ? (
             <QuickSave edit={quick} />
           ) : (
-            <ProductsHeaderActions
-              limitNoticeId={LIMIT_NOTICE}
-              onImport={() => {
-                setImporting(true)
-              }}
-            />
+            <>
+              <SheetExportMenu />
+              <ProductsImportButton
+                onImport={() => {
+                  setImporting(true)
+                }}
+              />
+              <ProductsAddButton limitNoticeId={LIMIT_NOTICE} />
+            </>
           )
         }
       />
@@ -164,7 +169,7 @@ export function ProductsPage() {
           setSelected(new Set())
         }}
       />
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card" data-list-inset="">
         <FilterTabs
           label={t("products.views")}
           value={status}
@@ -228,16 +233,18 @@ export function ProductsPage() {
           }
         />
         {selected.size > 0 ? (
-          <BulkBar
-            selected={selected}
-            onSelect={setSelected}
-            filters={filters}
-            total={list.data?.count ?? 0}
-            onAction={setBulkAction}
-            onFacts={() => {
-              setFactsFor([...selected])
-            }}
-          />
+          <SelectionDock>
+            <BulkBar
+              selected={selected}
+              onSelect={setSelected}
+              filters={filters}
+              total={list.data?.count ?? 0}
+              onAction={setBulkAction}
+              onFacts={() => {
+                setFactsFor([...selected])
+              }}
+            />
+          </SelectionDock>
         ) : null}
         {list.isError ? (
           <div className="px-5 pb-5">
@@ -247,8 +254,14 @@ export function ProductsPage() {
           <>
             <DataTable
               columns={columns}
-              rows={list.data?.products}
+              rows={phoneList.rows}
               rowKey={(product) => product.id}
+              mobileRow={(product) => (
+                <ProductMobileRow product={product} onOpen={quickWindow.show} />
+              )}
+              mobileInset
+              more={phoneList.more}
+              swipe={swipe}
               loading={list.isPending}
               stale={list.isPlaceholderData}
               selection={{
@@ -263,25 +276,9 @@ export function ProductsPage() {
                   void navigate({ to: "/products/$id", params: { id: product.id } })
                 }
               }}
-              empty={
-                <div className="flex flex-col items-center gap-3 text-center">
-                  <PackageOpen className="size-8 text-muted-foreground" aria-hidden="true" />
-                  <p className="text-sm text-muted-foreground">
-                    {filtered ? t("products.noMatch") : t("products.empty")}
-                  </p>
-                  {filtered ? null : (
-                    <Button asChild size="sm">
-                      <Link to="/products/new">
-                        <Plus />
-                        {t("products.add")}
-                      </Link>
-                    </Button>
-                  )}
-                  {filtered ? null : <SampleOffer />}
-                </div>
-              }
+              empty={<ProductsEmpty filtered={filtered} />}
             />
-            {list.data && list.data.count > 0 ? (
+            {list.data && list.data.count > 0 && !phoneList.more ? (
               <Pagination
                 page={page}
                 pageSize={prefs.pageSize}

@@ -40,7 +40,11 @@ export function GiftCardField({ checked, onCheckedChange, failure }: GiftCardFie
           className="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-md bg-destructive-soft px-3 py-2 text-[13px] text-destructive-text"
         >
           <span>{failure}</span>
-          <Link to="/settings/features" className="font-medium underline underline-offset-4">
+          <Link
+            to="/extensions/$id"
+            params={{ id: "gift_cards" }}
+            className="font-medium underline underline-offset-4"
+          >
             {t("products.catalog.giftCardFeatures")}
           </Link>
         </p>

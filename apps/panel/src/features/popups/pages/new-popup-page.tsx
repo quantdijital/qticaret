@@ -25,7 +25,7 @@ export function TypeChooser() {
             <Link
               to="/popups/new"
               search={{ type }}
-              className="flex w-full flex-col gap-3 rounded-lg border bg-card p-5 shadow-card transition-colors outline-none hover:border-primary hover:bg-accent focus-visible:border-primary"
+              className="flex w-full flex-col gap-3 rounded-xl border bg-card p-5 shadow-card transition-colors outline-none hover:border-primary hover:bg-accent focus-visible:border-primary"
             >
               <Icon className="size-6 text-muted-foreground" aria-hidden="true" />
               <span className="text-[15px] font-semibold">{t(`${P}.types.${type}`)}</span>
@@ -45,7 +45,7 @@ function NewPopup({ type }: { type: PopupType | undefined }) {
   const canWrite = useCanWritePopups()
   if (!canWrite) {
     return (
-      <p className="rounded-lg border bg-card p-8 text-center text-sm text-muted-foreground shadow-card">
+      <p className="rounded-xl border bg-card p-8 text-center text-sm text-muted-foreground shadow-card">
         {t(`${P}.noAccess`)}
       </p>
     )

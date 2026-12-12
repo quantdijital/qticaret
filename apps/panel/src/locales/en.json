@@ -67,9 +67,13 @@
     "label": "Main menu",
     "dashboard": "Overview",
     "products": "Products",
+    "attributes": "Product attributes",
     "orders": "Orders",
     "customers": "Customers",
+    "shipping": "Shipping and delivery",
+    "taxes": "VAT rates",
     "wholesale": "Wholesalers",
+    "extensions": "Extensions",
     "settings": "Settings",
     "account": "Account",
     "logout": "Sign out",
@@ -78,7 +82,6 @@
       "sales": "Sales",
       "catalog": "Catalog",
       "storefront": "Storefront",
-      "content": "Content",
       "marketing": "Marketing"
     },
     "categories": "Categories",
@@ -98,10 +101,18 @@
     "collections": "Collections",
     "looks": "Looks",
     "pages": "Pages",
-    "chat": "Chat"
+    "chat": "Chat",
+    "sub": {
+      "allOrders": "All orders",
+      "allCustomers": "All customers",
+      "allWholesalers": "All wholesalers",
+      "allPromotions": "All promotions"
+    },
+    "moreBelow": "{{count}} below",
+    "moreBelowLabel": "{{count}} more lines below, scroll down"
   },
   "login": {
-    "title": "Sign in",
+    "title": "Welcome back",
     "subtitle": "Sign in to your shop's panel.",
     "email": "Email",
     "password": "Password",
@@ -112,7 +123,6 @@
       "title": "Two-step verification",
       "subtitle": "Enter the code from your authenticator app.",
       "code": "Verification code",
-      "codeHint": "The 6-digit code in the app.",
       "recoveryCode": "Recovery code",
       "recoveryHint": "One of the codes you kept at setup; each works once.",
       "submit": "Verify and sign in",
@@ -127,28 +137,20 @@
     "noAccount": "No account? Ask the shop's owner for an invitation.",
     "turnstile": {
       "label": "Security check",
-      "hint": "Complete the security check below to continue.",
+      "hint": "Complete the check to continue.",
       "failed": "The security check did not pass. Try again; if it keeps failing, reload the page."
     },
-    "intro": {
-      "promise": "Run your shop from one panel.",
-      "orders": {
-        "title": "Orders and shipping",
-        "text": "Every step from the order to its shipping label and return, in one flow."
-      },
-      "catalog": {
-        "title": "Catalog and SEO",
-        "text": "Get products, categories and brands ready to publish with SEO advice."
-      },
-      "marketing": {
-        "title": "Marketing and reports",
-        "text": "See how your promotions, coupons and bulk messages do in the reports."
-      },
-      "security": {
-        "title": "Security",
-        "text": "Two-step verification, role-based access and an audit log."
-      },
-      "footer": "For the shop team's authorised accounts only."
+    "showcase": {
+      "line": "Orders, stock, shipping and invoices.",
+      "lineMuted": "Your shop in one panel.",
+      "short": "Orders, stock, shipping. One panel.",
+      "sales": "Today's sales",
+      "orders": "{{count}} orders",
+      "conversion": "{{value}} conversion",
+      "newOrder": "New order",
+      "orderLine": "{{name}} · {{count}} items",
+      "shipped": "Shipped",
+      "shippedLine": "{{carrier}} · {{count}} parcels left today"
     }
   },
   "appEntry": {
@@ -413,15 +415,11 @@
       "appearance": "Appearance",
       "store": "Store profile",
       "payments": "Payment",
-      "shipping": "Shipping and delivery",
       "seo": "SEO",
-      "features": "Features",
       "jobs": "Jobs",
       "audit": "Audit log",
-      "attributes": "Product attributes",
       "locations": "Locations",
       "integrations": "Integrations",
-      "ai": "AI",
       "notifications": "E-mail and SMS",
       "sms": "SMS",
       "marketing": "Marketing",
@@ -430,7 +428,6 @@
       "team": "Team",
       "security": "Security",
       "legal": "Legal texts",
-      "einvoice": "Invoices and accounting",
       "migration": "Migration",
       "subscription": "Subscription",
       "support": "Support",
@@ -505,6 +502,12 @@
         "neutral": "Neutral",
         "warm": "Warm",
         "cool": "Cool"
+      },
+      "button": "Button colour",
+      "buttonHint": "The fill of the main buttons. The brand colour stays on links, counts and charts either way.",
+      "buttonOptions": {
+        "ink": "Ink",
+        "brand": "Brand"
       }
     },
     "saved": "Settings saved.",
@@ -834,9 +837,9 @@
         "title": "Home page",
         "hint": "Your shop's home page shows with this title and description in search results and when shared.",
         "pageTitle": "Page title",
-        "pageTitleHint": "When empty, your shop's name is used. Search results show about 60 characters.",
+        "pageTitleHint": "When empty, your shop's name is used.",
         "description": "Description",
-        "descriptionHint": "When empty, no description is written and search engines pick a passage from the page. About 155 characters show."
+        "descriptionHint": "When empty, search engines pick a passage from the page."
       },
       "tabs": {
         "overview": "Overview",
@@ -856,208 +859,6 @@
       }
     },
     "features": {
-      "title": "Features",
-      "subtitle": "Features you can turn on or off for your shop.",
-      "list": "Features",
-      "empty": "No features to switch yet. Features such as cash on delivery will show up here as they arrive.",
-      "locked": "Managed by the platform; cannot be changed here.",
-      "search": "Search features",
-      "noMatch": "No feature matches your search.",
-      "lockedBadge": "Platform",
-      "notInPackage": "Not in your package; upgrade your package to turn it on.",
-      "notInPackageBadge": "Not in your package",
-      "ownerOnly": "Only the shop owner can turn this on or off.",
-      "requires": "Works only while “{{name}}” is on too.",
-      "groups": {
-        "catalog": {
-          "title": "Catalog and products",
-          "description": "Product kinds, dated products and parts of the product page."
-        },
-        "customers": {
-          "title": "Customers and marketing",
-          "description": "Wholesalers and bulk messages to consented customers."
-        },
-        "seo": {
-          "title": "Search engines (SEO)",
-          "description": "Publishing checks and notices to search engines."
-        },
-        "sales": {
-          "title": "Sales and payment",
-          "description": "Ways to pay, gift cards and selling past stock."
-        },
-        "restricted": {
-          "title": "Age-restricted products",
-          "description": "Marking adults-only products and asking for age at checkout."
-        },
-        "ai": {
-          "title": "AI",
-          "description": "Your own service key and tasks on what customers write."
-        },
-        "other": {
-          "title": "Other",
-          "description": "Features not yet placed in a group."
-        }
-      },
-      "flags": {
-        "ai": {
-          "assistant": {
-            "label": "Panel assistant",
-            "summary": "Find the screen you need by asking in your own words.",
-            "description": "Write what you want to do to the assistant on the right of the panel; it shows the screen where it is done. What staff write goes to the shop's connected AI service, so personal details such as a customer's name or phone number should not be typed. Only the owner can turn it on."
-          },
-          "reviews": {
-            "label": "AI on reviews and questions",
-            "summary": "Sums up reviews and drafts replies to reviews and questions.",
-            "description": "Product reviews are summed up; replies to reviews and questions are drafted. What customers wrote goes to the connected service without the author's name and contact details."
-          },
-          "own_keys": {
-            "label": "Your own AI key",
-            "summary": "A shop the platform allows connects AI with its own key.",
-            "description": "A shop the platform allows connects AI services with its own account's key; the service bills the shop directly. Connections are under Settings > AI."
-          },
-          "platform_credits": {
-            "label": "Platform credits",
-            "summary": "AI tasks run on the platform's credits; the shop needs no service key of its own.",
-            "description": "AI tasks run on the platform's credits; the shop needs no service key of its own. Your package may give free credits each month; more can be topped up."
-          },
-          "storefront_search": {
-            "label": "Search in your own words",
-            "summary": "Shoppers can search the storefront in their own words.",
-            "description": "Shoppers type what they look for as a sentence (e.g. \"camping knife under 500 lira\"); the shop's own AI key reads it into the search's filters. What the shopper typed goes to the connected service."
-          }
-        },
-        "catalog": {
-          "non_physical": {
-            "label": "Digital and service products",
-            "summary": "Products with no shipping: e-books, gift codes, courses, services.",
-            "description": "Sell products that need no shipping (e-books, gift codes, courses, services); they ask for no shipping or measurements."
-          },
-          "restricted": {
-            "label": "Restricted products",
-            "summary": "Products and categories can be marked adults only.",
-            "description": "Products and categories can be marked adults only (weapons and blades, alcohol, tobacco, adult content). Marked products are told to search engines as adult-oriented and stay out of the product feeds."
-          },
-          "addons": {
-            "label": "Product add-ons",
-            "summary": "Products can offer paid or free add-ons.",
-            "description": "Products may offer paid add-ons: a typed text or a choice, priced on the server and added to the line's price. They are set on the product page's Add-ons card."
-          },
-          "booking": {
-            "label": "Dated products",
-            "summary": "Services with departure dates and places: tours, events, courses.",
-            "description": "Sell services with departure dates (tours, events, courses, workshops): each departure has its own places, held in the cart for a while. Digital and service products must be on too."
-          },
-          "product_videos": {
-            "label": "Product videos",
-            "summary": "Uploaded videos and YouTube links on product pages.",
-            "description": "Product pages show the videos the shop uploads and YouTube links. Uploads count toward the plan's storage limit."
-          },
-          "collections": {
-            "label": "Collections",
-            "summary": "Lists that gather products under a theme, each with its own page.",
-            "description": "Collections gather products under a theme (a summer selection, gift ideas); each has its own page and can be used in menus and storefront sections. Turned off, collection pages and links leave the storefront and no collection is deleted; turned back on, everything returns."
-          }
-        },
-        "marketing": {
-          "campaigns": {
-            "label": "Bulk e-mail and SMS",
-            "summary": "Bulk e-mail and SMS to consented customers from the panel.",
-            "description": "Bulk e-mail and SMS campaigns to consented customers from the panel."
-          },
-          "popups": {
-            "label": "Pop-ups",
-            "summary": "Info, campaign and newsletter pop-ups on the storefront.",
-            "description": "From Marketing > Pop-ups the storefront shows an info, campaign code or newsletter pop-up, by page, device, visitor and frequency. Turned off, no pop-up shows and none is deleted."
-          }
-        },
-        "seo": {
-          "indexnow": {
-            "label": "Announce changed pages with IndexNow",
-            "summary": "Changed pages are announced to Bing and Yandex at once.",
-            "description": "When a product, category or brand page is added, changed or removed, Bing, Yandex and other IndexNow search engines are told. Needs the shop's main domain; Google does not take part."
-          },
-          "publish_gate": {
-            "label": "SEO publish gate",
-            "summary": "A product with a critical gap or a low score cannot go live.",
-            "description": "A product with a critical gap (no price or image) or an SEO score under 50 cannot go live. When off, the advisor only suggests."
-          }
-        },
-        "stock": {
-          "preorder": {
-            "label": "Selling past stock (preorder)",
-            "summary": "A variant out of stock keeps selling as a preorder.",
-            "description": "A variant whose stock runs out can still be sold, as a preorder or shipped from a supplier. Turned on per variant on the product page; search engines are told it is on backorder."
-          }
-        },
-        "promotions": {
-          "gift_cards": {
-            "label": "Gift cards and store credit",
-            "summary": "Give gift cards; put refunds and goodwill amounts on account.",
-            "description": "Gift cards can be made and given to customers, who use the code in their basket and keep what is left for later. Store credit takes refunds or goodwill amounts onto an account."
-          }
-        },
-        "payments": {
-          "cash_on_delivery": {
-            "label": "Cash on delivery",
-            "summary": "Shoppers pay the courier on delivery.",
-            "description": "Shoppers can pay the courier on delivery. The fee, the limit and the couriers that collect are under Settings > Payment > Cash on delivery."
-          }
-        },
-        "compliance": {
-          "age_verification": {
-            "label": "Age verification",
-            "summary": "A cart with an adults-only product asks for age before paying.",
-            "description": "When a cart holds an adults-only product, the shopper declares their age with their date of birth before paying; under the limit, no payment is taken. The date of birth is not kept. The limit is in Settings > Legal texts."
-          }
-        },
-        "orders": {
-          "payment_links": {
-            "label": "Orders by payment link",
-            "summary": "The team prepares the order; the customer pays by link.",
-            "description": "The team prepares an order in the panel; the customer pays through a payment link on the storefront."
-          }
-        },
-        "customers": {
-          "wholesale": {
-            "label": "Wholesale customers",
-            "summary": "Wholesalers see their own prices before VAT and order.",
-            "description": "Wholesalers are opened from the panel; signed in, they see products at their level’s or their own prices, without KDV, and order. Public prices do not change. Turned off, wholesalers see retail prices; their records and prices are kept."
-          }
-        },
-        "sales": {
-          "international_ready": {
-            "label": "International sales allowed",
-            "summary": "The platform admin allows international sales once the legal preconditions are met.",
-            "description": "Turned on by the platform admin once the English pre-contract information and distance sales contract, and the lawyer's and accountant's approval, are done. While on, the shop can turn international sales on under Settings › Payments › International."
-          }
-        },
-        "exchange_rates": {
-          "accept_rate_jump": {
-            "label": "Accept a large rate change",
-            "summary": "A TCMB rate that moved more than 20% in a day is applied to prices once the platform admin approves it.",
-            "description": "When the rate changes more than 20% in a day, prices are not updated and the bell shows a warning; the platform admin applies the rate with this permission after checking it."
-          }
-        },
-        "storefront": {
-          "marketing_sections": {
-            "label": "Marketing sections",
-            "summary": "Adds plans, a comparison table, a logo wall and customer quotes to the theme editor.",
-            "description": "The theme editor can add plans and prices, a comparison table, a logo wall and customer quotes. Turned off, these sections are not drawn on the storefront; their settings are kept."
-          }
-        },
-        "marketplaces": {
-          "trendyol": {
-            "label": "Trendyol marketplace",
-            "summary": "Products are sent to Trendyol, stock and prices kept in sync, orders come to the panel.",
-            "description": "Part of your package. While on, you can connect your Trendyol account (seller number, API key and secret) in Settings. Turned off, syncing stops; the stored account is kept."
-          },
-          "n11": {
-            "label": "n11 marketplace",
-            "summary": "Products are sent to n11; category mapping opens once n11 support arrives.",
-            "description": "Part of your package. The n11 integration is on its way; even while on, there is no category mapping for n11 yet."
-          }
-        }
-      },
       "collectionsOff": {
         "title": "Turn collections off?",
         "description": "Collection pages and the collection links in menus and storefront sections go away. Collections are not deleted; turning them back on brings them all back.",
@@ -2040,131 +1841,6 @@
         }
       }
     },
-    "integrations": {
-      "title": "Integrations",
-      "subtitle": "The outside services the shop uses: where they stand, whether they answer now, and their last errors. Account details are not shown here.",
-      "health": {
-        "all_ok": "Every connected service answers.",
-        "degraded": "A service does not answer; see its row.",
-        "checked": "Last checked: {{when}}",
-        "refresh": "Check again"
-      },
-      "groups": {
-        "payments": {
-          "title": "Payment",
-          "text": "Card payment providers and methods without one."
-        },
-        "shipping": {
-          "title": "Shipping",
-          "text": "Carrier accounts for labels and tracking."
-        },
-        "messaging": {
-          "title": "Communication",
-          "text": "SMS, marketing consent and e-mail."
-        },
-        "marketing": {
-          "title": "Google and marketing",
-          "text": "Search visibility, ad measurement and product feeds."
-        }
-      },
-      "names": {
-        "paytr": "PayTR",
-        "iyzico": "iyzico",
-        "bank_transfer": "Bank transfer",
-        "cash_on_delivery": "Cash on delivery",
-        "aras": "Aras Kargo",
-        "yurtici": "Yurtiçi Kargo",
-        "dhlecommerce": "DHL eCommerce",
-        "surat": "Sürat Kargo",
-        "netgsm": "Netgsm",
-        "meta": "Meta (Facebook, Instagram)",
-        "ga4": "Google Analytics 4",
-        "resend": "E-mail (Resend)",
-        "google": "Google (Search Console, Merchant Center)",
-        "feeds": "Product feeds",
-        "ptt": "PTT Kargo"
-      },
-      "purposes": {
-        "paytr": "Card payments",
-        "iyzico": "Card payments",
-        "bank_transfer": "Transfers to the shop's bank account; no provider",
-        "cash_on_delivery": "Cash or card at the door; no provider",
-        "aras": "The shop's own carrier contract",
-        "yurtici": "The shop's own carrier contract",
-        "dhlecommerce": "The shop's own carrier contract",
-        "surat": "The shop's own carrier contract",
-        "netgsm": "SMS and the consent registry (İYS)",
-        "meta": "Measuring ad conversions",
-        "ga4": "Measuring sales",
-        "resend": "Order and account e-mails",
-        "google": "Search results and shopping listings",
-        "feeds": "Product lists for Google, Meta, Akakçe and Cimri",
-        "ptt": "The shop's own carrier contract"
-      },
-      "states": {
-        "connected": "Connected",
-        "attention": "Needs attention",
-        "not_set_up": "Not set up",
-        "off": "Off",
-        "down": "Not answering"
-      },
-      "notes": {
-        "test_mode": "In test mode: no real money or parcels.",
-        "unverified": "Saved, but the provider could not be asked; test the connection.",
-        "unconfirmed": "The account cannot be verified: the provider answers wrong details too without refusing them. If they are wrong, the first parcel is refused.",
-        "rejected": "The provider refused the stored details; save the account again.",
-        "unreadable": "The stored details cannot be read; enter the account again.",
-        "search_console_not_granted": "Search Console access was not granted; connect Google again.",
-        "search_console_no_site": "No Search Console site is chosen.",
-        "merchant_not_chosen": "No Merchant Center account is chosen.",
-        "merchant_sync_failed": "The last product upload had errors.",
-        "not_sending": "Your e-mails are not being sent at the moment.",
-        "sending": "Your e-mails go from {{sender}}.",
-        "platform_sender": "Your e-mails go from {{sender}}; you can add your own domain.",
-        "domain_unverified": "Your domain is not verified yet; check its DNS records.",
-        "no_storefront": "Feeds are on, but the shop's address is not set."
-      },
-      "latency": "{{ms}} ms",
-      "reasons": {
-        "timeout": "Did not answer in time.",
-        "auth_failed": "The account details were refused; save the account again.",
-        "error": "The check itself failed."
-      },
-      "test": "Test the connection",
-      "setUp": "Set up",
-      "tested": {
-        "valid": "{{name}} connection works.",
-        "unreachable": "{{name}} did not answer just now; try again shortly.",
-        "unconfirmed": "{{name}} answered and refused nothing, but does not confirm the details; the account stays not verified.",
-        "merchant_invalid": "{{name}} refused the stored account details; save the account again.",
-        "secret_invalid": "{{name}} refused the stored account details; save the account again.",
-        "failed": "{{name}} gave an unexpected answer.",
-        "not_configured": "There is no stored {{name}} account."
-      },
-      "failures": {
-        "last": "Last error {{when}}: {{what}}",
-        "more_one": "last {{count}} error",
-        "more_other": "last {{count}} errors",
-        "request": "request",
-        "status": "HTTP {{status}} ({{code}})",
-        "codes": {
-          "timeout": "Timed out",
-          "network_error": "Could not connect",
-          "outcome_unknown": "No answer; the outcome is unknown",
-          "circuit_open": "Repeated errors; calls paused for a while",
-          "invalid_response": "Unexpected answer",
-          "response_too_large": "Answer too large",
-          "http_400": "Request refused (400)",
-          "http_401": "Credentials refused (401)",
-          "http_403": "Not allowed (403)",
-          "http_429": "Too many requests (429)",
-          "http_500": "Provider error (500)",
-          "http_502": "Gateway error (502)",
-          "http_503": "Service unavailable (503)",
-          "http_504": "Gateway timeout (504)"
-        }
-      }
-    },
     "notifications": {
       "title": "E-mail and SMS",
       "description": "The e-mails and SMS sent to customers and the team: the sender domain, daily limits, İYS, message templates and staff alerts.",
@@ -2352,6 +2028,10 @@
           "failed": "This phone could not be registered for notifications; check your internet connection and try again.",
           "channelName": "Shop notifications",
           "channelDescription": "Alerts for orders, stock and other events in your shop."
+        },
+        "unknownDevice": {
+          "system": "Device",
+          "browser": "Browser"
         }
       },
       "templates": {
@@ -2722,8 +2402,6 @@
     },
     "groups": {
       "shop": "Shop",
-      "selling": "Selling and delivery",
-      "messages": "Messages and marketing",
       "system": "System"
     },
     "home": {
@@ -2736,31 +2414,24 @@
       "store": "Shop name and logo, contact details and opening hours, legal identity, social accounts",
       "appearance": "The panel's brand colour, corners and density",
       "seo": "Suggestions, audit, redirects, site search, addresses, titles and search engines",
-      "attributes": "Attribute groups and add-on groups",
       "payments": "Card payments, installments, bank transfer and cash on delivery",
-      "shipping": "Carriers, options and rates, returns, warehouses and stock",
       "marketplaces": "The Trendyol account, the category list and category mapping",
       "locations": "Warehouses that hold stock, and their addresses",
       "notifications": "E-mail sender and limit, SMS and İYS, templates, staff alerts",
       "sms": "SMS service and daily sending limit",
       "integrations": "Whether the connected services are working",
-      "ai": "The services that draft texts, their keys and this month's use",
-      "features": "Shop features you can turn on or off",
       "audit": "Who changed what in the panel and when, long jobs such as exports and their files",
       "marketing": "Cart reminders, product feeds, Merchant Center and conversion measurement",
       "accounting": "The month's package for the accountant",
       "api": "API keys for your own systems",
       "security": "Your account and two-step verification, team members and invitations, fraud prevention",
       "legal": "Contracts, policies and the privacy notice",
-      "einvoice": "Invoicing program, timing and series, VAT, accounting",
       "migration": "Bring products, posts and customers from your old site; redirect its old addresses",
       "subscription": "Your package, limits and usage, payment status",
       "support": "Support requests to the platform team and their replies",
       "maintenance": "Closing the storefront for a while, the maintenance page and the bypass link"
     },
     "marketing": {
-      "title": "Marketing",
-      "description": "Consented messages and product lists that bring shoppers in.",
       "abandonedCart": {
         "title": "Abandoned cart reminder",
         "description": "A shopper who leaves items in the cart gets one e-mail. Only addresses with e-mail consent get it; its link opens the cart once and lasts 7 days.",
@@ -2915,14 +2586,6 @@
           },
           "rejected": "GA4 no longer accepts the stored secret. Enter a new one."
         }
-      },
-      "tabs": {
-        "feeds": "Product feeds",
-        "conversions": "Conversion tracking",
-        "automations": "Automations",
-        "carts": "Abandoned carts",
-        "bulk": "Bulk messages",
-        "measure": "E-mail measurement"
       },
       "bulk": {
         "title": "Bulk message rules",
@@ -3673,7 +3336,10 @@
         "accounting": "Accounting"
       },
       "carriersMoved": "The carrier details invoices carry are entered on each carrier's own page.",
-      "carriersLink": "Carriers"
+      "carriersLink": "Carriers",
+      "vatSubtitle": "The VAT rates applied to your products, and the default one.",
+      "programMoved": "The invoicing program and the accountant's package are in Extensions.",
+      "programLink": "Open invoicing extensions"
     },
     "vatRates": {
       "title": "VAT rates",
@@ -4369,12 +4035,21 @@
       "parcelOf": "Order #{{number}}",
       "customers": "Customers",
       "products": "Products"
+    },
+    "create": {
+      "heading": "Create",
+      "product": "Product",
+      "paymentLink": "Payment link",
+      "customer": "Customer",
+      "campaign": "Campaign"
     }
   },
   "topbar": {
     "viewStore": "View store",
     "storeSettings": "Store settings",
-    "viewStoreNewTab": "View store (opens in a new tab)"
+    "viewStoreNewTab": "View store (opens in a new tab)",
+    "trail": "You are here",
+    "search": "Search"
   },
   "period": {
     "today": "Today",
@@ -4734,7 +4409,7 @@
       "descriptionHint": "Write with headings, lists, quotes and tables. Search engines favour at least {{suggested}} words.",
       "aiDescription": "Suggest a description with AI",
       "shortDescription": "Short description",
-      "shortDescriptionHint": "Shows as written under the product name, above the price. Optional, at most 1,500 characters. Without an SEO description of its own, the search result’s description is taken from it too.",
+      "shortDescriptionHint": "Shows as written under the product name, above the price. Without an SEO description of its own, the search result’s description is taken from it too.",
       "shortDescriptionPlaceholder": "E.g. Introduce the product in a few sentences: material, size, use.",
       "organize": "Categories, brand and VAT",
       "viewOnStore": "View on storefront",
@@ -4806,7 +4481,7 @@
       "badge": "Product badge",
       "badgeHint": "Shown on the card's photo, e.g. \"Limited\". {{max}} characters at most; leave empty for none.",
       "badgeTooLong": "{{max}} characters at most.",
-      "giftCardFeatures": "Go to features",
+      "giftCardFeatures": "Go to the extension",
       "kindGiftCard": "A gift card is a digital product; its kind cannot change."
     },
     "booking": {
@@ -4979,7 +4654,7 @@
         "reminder_daysHint": "A reminder e-mail goes to the customer this many days before the departure. 0: none."
       },
       "errors": {
-        "disabled": "For dated products, first turn on both dated products and digital and service products in Settings > Features.",
+        "disabled": "For dated products, first turn on both dated products and digital and service products in Extensions.",
         "kind": "A dated product can only be a service; turn off dated sale before changing its kind.",
         "range": "Selling by date range (stays, rentals) is not available yet.",
         "notDated": "This product is not sold by date; turn on dated sale in its catalog details first.",
@@ -5042,7 +4717,7 @@
       "add": "Add an add-on",
       "limit": "A product can have up to {{max}} add-ons.",
       "flagOff": "Add-ons are off: they are not shown in the store and cannot be changed here.",
-      "features": "Go to features",
+      "features": "Go to the extension",
       "removedNote": "Shoppers who put a removed add-on in their cart will have to change their pick before paying.",
       "new": "New add-on",
       "sheetHint": "The shopper sees this field on the product page; its price is worked out on the server when it goes in the cart.",
@@ -5101,7 +4776,7 @@
       "edit": "{{item}}: edit",
       "remove": "{{item}}: remove",
       "errors": {
-        "disabled": "Add-ons are off. Turn them on in Settings > Features.",
+        "disabled": "Add-ons are off. Turn them on in Extensions.",
         "requiredFree": "A paid add-on cannot be required. Set its price to 0 or make it optional.",
         "tooMany": "A product can have up to 5 add-ons.",
         "label": "A name is 1-60 characters, without invisible characters.",
@@ -5776,7 +5451,13 @@
       "variants": "Variants",
       "openDetail": "All of the product's details",
       "previous": "Previous product",
-      "next": "Next product"
+      "next": "Next product",
+      "position": "{{at}} / {{total}}",
+      "salePrice": "Sale price",
+      "shelf": "On the shelf",
+      "status": "Status",
+      "decrease": "{{title}}: one less",
+      "increase": "{{title}}: one more"
     },
     "duplicate": {
       "action": "Duplicate",
@@ -6143,7 +5824,6 @@
       "capture": "Capture payment",
       "cancel": "Cancel order",
       "more": "More actions",
-      "moreShort": "More",
       "refund": "Refund money",
       "chargeback": "Record a chargeback",
       "edit": "Edit order"
@@ -6674,7 +6354,6 @@
       "empty": "No notes yet.",
       "new": "New note",
       "placeholder": "For example: the customer called and asked for the parcel to be left at the door.",
-      "length": "{{count}}/{{max}}",
       "add": "Add note",
       "remove": "Remove note",
       "removeTitle": "Remove this note?",
@@ -6693,7 +6372,10 @@
         "other": "Note added but not sent; the reason is in the message history."
       },
       "badgeSent": "Sent to customer",
-      "badgeNotSent": "Not sent"
+      "badgeNotSent": "Not sent",
+      "failed": "The note was not added.",
+      "retry": "Try again",
+      "sending": "Sending…"
     },
     "contracts": {
       "title": "Contract consent",
@@ -7280,10 +6962,6 @@
       "grant": "Record consent",
       "cancel": "Cancel"
     },
-    "sections": "Customer screens",
-    "sectionCustomers": "Customers",
-    "sectionGroups": "Groups and segments",
-    "sectionContact": "Contact messages",
     "contactMessages": {
       "title": "Contact messages",
       "description": "What shoppers wrote from the storefront's contact form. Reply from your own mail program, then mark the message as answered.",
@@ -7530,7 +7208,6 @@
         "rejected": "Request rejected."
       }
     },
-    "sectionAbandoned": "Abandoned carts",
     "form": {
       "newTitle": "New customer",
       "newText": "Added as a guest: no account is opened, no invitation is sent.",
@@ -7827,10 +7504,26 @@
       "customerNote": "Customer's note",
       "notes": {
         "title": "Order notes",
-        "customer": "Visible to customer",
-        "staff": "Internal"
+        "shop": "Shop"
       }
-    }
+    },
+    "mobile": {
+      "orders_one": "{{formatted}} order",
+      "orders_other": "{{formatted}} orders",
+      "average": "average {{value}}",
+      "lastOrder": "last {{date}}",
+      "phone": "Phone",
+      "call": "Call",
+      "email": "Email",
+      "write": "Write",
+      "company": "Company",
+      "note": "Note",
+      "edit": "Edit details",
+      "records": "Records"
+    },
+    "sectionGroups": "Groups and segments",
+    "sectionContact": "Contact messages",
+    "sectionAbandoned": "Abandoned carts"
   },
   "categories": {
     "description": "How your products are grouped in the shop",
@@ -8248,7 +7941,6 @@
         "best": "Best seller"
       }
     },
-    "sections": "Reports",
     "tabs": {
       "summary": "Summary",
       "products": "Products",
@@ -8554,9 +8246,8 @@
       },
       "noDescription": "No description; the search engine picks a snippet from the page.",
       "seoTitle": "SEO title",
-      "seoTitleHint": "Made from the template when empty. Search results show about 60 characters.",
+      "seoTitleHint": "Made from the template when empty.",
       "seoDescription": "Meta description",
-      "seoDescriptionHint": "The short text under the result; about 155 characters show.",
       "focusKeyword": "Focus keyword",
       "focusKeywordHint": "Used only in the panel and in suggestions; not shown in the shop. Add with Enter or a comma; the first is the main keyword (it belongs in the title), the others are secondary.",
       "robots": "Search engine indexing",
@@ -8846,7 +8537,6 @@
       "current": "Now: {{text}}",
       "currentEmpty": "Now empty",
       "candidates": "Candidates for {{name}}",
-      "length": "{{length}} characters (search shows up to {{shown}})",
       "field": "{{name}}, {{field}}",
       "useOne": "{{name}}, {{field}}: use the suggestion",
       "dismissOne": "{{name}}, {{field}}: dismiss the suggestion",
@@ -9691,7 +9381,7 @@
     },
     "gate": {
       "off": "Collections are off in this shop. Your collections were not deleted; turn them on to manage them here again.",
-      "turnOn": "Go to features"
+      "turnOn": "Go to the extension"
     },
     "placeholders": {
       "name": "e.g. Summer collection",
@@ -9987,6 +9677,10 @@
       "import_finished": "{{channel}}: {{count}} products imported",
       "importFinishedDescription": "{{failed}} failed, {{waiting}} waiting for your choice.",
       "importStockWaiting": "{{count}} products have a stock difference waiting for your choice."
+    },
+    "days": {
+      "today": "Today",
+      "yesterday": "Yesterday"
     }
   },
   "content": {
@@ -10071,7 +9765,6 @@
       "placeholder": "Start writing…",
       "words_one": "{{words}} word",
       "words_other": "{{words}} words",
-      "chars": "{{count}} / {{max}} characters",
       "blocks": {
         "paragraph": "Paragraph",
         "h2": "Heading 2",
@@ -10271,7 +9964,7 @@
       "nameRequired": "Enter the author's name.",
       "handleHint": "Left empty, it comes from the name. Changing the address of an author with live posts redirects the old address to the new one.",
       "jobTitleHint": "The author's expertise: “Knife maker”, “Chef”.",
-      "bioHint": "Shown on the author page and at the end of posts; search engines learn who the author is from it. A blank line starts a new paragraph.",
+      "bioHint": "Shown on the author page and at the end of posts. A blank line starts a new paragraph.",
       "links": "Links",
       "linksHint": "The author's own profiles; they tell search engines it is the same person.",
       "userHint": "If the author is on the shop's staff, choose their account; optional.",
@@ -10325,8 +10018,6 @@
     }
   },
   "priceLists": {
-    "sections": "Kinds of offer",
-    "sectionPromotions": "Codes and offers",
     "sectionPriceLists": "Price lists",
     "description": "Sale prices show the product's own price struck through; special prices go to the customer groups you choose.",
     "add": "New price list",
@@ -10456,7 +10147,7 @@
     "copyFailed": "The code could not be copied; select it and copy it by hand.",
     "empty": "No gift cards yet.",
     "off": "Gift cards are off. Turn them on to give customers gift cards and store credit.",
-    "turnOn": "Go to features",
+    "turnOn": "Go to the extension",
     "columns": {
       "code": "Code",
       "value": "Value",
@@ -10512,7 +10203,6 @@
     "added": "{{amount}} of credit added."
   },
   "reviews": {
-    "title": "Reviews and questions",
     "description": "Reviews from customers who received the product. A review you approve shows on the storefront and in the stars on search results.",
     "views": "Review state",
     "tabs": {
@@ -10528,9 +10218,8 @@
     "dialogTitle": "{{author}}'s review",
     "reply": {
       "label": "Your reply",
-      "hint": "Plain text. Shown under the review on the storefront as “Shop's reply”, with your shop's name.",
+      "hint": "Shows under the review on the storefront as “The shop's reply”.",
       "placeholder": "E.g. Thank you for your review…",
-      "count": "{{used}} / {{max}} characters",
       "tooLong": "A reply can be at most {{max}} characters. Shorten it a little.",
       "send": "Reply",
       "update": "Update reply",
@@ -10565,7 +10254,6 @@
       "unreplied": "No approved review is waiting for a reply.",
       "rejected": "No rejected reviews."
     },
-    "sections": "Customers' words",
     "sectionReviews": "Reviews",
     "sectionQuestions": "Questions",
     "questions": {
@@ -10663,12 +10351,12 @@
     },
     "noRole": {
       "title": "Your account has no role",
-      "text": "You have no role in this shop's panel, or you were removed from the team. Ask the shop's owner."
+      "text": "You have no role in this shop's panel. Ask the shop's owner."
     }
   },
   "invite": {
     "title": "Join the team",
-    "subtitle": "{{email}} was invited as {{role}}. Create your account.",
+    "subtitle": "You were invited as {{role}}.",
     "firstName": "First name",
     "lastName": "Last name",
     "passwordHint": "At least 10 characters.",
@@ -10727,11 +10415,10 @@
   },
   "reset": {
     "title": "Forgot password",
-    "subtitle": "Enter your panel account's e-mail address; we will send a reset link.",
+    "subtitle": "We will send you a link to reset your password.",
     "send": "Send link",
     "sent": "If an account uses this address, a reset link was sent. It works for 15 minutes.",
     "newTitle": "New password",
-    "newSubtitle": "Set a new password for your panel account.",
     "newPassword": "New password",
     "save": "Save password",
     "changed": "Your password changed. Sign in with the new one.",
@@ -10804,7 +10491,7 @@
       "title": "Menus",
       "description": "The storefront's header menu, top links and footer columns. Links point at your categories, products and pages, so they never break when an address changes.",
       "add": "Add menu",
-      "list": "Menus",
+      "list": "Places on the storefront",
       "listHint": "By where they show on the storefront.",
       "places": {
         "main": "Main menu",
@@ -10982,7 +10669,7 @@
       "revisions": {
         "open": "Publication history",
         "title": "Publication history",
-        "description": "The last 20 publications are kept by themselves. Add one you want to keep for good to 'My saved looks'.",
+        "description": "The last 20 publications are kept by themselves. Add one you want to keep for good to 'Saved looks'.",
         "descriptionKept": "The last 20 publications are kept by themselves; any of them can go back into the draft.",
         "empty": "Nothing published yet; publications show here after the first one.",
         "item": "Publication {{revision}}",
@@ -10990,7 +10677,7 @@
         "restore": "Load into draft",
         "restoreOf": "Load publication {{revision}} into the draft",
         "confirmTitle": "Load publication {{revision}} into the draft?",
-        "confirmText": "The draft's changes are replaced by this publication; the current draft is saved to 'My saved looks' automatically. Page texts return to how they were in it too. The storefront does not change until you publish.",
+        "confirmText": "The draft's changes are replaced by this publication; the current draft is saved to 'Saved looks' automatically. Page texts return to how they were in it too. The storefront does not change until you publish.",
         "confirm": "Load into draft",
         "restored": "Publication {{revision}} is in the draft.",
         "menusBadge": "With menus",
@@ -11004,7 +10691,7 @@
       "discard": {
         "open": "Discard changes",
         "title": "Discard the draft's changes?",
-        "text": "The draft goes back to the design that is live (the default one if nothing was published). The current draft is saved to 'My saved looks' automatically.",
+        "text": "The draft goes back to the design that is live (the default one if nothing was published). The current draft is saved to 'Saved looks' automatically.",
         "confirm": "Discard changes",
         "done": "The draft is back to the live design."
       },
@@ -13511,7 +13198,7 @@
         "save": "Save this look",
         "all": "All looks"
       },
-      "keptDraft": "The previous draft was saved to 'My saved looks' automatically.",
+      "keptDraft": "The previous draft was saved to 'Saved looks' automatically.",
       "footerRows": {
         "tree": {
           "rows": "Footer rows",
@@ -14624,8 +14311,8 @@
         "saveShort": "Save"
       },
       "saved": {
-        "title": "My saved looks ({{count}}/{{max}})",
-        "heading": "My saved looks",
+        "title": "Saved looks ({{count}}/{{max}})",
+        "heading": "Saved looks",
         "autoNote": "The last {{max}} automatic saves are kept; they don't count toward the saved-look limit.",
         "empty": "You have no saved looks yet. Save the current look to come back to it any time.",
         "emptyAction": "Save the current look",
@@ -14682,8 +14369,8 @@
       "apply": {
         "title": "Apply ‘{{name}}’ to the draft?",
         "vitrin": "The storefront doesn't change yet. The look is applied to the draft; visitors see today's look until you press Publish.",
-        "draftChanged": "The draft's unpublished changes will be replaced by this look. They aren't lost: the current draft is saved to 'My saved looks' automatically.",
-        "autoSave": "If you changed your current look, it is saved to 'My saved looks' automatically.",
+        "draftChanged": "The draft's unpublished changes will be replaced by this look. They aren't lost: the current draft is saved to 'Saved looks' automatically.",
+        "autoSave": "If you changed your current look, it is saved to 'Saved looks' automatically.",
         "frameReplaced": "The header and footer change to this look's.",
         "headerReplaced": "The header changes to this look's.",
         "footerReplaced": "The footer changes to this look's.",
@@ -14718,8 +14405,8 @@
       },
       "save": {
         "title": "Save look",
-        "text": "The draft's look is added to 'My saved looks' under this name. Menus aren't saved with it.",
-        "textRevision": "Publication {{revision}} is added to 'My saved looks' under this name. Menus aren't saved with it.",
+        "text": "The draft's look is added to 'Saved looks' under this name. Menus aren't saved with it.",
+        "textRevision": "Publication {{revision}} is added to 'Saved looks' under this name. Menus aren't saved with it.",
         "name": "Name",
         "nameHint": "Up to 60 characters.",
         "confirm": "Save",
@@ -14729,7 +14416,7 @@
       "report": {
         "applied": "‘{{name}}’ is in the draft.",
         "saved": "Your previous look was saved as ‘{{saved}}’.",
-        "savedAuto": "Your previous look was saved to 'My saved looks' automatically.",
+        "savedAuto": "Your previous look was saved to 'Saved looks' automatically.",
         "skipped_one": "{{count}} section was left out: the shop has no {{refs}}.",
         "skipped_other": "{{count}} sections were left out: the shop has no {{refs}}.",
         "kept": "Your header/footer was kept.",
@@ -14815,7 +14502,7 @@
     "channelFilter": "Channel",
     "allChannels": "All channels",
     "off": "Bulk e-mail and SMS are off for this shop. Turned on, you can send campaign messages to consenting customers from the panel.",
-    "turnOn": "Turn on in Features",
+    "turnOn": "Turn on in Extensions",
     "noAccess": "Only the shop owner and admins can prepare and send bulk messages.",
     "columns": {
       "name": "Name",
@@ -14886,7 +14573,6 @@
       "subjectHint": "Use {ad} for the recipient's name.",
       "preheader": "Preview line",
       "preheaderHint": "Shown next to the subject in the inbox.",
-      "chars": "{{used}}/{{max}} characters.",
       "body": "E-mail text",
       "bodyHint_one": "Headings, paragraphs, lists, links, images and at most {{max}} product cards ({{count}} used). Tables and quotes go as plain paragraphs.",
       "bodyHint_other": "Headings, paragraphs, lists, links, images and at most {{max}} product cards ({{count}} used). Tables and quotes go as plain paragraphs."
@@ -14963,7 +14649,7 @@
       "title": "SMS",
       "description": "Plain text; at most 3 SMS long with the shop's name and the opt-out line.",
       "text": "SMS text",
-      "count": "About {{chars}} characters · {{parts}}/{{max}} SMS ({{perPart}} characters per SMS); the exact count comes with the save.",
+      "count": "About {{chars}} characters · {{parts}}/{{max}} SMS",
       "countStored": "The saved text is at most {{parts}}/{{max}} parts, counted with the longest first name and the links' campaign code.",
       "ucs2": "There is a character outside the Turkish alphabet (an emoji, say); only 70 characters fit in an SMS.",
       "footer": "Added to the end of every SMS",
@@ -15615,7 +15301,7 @@
     "deleted": "Pop-up deleted.",
     "gate": {
       "off": "Pop-ups are off. Turned on, the saved pop-ups come back as they were.",
-      "turnOn": "Turn on in Features"
+      "turnOn": "Turn on in Extensions"
     },
     "state": {
       "off": "Off",
@@ -15813,7 +15499,7 @@
     "newFromDescription": "The earlier link's customer, products and note are filled in; prices are worked out again as they are today.",
     "off": "Payment links are off in this shop. Turned on, staff can prepare an order in the panel and send the customer a payment link.",
     "noAccess": "Only the owner, admins and the operations team can prepare payment links.",
-    "turnOn": "Turn on in Features",
+    "turnOn": "Turn on in Extensions",
     "views": "Link states",
     "allStatuses": "All",
     "status": {
@@ -16228,7 +15914,7 @@
     "invalid": "The confirmation link is not valid, has expired, was used or was replaced by a newer one. Open it signed in to the account that asked, or ask again from Settings > Security > My account.",
     "unavailable": "This e-mail address cannot be used. Try another from the panel.",
     "tooMany": "Too many tries; try again a little later.",
-    "subtitleAs": "You are signed in as {{email}}. Once confirmed, you sign in with your new address; your password stays the same.",
+    "subtitleAs": "You are signed in as {{email}}.",
     "signInFirst": "Sign in with the account that asked for the change; you come back to this page afterwards.",
     "signIn": "Sign in"
   },
@@ -16428,7 +16114,7 @@
     "gate": {
       "off": "Wholesale is off in this shop. Turn it on to manage wholesalers and wholesale levels here.",
       "denied": "Only the shop owner and admins can see wholesalers.",
-      "turnOn": "Go to features"
+      "turnOn": "Go to the extension"
     },
     "kind": {
       "label": "Customer type",
@@ -16655,10 +16341,9 @@
       }
     },
     "nav": {
-      "label": "Wholesale sections",
       "accounts": "Wholesalers",
       "tiers": "Wholesale levels",
-      "orders": "Orders"
+      "orders": "Wholesale orders"
     },
     "orders": {
       "description": "Orders placed by wholesalers, kept apart from retail orders. Shipping, invoices and returns work the same for every order.",
@@ -16711,9 +16396,18 @@
       "loadError": "The chat could not be loaded.",
       "notFound": "This chat was not found.",
       "off": "Chat is off for this shop.",
-      "greeting": "Ask about your shop",
+      "greeting": "What shall we do today?",
       "greetingText": "It reads your sales, product, stock and customer data and answers.",
-      "examplesLabel": "Example questions",
+      "greetingShop": "What shall we do at {{shop}} today?",
+      "steps": {
+        "summary_one": "Prepared in {{count}} step",
+        "summary_other": "Prepared in {{count}} steps"
+      },
+      "history": {
+        "show": "Show chat history",
+        "hide": "Hide chat history"
+      },
+      "examplesLabel": "Suggested questions",
       "examples": {
         "sales": "How did my sales go in the last 30 days?",
         "top": "Which are my 10 best-selling products?",
@@ -16874,15 +16568,6 @@
         "confirmTitle": "Apply this change?",
         "confirmQuestion": "{{summary}} Do you approve?",
         "confirmApply": "Yes, apply",
-        "examplesLabel": "Things it can do",
-        "examples": {
-          "draft": "Move out-of-stock products to draft",
-          "raise": "Raise prices in a category by 10%",
-          "seo": "Fill in the empty SEO titles and descriptions of products",
-          "menu": "Add the Campaigns page to the main menu",
-          "schedule": "Cut prices in a category by 10% on Friday at 09:00 and put them back on Monday at 09:00"
-        },
-        "examplesHint": "It shows what will change first; nothing changes until you approve. Clicking an example puts it in the box to edit and send.",
         "errors": {
           "forbidden": "Your role cannot make this change.",
           "notFound": "This change was not found.",
@@ -16938,6 +16623,71 @@
           "segment": "Segment",
           "customer_group": "Customer group"
         }
+      },
+      "dictation": {
+        "start": "Dictate",
+        "stop": "Stop listening",
+        "listening": "Listening… Tap to finish, Esc to cancel.",
+        "listeningShort": "Listening…",
+        "level": "Sound level",
+        "errors": {
+          "not-allowed": "Microphone permission was not given. You can allow it from the browser's address bar.",
+          "no-speech": "No speech was heard. Try again.",
+          "audio-capture": "No microphone was found.",
+          "network": "Speech recognition could not connect.",
+          "other": "Speech recognition could not start.",
+          "model": "The speech model could not be downloaded. Check your connection and try again."
+        },
+        "transcribing": "Writing it down…",
+        "downloading": "Downloading the speech model {{percent}}%",
+        "cancel": "Cancel",
+        "retry": "Try again"
+      },
+      "shop": {
+        "toShipAsk": "Which of my orders are waiting to be shipped, and how long has the oldest waited?",
+        "lowStockAsk": "Which products are running low, and which sell out fastest?",
+        "awaitingAsk": "Which of my orders are awaiting payment?",
+        "draftsAsk": "What is missing from my draft products?"
+      },
+      "edit": "Edit and ask again",
+      "mark": "Assistant",
+      "rich": {
+        "total": "Total",
+        "average": "Average",
+        "vsPrevious": "vs previous period",
+        "rank": "Rank",
+        "asTable": "As a table",
+        "asList": "As a list",
+        "change": "Change"
+      },
+      "chips": {
+        "toShip": "{{formatted}} orders to ship",
+        "lowStock": "{{formatted}} products running low",
+        "awaiting": "{{formatted}} payments awaited",
+        "drafts": "{{formatted}} draft products",
+        "insight": "This week's question",
+        "sales": "Last 30 days' sales",
+        "top": "Best sellers",
+        "stock": "Running low",
+        "payments": "Payment methods",
+        "returns": "Return rate",
+        "customers": "New customers"
+      },
+      "recent": "Recent chats",
+      "today": {
+        "lead": "Today",
+        "orders_one": "{{formatted}} order",
+        "orders_other": "{{formatted}} orders",
+        "sales": "{{amount}} in sales",
+        "returns_one": "{{formatted}} return request waiting",
+        "returns_other": "{{formatted}} return requests waiting"
+      },
+      "try": {
+        "title": "Try these",
+        "sales": "How are this week's sales against last week?",
+        "top": "Which are my 5 best sellers this month?",
+        "raise": "Raise the prices in a category by 10%",
+        "draftHint": "Goes into the box; add the category's name and send. The change waits for your approval."
       }
     },
     "assistant": {
@@ -16996,7 +16746,7 @@
         "description": "An assistant that opens on the right of the panel: write what you want to do and it shows the screen where it is done; it answers short questions about sales, orders or stock from the shop's data. Shortcut ⌘J / Ctrl+J.",
         "detail": "What staff write, and a summary of the reports asked about (without customers' names), goes to the AI service. A conversation is kept for 24 hours at most; New chat or signing out deletes it at once.",
         "ownerOnly": "What staff write goes to an outside service, so only the shop's owner can turn this on or off.",
-        "connect": "No AI service can run the chat right now; see Settings > AI.",
+        "connect": "No AI service can run the chat right now; see Extensions > AI.",
         "confirmTitle": "Turn on the assistant?",
         "confirmDescription": "Before turning it on, read what the assistant does and where the text goes.",
         "confirmWhat": "What it does: it shows the panel's screen for a staff member's question. It changes nothing by itself.",
@@ -17007,7 +16757,7 @@
       "offer": {
         "title": "AI chat",
         "text": "Ask about your shop's sales, orders and products; answers come as text, tables or charts. The Assistant also opens the screen you look for. Questions go to the AI service, so do not write personal data such as a customer's name.",
-        "credits": "Each question uses platform credits; details are under Settings > AI.",
+        "credits": "Each question uses platform credits; details are under Extensions > AI.",
         "enable": "Turn on AI",
         "settings": "Settings",
         "blocked": "No AI service can run the chat right now.",
@@ -17017,7 +16767,6 @@
       }
     },
     "title": "AI",
-    "description": "AI drafts product texts and images; it runs on platform credits.",
     "notInPlan": "Using your own key is not open to your shop; stored keys are not used, and you can remove them.",
     "capabilities": {
       "text": "Writing text",
@@ -17351,11 +17100,10 @@
         "placeholder": "on a pink blanket, soft daylight",
         "hint": "Describe the background only; the product stays as it is.",
         "privacy": "Do not write personal details.",
-        "count": "{{count}}/{{max}}",
         "keep": "Save to my scenes",
         "name": "Scene name",
         "namePlaceholder": "Scene name (first words if empty)",
-        "full": "At most {{count}} scenes can be saved. Delete one in Settings > AI, or try without saving."
+        "full": "At most {{count}} scenes can be saved. Delete one in Extensions > AI, or try without saving."
       }
     },
     "scenes": {
@@ -17438,11 +17186,6 @@
       "answerDraftFor": "Draft an answer to {{author}}'s question",
       "note": "The text goes to the service without the author's name and contact details. The draft fills the form; you send it."
     },
-    "tabs": {
-      "services": "Services",
-      "writing": "Writing guidance",
-      "usage": "Usage"
-    },
     "guidance": {
       "title": "Writing guidance",
       "description": "Added to every text AI writes for your shop. The rules against made-up facts, on format and on length always apply.",
@@ -17481,7 +17224,6 @@
       "wordTooLong": "A word can be {{max}} characters at most.",
       "wordsFull": "Up to {{max}} words can be added.",
       "removeWord": "Remove {{label}}",
-      "count": "{{count}}/{{max}}",
       "tooLong": "{{max}} characters at most.",
       "privacy": "Don't write personal details such as a phone or e-mail; they are taken out on save.",
       "tasks": {
@@ -17621,7 +17363,6 @@
       "privacy": "Do not write personal data such as a name, e-mail or phone; such a note is not saved.",
       "required": "Write the note.",
       "tooLong": "A note can be at most {{max}} characters.",
-      "count": "{{count}}/{{max}}",
       "counter": "{{count}}/{{max}} notes · {{chars}}/{{total}} characters",
       "full": "At most {{max}} notes can be kept.",
       "empty": "No notes yet. Start with an example:",
@@ -17879,7 +17620,7 @@
       "categoryPlaceholder": "Choose a category",
       "body": "Your message",
       "bodyPlaceholder": "Write what you did, what you expected and what happened, step by step. E.g. When I add a product and go to checkout, cash on delivery is not listed.",
-      "bodyHint": "{{count}} / {{max}} characters. Plain text only; never write a password or card details.",
+      "bodyHint": "Plain text only; never write a password or card details.",
       "submit": "Send request"
     },
     "issues": {
@@ -17893,7 +17634,6 @@
       "fromStaff": "{{name}} · Platform support",
       "reply": "Your reply",
       "replyPlaceholder": "E.g. I checked the setting; cash on delivery still does not show.",
-      "counter": "{{count}} / {{max}} characters",
       "send": "Send",
       "sent": "Your reply was sent",
       "close": "Close request",
@@ -18604,7 +18344,6 @@
       "answerTitle": "Answer the question",
       "answerLabel": "Your answer",
       "answerPlaceholder": "E.g. Hello, it is dishwasher safe; we recommend washing by hand.",
-      "length": "{{count}} characters (at least {{min}}, at most {{max}})",
       "contactWarning": "The answer contains {{kinds}}. Marketplaces forbid sending buyers elsewhere; it may be rejected.",
       "contact": {
         "phone": "a phone number",
@@ -18624,7 +18363,8 @@
       "eraseTitle": "Erase the question's text?",
       "eraseDescription": "The question's text, masked name and answer are erased for good (KVKK request). The question stays on the marketplace.",
       "erasedToast": "Question text erased.",
-      "empty": "No questions in this filter."
+      "empty": "No questions in this filter.",
+      "tooShort": "Write at least {{min}} characters."
     },
     "settlements": {
       "intro": "Read from Trendyol's settlement statement (daily and with Refresh). The commission and net are the marketplace's own figures; nothing is written to your books.",
@@ -19047,6 +18787,787 @@
       "turnedOff": "The device no longer has a lock, so the app lock was turned off.",
       "saved": "App lock setting saved.",
       "saveFailed": "The app lock setting could not be saved. Try again."
+    }
+  },
+  "mobile": {
+    "more": {
+      "title": "More",
+      "search": "Search or jump to a page"
+    },
+    "order": {
+      "stepsLabel": "Steps",
+      "steps": {
+        "paid": "Paid",
+        "packed": "Packed",
+        "shipped": "Shipped",
+        "delivered": "Delivered"
+      },
+      "items": "Items",
+      "units_one": "{{units}} unit",
+      "units_other": "{{units}} units",
+      "freeShipping": "Free",
+      "invoice": "Invoice",
+      "customerOrders_one": "{{orders}} order",
+      "customerOrders_other": "{{orders}} orders",
+      "call": "Call",
+      "track": "Track",
+      "address": "Address"
+    },
+    "orderViews": {
+      "all": "All",
+      "open": "Open",
+      "shipped": "Shipped",
+      "done": "Done"
+    },
+    "overview": {
+      "title": "Summary",
+      "period": "Period",
+      "average": "avg. basket {{amount}}",
+      "all": "All",
+      "noOrders": "No orders yet"
+    },
+    "refreshing": "Refreshing",
+    "returns": {
+      "steps": {
+        "requested": "Request",
+        "approved": "Approved",
+        "received": "Received",
+        "refunded": "Refunded"
+      }
+    },
+    "swipe": {
+      "carrier": "Carrier",
+      "customer": "Customer",
+      "parcels": "Parcel",
+      "parcelsValue_one": "1 parcel · {{count}} item",
+      "parcelsValue_other": "1 parcel · {{count}} items",
+      "ship": "Ship",
+      "shipText": "A shipment is opened with the carrier and the customer gets the shipping email. This cannot be undone.",
+      "shipTitle": "Hand order #{{number}} to the carrier?",
+      "slip": "Slip",
+      "undo": "Undo"
+    },
+    "tabs": {
+      "overview": "Summary",
+      "orders": "Orders",
+      "products": "Products",
+      "customers": "Customers",
+      "more": "More"
+    }
+  },
+  "extensions": {
+    "title": "Extensions",
+    "summary": {
+      "on": "{{count}} extensions on",
+      "attention": "{{count}} need your attention"
+    },
+    "package": {
+      "name": "{{name}} package",
+      "outside": "{{count}} extensions not in your package",
+      "see": "See packages",
+      "support": "Ask support about packages"
+    },
+    "search": "Search, e.g. shipping or installments",
+    "all": "All",
+    "categoriesLabel": "Sections",
+    "categories": {
+      "payments": "Payments",
+      "shipping": "Shipping",
+      "invoicing": "Invoicing",
+      "marketplaces": "Marketplaces",
+      "marketing": "Marketing",
+      "messaging": "Messaging",
+      "ai": "AI",
+      "catalog": "Catalog",
+      "migration": "Migration"
+    },
+    "categoryCount": "{{on}} / {{total}} on",
+    "connected": {
+      "title": "Connected services",
+      "count": "{{count}} connected"
+    },
+    "attentionLabel": "Waiting for you",
+    "noMatch": "No extension matches “{{search}}”",
+    "controls": {
+      "connect": "Connect",
+      "complete": "Finish",
+      "manage": "Manage",
+      "upgrade": "Upgrade",
+      "start": "Start"
+    },
+    "ownerTag": "owner",
+    "lock": {
+      "platform": "Usable once the platform opens it",
+      "owner_only": "Only the shop owner changes this"
+    },
+    "requires": "{{name}} must be on first",
+    "requiresCard": "Works once a card provider is connected",
+    "notInPackage": "Not in your package",
+    "toggled": {
+      "on": "{{name}} turned on",
+      "off": "{{name}} turned off"
+    },
+    "live": {
+      "on": "On",
+      "off": "Off",
+      "connected": "Connected",
+      "notConnected": "Not connected",
+      "testMode": "In test mode",
+      "sender": "Sender name {{name}}",
+      "platformMail": "Sent from the platform's server",
+      "barcodes": "{{count}} barcodes left",
+      "googleSync": "{{count}} products in the last upload",
+      "accountMissing": "Seller account not connected",
+      "installments": "Up to {{count}} installments",
+      "installmentsAll": "As many installments as the provider offers",
+      "noAccount": "No bank account entered",
+      "bank": "{{bank}} · {{hours}} hour window",
+      "currency": "Selling in {{code}}",
+      "legalPending": "Waiting for the legal steps",
+      "feeds": "{{targets}} channels · {{count}} products",
+      "sent30": "{{count}} e-mails in the last 30 days",
+      "someOf": "{{on}} of {{total}} automations on",
+      "tokenMissing": "Connection password needed",
+      "lastPull": "Last pull {{when}}",
+      "loading": "Reading"
+    },
+    "attention": {
+      "rejected": "The provider refused the stored details",
+      "unreadable": "The stored details cannot be read",
+      "unverified": "Account not verified",
+      "search_console_not_granted": "Search Console access not granted",
+      "search_console_no_site": "No Search Console site chosen",
+      "merchant_not_chosen": "No Merchant Center account chosen",
+      "merchant_sync_failed": "The last product upload had errors",
+      "no_storefront": "The shop's address is not set",
+      "pttLow": "{{count}} numbers left in the barcode range",
+      "accountMissing": "Seller account not connected",
+      "tokenMissing": "No connection password made",
+      "parasutBroken": "The Paraşüt connection broke"
+    },
+    "actions": {
+      "fixAccount": "Update account",
+      "addRange": "Add a range",
+      "connectAccount": "Connect account",
+      "finish": "Finish"
+    },
+    "states": {
+      "connected": "Connected",
+      "unverified": "Not verified",
+      "rejected": "Refused",
+      "unreadable": "Unreadable"
+    },
+    "mode": {
+      "test": "Test",
+      "live": "Live"
+    },
+    "facts": {
+      "state": "State",
+      "mode": "Mode",
+      "verified": "Verified",
+      "updated": "Last change",
+      "barcodes": "Barcodes left",
+      "sent": "Products sent",
+      "failed": "Failed",
+      "lastSync": "Last upload",
+      "targets": "Channels",
+      "items": "Products",
+      "built": "Last built",
+      "sent30": "Last 30 days",
+      "running": "Automations on",
+      "lastPull": "Last pull",
+      "orders": "Orders pulled",
+      "who": "Who changes it",
+      "owner": "The shop owner",
+      "staff": "Anyone with settings access",
+      "package": "Package",
+      "inPackage": "In your package",
+      "fields": {
+        "merchant_id": "Merchant No",
+        "customer_code": "Customer code",
+        "customer_id": "Customer No",
+        "msgheader": "Sender name",
+        "pixel_id": "Pixel ID",
+        "measurement_id": "Measurement ID",
+        "host": "Server",
+        "email": "Google account",
+        "site": "Search Console site",
+        "bank": "Bank",
+        "holder": "Account holder",
+        "company": "Company ID"
+      }
+    },
+    "sheet": {
+      "historyActions": {
+        "saved": "Account saved",
+        "removed": "Connection removed",
+        "checked": "Connection tested",
+        "turnedOn": "Turned on",
+        "turnedOff": "Turned off",
+        "changed": "Settings changed",
+        "refused": "{{action}} (refused)"
+      }
+    },
+    "items": {
+      "paytr": {
+        "name": "PayTR",
+        "text": "Card payments, 3D Secure and installments"
+      },
+      "iyzico": {
+        "name": "iyzico",
+        "text": "Card payments, also as a second provider"
+      },
+      "installments": {
+        "name": "Installments",
+        "text": "Installment options on card payments"
+      },
+      "bank_transfer": {
+        "name": "Bank transfer",
+        "text": "Payment to your bank account, confirmed on arrival"
+      },
+      "cash_on_delivery": {
+        "name": "Cash on delivery",
+        "text": "Paid to the courier on delivery"
+      },
+      "payment_links": {
+        "name": "Payment links",
+        "text": "You prepare the order, the customer pays by link"
+      },
+      "international": {
+        "name": "Selling abroad",
+        "text": "Foreign-currency prices and an English storefront"
+      },
+      "aras": {
+        "name": "Aras Kargo",
+        "text": "Shipments, labels and tracking"
+      },
+      "yurtici": {
+        "name": "Yurtiçi Kargo",
+        "text": "Shipments, labels and tracking"
+      },
+      "ptt": {
+        "name": "PTT Kargo",
+        "text": "Shipments and tracking, with a barcode range"
+      },
+      "surat": {
+        "name": "Sürat Kargo",
+        "text": "Shipments, labels and tracking"
+      },
+      "dhlecommerce": {
+        "name": "DHL eCommerce",
+        "text": "Formerly MNG Kargo"
+      },
+      "birfatura": {
+        "name": "BirFatura",
+        "text": "Pulls orders, issues e-Archive and e-Invoices"
+      },
+      "parasut": {
+        "name": "Paraşüt",
+        "text": "Invoices are issued in Paraşüt"
+      },
+      "accounting_package": {
+        "name": "Accountant package",
+        "text": "Monthly sales and returns for your accountant"
+      },
+      "trendyol": {
+        "name": "Trendyol",
+        "text": "Products, stock, prices and orders in sync"
+      },
+      "n11": {
+        "name": "n11",
+        "text": "Products, stock, prices and orders in sync"
+      },
+      "google": {
+        "name": "Google",
+        "text": "Merchant Center and Search Console"
+      },
+      "meta": {
+        "name": "Meta pixel",
+        "text": "Purchase events to your ad account"
+      },
+      "ga4": {
+        "name": "Google Analytics 4",
+        "text": "Visit and purchase events"
+      },
+      "product_feeds": {
+        "name": "Product feeds",
+        "text": "Google, Meta, Cimri and Akakçe listings"
+      },
+      "abandoned_cart": {
+        "name": "Cart reminder",
+        "text": "An e-mail for a cart left behind"
+      },
+      "automations": {
+        "name": "Automatic e-mails",
+        "text": "Welcome, review request, win-back, price drop"
+      },
+      "bulk_messages": {
+        "name": "Bulk e-mail and SMS",
+        "text": "Campaigns to customers who agreed"
+      },
+      "popups": {
+        "name": "Pop-ups",
+        "text": "Announcements, coupon codes, newsletter sign-up"
+      },
+      "gift_cards": {
+        "name": "Gift cards",
+        "text": "Gift cards and store credit"
+      },
+      "indexnow": {
+        "name": "IndexNow",
+        "text": "Tells Bing and Yandex about changed pages"
+      },
+      "netgsm": {
+        "name": "Netgsm",
+        "text": "Order and shipping texts"
+      },
+      "smtp": {
+        "name": "Your own mail server",
+        "text": "E-mails from your own SMTP server"
+      },
+      "mailboxes": {
+        "name": "Business e-mail",
+        "text": "Mailboxes on your domain"
+      },
+      "ai_credits": {
+        "name": "AI credits",
+        "text": "Product copy, images and SEO suggestions"
+      },
+      "ai_reviews": {
+        "name": "Reviews and questions",
+        "text": "Review summaries and reply drafts"
+      },
+      "ai_assistant": {
+        "name": "Panel assistant",
+        "text": "Say what you want to do, the screen opens"
+      },
+      "ai_storefront_search": {
+        "name": "Search in their own words",
+        "text": "Shoppers describe what they look for"
+      },
+      "ai_own_keys": {
+        "name": "Your own keys",
+        "text": "DeepSeek, Gemini, Qwen and others"
+      },
+      "ai_writing": {
+        "name": "Writing and scenes",
+        "text": "Your brand voice and scenes for AI"
+      },
+      "restricted": {
+        "name": "Age-restricted products",
+        "text": "Marked products stay out of feeds"
+      },
+      "age_verification": {
+        "name": "Age verification",
+        "text": "An age statement before payment"
+      },
+      "addons": {
+        "name": "Product add-ons",
+        "text": "Paid extras such as engraving"
+      },
+      "collections": {
+        "name": "Collections",
+        "text": "Product selections with a page of their own"
+      },
+      "product_videos": {
+        "name": "Product videos",
+        "text": "Videos and YouTube links"
+      },
+      "publish_gate": {
+        "name": "SEO publish gate",
+        "text": "A product with a critical gap is not published"
+      },
+      "preorder": {
+        "name": "Pre-orders",
+        "text": "A sold-out variant sells as a pre-order"
+      },
+      "non_physical": {
+        "name": "Digital and service products",
+        "text": "Products without shipping: e-books, codes, courses"
+      },
+      "booking": {
+        "name": "Dated products",
+        "text": "Workshops, courses and tours with seats"
+      },
+      "wholesale": {
+        "name": "Wholesale",
+        "text": "Prices before VAT and orders for wholesalers"
+      },
+      "marketing_sections": {
+        "name": "Showcase sections",
+        "text": "Packages, a comparison table, a logo wall"
+      },
+      "woocommerce": {
+        "name": "WooCommerce",
+        "text": "Products, customers and past orders"
+      },
+      "shopify": {
+        "name": "Shopify",
+        "text": "Products, customers and orders"
+      },
+      "wordpress": {
+        "name": "WordPress posts",
+        "text": "Blog posts and their images, by file"
+      },
+      "migration_files": {
+        "name": "Product and customer file",
+        "text": "An XML feed or a CSV"
+      }
+    },
+    "page": {
+      "tabs": {
+        "setup": "Set up",
+        "settings": "Settings",
+        "activity": "Activity"
+      },
+      "does": "What it does",
+      "needs": "Needed first",
+      "needsPackage": "Not in your package; it opens once you upgrade",
+      "notOffered": "This extension is not offered here: your package or role does not include it.",
+      "suspended": "This carrier is not offered at the moment.",
+      "openTool": "Open screen",
+      "turnOn": "Turn on",
+      "turnOff": "Turn off",
+      "builtIn": "Quant Ticaret",
+      "related": "Related extensions",
+      "steps": {
+        "label": "Connection steps",
+        "enter": "Enter details",
+        "test": "Test",
+        "done": "Connected",
+        "doneLabel": "(done)"
+      },
+      "activity": {
+        "history": "Recent changes",
+        "auditLink": "All",
+        "noHistory": "No changes recorded yet.",
+        "errors": "Recent failed calls",
+        "noErrors": "No errors recorded."
+      }
+    },
+    "about": {
+      "paytr": {
+        "text": "Take card payments with your PayTR virtual POS; every payment is verified with 3D Secure. PayTR's notification writes the outcome on the order. Try it in test mode before going live.",
+        "does": [
+          "Card payments verified with 3D Secure",
+          "Installments (with the Installments extension)",
+          "The outcome is written on the order by itself",
+          "Test mode before going live"
+        ],
+        "by": "PayTR"
+      },
+      "iyzico": {
+        "text": "Take card payments with your iyzico account, on its own or as a second provider beside PayTR. With both connected, you choose which one takes the payment.",
+        "does": [
+          "Card payments verified with 3D Secure",
+          "A second provider beside PayTR",
+          "Choice of the preferred provider"
+        ],
+        "by": "iyzico"
+      },
+      "installments": {
+        "text": "Customers paying by card are offered installments. You choose which counts are open and the interest on them.",
+        "does": [
+          "Choose the installment counts",
+          "Interest rate",
+          "Works with your connected card provider's installments"
+        ]
+      },
+      "bank_transfer": {
+        "text": "The customer pays by bank transfer; once the money is in your account you confirm the order. Your bank account and IBAN are shown at checkout and in the order e-mail.",
+        "does": [
+          "Bank account and IBAN",
+          "Account details at checkout and in the e-mail",
+          "Confirm the order once the payment arrives"
+        ]
+      },
+      "cash_on_delivery": {
+        "text": "The customer pays the courier on delivery. You can charge a fee for it and choose the carriers it is offered with.",
+        "does": [
+          "Cash on delivery fee",
+          "Offered per carrier",
+          "Shown as the order's payment method"
+        ]
+      },
+      "payment_links": {
+        "text": "You prepare the order in the panel and the customer pays by card from the link you send. Suited to orders that come by phone or message.",
+        "does": [
+          "Prepare the order in the panel",
+          "Card payment through a link",
+          "Discount limit and cash on delivery setting"
+        ]
+      },
+      "international": {
+        "text": "Your storefront opens in English and prices show in a foreign currency. Here you choose the exchange rate and the provider that takes payments from abroad.",
+        "does": [
+          "English storefront (/en)",
+          "Prices in USD or EUR",
+          "Choice of rate and payment provider"
+        ]
+      },
+      "aras": {
+        "text": "Create shipments and print labels with your Aras Kargo contract's details. The tracking number is written on the order, and the customer follows the parcel from the order page.",
+        "does": [
+          "Create shipments from the panel",
+          "Print shipping labels",
+          "Tracking number written on the order",
+          "Return code and the invoice's carrier details"
+        ],
+        "by": "Aras Kargo"
+      },
+      "yurtici": {
+        "text": "Create shipments and print labels with your Yurtiçi Kargo contract's details. The tracking number is written on the order, and the customer follows the parcel from the order page.",
+        "does": [
+          "Create shipments from the panel",
+          "Print shipping labels",
+          "Tracking number written on the order",
+          "Return code and the invoice's carrier details"
+        ],
+        "by": "Yurtiçi Kargo"
+      },
+      "surat": {
+        "text": "Create shipments and print labels with your Sürat Kargo contract's details. The tracking number is written on the order, and the customer follows the parcel from the order page.",
+        "does": [
+          "Create shipments from the panel",
+          "Print shipping labels",
+          "Tracking number written on the order",
+          "Return code and the invoice's carrier details"
+        ],
+        "by": "Sürat Kargo"
+      },
+      "dhlecommerce": {
+        "text": "Create shipments and print labels with your DHL eCommerce contract's details. The tracking number is written on the order, and the customer follows the parcel from the order page.",
+        "does": [
+          "Create shipments from the panel",
+          "Print shipping labels",
+          "Tracking number written on the order",
+          "Return code and the invoice's carrier details"
+        ],
+        "by": "DHL eCommerce"
+      },
+      "ptt": {
+        "text": "Create shipments with the barcode range PTT gave you; the tracking number is written on the order. The barcodes left are counted and you are warned when they run low.",
+        "does": [
+          "Shipments from your barcode range",
+          "Tracking number written on the order",
+          "Warning when barcodes run low",
+          "Return code and the invoice's carrier details"
+        ],
+        "by": "PTT"
+      },
+      "birfatura": {
+        "text": "Your orders go to BirFatura, where the e-Arşiv and e-Fatura invoices are issued. Here you choose when and in which series they are issued.",
+        "does": ["BirFatura pulls the orders", "e-Arşiv and e-Fatura", "Invoice timing and series"],
+        "by": "BirFatura"
+      },
+      "parasut": {
+        "text": "Your invoices are issued in your Paraşüt account; the order's details are sent to Paraşüt. Here you choose when and in which series they are issued.",
+        "does": [
+          "Invoices issued in Paraşüt",
+          "Order details sent to Paraşüt",
+          "Invoice timing and series"
+        ],
+        "by": "Paraşüt"
+      },
+      "accounting_package": {
+        "text": "Each month's sales and refunds go to your accountant by e-mail. Entering the accountant's address is all it takes.",
+        "does": ["Monthly sales and refunds", "Sent to the accountant by e-mail"]
+      },
+      "trendyol": {
+        "text": "Your products go on sale on Trendyol; stock and prices are kept in step, and Trendyol's orders arrive in the panel. The account and category mapping are on the Trendyol screen.",
+        "does": [
+          "Send products and map categories",
+          "Stock and price kept in step",
+          "Orders brought into the panel"
+        ],
+        "by": "Trendyol"
+      },
+      "n11": {
+        "text": "Your products go on sale on n11; stock and prices are kept in step, and n11's orders arrive in the panel. The account and category mapping are on the n11 screen.",
+        "does": [
+          "Send products and map categories",
+          "Stock and price kept in step",
+          "Orders brought into the panel"
+        ],
+        "by": "n11"
+      },
+      "google": {
+        "text": "Connect your Google account through Google's own consent screen. Your products go to Merchant Center every two hours, and Search Console's data shows on the SEO screen.",
+        "does": [
+          "Products sent to Merchant Center",
+          "Search Console connection",
+          "No password, through Google's consent"
+        ],
+        "by": "Google"
+      },
+      "meta": {
+        "text": "Purchases are reported to your Meta ad account from the server, so a sale counts even behind an ad blocker. It connects with your Pixel ID and access token.",
+        "does": [
+          "Purchase events from the server",
+          "Unaffected by ad blockers",
+          "Connects with your Pixel ID"
+        ],
+        "by": "Meta"
+      },
+      "ga4": {
+        "text": "Visits and purchases go to your Google Analytics 4 property; the purchase event is sent from the server. It connects with your Measurement ID and API secret.",
+        "does": [
+          "Visit and purchase events",
+          "Purchases sent from the server",
+          "Connects with your Measurement ID"
+        ],
+        "by": "Google"
+      },
+      "product_feeds": {
+        "text": "Your products are published in the lists Google, Meta, Cimri and Akakçe read. Rules decide which products stay out.",
+        "does": [
+          "Google, Meta, Cimri and Akakçe feeds",
+          "Rules to leave products out",
+          "Turning it off stops the feed addresses"
+        ]
+      },
+      "abandoned_cart": {
+        "text": "A customer who leaves a cart gets a reminder e-mail after the time you set. A discount code can go with it.",
+        "does": ["Waiting time", "Discount code", "Only to customers who agreed"]
+      },
+      "automations": {
+        "text": "Welcome, review request, win-back and price drop e-mails go out by themselves. You turn each on separately and see the last 30 days' results.",
+        "does": ["Four ready-made automations", "A switch for each", "Opens and clicks measured"]
+      },
+      "bulk_messages": {
+        "text": "Send bulk e-mail and SMS campaigns to customers who agreed to receive them. The daily limit and sending hours are set here.",
+        "does": [
+          "Only to customers who agreed",
+          "Daily sending limit",
+          "Sending hours",
+          "Unsubscribe link"
+        ]
+      },
+      "popups": {
+        "text": "Show pop-ups on the storefront for an announcement, a campaign code or newsletter sign-up. You choose when and on which pages on the pop-ups screen.",
+        "does": ["Announcement and campaign code", "Newsletter sign-up", "Page and timing rules"]
+      },
+      "gift_cards": {
+        "text": "Sell gift cards and give customers store credit. Cards and credit are used at checkout.",
+        "does": ["Gift card sales", "Store credit", "Used at checkout"]
+      },
+      "indexnow": {
+        "text": "When a product or page changes, its address is reported to Bing and Yandex, so they crawl the new content sooner.",
+        "does": ["Changed addresses reported", "Bing and Yandex", "Runs by itself, nothing to set"],
+        "by": "IndexNow"
+      },
+      "netgsm": {
+        "text": "Order and shipping texts go from your Netgsm account. Your sender name must be approved at Netgsm.",
+        "does": ["Order and shipping texts", "Approved sender name", "Connection test"],
+        "by": "Netgsm"
+      },
+      "smtp": {
+        "text": "E-mails go from your own domain's server. Enter the server address, user and password, then test the connection.",
+        "does": ["Your own SMTP server", "Connection test", "Sender address"]
+      },
+      "mailboxes": {
+        "text": "Open mailboxes such as info@ on your domain; you see and manage them here.",
+        "does": ["Mailboxes on your domain", "Manage them in one place"]
+      },
+      "ai_credits": {
+        "text": "Your package's AI credits write product copy, edit images and suggest SEO fixes. Here you see the credits left and the level that warns you.",
+        "does": [
+          "Product copy and SEO suggestions",
+          "Image editing",
+          "Warning when credits run low"
+        ]
+      },
+      "ai_reviews": {
+        "text": "Reviews and questions are summarised and a reply is drafted. Nothing is published until you send it.",
+        "does": ["Review summary", "Reply drafts", "Nothing published without you"]
+      },
+      "ai_assistant": {
+        "text": "Write what you want to do in the panel; the assistant opens the screen or does the job once you approve.",
+        "does": ["Find a screen by writing", "Actions only with your approval"]
+      },
+      "ai_storefront_search": {
+        "text": "Shoppers describe what they want in their own words; search turns it into product filters. It runs on your own AI key.",
+        "does": ["Search in a sentence", "Runs on your own key"]
+      },
+      "ai_own_keys": {
+        "text": "Connect services such as DeepSeek, Gemini and Qwen with your own key; you pay the service directly for what you use.",
+        "does": ["A key per service", "Connection test", "A note on where the data is processed"]
+      },
+      "ai_writing": {
+        "text": "Set the brand voice and rules AI follows when it writes product copy, and your own scenes for “Place in a scene”; see how often its suggestions are used.",
+        "does": [
+          "Brand voice and writing rules",
+          "Your own scenes for product images",
+          "How often suggestions are used"
+        ]
+      },
+      "restricted": {
+        "text": "Products you mark count as age-restricted and stay out of the product feeds.",
+        "does": ["A mark per product", "Left out of the feeds", "Works with age verification"]
+      },
+      "age_verification": {
+        "text": "On an order with an age-restricted product, the customer declares their age before paying.",
+        "does": ["Age declared before payment", "Asked only for age-restricted products"]
+      },
+      "addons": {
+        "text": "Define paid extras such as name printing or gift wrap; the shopper picks them on the product page and the price goes into the cart.",
+        "does": ["Paid extras", "Text the shopper writes", "Price added to the cart"]
+      },
+      "collections": {
+        "text": "Build curated selections of products, each with a page of its own, its own address and SEO details.",
+        "does": ["Selection by hand or by rule", "Its own address and SEO details"]
+      },
+      "product_videos": {
+        "text": "Add a video file or a YouTube link to a product; it plays beside the images on the product page.",
+        "does": ["Video file", "YouTube link", "Plays beside the images"]
+      },
+      "publish_gate": {
+        "text": "A product with a critical SEO gap is not published; once the gap is filled it can go live.",
+        "does": ["Holds back products with critical gaps", "Shows what is missing"]
+      },
+      "preorder": {
+        "text": "A variant out of stock keeps selling as a pre-order; the product page says so.",
+        "does": ["Pre-orders for sold-out variants", "Pre-order note on the product page"]
+      },
+      "non_physical": {
+        "text": "Sell products with nothing to ship, such as e-books, codes and courses; checkout skips the shipping step for them.",
+        "does": ["Digital and service products", "No shipping step"]
+      },
+      "booking": {
+        "text": "Dated products such as workshops, courses and tours sell against a capacity; a full date comes off sale.",
+        "does": ["Dates and capacity", "Full dates come off sale"]
+      },
+      "wholesale": {
+        "text": "Offer wholesale buyers prices without VAT and an order flow of their own; their accounts open once you approve them.",
+        "does": [
+          "Wholesale prices without VAT",
+          "Approved wholesale accounts",
+          "An order flow of their own"
+        ]
+      },
+      "marketing_sections": {
+        "text": "Add promotional sections such as pricing tables, comparison tables and a logo wall to storefront pages.",
+        "does": ["Pricing and comparison tables", "Logo wall"]
+      },
+      "woocommerce": {
+        "text": "Products, customers and past orders move over from your WooCommerce store. The moving screen takes you step by step.",
+        "does": ["Products and images", "Customers", "Past orders"],
+        "by": "WooCommerce"
+      },
+      "shopify": {
+        "text": "Products, customers and orders move over from your Shopify store. The moving screen takes you step by step.",
+        "does": ["Products and images", "Customers", "Orders"],
+        "by": "Shopify"
+      },
+      "wordpress": {
+        "text": "Your WordPress blog posts and their images move over with the export file.",
+        "does": ["Blog posts", "Their images"],
+        "by": "WordPress"
+      },
+      "migration_files": {
+        "text": "Import products and customers from an XML feed or a CSV file.",
+        "does": ["Products from an XML feed", "Products and customers from CSV"]
+      }
     }
   }
 }

@@ -34,8 +34,8 @@ const record = (overrides: Partial<ConversationRecord> = {}): ConversationRecord
     { role: "tool", toolCallId: "c", content: '{"untrusted":true,"data":{}}' },
     {
       role: "assistant",
-      content: "Şurada: [[settings.shipping.options]]",
-      screens: [{ key: "settings.shipping.options", label: "settings.shipping.tabs.options" }],
+      content: "Şurada: [[shipping.options]]",
+      screens: [{ key: "shipping.options", label: "settings.shipping.tabs.options" }],
     },
   ],
   ...overrides,
@@ -172,8 +172,8 @@ describe("conversation store", () => {
       { role: "user", text: "kargo ücreti" },
       {
         role: "assistant",
-        text: "Şurada: [[settings.shipping.options]]",
-        screens: [{ key: "settings.shipping.options", label: "settings.shipping.tabs.options" }],
+        text: "Şurada: [[shipping.options]]",
+        screens: [{ key: "shipping.options", label: "settings.shipping.tabs.options" }],
       },
     ])
   })

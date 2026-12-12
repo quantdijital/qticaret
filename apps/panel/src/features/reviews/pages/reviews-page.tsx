@@ -18,7 +18,6 @@ import {
   ReviewSummaryCard,
 } from "@/features/reviews/components/review-summary"
 import type { ReviewSummary } from "@/features/reviews/components/review-summary"
-import { ReviewsNav } from "@/features/reviews/components/reviews-nav"
 import { errorText } from "@/lib/errors"
 
 const route = getRouteApi("/_auth/reviews/")
@@ -92,8 +91,7 @@ export function ReviewsPage() {
   const shown = opened ? (rows.find((review) => review.id === opened.id) ?? opened) : null
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t(`${R}.title`)} description={t(`${R}.description`)} />
-      <ReviewsNav />
+      <PageHeader title={t(`${R}.sectionReviews`)} description={t(`${R}.description`)} />
       {summary ? (
         <ReviewSummaryCard
           summary={summary}
@@ -102,7 +100,7 @@ export function ReviewsPage() {
           }}
         />
       ) : null}
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         <FilterTabs
           label={t(`${R}.views`)}
           value={tab}

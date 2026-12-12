@@ -1,6 +1,8 @@
 import { useNavigate } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
+import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
+import { useMobileBar } from "@qticaret/admin-ui/hooks/use-mobile-bar"
 import { PageHeader } from "@qticaret/admin-ui/patterns/page-header"
 import { useCapabilities } from "@/features/auth/api/staff"
 import { AdvisorSummaryCard } from "@/features/seo/advisor/summary-card"
@@ -35,6 +37,10 @@ export function SeoPage() {
   const navigate = useNavigate()
   const counts = useSeoPartCounts()
   const translating = useExtraLocales().length > 0
+  // On a phone the shop's score is the page's, under the bar: in it, it left the title no room
+  const mobile = useIsMobile()
+  const bar = useMobileBar()
+  const phone = mobile && bar.host
   const content: Record<SeoPart, ReactNode> = {
     overview: <SeoOverview />,
     advisor: <AdvisorSummaryCard />,
@@ -51,8 +57,9 @@ export function SeoPage() {
       <PageHeader
         title={t("settings.seo.title")}
         description={t("settings.seo.subtitle")}
-        action={<SeoHomeSummary />}
+        action={phone ? undefined : <SeoHomeSummary />}
       />
+      {phone ? <SeoHomeSummary /> : null}
       <SettingsTabs
         label={t("settings.seo.title")}
         // A tab's filters (a search, a page) stay behind with it

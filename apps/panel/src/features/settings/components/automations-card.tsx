@@ -90,8 +90,9 @@ function AutomationRow({
         <p className="text-[13px] text-muted-foreground">
           {t(`${A}.params.cartDelay`)}{" "}
           <Link
-            to="/settings/marketing"
-            search={{ part: "carts" }}
+            to="/extensions/$id"
+            params={{ id: "abandoned_cart" }}
+            search={{ part: "setup" }}
             className="font-medium text-primary-text underline underline-offset-4"
           >
             {t(`${A}.params.cartLink`)}

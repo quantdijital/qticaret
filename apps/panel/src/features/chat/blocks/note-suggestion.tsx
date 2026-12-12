@@ -3,7 +3,6 @@ import { Link } from "@tanstack/react-router"
 import { Check, Loader2 } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { useCurrentUser } from "@/features/auth/api/me"
 import { useCan } from "@/features/auth/api/staff"
@@ -66,7 +65,12 @@ export function NoteSuggestionView({ text }: { text: string }) {
   }
   const saved = savedHere || (notes.data?.notes ?? []).some((note) => same(note.text, text))
   const open = (
-    <Link to="/settings/ai" className="font-medium text-primary-text hover:underline">
+    <Link
+      to="/extensions/$id"
+      params={{ id: "ai_assistant" }}
+      search={{ part: "setup" }}
+      className="font-medium text-primary-text hover:underline"
+    >
       {t(`${N}.open`)}
     </Link>
   )
@@ -93,10 +97,9 @@ export function NoteSuggestionView({ text }: { text: string }) {
     <section
       aria-label={t(`${N}.label`)}
       data-note-suggestion=""
-      className="flex flex-col gap-2 rounded-lg border bg-card px-3 py-2.5 text-sm"
+      className="flex flex-col gap-2 rounded-xl border bg-card px-3 py-2.5 text-sm"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <AiSparkle className="size-4 shrink-0" />
         <p className="min-w-0 flex-1 leading-6">
           <span className="text-muted-foreground">{t(`${N}.question`)} </span>
           <q className="font-medium break-words">{text}</q>

@@ -73,12 +73,12 @@ export const NOTIFICATION_MESSAGES: Readonly<
     "ai.credits_low": {
       title: "Yapay zekâ krediniz azaldı",
       description:
-        "{{left}} kredi kaldı (uyarı eşiği {{threshold}}). Ayarlar > Yapay zekâ'dan kredi yükleyebilirsiniz.",
+        "{{left}} kredi kaldı (uyarı eşiği {{threshold}}). Eklentiler > Yapay zekâ'dan kredi yükleyebilirsiniz.",
     },
     "ai.credits_empty": {
       title: "Yapay zekâ krediniz bitti",
       description:
-        "Yapay zekâ özellikleri ek kredi alınana ya da yeni dönem başlayana kadar çalışmaz. Ayarlar > Yapay zekâ'dan kredi yükleyebilirsiniz.",
+        "Yapay zekâ özellikleri ek kredi alınana ya da yeni dönem başlayana kadar çalışmaz. Eklentiler > Yapay zekâ'dan kredi yükleyebilirsiniz.",
     },
     "messaging.smtp_rejections": {
       title: "E-posta sunucunuz alıcıları reddediyor",
@@ -329,12 +329,12 @@ export const NOTIFICATION_MESSAGES: Readonly<
     "ai.credits_low": {
       title: "Your AI credits are running low",
       description:
-        "{{left}} credits left (warning line {{threshold}}). Top up under Settings > AI.",
+        "{{left}} credits left (warning line {{threshold}}). Top up under Extensions > AI.",
     },
     "ai.credits_empty": {
       title: "Your AI credits are used up",
       description:
-        "AI features stop until credits are topped up or the next period starts. Top up under Settings > AI.",
+        "AI features stop until credits are topped up or the next period starts. Top up under Extensions > AI.",
     },
     "messaging.smtp_rejections": {
       title: "Your mail server is refusing recipients",

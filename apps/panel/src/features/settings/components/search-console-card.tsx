@@ -51,7 +51,12 @@ export function SearchConsoleCard() {
       ) : !google.connected ? (
         <p className="text-[13px] text-muted-foreground">
           {t(`${C}.notConnected`)}{" "}
-          <Link to="/settings/marketing" className="underline underline-offset-2">
+          <Link
+            to="/extensions/$id"
+            params={{ id: "google" }}
+            search={{ part: "setup" }}
+            className="underline underline-offset-2"
+          >
             {t(`${C}.goConnect`)}
           </Link>
         </p>

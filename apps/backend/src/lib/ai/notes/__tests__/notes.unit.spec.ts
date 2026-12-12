@@ -151,7 +151,7 @@ describe("the notes in the model's context", () => {
 describe("a note the chat offers", () => {
   const blocks: Block[] = [
     { type: "text", text: "Tamam." },
-    { type: "screens", screens: [{ key: "settings.ai", label: "Yapay zekâ" }] },
+    { type: "screens", screens: [{ key: "extensions.ai_assistant", label: "Panel yardımcısı" }] },
   ]
 
   it("goes before the screen links, for the owner and admins only", () => {

@@ -51,7 +51,7 @@ export async function taskFlagOpen(
 
 /**
  * The message key of a task asked while its own flag is off: `ai.reviews`
- * says where to turn it on (Settings > AI); any other flag is the shop's
+ * says where to turn it on (Extensions > AI); any other flag is the shop's
  * feature itself (e.g. `marketing.campaigns`), off as a whole.
  */
 export function taskFlagOffKey(task: Pick<AiTask, "flag">): string {

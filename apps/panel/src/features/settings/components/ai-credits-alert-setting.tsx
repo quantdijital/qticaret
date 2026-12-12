@@ -61,7 +61,7 @@ export function AiCreditsAlertSetting() {
   const parsed = shown.trim() === "" ? null : Number(shown.replace(/\./g, ""))
   const valid = parsed === null || (Number.isInteger(parsed) && parsed >= 1)
   return (
-    <section className="flex flex-col gap-3 rounded-lg border bg-card px-5 py-3 text-card-foreground shadow-card">
+    <section className="flex flex-col gap-3 rounded-xl border bg-card px-5 py-3 text-card-foreground shadow-card">
       <div className="flex min-h-8 items-center gap-4">
         <h2 className="flex flex-1 items-center gap-1.5 text-[15px] leading-6 font-semibold">
           {title}

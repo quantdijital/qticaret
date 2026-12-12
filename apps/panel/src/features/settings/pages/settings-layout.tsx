@@ -16,6 +16,9 @@ import { revealIn } from "@/features/settings/reveal-in"
 import { useFeatureLookup } from "@/features/settings/api/features"
 import { inSection, visibleGroups } from "@/features/settings/sections"
 import { cn } from "@qticaret/admin-ui/lib/utils"
+import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
+import { useMobileBar } from "@qticaret/admin-ui/hooks/use-mobile-bar"
+import { PhoneBackContext, usePhoneBack } from "@qticaret/admin-ui/hooks/use-phone-back"
 
 /** The groups as a list on wide screens: all open at first, each can be closed. */
 function GroupedMenu({ pathname }: { pathname: string }) {
@@ -131,6 +134,14 @@ export function SettingsLayout() {
   const { t } = useTranslation()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const menu = useRef<HTMLElement>(null)
+  // A phone with the app shell: Ayarlar is the list of sections and each section a screen
+  // pushed from it, its back link in the top bar; no picker over its title (2026-12-12)
+  const mobile = useIsMobile()
+  const bar = useMobileBar()
+  const phone = mobile && bar.host
+  const root = pathname.replace(/\/$/, "") === "/settings"
+  // Ayarlar itself goes back as the shell says (to "Daha fazla")
+  const outerBack = usePhoneBack()
   // A page opened from elsewhere (the command menu) has its link in view in the menu
   useEffect(() => {
     const current = menu.current?.querySelector<HTMLElement>("[aria-current=page]")
@@ -145,21 +156,33 @@ export function SettingsLayout() {
         aria-label={t("settings.title")}
         // On lg+ the menu is sticky and scrolls on its own when the window is short (docs/18 §2)
         data-scroll-area="y"
-        // A ring of room inside its edge, so a keyboard focus outline is not cut off
+        // A ring of room inside its edge, so a keyboard focus outline is not cut off. Its
+        // height never sets the page's: sized to nothing (`contain: size`), it is stretched to
+        // the row the page fills and held to the window, so a banner over the page (support
+        // session, plan, maintenance) does not make a short page scroll by its height
         className={cn(
-          "lg:sticky lg:top-[calc(var(--layout-topbar-height)+var(--page-padding-wide)-0.25rem)] lg:-m-1 lg:w-[calc(15rem+0.5rem)] lg:shrink-0 lg:self-start lg:p-1",
-          "lg:max-h-[calc(100svh-var(--layout-topbar-height)-2*var(--page-padding-wide)+0.5rem)] lg:overflow-x-hidden lg:overflow-y-auto lg:overscroll-contain"
+          // On a phone it holds nothing: no room kept for it over the page
+          phone && "hidden",
+          "lg:sticky lg:top-[calc(var(--layout-topbar-height)+var(--page-padding-wide)-0.25rem)] lg:-m-1 lg:w-[calc(15rem+0.5rem)] lg:shrink-0 lg:self-stretch lg:p-1 lg:[contain:size]",
+          "lg:max-h-[calc(100svh-var(--layout-topbar-height)-2*var(--page-padding-wide)+0.5rem)] lg:overflow-x-hidden lg:overflow-y-auto lg:overscroll-contain lg:scrollbar-none"
         )}
       >
-        <div className="lg:hidden">
-          <GroupedPicker pathname={pathname} />
-        </div>
+        {phone ? null : (
+          <div className="lg:hidden">
+            <GroupedPicker pathname={pathname} />
+          </div>
+        )}
         <div className="hidden lg:block">
           <GroupedMenu pathname={pathname} />
         </div>
       </nav>
-      <div className="min-w-0 flex-1">
-        <Outlet />
+      {/* The section grows to the window's foot (admin-ui theme/page-fill.css) */}
+      <div className="flex min-w-0 flex-1 flex-col *:grow">
+        <PhoneBackContext.Provider
+          value={phone && !root ? { to: "/settings", label: t("settings.title") } : outerBack}
+        >
+          <Outlet />
+        </PhoneBackContext.Provider>
       </div>
     </div>
   )

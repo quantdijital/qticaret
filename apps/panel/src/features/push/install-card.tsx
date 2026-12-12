@@ -44,7 +44,7 @@ export function InstallCard() {
     <section
       aria-labelledby="install-card-title"
       data-slot="install-card"
-      className="flex flex-col gap-3 rounded-lg border bg-card p-4 text-card-foreground shadow-card"
+      className="flex flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-card"
     >
       <div className="flex items-start gap-2">
         <Smartphone aria-hidden className="mt-0.5 size-4 shrink-0" />

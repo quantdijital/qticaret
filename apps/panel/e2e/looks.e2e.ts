@@ -33,6 +33,15 @@ async function designIds(page: Page): Promise<string[]> {
 }
 
 /** The apply dialog for a look, confirmed; the editor opens on the new draft. */
+/** A ready-made look opens up close from its picture; "Uygula" is there (owner, 2026-12-12). */
+async function applyFromCard(page: Page, look: string) {
+  await page.getByRole("button", { name: `‘${look}’ görünümünü önizle` }).click()
+  await page
+    .getByRole("dialog", { name: look })
+    .getByRole("button", { name: `‘${look}’ görünümünü taslağa uygula` })
+    .click()
+}
+
 async function confirmApply(page: Page, look: string) {
   const dialog = page.getByRole("dialog", { name: `‘${look}’ taslağa uygulansın mı?` })
   await expect(dialog).toBeVisible()
@@ -59,7 +68,7 @@ test("applies a look, keeps the changed draft automatically and brings it back",
   const before = new Set(await designIds(page))
 
   try {
-    await page.getByRole("button", { name: `‘${LOOK}’ görünümünü taslağa uygula` }).click()
+    await applyFromCard(page, LOOK)
     await confirmApply(page, LOOK)
 
     // A change in the draft: the home page's first section hidden. Not the
@@ -79,12 +88,12 @@ test("applies a look, keeps the changed draft automatically and brings it back",
 
     // The look again: the changed draft is kept before it goes
     await toGallery(page)
-    await page.getByRole("button", { name: `‘${LOOK}’ görünümünü taslağa uygula` }).click()
+    await applyFromCard(page, LOOK)
     await confirmApply(page, LOOK)
     await expect(row("gizle")).toBeVisible()
 
     await toGallery(page)
-    const saved = page.getByRole("region", { name: /^Kayıtlı görünümlerim/ })
+    const saved = page.getByRole("region", { name: /^Kaydettiklerim/ })
     // The automatic saves are folded into one list, closed until opened (the choice remembered)
     const autoFold = saved.getByRole("button", { name: /^Otomatik kayıtlar \(\d+\)$/ })
     if ((await autoFold.getAttribute("aria-expanded")) !== "true") {

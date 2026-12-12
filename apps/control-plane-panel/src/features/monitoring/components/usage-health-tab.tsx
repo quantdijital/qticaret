@@ -23,7 +23,7 @@ export function UsageHealthTab({ shop }: { shop: TenantDetail }) {
     return <ErrorState text={errorText(t, query.error)} onRetry={() => void query.refetch()} />
   }
   if (!query.data) {
-    return <Skeleton className="h-64 rounded-lg" />
+    return <Skeleton className="h-64 rounded-xl" />
   }
   return (
     <div className="flex flex-col gap-4">

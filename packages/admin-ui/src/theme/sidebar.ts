@@ -1,6 +1,16 @@
 import type { Oklch } from "culori"
 import type { ThemeSidebar } from "@qticaret/types"
-import { AA_LARGE, AA_TEXT, contrast, css, oklch, readableFill, standOut, textOn } from "./color"
+import {
+  AA_LARGE,
+  AA_TEXT,
+  NEUTRAL,
+  contrast,
+  css,
+  oklch,
+  readableFill,
+  standOut,
+  textOn,
+} from "./color"
 import type { Brand } from "./color"
 import { tone } from "./ground"
 import type { Ground } from "./ground"
@@ -49,25 +59,29 @@ function ink(brand: Brand, g: Ground, mode: Mode): SidebarColors {
   }
 }
 
+/**
+ * Light (the default since 2026-12): the menu on the page's own ground, the
+ * open item raised to the card's colour, the content beside it a sheet.
+ */
 function light(brand: Brand, g: Ground, mode: Mode, dark: Oklch): SidebarColors {
   if (mode === "dark") {
-    const bg = tone(g, 0.17)
+    const bg = tone(g, 0.145)
     return {
       bg,
       fg: readableOn(bg, 0.94, AA_TEXT, g),
       muted: readableOn(bg, 0.7, AA_TEXT, g),
-      accent: tone(g, 0.24),
+      accent: tone(g, 0.21),
       border: tone(g, 0.27),
       primary: standOut(brand, bg, AA_LARGE, Math.max(brand.l, 0.68)),
     }
   }
-  const bg = oklch(1, 0, 0)
+  const bg = tone(g, NEUTRAL[75])
   return {
     bg,
-    fg: tone(g, 0.22),
+    fg: tone(g, NEUTRAL[950]),
     muted: readableOn(bg, 0.5, AA_TEXT, g),
-    accent: tone(g, 0.955, g.sidebarAccent),
-    border: tone(g, 0.925),
+    accent: oklch(1, 0, 0),
+    border: tone(g, NEUTRAL[200]),
     primary: readableFill(brand, [0.4, 0.62], dark).color,
   }
 }

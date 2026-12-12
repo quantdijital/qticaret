@@ -19,7 +19,7 @@ export function CustomerStatsCard({ customerId }: { customerId: string }) {
   return (
     <section
       aria-label={t("customers.stats.title")}
-      className="rounded-lg border bg-card px-5 py-4 text-card-foreground shadow-card"
+      className="rounded-xl border bg-card px-5 py-4 text-card-foreground shadow-card"
     >
       {stats && query.data ? (
         <CustomerFigures

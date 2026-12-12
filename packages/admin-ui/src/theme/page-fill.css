@@ -1,0 +1,90 @@
+/*
+ * The page fills the window (the owner, 2026-12-11: a page must not look
+ * "half"): the shell's content area (`data-page-fill`, a flex column as
+ * tall as the window under the top bar) grows the page to the window's
+ * foot, and in a page drawn as one column under its PageHeader the last
+ * card takes what is left. A list's card so stretched lets its table take
+ * the room and keeps its pager at the card's foot. Growing only shares out
+ * room left over: a page taller than the window is drawn as before.
+ * Explicit utilities on a box (`grow-0`) win: they sit in a later layer.
+ */
+@layer components {
+  [data-page-fill] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* The page, or a layout around it, grows to the window's foot */
+  [data-page-fill] > * {
+    flex-grow: 1;
+  }
+
+  /*
+   * Filling only adds room, it never takes any: a page's boxes keep their own height. The
+   * page column is held to the window, so a taller page shrank its boxes; one that clips its
+   * overflow (a KPI row, `overflow-hidden` for its rounded corners) has no content minimum
+   * and was cut in half (Raporlar › Markalar, 2026-12-12).
+   */
+  [data-page-fill] :where(.flex-col:has(> [data-slot="page-header"])) > * {
+    flex-shrink: 0;
+  }
+
+  /* The page's last card: a titled section, a card grid or a card */
+  [data-page-fill]
+    :where(.flex-col:has(> [data-slot="page-header"]))
+    > :is(section, [data-slot="page-grid"], [data-slot="card"]):last-child {
+    flex-grow: 1;
+  }
+
+  /* A list's card: the table grows (DataTable's root), the pager stays at the foot */
+  [data-page-fill]
+    :where(.flex-col:has(> [data-slot="page-header"]))
+    > section:last-child:has([data-slot="data-table"]) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /*
+   * The boxes between that card and its table (a loading/error switch, a
+   * tab's panel) pass the height on: a plain box becomes a column, a column
+   * grows. A row or a grid on the way (filters beside the table) keeps its
+   * own layout, and nothing inside it is touched: the chain ends there.
+   */
+  [data-page-fill]
+    :where(.flex-col:has(> [data-slot="page-header"]))
+    > section:last-child
+    :where(div:has([data-slot="data-table"])):not(
+      .flex,
+      .inline-flex,
+      .grid,
+      .contents,
+      [hidden],
+      section :is(.flex:not(.flex-col), .inline-flex, .grid) *
+    ) {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+  }
+
+  [data-page-fill]
+    :where(.flex-col:has(> [data-slot="page-header"]))
+    > section:last-child
+    :where(div.flex.flex-col:has([data-slot="data-table"])):not(
+      section :is(.flex:not(.flex-col), .inline-flex, .grid) *
+    ) {
+    flex-grow: 1;
+  }
+
+  /*
+   * A phone's page scrolls as one column between its bars: a card is as tall as what it
+   * holds. Stretched to the tab bar, an empty list or a one-line notice stood in a screen-tall
+   * white box (Menüler, Görünümler, İadeler; 2026-12-12).
+   */
+  @media (max-width: 767.98px) {
+    [data-page-fill]
+      :where(.flex-col:has(> [data-slot="page-header"]))
+      > :is(section, [data-slot="page-grid"], [data-slot="card"]):last-child {
+      flex-grow: 0;
+    }
+  }
+}

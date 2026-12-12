@@ -35,7 +35,7 @@ export function ProductDescriptionCard({ product }: { product: ProductDetail }) 
     [doc, product.description]
   )
   if (!catalog.data) {
-    return <Skeleton className="h-96 w-full rounded-lg" />
+    return <Skeleton className="h-96 w-full rounded-xl" />
   }
   return (
     <DocumentCard

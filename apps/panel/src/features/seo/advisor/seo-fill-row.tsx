@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next"
 import { Button } from "@qticaret/admin-ui/ui/button"
+import { CountedField } from "@qticaret/admin-ui/patterns/field-counter"
 import { Textarea } from "@qticaret/admin-ui/ui/textarea"
 import { cn } from "@qticaret/admin-ui/lib/utils"
 import { serviceName } from "@/features/ai/failure-text"
@@ -79,25 +80,24 @@ export function SeoFillRow({
           ))}
         </div>
       ) : null}
-      <Textarea
-        // placeholder-exempt: always holds the suggestion being reviewed
-        id={fieldId}
-        value={text}
-        rows={suggestion.task === "seo_title" ? 1 : 2}
-        maxLength={limits.max}
-        disabled={busy}
-        aria-label={t(`${R}.field`, { name, field })}
-        onChange={(event) => {
-          onText(event.target.value)
-        }}
-        className="min-h-0 resize-none"
-      />
+      {/* Against what search results show: past it in amber */}
+      <CountedField count={length} max={limits.shown} limit="guide">
+        <Textarea
+          // placeholder-exempt: always holds the suggestion being reviewed
+          id={fieldId}
+          value={text}
+          rows={suggestion.task === "seo_title" ? 1 : 2}
+          maxLength={limits.max}
+          disabled={busy}
+          aria-label={t(`${R}.field`, { name, field })}
+          onChange={(event) => {
+            onText(event.target.value)
+          }}
+          className="min-h-0 resize-none"
+        />
+      </CountedField>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">
-          <span className={cn(length > limits.shown && "text-warning-text")}>
-            {t(`${R}.length`, { length, shown: limits.shown })}
-          </span>
-          {" · "}
           {t("ai.suggest.from", { name: serviceName(t, suggestion.service) })}
         </p>
         <div className="flex gap-2">

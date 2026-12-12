@@ -27,7 +27,7 @@ export function CategoryDescriptionCard({ categoryId }: { categoryId: string }) 
     )
   }
   if (!description.data) {
-    return <Skeleton className="h-96 w-full rounded-lg" />
+    return <Skeleton className="h-96 w-full rounded-xl" />
   }
   return (
     <ListingDescriptionCard

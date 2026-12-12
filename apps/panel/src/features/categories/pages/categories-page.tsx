@@ -51,7 +51,7 @@ export function CategoriesPage() {
         description={t("categories.description")}
         action={add}
       />
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         <div className="flex flex-wrap items-center gap-3 border-b px-5 py-3">
           <SearchInput value={q} placeholder={t("categories.search")} onChange={setQuery} />
         </div>

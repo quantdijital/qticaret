@@ -78,7 +78,8 @@ export function InvitePage() {
   // Turnstile (adr/0044 Ek 2026-11-24): the login's creation, then the sign-in that follows (and an
   // earlier try's login), each with its own gate's token
   const registering = useStaffTurnstile("staff_register")
-  const turnstile = useStaffTurnstile("staff_login")
+  // Its room is the registering widget's: one slot on the form
+  const turnstile = useStaffTurnstile("staff_login", { reserve: false })
   const login = useLogin(turnstile.gate)
   const accept = useMutation({
     mutationFn: (input: Parameters<typeof acceptInvite>[0]) =>
@@ -120,13 +121,10 @@ export function InvitePage() {
         <>
           <AuthHeading
             title={t("invite.title")}
-            subtitle={t("invite.subtitle", {
-              email: info.data.email,
-              role: t(`staff.roles.${info.data.role}`),
-            })}
+            subtitle={t("invite.subtitle", { role: t(`staff.roles.${info.data.role}`) })}
           />
           <form
-            className="mt-8 flex flex-col gap-5"
+            className="mt-6 flex flex-col gap-5"
             onSubmit={(event) => {
               void submit(event)
             }}
@@ -171,7 +169,7 @@ export function InvitePage() {
                 {t(failureKey(accept.error ?? login.error))}
               </p>
             ) : null}
-            <Button type="submit" className="mt-2" disabled={accept.isPending || login.isPending}>
+            <Button type="submit" className="w-full" disabled={accept.isPending || login.isPending}>
               {t("invite.submit")}
             </Button>
           </form>

@@ -189,7 +189,7 @@ export function QuestionDialog({
         {others.length > 0 ? (
           <section className="flex flex-col gap-2" aria-label={t(`${Q}.customerAnswers`)}>
             <p className="text-sm font-medium">{t(`${Q}.customerAnswers`)}</p>
-            <ul className="flex flex-col gap-2 border-l-2 pl-3">
+            <ul className="flex flex-col gap-2 rounded-lg bg-muted/50 px-3 py-2.5">
               {others.map((row) => (
                 <li key={row.id} className="flex flex-col gap-0.5">
                   <p className="text-sm whitespace-pre-wrap">{row.body}</p>

@@ -77,8 +77,8 @@ export function MenusPage() {
         <ErrorState text={errorText(t, query.error)} onRetry={() => void query.refetch()} />
       ) : query.isPending ? (
         <div className="grid gap-[var(--grid-gap)] xl:grid-cols-12">
-          <Skeleton className="h-96 rounded-lg xl:col-span-4" />
-          <Skeleton className="h-96 rounded-lg xl:col-span-8" />
+          <Skeleton className="h-96 rounded-xl xl:col-span-4" />
+          <Skeleton className="h-96 rounded-xl xl:col-span-8" />
         </div>
       ) : (
         <PageGrid>
@@ -106,7 +106,7 @@ export function MenusPage() {
               />
             ) : (
               <SectionCard title={t(`${M}.emptyTitle`)}>
-                <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-12 text-center">
+                <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-8 text-center md:py-12">
                   <ListTree className="size-8 text-muted-foreground" aria-hidden="true" />
                   <p className="max-w-md text-sm text-muted-foreground">{t(`${M}.empty`)}</p>
                   {add}

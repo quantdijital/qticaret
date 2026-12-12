@@ -71,15 +71,23 @@ export function sectorRuns(families: readonly PresetFamily[]): {
 export const isLook = (preset: PresetRef, ref: PresetRef | null) =>
   ref !== null && ref.pack === preset.pack && ref.code === preset.code
 
-/** The member shown first: the one in the draft, else the live one, else the family's own. */
-export function shownMember(family: PresetFamily): PresetCard | undefined {
-  return (
-    family.members.find((each) => each.in_draft !== null) ??
-    family.members.find((each) => each.live !== null) ??
-    family.members[0]
-  )
-}
-
 /** A newer version of the look than the one the draft or the live design has. */
 export const hasNewVersion = (preset: PresetCard) =>
   [preset.in_draft, preset.live].some((version) => version !== null && version < preset.version)
+
+/**
+ * What a family's one card shows and applies (owner, 2026-12-12): its own
+ * look, the default colour set. The colour sets differ in colours alone,
+ * which the theme settings choose, so the gallery offers the layout once.
+ */
+export const familyLook = (family: PresetFamily): PresetCard | undefined => family.members[0]
+
+/** The family's one state: any of its colour sets live, or in the draft, or behind a newer version. */
+export function familyState(family: PresetFamily) {
+  const used = family.members.filter((each) => each.live !== null || each.in_draft !== null)
+  return {
+    live: family.members.some((each) => each.live !== null),
+    inDraft: family.members.some((each) => each.in_draft !== null),
+    newer: used.some(hasNewVersion),
+  }
+}

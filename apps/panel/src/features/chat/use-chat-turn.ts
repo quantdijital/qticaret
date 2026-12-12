@@ -7,6 +7,7 @@ import { sendChatTurn } from "./api/stream"
 import { applyTurn } from "./api/queries"
 import { MESSAGE_MAX } from "./api/types"
 import type { ChatStep, Conversation } from "./api/types"
+import { landedSteps } from "./steps"
 
 /** A message on its way or failed: the conversation it was written in (null: a new one) and its words. */
 export interface Turn {
@@ -54,6 +55,9 @@ export function useChatTurn({ openId, onCreated }: ChatTurnOptions) {
     open.current = openId
   }, [openId])
   const busy = useRef(false)
+  // What each reply that landed on this page did ("3 adımda hazırlandı"), by its message id;
+  // the server keeps no steps, so a conversation read later shows none
+  const [stepsOf, setStepsOf] = useState<Readonly<Record<string, string[]>>>({})
 
   // The address moved (to the conversation just made, or elsewhere): a landed turn is done with
   const [seenId, setSeenId] = useState(openId)
@@ -79,6 +83,7 @@ export function useChatTurn({ openId, onCreated }: ChatTurnOptions) {
     busy.current = true
     setFailed(null)
     setPending({ ...turn, landed: false, steps: [] })
+    const heard: ChatStep[] = []
     // Answered: a new conversation's turn waits on the page until the address has moved
     const landIn = (conversation: Conversation) => {
       if (turn.conversationId === null && open.current === null) {
@@ -97,6 +102,7 @@ export function useChatTurn({ openId, onCreated }: ChatTurnOptions) {
         turnId: turn.turnId,
       },
       (step) => {
+        heard.push(step)
         setPending((now) =>
           now === null || now.landed
             ? now
@@ -105,6 +111,10 @@ export function useChatTurn({ openId, onCreated }: ChatTurnOptions) {
       }
     )
       .then((answer) => {
+        const did = landedSteps(heard)
+        if (did.length > 0) {
+          setStepsOf((now) => ({ ...now, [answer.message.id]: did }))
+        }
         applyTurn(client, answer)
         landIn(answer.conversation)
       })
@@ -134,6 +144,8 @@ export function useChatTurn({ openId, onCreated }: ChatTurnOptions) {
     waiting: pending !== null,
     /** The turn on its way in the open conversation. */
     pending: here(pending),
+    /** The steps of the replies that landed on this page, by message id. */
+    stepsOf,
     /** The turn that failed in the open conversation. */
     failed: here(failed),
     retry: (service?: string) => {

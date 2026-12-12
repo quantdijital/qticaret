@@ -39,18 +39,21 @@ export function IysCard() {
               icon={Clock}
               label={t(`${C}.pending`)}
               value={formatCount(iys.pending)}
+              wash={false}
               className="justify-between px-0 py-0"
             />
             <KpiTile
               icon={ShieldCheck}
               label={t(`${C}.sent`)}
               value={formatCount(iys.sent)}
+              wash={false}
               className="justify-between px-0 py-0"
             />
             <KpiTile
               icon={TriangleAlert}
               label={t(`${C}.failed`)}
               value={formatCount(iys.failed)}
+              wash={false}
               className="justify-between px-0 py-0"
             />
           </div>

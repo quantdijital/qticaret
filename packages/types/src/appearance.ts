@@ -24,6 +24,29 @@ export type ThemeSidebar = (typeof THEME_SIDEBARS)[number]
 export const THEME_SURFACES = ["brand", "neutral", "warm", "cool"] as const
 export type ThemeSurface = (typeof THEME_SURFACES)[number]
 
+/** The panel's first brand colour (a saved look still on it never chose one). */
+export const DEFAULT_BRAND_COLOR = "#2f6feb"
+
+/**
+ * What fills the main buttons: the ink of the text (the panel's look from
+ * 2026-12) or the shop's brand colour. The brand colour keeps links, the
+ * open menu item's icon, counts, charts and the keyboard outline either way.
+ */
+export const THEME_BUTTONS = ["ink", "brand"] as const
+export type ThemeButton = (typeof THEME_BUTTONS)[number]
+
+/**
+ * A saved look from before the button choice existed: a shop that picked a
+ * colour of its own keeps it on its buttons (nothing it chose changes
+ * unannounced); one still on the default colour, or with none, gets the new
+ * ink buttons. Mirrors the server's `upgrade` (platform-settings
+ * appearance.ts); both are held to `__tests__/saved-look-buttons.cases.json`.
+ */
+export const buttonForSavedLook = (brandColor: string): ThemeButton => {
+  const color = brandColor.trim().toLowerCase()
+  return color === "" || color === DEFAULT_BRAND_COLOR ? "ink" : "brand"
+}
+
 /** The menu open with its labels, icons only, or icons that open it while pointed at. */
 export const SIDEBAR_MODES = ["expanded", "collapsed", "auto"] as const
 export type SidebarMode = (typeof SIDEBAR_MODES)[number]
@@ -40,6 +63,8 @@ export interface AppearanceSettings {
   sidebar_mode: SidebarMode
   /** The surfaces' tone; a row saved before it existed reads `brand`. */
   surface: ThemeSurface
+  /** The main buttons' fill; a row saved before it existed reads `buttonForSavedLook`. */
+  button: ThemeButton
   logo_light_url: string | null
   logo_dark_url: string | null
   /** The storefront's site icon (a PNG from the media library); none: the storefront's own. */
@@ -49,13 +74,14 @@ export interface AppearanceSettings {
 export const BRAND_COLOR_PATTERN = /^#[0-9a-f]{6}$/
 
 export const DEFAULT_APPEARANCE: AppearanceSettings = {
-  brand_color: "#2f6feb",
+  brand_color: DEFAULT_BRAND_COLOR,
   radius: "soft",
   density: "comfortable",
   mode: "system",
-  sidebar: "dark",
+  sidebar: "light",
   sidebar_mode: "expanded",
   surface: "brand",
+  button: "ink",
   logo_light_url: null,
   logo_dark_url: null,
   favicon_url: null,

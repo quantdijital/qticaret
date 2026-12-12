@@ -13,7 +13,6 @@ import { useFindTravelers } from "@/features/customers/api/traveler-requests"
 import type { TravelerSearch } from "@/features/customers/api/traveler-requests"
 import { EMPTY_SEARCH, searchOf, searchSchema } from "@/features/customers/traveler-search"
 import type { SearchDraft } from "@/features/customers/traveler-search"
-import { CustomersNav } from "@/features/customers/components/customers-nav"
 import { TravelerRequestResults } from "@/features/customers/components/traveler-request-results"
 import { errorText } from "@/lib/errors"
 
@@ -65,13 +64,12 @@ export function TravelerRequestsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t(`${R}.title`)} description={t(`${R}.description`)} />
-      <CustomersNav />
       {!allowed ? (
         <EmptyState text={t(`${R}.notAllowed`)} />
       ) : (
         <>
           <form
-            className="flex flex-col gap-4 rounded-lg border bg-card p-5 shadow-card"
+            className="flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-card"
             noValidate
             onSubmit={(event) => {
               void submit(event)

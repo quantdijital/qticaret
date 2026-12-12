@@ -246,7 +246,7 @@ describe("SeoCard", () => {
       await user.click(await titleButton())
       expect(await screen.findByRole("link", { name: "Bağla" })).toHaveAttribute(
         "href",
-        "/settings/ai"
+        "/extensions"
       )
       expect(net).not.toHaveBeenCalled()
     })

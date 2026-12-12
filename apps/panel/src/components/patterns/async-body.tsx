@@ -32,11 +32,9 @@ export function AsyncBody<T>({ query, skeleton, children, className }: AsyncBody
   }
   return (
     <div
-      className={cn(
-        "flex min-w-0 flex-1 flex-col transition-opacity duration-[var(--duration-base)]",
-        query.isPlaceholderData && "opacity-60",
-        className
-      )}
+      // The last answer stands while the next loads: no dimming flicker (2026-12-12)
+      aria-busy={query.isPlaceholderData || undefined}
+      className={cn("flex min-w-0 flex-1 flex-col", className)}
     >
       {children(query.data)}
     </div>

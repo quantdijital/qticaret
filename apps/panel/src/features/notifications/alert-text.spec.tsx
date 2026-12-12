@@ -27,7 +27,7 @@ describe("the bell's account alert for an AI service (adr/0071 §3)", () => {
         const { title, link } = account(id)
         expect(title).toContain(name)
         expect(title).not.toContain(id)
-        expect(link?.to).toBe("/settings/ai")
+        expect(link).toMatchObject({ to: "/extensions/$id", params: { id: "ai_own_keys" } })
       }
     }
   })

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react"
+import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 import { describe, expect, it, vi } from "vitest"
@@ -45,7 +45,9 @@ describe("Settings menu", () => {
     render(<SettingsLayout />)
 
     const shop = screen.getByRole("button", { name: "Mağaza" })
-    for (const name of ["Mağaza", "Satış ve teslimat", "İletişim ve pazarlama", "Sistem"]) {
+    // E-mail and SMS joined Mağaza (the owner, 2026-12-12): two groups
+    expect(screen.queryByRole("button", { name: "İletişim ve pazarlama" })).toBeNull()
+    for (const name of ["Mağaza", "Sistem"]) {
       expect(screen.getByRole("button", { name })).toHaveAttribute("aria-expanded", "true")
     }
     // An SMS provider's page belongs to E-mail and SMS, where SMS is a tab
@@ -62,17 +64,27 @@ describe("Settings menu", () => {
     expect(shop).toHaveAttribute("aria-expanded", "false")
     expect(screen.queryByRole("link", { name: "Görünüm" })).toBeNull()
   })
+
+  // jsdom has no layout: this pins the classes that keep a banner over the page from making
+  // a short settings page scroll (the menu never sets the row's height) and hide its bar
+  it("never sets the page's height and scrolls without a bar", () => {
+    render(<SettingsLayout />)
+
+    const menu = screen.getByRole("navigation", { name: "Ayarlar" })
+    expect(menu).toHaveClass("lg:[contain:size]", "lg:self-stretch", "lg:scrollbar-none")
+    expect(menu).not.toHaveClass("lg:self-start")
+  })
 })
 
 describe("Settings home", () => {
   it("links every section under its group, with a line on what it holds", () => {
     render(<SettingsHomePage />)
 
-    expect(screen.getByRole("heading", { name: "Satış ve teslimat" })).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: /Kargo ve teslimat.*depolar/ })).toHaveAttribute(
-      "href",
-      "/settings/shipping"
-    )
+    // Kargo ve teslimat, KDV oranları and Ürün özellikleri are menu items (the owner, 2026-12-12)
+    expect(screen.queryByRole("heading", { name: "Satış ve teslimat" })).toBeNull()
+    for (const name of [/Kargo ve teslimat/, /KDV oranları/, /Ürün özellikleri/]) {
+      expect(screen.queryByRole("link", { name })).toBeNull()
+    }
     // F14: moving the shop in, the owner's
     expect(screen.getByRole("link", { name: /Taşıma.*yönlendirin/ })).toHaveAttribute(
       "href",
@@ -85,15 +97,18 @@ describe("Settings home", () => {
     // adr/0071 §13: AI joined the system group
     // Ekip is a tab of Güvenlik and İşler one of Denetim kaydı (the owner, 2026-11-23)
     // adr/0061 Ek "Destek talepleri": Destek joined the system group (the owner's)
-    // adr/0092: Pazaryerleri joined the selling group
-    expect(screen.getAllByRole("link")).toHaveLength(21)
+    // adr/0092: Pazaryerleri joined the selling group; it, Ödeme, Pazarlama and
+    // Entegrasyonlar moved to Eklentiler (2026-12-12)
+    // Yapay zekâ and Özellikler went to Eklentiler too (2026-12-12)
+    expect(screen.getAllByRole("link")).toHaveLength(12)
     expect(screen.queryByRole("link", { name: /^Ekip/ })).toBeNull()
     expect(screen.queryByRole("link", { name: /^İşler/ })).toBeNull()
     expect(screen.getByRole("link", { name: /Güvenlik.*ekip üyeleri/ })).toHaveAttribute(
       "href",
       "/settings/security"
     )
-    expect(screen.getByRole("link", { name: /Yapay zekâ/ })).toHaveAttribute("href", "/settings/ai")
+    expect(screen.queryByRole("link", { name: /Yapay zekâ/ })).toBeNull()
+    expect(screen.queryByRole("link", { name: /Özellikler/ })).toBeNull()
     expect(screen.getByRole("link", { name: /Bakım modu/ })).toHaveAttribute(
       "href",
       "/settings/maintenance"
@@ -127,22 +142,19 @@ describe("Settings home", () => {
     staff.allowed = () => true
   })
 
-  it("offers Pazaryerleri only while the package has a marketplace channel", () => {
-    expect(
-      render(<SettingsHomePage />).getByRole("link", { name: /^Pazaryerleri/ })
-    ).toHaveAttribute("href", "/settings/marketplaces/trendyol")
-    cleanup()
-    // Each channel is sold on its own: any one of them brings the menu
-    flags.on = new Set(["marketplaces.n11"])
-    // ...and the entry leads to the first channel sold, not to a page the package lacks
-    expect(
-      render(<SettingsHomePage />).getByRole("link", { name: /^Pazaryerleri/ })
-    ).toHaveAttribute("href", "/settings/marketplaces/n11")
-    cleanup()
-    flags.on = new Set()
+  it("leaves the connected services to Eklentiler: nothing reachable twice", () => {
+    flags.on = new Set(["marketplaces.trendyol", "marketplaces.n11"])
     render(<SettingsHomePage />)
-    expect(screen.queryByRole("link", { name: /^Pazaryerleri/ })).toBeNull()
-    expect(screen.getAllByRole("link")).toHaveLength(20)
+    for (const path of [
+      "/settings/payments",
+      "/settings/marketing",
+      "/settings/integrations",
+      "/settings/marketplaces/trendyol",
+    ]) {
+      expect(
+        screen.getAllByRole("link").filter((link) => link.getAttribute("href") === path)
+      ).toEqual([])
+    }
     flags.on = new Set(["marketplaces.trendyol"])
   })
 })

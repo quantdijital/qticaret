@@ -27,12 +27,13 @@ import { formatCount } from "@qticaret/admin-ui/lib/format"
 import { cn } from "@qticaret/admin-ui/lib/utils"
 
 /** What the person may act on: the accounting program and the hooks are the set-up's (adr/0040). */
-interface Reach {
+export interface Reach {
   settings: boolean
   keys: boolean
 }
 
-function rows(tasks: DashboardTasks, reach: Reach): TaskRow[] {
+/** The task rows the person may act on, in their order (the phone draws them too). */
+export function taskRows(tasks: DashboardTasks, reach: Reach): TaskRow[] {
   return [
     {
       key: "toShip",
@@ -73,7 +74,8 @@ function rows(tasks: DashboardTasks, reach: Reach): TaskRow[] {
             key: "orphanPayments" as const,
             icon: RotateCcw,
             count: tasks.orphan_payments.refunding + tasks.orphan_payments.by_hand,
-            to: "/settings/payments",
+            to: "/extensions",
+            search: { category: "payments" },
             urgent: true,
           },
         ]
@@ -85,8 +87,8 @@ function rows(tasks: DashboardTasks, reach: Reach): TaskRow[] {
             key: "accountingStopped" as const,
             icon: Calculator,
             count: tasks.accounting_stopped,
-            to: "/settings/einvoice",
-            search: { part: "accounting" },
+            to: "/extensions/accounting_package",
+            search: { part: "setup" },
             urgent: true,
           },
         ]
@@ -136,7 +138,7 @@ function TaskList({ tasks }: { tasks: DashboardTasks }) {
   // The lists the menu badges, while anything waits in them; the card does not wait for them
   const { data: pending } = useQuery(pendingQuery())
   const list = [
-    ...rows(tasks, { settings: useCan("settings"), keys: useCan("keys") }),
+    ...taskRows(tasks, { settings: useCan("settings"), keys: useCan("keys") }),
     ...pendingRows(pending),
   ]
   if (list.every((row) => row.count === 0)) {

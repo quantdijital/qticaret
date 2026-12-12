@@ -97,7 +97,7 @@ describe("StorePage", () => {
 
     // One PageGrid row, 8 + 4: its cells stretch to one height
     expect(brand.parentElement).toBe(region.parentElement)
-    expect(brand.parentElement).toHaveClass("grid", "items-stretch", "xl:grid-cols-12")
+    expect(brand.parentElement).toHaveClass("xl:grid", "xl:items-stretch", "xl:grid-cols-12")
     expect(brand).toHaveClass("xl:col-span-8")
     expect(region).toHaveClass("xl:col-span-4")
     // Every field in place: the name, the three pictures, the time zone and the units

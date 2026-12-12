@@ -147,7 +147,7 @@ export function MediaPage() {
       />
       {/* adr/0061 Ek C14: near or at the package's storage limit */}
       <LimitNotice limit="storage_mb" />
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         <FilterTabs
           label={t("media.views.label")}
           value={view}

@@ -48,13 +48,13 @@ describe("runAssistantLoop", () => {
   it("runs the tool the model asks for and gives its result back as untrusted data", async () => {
     const { connector, seen } = scripted([
       { toolCalls: [call("find_screen", '{"query":"kargo ücreti"}')], usage: { inputTokens: 5 } },
-      { text: "Şurada: [[settings.shipping.options]]", usage: { outputTokens: 7 } },
+      { text: "Şurada: [[shipping.options]]", usage: { outputTokens: 7 } },
     ])
 
     const result = await runAssistantLoop(baseInput(connector))
 
     expect(result.status).toBe("answered")
-    expect(result.text).toBe("Şurada: [[settings.shipping.options]]")
+    expect(result.text).toBe("Şurada: [[shipping.options]]")
     expect(result.toolCounts).toEqual({ find_screen: 1 })
     expect(result.calls).toHaveLength(2)
     const toolMessage = seen[1]?.messages.find((each) => each.role === "tool")
@@ -64,7 +64,7 @@ describe("runAssistantLoop", () => {
       data: { screens: { key: string }[] }
     }
     expect(wrapped.untrusted).toBe(true)
-    expect(wrapped.data.screens[0]?.key).toBe("settings.shipping.options")
+    expect(wrapped.data.screens[0]?.key).toBe("shipping.options")
     // The system message is the fixed one; the person's words go as the user's
     expect(seen[0]?.messages[0]).toEqual({ role: "system", content: "Rules." })
     expect(seen[0]?.messages[1]).toEqual({ role: "user", content: "kargo ücreti nereden değişir" })
@@ -202,8 +202,8 @@ describe("wrapResult", () => {
 describe("the tools a role sees", () => {
   it("searches only the screens the role sees", () => {
     const readonly = visibleScreens("readonly", new Set())
-    expect(readonly.some((screen) => screen.key === "settings.shipping.options")).toBe(false)
+    expect(readonly.some((screen) => screen.key === "shipping.options")).toBe(false)
     const owners = visibleScreens("owner", new Set())
-    expect(owners.some((screen) => screen.key === "settings.shipping.options")).toBe(true)
+    expect(owners.some((screen) => screen.key === "shipping.options")).toBe(true)
   })
 })

@@ -57,7 +57,7 @@ describe("ThemeEditor's looks by role", () => {
     expect(
       within(sheet).queryByRole("button", { name: "1. yayını kayıtlı görünümlere ekle" })
     ).not.toBeInTheDocument()
-    expect(sheet).not.toHaveTextContent("Kayıtlı görünümlerim")
+    expect(sheet).not.toHaveTextContent("Kaydettiklerim")
     expect(fetchMock.mock.calls.some(([url]) => url.startsWith("/admin/storefront-designs"))).toBe(
       false
     )

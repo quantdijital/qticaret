@@ -46,8 +46,9 @@ export function SectionCard({
   }
   return (
     <section
+      data-slot="section-card"
       className={cn(
-        "flex min-w-0 flex-col rounded-lg border bg-card text-card-foreground shadow-card",
+        "flex min-w-0 flex-col rounded-xl border bg-card text-card-foreground shadow-card",
         className
       )}
     >

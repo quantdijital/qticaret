@@ -18,12 +18,14 @@ import { customerName } from "@/features/customers/names"
 import { GIFT_CARDS_FLAG } from "@/features/gift-cards/api/gift-cards"
 import { StoreCreditCard } from "@/features/gift-cards/components/store-credit-card"
 import { StageBadge } from "@/features/orders/components/stage-badge"
-import { orderBoardQuery } from "@/features/orders/api/orders"
+import { customerOrdersQuery as ordersOf } from "@/features/customers/customer-orders"
 import { useFeature } from "@/features/settings/api/features"
 import { errorText } from "@/lib/errors"
 import { formatDate, formatMoney } from "@qticaret/admin-ui/lib/format"
 import { ConsentCard } from "@/features/customers/components/consent-card"
 import { CustomerGroupsCard } from "@/features/customers/components/customer-groups-card"
+import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
+import { CustomerMobile } from "@/features/customers/components/customer-mobile"
 import { CustomerInfoCard } from "@/features/customers/components/customer-info-card"
 import { CustomerStatsCard } from "@/features/customers/components/customer-stats-card"
 import { LegacyOrdersCard } from "@/features/customers/components/legacy-orders-card"
@@ -32,11 +34,6 @@ import { MessageHistoryCard } from "@/features/customers/components/message-hist
 import { PrivacyRequestsCard } from "@/features/customers/components/privacy-requests-card"
 
 const route = getRouteApi("/_auth/customers/$id")
-
-// The order board's own stage rule, so the stages here match the order list; a
-// wholesaler's wholesale orders too (ADR-0068 Ek 2026-11-15 (2))
-const ordersOf = (customerId: string) =>
-  orderBoardQuery({ stage: "all", q: "", page: 0, customerId, segment: "all" })
 
 function OrdersCard({ customerId }: { customerId: string }) {
   const { t } = useTranslation()
@@ -164,6 +161,8 @@ export function CustomerDetailPage() {
   const { id } = route.useParams()
   const query = useQuery(customerQuery(id))
   const customer = query.data
+  // A phone draws its own grouped screen (spec §17); the cards stay for wider ones
+  const phone = useIsMobile()
   const back = { to: "/customers", label: t("nav.customers") }
 
   if (query.isError) {
@@ -178,8 +177,8 @@ export function CustomerDetailPage() {
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("common.loading")} back={back} />
-        <Skeleton className="h-40 rounded-lg" />
-        <Skeleton className="h-60 rounded-lg" />
+        <Skeleton className="h-40 rounded-xl" />
+        <Skeleton className="h-60 rounded-xl" />
       </div>
     )
   }
@@ -199,9 +198,15 @@ export function CustomerDetailPage() {
         }
         back={back}
       />
-      <CustomerInfoCard customer={customer} />
-      <CustomerStatsCard customerId={customer.id} />
-      <CustomerTabs customer={customer} />
+      {phone ? (
+        <CustomerMobile customer={customer} />
+      ) : (
+        <>
+          <CustomerInfoCard customer={customer} />
+          <CustomerStatsCard customerId={customer.id} />
+          <CustomerTabs customer={customer} />
+        </>
+      )}
     </div>
   )
 }

@@ -71,13 +71,7 @@ export function LoginPage({
     : null
 
   return (
-    <AuthShell
-      after={
-        challenge ? null : (
-          <p className="text-center text-[13px] text-muted-foreground">{t("login.noAccount")}</p>
-        )
-      }
-    >
+    <AuthShell after={challenge ? null : <p>{t("login.noAccount")}</p>}>
       <AuthHeading
         title={t(challenge ? "login.mfa.title" : "login.title")}
         subtitle={t(challenge ? "login.mfa.subtitle" : "login.subtitle")}
@@ -94,7 +88,7 @@ export function LoginPage({
         />
       ) : (
         <form
-          className="mt-8 flex flex-col gap-5"
+          className="mt-6 flex flex-col gap-5"
           onSubmit={(event) => {
             void submit(event)
           }}
@@ -122,7 +116,8 @@ export function LoginPage({
               <p className="text-xs text-destructive">{t(errors.email.message)}</p>
             ) : null}
           </div>
-          <div className="flex flex-col gap-2">
+          {/* The link sits on the label's row but after the field in the tab order */}
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-2 [&>div]:col-span-2 [&>p]:col-span-2">
             <Label htmlFor="password">{t("login.password")}</Label>
             <PasswordInput
               id="password"
@@ -133,9 +128,12 @@ export function LoginPage({
             {errors.password?.message ? (
               <p className="text-xs text-destructive">{t(errors.password.message)}</p>
             ) : null}
-            <Button asChild variant="link" className="h-auto self-end px-0 text-[13px]">
-              <Link to="/reset-password">{t("login.forgot")}</Link>
-            </Button>
+            <Link
+              to="/reset-password"
+              className="col-start-2 row-start-1 text-[13px] text-muted-foreground underline decoration-border underline-offset-[3px] hover:text-foreground hover:decoration-current"
+            >
+              {t("login.forgot")}
+            </Link>
           </div>
           {isAppBuild() ? null : turnstile.slot}
           {failure ? (

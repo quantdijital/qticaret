@@ -130,6 +130,8 @@ export function PlannedButton({ compact }: { compact: boolean }) {
         variant="ghost"
         size={compact ? "icon-sm" : "sm"}
         aria-label={compact ? label : undefined}
+        title={compact ? label : undefined}
+        className={compact ? "text-muted-foreground" : undefined}
         onClick={() => {
           setOpen(true)
         }}

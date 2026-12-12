@@ -4,7 +4,7 @@ import { exampleSetOf, openScreenOf } from "./open-screen"
 import { replyParts } from "./reply-parts"
 
 const known = (key: string) => PANEL_MAP.some((screen) => screen.key === key)
-const RATES = { key: "settings.shipping.options", label: "settings.shipping.tabs.options" }
+const RATES = { key: "shipping.options", label: "settings.shipping.tabs.options" }
 
 describe("replyParts: a reply as plain text and its own screens' chips (adr/0079 §7)", () => {
   it("keeps every character of the text as it is", () => {
@@ -15,11 +15,7 @@ describe("replyParts: a reply as plain text and its own screens' chips (adr/0079
 
   it("makes a chip only of a marker among the reply's screens, and drops any other", () => {
     expect(
-      replyParts(
-        "Ücret [[settings.shipping.options]] ekranında, [[orders]] [[x.y]] değil.",
-        [RATES],
-        known
-      )
+      replyParts("Ücret [[shipping.options]] ekranında, [[orders]] [[x.y]] değil.", [RATES], known)
     ).toEqual([
       { kind: "text", text: "Ücret " },
       { kind: "screen", screen: RATES },
@@ -45,17 +41,17 @@ describe("openScreenOf: the open screen as the assistant is told it", () => {
   })
 
   it("names a settings part by its search, and the deepest screen a path sits under", () => {
-    expect(openScreenOf("/settings/shipping", { part: "options" })).toEqual({
-      key: "settings.shipping.options",
+    expect(openScreenOf("/shipping", { part: "options" })).toEqual({
+      key: "shipping.options",
     })
-    expect(openScreenOf("/settings/shipping")).toEqual({ key: "settings.shipping" })
-    expect(openScreenOf("/settings/shipping/aras")?.key).toBe("settings.shipping")
+    expect(openScreenOf("/shipping")).toEqual({ key: "shipping" })
+    expect(openScreenOf("/shipping/aras")?.key).toBe("shipping")
     expect(openScreenOf("/nowhere")).toBeNull()
     expect(openScreenOf("/")).toEqual({ key: "dashboard" })
   })
 
   it("offers the questions of the screen's kind", () => {
-    expect(exampleSetOf({ key: "settings.shipping" })).toBe("settings")
+    expect(exampleSetOf({ key: "shipping" })).toBe("settings")
     expect(exampleSetOf({ key: "products", record: { type: "product", id: ID } })).toBe("products")
     expect(exampleSetOf(null)).toBe("general")
   })

@@ -26,7 +26,7 @@ function StatusRow({ entry }: { entry: ContentDetail }) {
   const update = useUpdateContent(entry.id)
   const live = entry.status === "published"
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border bg-card p-4 shadow-card">
+    <div className="flex items-center justify-between gap-3 rounded-xl border bg-card p-4 shadow-card">
       <div className="flex min-w-0 flex-col gap-0.5">
         <label htmlFor="page-settings-live" className="text-sm font-medium">
           {t(`${S}.live`)}

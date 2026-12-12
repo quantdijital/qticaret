@@ -10,7 +10,7 @@ import { expect, test } from "./support/guard"
  */
 test.describe("shipping settings", () => {
   test("opens an option in its row and folds the rarely used parts", async ({ page, guard }) => {
-    await page.goto("/settings/shipping?part=options")
+    await page.goto("/shipping?part=options")
     // The fee is one question on top: one answer chosen, or the custom note
     const fee = page.locator("#free-shipping")
     await expect(fee.getByRole("radiogroup", { name: "Kargo ücreti" })).toBeVisible()
@@ -47,10 +47,10 @@ test.describe("shipping settings", () => {
   })
 
   test("keeps the carriers' invoice details with the carriers", async ({ page, guard }) => {
-    await page.goto("/settings/einvoice?part=carriers")
+    await page.goto("/taxes?part=carriers")
     await expect(page).toHaveURL(/\/settings\/shipping\?part=carriers$/)
     await expect(page.getByText("Kargo hizmetleri")).toBeVisible()
-    await page.goto("/settings/shipping/aras")
+    await page.goto("/extensions/aras?part=setup")
     await expect(page.getByText("Faturadaki firma bilgisi")).toBeVisible()
     await expect(page.getByLabel("VKN")).toBeVisible()
     await guard.assertHealthy()

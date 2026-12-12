@@ -1,4 +1,6 @@
 import { useTranslation } from "react-i18next"
+import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
+import { ReturnMobileDialog } from "@/features/orders/components/return-mobile-dialog"
 import { StatusBadge } from "@qticaret/admin-ui/patterns/status-badge"
 import type { ReturnRequest } from "@/features/orders/api/returns"
 import { ReturnActions } from "@/features/orders/components/return-actions"
@@ -26,6 +28,11 @@ export function ReturnQueueDialog({
   onOpen: (open: Open) => void
 }) {
   const { t } = useTranslation()
+  // A phone: the request's own sheet, its actions at the thumb (spec §17)
+  const phone = useIsMobile()
+  if (phone) {
+    return <ReturnMobileDialog request={request} onClose={onClose} onOpen={onOpen} />
+  }
   return (
     <QueueDialog
       open={request !== null}

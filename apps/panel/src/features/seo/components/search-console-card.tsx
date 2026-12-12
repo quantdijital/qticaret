@@ -70,6 +70,7 @@ export function SearchConsoleCard({ className }: { className?: string }) {
               label={t(`${S}.clicks`)}
               value={formatCount(search.clicks)}
               delta={<DeltaBadge current={search.clicks} previous={search.prev_clicks} />}
+              wash={false}
               className="justify-between px-0 py-0"
             />
             <KpiTile
@@ -77,6 +78,7 @@ export function SearchConsoleCard({ className }: { className?: string }) {
               label={t(`${S}.impressions`)}
               value={formatCount(search.impressions)}
               delta={<DeltaBadge current={search.impressions} previous={search.prev_impressions} />}
+              wash={false}
               className="justify-between px-0 py-0"
             />
           </div>

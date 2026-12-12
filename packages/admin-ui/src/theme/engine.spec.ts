@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { converter } from "culori"
-import { DEFAULT_APPEARANCE, THEME_PRESETS, THEME_SIDEBARS } from "@qticaret/types"
+import { DEFAULT_APPEARANCE, THEME_BUTTONS, THEME_PRESETS, THEME_SIDEBARS } from "@qticaret/types"
 import type { AppearanceSettings } from "@qticaret/types"
 import { describe, expect, it } from "vitest"
 import { AA_LARGE, AA_TEXT, contrast, parseBrandColor, resolveTheme } from "./engine"
@@ -29,6 +29,7 @@ const BASE_TEXT_PAIRS: [Var, Var][] = [
   ["--muted-foreground", "--background"],
   ["--card-foreground", "--card"],
   ["--primary-foreground", "--primary"],
+  ["--brand-foreground", "--brand"],
   ["--accent-foreground", "--accent"],
   ["--destructive-foreground", "--destructive"],
   ["--success-foreground", "--success"],
@@ -53,8 +54,11 @@ const SIDEBAR_TEXT_PAIRS: [Var, Var][] = [
 ]
 
 // The brand as text: links on every surface
-const PRIMARY_TEXT_PAIRS: [Var, Var][] = ["--background", "--card", "--popover", "--muted"].map(
-  (surface): [Var, Var] => ["--primary-text", surface as Var]
+const PRIMARY_TEXT_PAIRS: [Var, Var][] = ["--background", "--card", "--popover", "--muted"].flatMap(
+  (surface): [Var, Var][] => [
+    ["--primary-text", surface as Var],
+    ["--brand-text", surface as Var],
+  ]
 )
 
 const TEXT_PAIRS: [Var, Var][] = [...BASE_TEXT_PAIRS, ...STATUS_TEXT_PAIRS, ...PRIMARY_TEXT_PAIRS]
@@ -97,8 +101,10 @@ describe("resolveTheme", () => {
   })
 
   it.each(MODES)("keeps every text pair at AA in %s mode for every preset", (mode) => {
-    for (const preset of THEME_PRESETS) {
-      const { vars } = resolveTheme(settings(preset.brand_color), mode)
+    for (const [preset, button] of THEME_PRESETS.flatMap((p) =>
+      THEME_BUTTONS.map((b) => [p, b] as const)
+    )) {
+      const { vars } = resolveTheme({ ...settings(preset.brand_color), button }, mode)
       for (const [fg, bg] of TEXT_PAIRS) {
         const ratio = contrast(color(vars, fg), color(vars, bg))
         expect({ preset: preset.key, fg, bg, ok: ratio >= AA_TEXT }).toEqual({
@@ -135,11 +141,40 @@ describe("resolveTheme", () => {
 
   it.each(MODES)("keeps the primary fill apart from the page in %s mode", (mode) => {
     for (const preset of THEME_PRESETS) {
-      const { vars } = resolveTheme(settings(preset.brand_color), mode)
-      expect(
-        contrast(color(vars, "--primary"), color(vars, "--background"))
-      ).toBeGreaterThanOrEqual(AA_LARGE)
+      for (const button of THEME_BUTTONS) {
+        const { vars } = resolveTheme({ ...settings(preset.brand_color), button }, mode)
+        for (const fill of ["--primary", "--brand"] as const) {
+          expect(contrast(color(vars, fill), color(vars, "--background"))).toBeGreaterThanOrEqual(
+            AA_LARGE
+          )
+        }
+      }
     }
+  })
+
+  it.each(MODES)("fills the main buttons with ink or the brand, as chosen, in %s mode", (mode) => {
+    const ink = resolveTheme({ ...settings("#b42318"), button: "ink" }, mode).vars
+    const brand = resolveTheme({ ...settings("#b42318"), button: "brand" }, mode).vars
+
+    expect(ink["--primary"]).toBe(ink[mode === "light" ? "--secondary-foreground" : "--foreground"])
+    expect(color(ink, "--primary").c).toBeLessThan(0.01)
+    expect(brand["--primary"]).toBe(brand["--brand"])
+    // The brand keeps its other places either way
+    for (const name of ["--brand", "--brand-text", "--ring", "--chart-1"] as const) {
+      expect(ink[name]).toBe(brand[name])
+    }
+    expect(ink["--ring"]).toBe(ink["--brand"])
+    expect(ink["--primary-text"]).toBe(ink["--brand-text"])
+  })
+
+  it("reads a look saved before the choice as the server does", () => {
+    const before: Partial<AppearanceSettings> = { ...DEFAULT_APPEARANCE }
+    delete before.button
+    const own = resolveTheme({ ...before, brand_color: "#b42318" } as AppearanceSettings, "light")
+    const untouched = resolveTheme(before as AppearanceSettings, "light")
+
+    expect(own.vars["--primary"]).toBe(own.vars["--brand"])
+    expect(untouched.vars["--primary"]).not.toBe(untouched.vars["--brand"])
   })
 
   it("moves a brand colour that text could not sit on, and says so", () => {
@@ -149,7 +184,7 @@ describe("resolveTheme", () => {
     expect(yellow.brandAdjusted).toBe(true)
     expect(black.brandAdjusted).toBe(true)
     expect(
-      contrast(color(yellow.vars, "--primary-foreground"), color(yellow.vars, "--primary"))
+      contrast(color(yellow.vars, "--brand-foreground"), color(yellow.vars, "--brand"))
     ).toBeGreaterThanOrEqual(AA_TEXT)
     expect(resolveTheme(settings(DEFAULT_APPEARANCE.brand_color), "light").brandAdjusted).toBe(
       false
@@ -161,8 +196,12 @@ describe("resolveTheme", () => {
     const background = color(vars, "--background")
 
     expect(background.c).toBeGreaterThan(0)
-    expect(background.c).toBeLessThan(0.01)
+    expect(background.c).toBeLessThanOrEqual(0.002)
     expect(Math.abs((background.h ?? 0) - parseBrandColor("#b42318").h)).toBeLessThan(1)
+  })
+
+  it("starts from 10 px corners", () => {
+    expect(resolveTheme(DEFAULT_APPEARANCE, "light").vars["--radius"]).toBe("10px")
   })
 
   it("maps radius and density to pixel tokens", () => {

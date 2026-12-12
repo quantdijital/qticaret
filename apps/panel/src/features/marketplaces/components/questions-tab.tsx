@@ -162,7 +162,7 @@ export function QuestionsTab({ channel }: { channel: MarketplaceChannel }) {
         placeholder={t(`${P}.search`)}
         className="w-full sm:w-80"
       />
-      <div className="overflow-hidden rounded-lg border bg-card">
+      <div className="overflow-hidden rounded-xl border bg-card">
         <FilterTabs
           label={t(`${P}.filterLabel`)}
           value={filter.filter}

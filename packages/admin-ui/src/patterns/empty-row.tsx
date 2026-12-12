@@ -19,7 +19,7 @@ export function EmptyRow({
   return (
     <div
       className={cn(
-        "flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border bg-card px-5 py-3 text-sm shadow-card",
+        "flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border bg-card px-5 py-3 text-sm shadow-card",
         className
       )}
     >

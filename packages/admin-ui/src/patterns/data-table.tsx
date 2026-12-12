@@ -1,10 +1,14 @@
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
+import { useIsMobile } from "../hooks/use-mobile"
+import type { LoadMore } from "../hooks/use-phone-list"
 import { ADMIN_UI_NS } from "../i18n"
 import { Checkbox } from "../ui/checkbox"
 import { Skeleton } from "../ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table"
 import { cn } from "../lib/utils"
+import { MobileList } from "./data-list-mobile"
+import type { SwipeAction } from "./mobile-row"
 
 export interface Column<T> {
   key: string
@@ -20,6 +24,14 @@ export interface Column<T> {
    * instead of widening the table past its card.
    */
   fill?: boolean
+  /**
+   * Its part in a phone's row when the list has no `mobileRow` of its own:
+   * the row's title (else the `fill` column, else the first), the line
+   * under it (else the next plain column), the amount at its end (else the
+   * first right-aligned column), the state under the amount; `false`
+   * leaves it out.
+   */
+  mobile?: "title" | "subtitle" | "trailing" | "status" | false
 }
 
 // `max-w-0` lets a cell shrink below its text; `w-full` gives it what the others leave
@@ -45,6 +57,16 @@ interface DataTableProps<T> {
   stale?: boolean
   /** A checkbox per row, and one for the page, in a first column. */
   selection?: RowSelection<T>
+  /** A phone's row (under 768 px); without it the row is built from the columns. */
+  mobileRow?: (row: T) => ReactNode
+  /** On a phone, a heading over each run of rows with the same one (a list by time: its day). */
+  mobileGroup?: (row: T) => string
+  /** On a phone, rows as grouped cards on the page's ground (a page that drops the list's card there). */
+  mobileInset?: boolean
+  /** On a phone, the next page under the rows instead of a pager (`usePhoneList`). */
+  more?: LoadMore | undefined
+  /** On a phone, a row's safe actions behind it, shown by dragging it left. */
+  swipe?: ((row: T) => SwipeAction[]) | undefined
 }
 
 function PageCheckbox<T>({
@@ -112,9 +134,12 @@ function RowCheckbox<T>({
 }
 
 /**
- * A list of records (docs/18 §7 DataTable): sticky header, comfortable rows
- * from the density token, right-aligned numbers, skeleton rows while
- * loading and an empty state. Paging, search and filters live above it.
+ * A list of records (docs/18 §7 DataTable): a quiet muted header row (as
+ * shadcn's dashboard table), comfortable rows from the density token,
+ * right-aligned numbers, skeleton rows while loading and an empty state.
+ * Paging, search and filters live around it. In a card stretched to the
+ * window's foot (`theme/page-fill.css`) it takes the room, so the pager
+ * sits at the card's foot and an empty list is centred in it.
  */
 export function DataTable<T>({
   columns,
@@ -125,16 +150,50 @@ export function DataTable<T>({
   empty,
   stale,
   selection,
+  mobileRow,
+  mobileGroup,
+  mobileInset,
+  more,
+  swipe,
 }: DataTableProps<T>) {
+  const phone = useIsMobile()
+  if (phone) {
+    // A phone reads a list as rows of a few words, never as a table (spec §5)
+    return (
+      <div data-slot="data-table" className="flex grow flex-col">
+        <MobileList
+          columns={columns}
+          rows={rows}
+          rowKey={rowKey}
+          onRowClick={onRowClick}
+          loading={loading}
+          stale={stale}
+          empty={empty}
+          mobileRow={mobileRow}
+          mobileGroup={mobileGroup}
+          inset={mobileInset}
+          more={more}
+          selection={selection}
+          swipe={swipe}
+        />
+      </div>
+    )
+  }
   const align = (column: Column<T>) => (column.align === "right" ? "text-right" : "")
   // With checkboxes, they take the first column's inset
   const pad = (index: number) =>
     index === 0 && !selection ? "pl-5" : index === columns.length - 1 ? "pr-5" : ""
   const boxCell = "w-10 pr-0 pl-5"
   return (
-    <div className={cn("transition-opacity", stale && "opacity-60")}>
+    <div
+      data-slot="data-table"
+      // Rows kept while the next ones load stand as they are, busy for a screen reader: dimmed and
+      // faded back they flickered on every view or page change (the owner, 2026-12-12)
+      aria-busy={stale ? true : undefined}
+      className="flex grow flex-col"
+    >
       <Table>
-        <TableHeader className="sticky top-0 z-10 bg-card">
+        <TableHeader className="sticky top-0 z-(--z-sticky) bg-muted">
           <TableRow className="hover:bg-transparent">
             {selection ? (
               <TableHead className={boxCell}>
@@ -207,7 +266,9 @@ export function DataTable<T>({
               ))}
         </TableBody>
       </Table>
-      {!loading && rows?.length === 0 ? <div className="border-t px-5 py-12">{empty}</div> : null}
+      {!loading && rows?.length === 0 ? (
+        <div className="flex grow flex-col justify-center border-t px-5 py-12">{empty}</div>
+      ) : null}
     </div>
   )
 }

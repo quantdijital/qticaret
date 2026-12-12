@@ -1,3 +1,4 @@
+import { i18next } from "@/lib/i18n"
 import { describe, expect, it } from "vitest"
 import { deviceLabel } from "./device-label"
 
@@ -35,7 +36,16 @@ describe("deviceLabel", () => {
     expect(deviceLabel(MAC_SAFARI, 5)).toBe("iPad · Safari")
   })
 
-  it("says something plain for what it does not know", () => {
-    expect(deviceLabel("curl/8.0")).toBe("Cihaz · Tarayıcı")
+  it("says something plain for what it does not know, in the panel's language", () => {
+    const t = (key: string) => `<${key}>`
+    expect(deviceLabel("curl/8.0", 0, t)).toBe(
+      "<settings.notifications.push.unknownDevice.system> · <settings.notifications.push.unknownDevice.browser>"
+    )
+    for (const lng of ["tr", "en"]) {
+      const fixed = i18next.getFixedT(lng)
+      expect(deviceLabel("curl/8.0", 0, fixed)).toBe(
+        lng === "tr" ? "Cihaz · Tarayıcı" : "Device · Browser"
+      )
+    }
   })
 })

@@ -8,6 +8,8 @@ interface ImportMetaEnv {
   readonly VITE_TARGET?: string
   /** The app's entry gate on the control plane (`https://cp.<platform>`, adr/0094 Ek §5); app build only. */
   readonly VITE_APP_ENTRY_URL?: string
+  /** Where the dictation's Whisper model is mirrored (`https://files.<domain>/models/`, docs/25); Hugging Face when unset (development). */
+  readonly VITE_ASR_MODEL_BASE?: string
 }
 
 interface ImportMeta {

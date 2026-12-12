@@ -133,10 +133,13 @@ medusaIntegrationTestRunner({
       const after = await status()
       const raw = await http.get("/admin/google", { headers: admin.headers })
 
-      expect(stranger.location).toBe("/settings/marketing?google=state_invalid")
-      expect(connected).toEqual({ status: 303, location: "/settings/marketing?google=connected" })
-      expect(replayed.location).toBe("/settings/marketing?google=state_invalid")
-      expect(denied.location).toBe("/settings/marketing?google=denied")
+      expect(stranger.location).toBe("/extensions/google?part=setup&google=state_invalid")
+      expect(connected).toEqual({
+        status: 303,
+        location: "/extensions/google?part=setup&google=connected",
+      })
+      expect(replayed.location).toBe("/extensions/google?part=setup&google=state_invalid")
+      expect(denied.location).toBe("/extensions/google?part=setup&google=denied")
       expect(after).toMatchObject({ configured: true, connected: true, email: google.email })
       // The refresh token never leaves the server
       expect(JSON.stringify(raw.data)).not.toContain("1//")

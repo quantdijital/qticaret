@@ -14,20 +14,20 @@ const owner = { role: "owner" as const, locale: "tr" as const, screens: PANEL_SC
 describe("find_screen", () => {
   it("finds the shipping rates for everyday words, at most five", async () => {
     const out = await findScreenTool.run(owner, { query: "kargo ücretini nereden değiştiririm" })
-    expect(out.screens[0]).toBe("settings.shipping.options")
+    expect(out.screens[0]).toBe("shipping.options")
     expect(out.screens.length).toBeLessThanOrEqual(5)
     const model = out.model as { screens: { key: string; label: string; help: string }[] }
     expect(model.screens[0]).toEqual({
-      key: "settings.shipping.options",
+      key: "shipping.options",
       label: "settings.shipping.tabs.options",
       help: expect.stringContaining("kargo ücretleri") as string,
     })
   })
 
   it("reads folded Turkish and English alike", () => {
-    expect(searchScreens("Kargo ÜCRETİ!", PANEL_SCREENS)[0]?.key).toBe("settings.shipping.options")
-    expect(searchScreens("shipping rate", PANEL_SCREENS)[0]?.key).toBe("settings.shipping.options")
-    expect(searchScreens("havale hesabı", PANEL_SCREENS)[0]?.key).toBe("settings.payments.other")
+    expect(searchScreens("Kargo ÜCRETİ!", PANEL_SCREENS)[0]?.key).toBe("shipping.options")
+    expect(searchScreens("shipping rate", PANEL_SCREENS)[0]?.key).toBe("shipping.options")
+    expect(searchScreens("havale hesabı", PANEL_SCREENS)[0]?.key).toBe("extensions.bank_transfer")
     expect(searchScreens("   ", PANEL_SCREENS)).toEqual([])
   })
 
@@ -38,8 +38,8 @@ describe("find_screen", () => {
       screens: visibleScreens("readonly", new Set()),
     }
     const out = await findScreenTool.run(readonly, { query: "kargo ücreti" })
-    expect(out.screens).not.toContain("settings.shipping.options")
-    const explained = await explainScreenTool.run(readonly, { key: "settings.shipping.options" })
+    expect(out.screens).not.toContain("shipping.options")
+    const explained = await explainScreenTool.run(readonly, { key: "shipping.options" })
     expect(explained.model).toEqual({ error: "unknown_screen" })
   })
 
@@ -51,9 +51,9 @@ describe("find_screen", () => {
   })
 
   it("explains a screen in the panel's language", async () => {
-    const en = await explainScreenTool.run({ ...owner, locale: "en" }, { key: "settings.shipping" })
+    const en = await explainScreenTool.run({ ...owner, locale: "en" }, { key: "shipping" })
     expect(en.model).toMatchObject({
-      key: "settings.shipping",
+      key: "shipping",
       help: expect.stringMatching(/Carriers/) as string,
     })
   })
@@ -63,9 +63,9 @@ describe("the panel's map, as the assistant reads it", () => {
   it("is the panel's own map, searched with the panel's search", () => {
     expect(PANEL_SCREENS).toBe(PANEL_MAP)
     // The panel's every-word search finds it; a model's sentence is read loosely
-    expect(searchScreens("kargo ücreti", PANEL_SCREENS)[0]?.key).toBe("settings.shipping.options")
+    expect(searchScreens("kargo ücreti", PANEL_SCREENS)[0]?.key).toBe("shipping.options")
     expect(searchScreens("where do I change the shipping rates", PANEL_SCREENS, "en")[0]?.key).toBe(
-      "settings.shipping.options"
+      "shipping.options"
     )
     expect(searchScreens("qzx wvq", PANEL_SCREENS)).toEqual([])
   })
@@ -73,9 +73,9 @@ describe("the panel's map, as the assistant reads it", () => {
   it("puts a keyword met whole before words scattered over a screen", () => {
     // "orders" is the orders' name, "kargo" begins its "kargoya ver"; "kargo ücreti" is one keyword
     const sentence = '{"open_screen":{"key":"orders"}} kargo ücreti nereden değişir'
-    expect(searchScreens(sentence, PANEL_SCREENS)[0]?.key).toBe("settings.shipping.options")
+    expect(searchScreens(sentence, PANEL_SCREENS)[0]?.key).toBe("shipping.options")
     expect(searchScreens("siparişte kargo ücreti nereden değişir", PANEL_SCREENS)[0]?.key).toBe(
-      "settings.shipping.options"
+      "shipping.options"
     )
   })
 
@@ -124,13 +124,13 @@ describe("replyOf", () => {
 
   it("keeps a known screen's key and names it; drops a made-up one", () => {
     const reply = replyOf(
-      "**Kargo** ücretini [[settings.shipping.options]] ekranında, [[admin.secret]] değil.",
+      "**Kargo** ücretini [[shipping.options]] ekranında, [[admin.secret]] değil.",
       screens,
       "tr"
     )
-    expect(reply.text).toBe("Kargo ücretini [[settings.shipping.options]] ekranında, değil.")
+    expect(reply.text).toBe("Kargo ücretini [[shipping.options]] ekranında, değil.")
     expect(reply.screens).toEqual([
-      { key: "settings.shipping.options", label: "settings.shipping.tabs.options" },
+      { key: "shipping.options", label: "settings.shipping.tabs.options" },
     ])
   })
 
@@ -200,7 +200,7 @@ describe("POST /admin/ai/assistant/turns body", () => {
       AdminPostAssistantTurn.safeParse({
         conversation_id: `aiconv_${"a".repeat(32)}`,
         message: " kargo ücreti ",
-        screen: { key: "settings.shipping", record: { type: "product", id: PRODUCT_ID } },
+        screen: { key: "shipping", record: { type: "product", id: PRODUCT_ID } },
         locale: "en",
       }).success
     ).toBe(true)

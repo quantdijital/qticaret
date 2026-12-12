@@ -50,7 +50,7 @@ export function ReviewCards({
               onChange(value === card ? "all" : card)
             }}
             className={cn(
-              "flex min-w-0 cursor-pointer flex-col gap-1 rounded-lg border bg-card px-4 py-3 text-left shadow-card transition-colors hover:border-primary/60 hover:bg-accent/40",
+              "flex min-w-0 cursor-pointer flex-col gap-1 rounded-xl border bg-card px-4 py-3 text-left shadow-card transition-colors hover:border-primary/60 hover:bg-accent/40",
               on && "border-primary ring-4 ring-primary/15"
             )}
           >

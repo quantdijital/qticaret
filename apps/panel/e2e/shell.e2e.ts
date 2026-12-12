@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test"
 import { expect, pageHeading, test } from "./support/guard"
+import { RECORD_LINKS } from "./support/nav"
 import { SECTIONS, SETTINGS } from "./support/screens"
 import { shellIssues } from "./support/shell"
 
@@ -72,7 +73,7 @@ for (const size of SIZES) {
         await page.goto(list)
         // The list read whole first: an empty one is told from one still loading
         await settled(page)
-        const link = page.locator("main table tbody tr a").first()
+        const link = page.locator(RECORD_LINKS).first()
         if ((await link.count()) === 0) {
           test.info().annotations.push({
             type: "skip",

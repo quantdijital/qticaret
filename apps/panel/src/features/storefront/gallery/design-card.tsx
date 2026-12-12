@@ -58,10 +58,11 @@ function PreviewButton({ design, name }: { design: Design; name: string }) {
 }
 
 /**
- * A named saved look (adr/0064), small: its picture the storefront's own
- * page drawn with it (its sketch until then), name, date and source in one
- * line, one state; "Önizle" opens it whole in a new tab, "Taslağa al"
- * brings it into the draft, "⋯" renames or deletes it.
+ * A named saved look (adr/0064) as one row of the saved list: a small
+ * picture of the storefront's own page drawn with it (its sketch until
+ * then), name, date and source in one line, one state; "Önizle" opens it
+ * whole in a new tab, "Taslağa al" brings it into the draft, "⋯" renames
+ * or deletes it.
  */
 export function DesignCard(props: DesignCardProps) {
   const { design } = props
@@ -72,27 +73,27 @@ export function DesignCard(props: DesignCardProps) {
   return (
     <article
       aria-labelledby={`${ids}-title`}
-      className="flex min-w-0 flex-col gap-2 rounded-lg border bg-card p-2.5 shadow-card"
+      className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 px-3 py-3"
     >
-      <DesignFrame design={design} />
-      <div className="flex items-start gap-1 px-0.5">
-        <div className="flex min-w-0 flex-1 flex-col">
+      <div className="w-24 shrink-0 sm:w-28">
+        <DesignFrame design={design} />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex min-w-0 items-center gap-2">
           <h3 id={`${ids}-title`} className="truncate text-sm leading-6 font-semibold" title={name}>
             {name}
           </h3>
-          <p className="truncate text-xs text-muted-foreground">
-            {formatDateTime(design.created_at)}
-            {from ? ` · ${t(`${G}.from`, { name: from })}` : null}
-          </p>
+          <LookState live={design.live} inDraft={design.in_draft} edited={design.edited} />
         </div>
-        <DesignMenu design={design} name={name} savedFull={props.savedFull} />
+        <p className="truncate text-xs text-muted-foreground">
+          {formatDateTime(design.created_at)}
+          {from ? ` · ${t(`${G}.from`, { name: from })}` : null}
+        </p>
       </div>
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 px-0.5">
-        <LookState live={design.live} inDraft={design.in_draft} edited={design.edited} />
-        <div className="flex items-center gap-1">
-          <PreviewButton design={design} name={name} />
-          <ApplyButton {...props} name={name} />
-        </div>
+      <div className="flex items-center gap-1 max-sm:w-full max-sm:justify-end">
+        <PreviewButton design={design} name={name} />
+        <ApplyButton {...props} name={name} />
+        <DesignMenu design={design} name={name} savedFull={props.savedFull} />
       </div>
     </article>
   )

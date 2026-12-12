@@ -82,7 +82,8 @@ describe("GiftCardsPage", () => {
     renderPage()
     expect(await screen.findByText(MASKED)).toBeInTheDocument()
     expect(screen.queryByText(CARD.code)).toBeNull()
-    expect(screen.getByRole("link", { name: "Hediye kartları" })).toBeInTheDocument()
+    // The page names itself; its sister pages are under Kampanyalar in the menu
+    expect(screen.getByRole("heading", { level: 1, name: "Hediye kartları" })).toBeInTheDocument()
     expect(screen.getAllByRole("button", { name: "Hediye kartı oluştur" }).length).toBeGreaterThan(
       0
     )
@@ -127,9 +128,9 @@ describe("GiftCardsPage", () => {
   it("points to the features page while it is off, and asks the server for no cards", async () => {
     answers(false)
     renderPage()
-    expect(await screen.findByRole("link", { name: "Özelliklere git" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Eklentiye git" })).toHaveAttribute(
       "href",
-      "/settings/features"
+      "/extensions/$id"
     )
     expect(screen.queryByRole("button", { name: "Hediye kartı oluştur" })).toBeNull()
     expect(fetchMock.mock.calls.map((call) => call[0] as unknown)).toEqual(["/admin/features"])

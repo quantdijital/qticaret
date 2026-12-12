@@ -24,7 +24,6 @@ import { useGiftCardColumns } from "@/features/gift-cards/components/gift-card-c
 import { NewGiftCardDialog } from "@/features/gift-cards/components/new-gift-card-dialog"
 import { GIFT_CARD_STATES } from "@/features/gift-cards/search"
 import type { GiftCardSearch } from "@/features/gift-cards/search"
-import { PromotionsNav } from "@/features/promotions/components/promotions-nav"
 import { featuresQuery } from "@/features/settings/api/features"
 import { errorText } from "@/lib/errors"
 
@@ -82,7 +81,9 @@ function GiftCardsOff() {
       <Gift className="size-8 text-muted-foreground" aria-hidden="true" />
       <p className="max-w-md text-sm text-muted-foreground">{t("giftCards.off")}</p>
       <Button asChild variant="outline">
-        <Link to="/settings/features">{t("giftCards.turnOn")}</Link>
+        <Link to="/extensions/$id" params={{ id: "gift_cards" }}>
+          {t("giftCards.turnOn")}
+        </Link>
       </Button>
     </div>
   )
@@ -203,12 +204,11 @@ export function GiftCardsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title={t("nav.promotions")}
+        title={t("giftCards.section")}
         description={t("giftCards.description")}
         action={off ? null : add}
       />
-      <PromotionsNav />
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         {off ? <GiftCardsOff /> : list}
       </section>
       <NewGiftCardDialog open={open} onOpenChange={setOpen} />

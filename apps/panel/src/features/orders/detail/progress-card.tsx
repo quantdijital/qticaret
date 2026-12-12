@@ -20,7 +20,7 @@ interface Labelled {
 }
 
 /** The carriers' tracking numbers of the order's live parcels, each with its page when given. */
-function trackingOf(order: OrderDetail): { number: string; url: string | null }[] {
+export function trackingOf(order: OrderDetail): { number: string; url: string | null }[] {
   return (order.fulfillments ?? [])
     .filter((fulfillment) => !fulfillment.canceled_at)
     .flatMap((fulfillment) => (fulfillment as Labelled).labels ?? [])
@@ -41,7 +41,7 @@ export function ProgressCard({ order, stage }: { order: OrderDetail; stage: Life
   const tracking = trackingOf(order)
 
   return (
-    <section className="rounded-lg border bg-card px-5 py-4 shadow-card">
+    <section className="rounded-xl border bg-card px-5 py-4 shadow-card">
       {canceled ? (
         <p className="mb-3 flex items-start gap-2 rounded-md bg-destructive-soft px-3 py-2 text-sm text-destructive-text">
           <Ban className="h-lh w-4 shrink-0" aria-hidden="true" />

@@ -28,6 +28,10 @@
 	<string>Ürün barkodlarını okumak için kamera kullanılır.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Uygulama kilidini Face ID ile açmak için kullanılır.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Asistana sesle yazmak için mikrofon kullanılır.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Asistana söylediklerinizi yazıya çevirmek için konuşma tanıma kullanılır.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

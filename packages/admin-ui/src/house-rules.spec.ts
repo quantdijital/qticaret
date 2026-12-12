@@ -85,6 +85,51 @@ describe("the shared admin UI's house rules (docs/18 §9)", () => {
     expect(breaches(/from "\.\.?\/(?:ui\/)?sheet"/g, (file) => menus.has(file))).toEqual([])
   })
 
+  it("opens a window as the side panel, centred only where nothing else fits", () => {
+    // The owner, 2026-12-11: no box in the middle of the screen. The command palette is a search
+    // over the whole panel and a picture viewer shows one picture large: neither is a window
+    const centred = new Set(["ui/command.tsx", "patterns/image-gallery.tsx", "ui/dialog.tsx"])
+    expect(breaches(/placement="center"/g, (file) => centred.has(file))).toEqual([])
+  })
+
+  it("moves quietly: no transition-all, no fade on content, nothing slow (docs/18 §2)", () => {
+    // The owner, 2026-12-12: "sekmeden yeniye geçerken opaklık düşerek geçiyor gibi saçma bir
+    // efekt var … gereksiz animasyon kullanılmamalı". Properties are named; content never fades
+    // in, out or dims while it loads; a menu or panel takes 200 ms at most. Only a window's
+    // backdrop (`bg-(--overlay)`) fades.
+    expect(breaches(/\btransition-all\b/g)).toEqual([])
+    expect(breaches(/\b(?:isPlaceholderData|stale)\b[^\n]{0,40}\bopacity-\d+/g)).toEqual([])
+    expect(
+      breaches(/\bduration-(?:[3-9]\d{2}|\d{4,}|\[(?:2[1-9]\d|[3-9]\d{2}|\d{4,})ms\])/g)
+    ).toEqual([])
+    const fades = sources().flatMap((path) =>
+      readFileSync(path, "utf8")
+        .split("\n")
+        .filter((line) => /\bfade-(?:in|out)\b/.test(line) && !line.includes("bg-(--overlay)"))
+        .map((line) => `${relative(SRC, path)} ${line.trim().slice(0, 80)}`)
+    )
+    expect(fades).toEqual([])
+  })
+
+  it("changes screens at once: no view transition, on a phone neither (docs/18 §2)", () => {
+    // The owner, 2026-12-12: "sağdan/soldan kayma gibi saçma animasyonlar istemiyoruz"
+    expect(breaches(/\b(?:startViewTransition|viewTransition|defaultViewTransition)\b/g)).toEqual(
+      []
+    )
+    const styles = (dir: string): string[] =>
+      readdirSync(dir).flatMap((name) => {
+        const path = join(dir, name)
+        if (statSync(path).isDirectory()) {
+          return styles(path)
+        }
+        return name.endsWith(".css") &&
+          /view-transition-(?:name|class)/.test(readFileSync(path, "utf8"))
+          ? [relative(SRC, path)]
+          : []
+      })
+    expect(styles(SRC)).toEqual([])
+  })
+
   it("puts a notice's buttons in AlertAction and its icon level with the first line", () => {
     // The owner, 2026-11-09: "ikon ile metin yatayda hizalanmamış"
     expect(breaches(/<AlertDescription\b[^>]*className="[^"]*items-center/g)).toEqual([])

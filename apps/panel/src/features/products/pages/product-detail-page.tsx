@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { getRouteApi } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
+import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
 import { FieldHints } from "@qticaret/admin-ui/hooks/use-field-hints"
 import { SectionDefaults } from "@qticaret/admin-ui/hooks/use-section-open"
 import { DirtyRegistryProvider } from "@qticaret/admin-ui/patterns/dirty-registry"
@@ -43,12 +44,12 @@ function DetailSkeleton() {
   return (
     <PageGrid>
       <div className="flex flex-col gap-[var(--grid-gap)] xl:col-span-8">
-        <Skeleton className="h-48 rounded-lg" />
-        <Skeleton className="h-80 rounded-lg" />
+        <Skeleton className="h-48 rounded-xl" />
+        <Skeleton className="h-80 rounded-xl" />
       </div>
       <div className="flex flex-col gap-[var(--grid-gap)] xl:col-span-4">
-        <Skeleton className="h-64 rounded-lg" />
-        <Skeleton className="h-64 rounded-lg" />
+        <Skeleton className="h-64 rounded-xl" />
+        <Skeleton className="h-64 rounded-xl" />
       </div>
     </PageGrid>
   )
@@ -71,7 +72,13 @@ export function ProductDetailPage() {
   const { id } = route.useParams()
   const query = useQuery(productQuery(id))
   const product = query.data
-  const back = { to: "/products", label: t("products.layout.back"), inline: true }
+  // A phone's bar names the list itself: the long "back" would run into the title (spec §4)
+  const phone = useIsMobile()
+  const back = {
+    to: "/products",
+    label: phone ? t("nav.products") : t("products.layout.back"),
+    inline: true,
+  }
 
   if (query.isError) {
     return (
@@ -146,7 +153,9 @@ function ProductPage({
       {/* A field's help folds into an (i) beside its name: the page reads as names and fields */}
       <FieldHints style="tip">
         <SectionDefaults value={(name) => (open.has(name) ? true : undefined)}>
-          <div className="flex flex-col gap-[var(--grid-gap)]">
+          {/* A phone (spec §7–§8): the cards as inset groups on the grey ground, no frame
+              or shadow, the side column's under the main one; the save is the action bar */}
+          <div className="flex flex-col gap-[var(--grid-gap)] max-md:[&_.rounded-xl.border.bg-card]:border-transparent max-md:[&_.rounded-xl.border.bg-card]:shadow-none">
             <PageHeader
               title={product.title}
               badge={

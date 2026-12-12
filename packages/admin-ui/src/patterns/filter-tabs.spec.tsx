@@ -1,10 +1,11 @@
 import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { useState } from "react"
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { FilterBar } from "./filter-bar"
 import type { FilterValues } from "./filter-bar"
 import { FilterTabs } from "./filter-tabs"
+import { inlineCount } from "./filter-tabs-fit"
 
 const TABS = [
   { key: "all", label: "Tümü", count: 12 },
@@ -13,7 +14,7 @@ const TABS = [
 ] as const
 
 /**
- * A list's quick views (docs/18 §7): an underlined tab row; a list without
+ * A list's quick views (docs/18 §7): segmented tabs; a list without
  * a search puts its "Filtrele" button at the row's end (the owner,
  * 2026-11-26: the button stood alone on a row under the tabs).
  */
@@ -51,6 +52,76 @@ describe("FilterTabs", () => {
     const button = screen.getByRole("button", { name: "Filtrele" })
     expect(within(list).queryByRole("button", { name: "Filtrele" })).toBeNull()
     expect(list.parentElement).toBe(button.closest("[data-filter-tabs-end]"))
+  })
+})
+
+const MANY = [
+  { key: "pending", label: "Karar bekliyor" },
+  { key: "approved", label: "Onaylandı" },
+  { key: "received", label: "Teslim alındı" },
+  { key: "refunded", label: "Para iade edildi", count: 2 },
+  { key: "rejected", label: "Reddedildi" },
+] as const
+
+/** A phone (the owner, 2026-12-12: the views wrapped onto three rows, or were cut short). */
+describe("FilterTabs on a phone", () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      "matchMedia",
+      (query: string) =>
+        ({
+          matches: query.startsWith("(max-width"),
+          media: query,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+        }) as unknown as MediaQueryList
+    )
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it("keeps up to four short views on one row, each as wide as its name", () => {
+    const short = [
+      { key: "all", label: "Tümü" },
+      { key: "open", label: "Açık" },
+      { key: "shipped", label: "Kargoda" },
+      { key: "done", label: "Biten" },
+    ]
+    render(<FilterTabs label="Görünümler" tabs={short} value="all" onChange={vi.fn()} />)
+    const tabs = screen.getAllByRole("tab")
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Tümü", "Açık", "Kargoda", "Biten"])
+    expect(tabs[0]?.className).toContain("flex-auto")
+  })
+
+  it("counts the names' letters too: long ones fold sooner, never cut on a 360 px screen", () => {
+    expect(inlineCount(["Tümü", "Azalan", "Tükenen"], "Diğer")).toBe(3)
+    expect(inlineCount(["Onay bekleyen", "Onaylanan", "Yanıtsız", "Reddedilen"], "Diğer")).toBe(2)
+    expect(inlineCount(["Tümü", "Yayında", "Planlanan", "Taslak", "Biten"], "Diğer")).toBe(3)
+    expect(
+      inlineCount(
+        MANY.map((tab) => tab.label),
+        "Diğer"
+      )
+    ).toBe(2)
+  })
+
+  it("folds the views past three into Diğer, a sheet that picks one and names it", async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    const { rerender } = render(
+      <FilterTabs label="Görünümler" tabs={[...MANY]} value="pending" onChange={onChange} />
+    )
+    // Two long names and "Diğer"
+    expect(screen.getAllByRole("tab")).toHaveLength(3)
+    await user.click(screen.getByRole("tab", { name: "Diğer" }))
+    const sheet = await screen.findByRole("dialog")
+    await user.click(within(sheet).getByRole("button", { name: /Reddedildi/ }))
+    expect(onChange).toHaveBeenCalledWith("rejected")
+    rerender(
+      <FilterTabs label="Görünümler" tabs={[...MANY]} value="rejected" onChange={onChange} />
+    )
+    expect(screen.getByRole("tab", { name: "Reddedildi" })).toHaveAttribute("aria-selected", "true")
   })
 })
 

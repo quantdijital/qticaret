@@ -19,7 +19,7 @@ export function BlockCard({ title, actions, flush = false, children }: BlockCard
   return (
     <section
       className={cn(
-        "flex min-w-0 flex-col rounded-lg border bg-card",
+        "flex min-w-0 flex-col rounded-xl border",
         flush ? "overflow-hidden" : "gap-4 p-3 sm:p-4"
       )}
     >

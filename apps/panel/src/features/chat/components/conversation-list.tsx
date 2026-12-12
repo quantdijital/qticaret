@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from "@tanstack/react-query"
-import { Loader2, MoreHorizontal, Pencil, SquarePen, Trash2 } from "lucide-react"
+import { Loader2, MoreHorizontal, Pencil, Search, SquarePen, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -27,6 +27,7 @@ import {
 interface ConversationListProps {
   openId: string | null
   onOpen: (id: string) => void
+  /** "Yeni sohbet", the column's first row. */
   onNew: () => void
   /**
    * A conversation is about to be deleted: the page leaves it first if it is the open one,
@@ -54,22 +55,19 @@ function ConversationRow({
   return (
     <li
       className={cn(
-        "group relative flex items-center rounded-md transition-colors hover:bg-accent",
-        open && "bg-accent"
+        "group relative flex items-center rounded-md transition-colors hover:bg-muted",
+        open && "bg-muted"
       )}
     >
       <button
         type="button"
         aria-current={open ? "page" : undefined}
         onClick={onOpen}
-        className={cn(
-          "flex min-w-0 flex-1 flex-col rounded-md py-1.5 pr-9 pl-2.5 text-left",
-          FOCUS
-        )}
+        title={formatRelative(conversation.updated_at)}
+        className={cn("flex min-w-0 flex-1 rounded-md py-1.5 pr-9 pl-2.5 text-left", FOCUS)}
       >
-        <span className={cn("truncate text-sm", open && "font-medium")}>{conversation.title}</span>
-        <span className="truncate text-xs text-muted-foreground">
-          {formatRelative(conversation.updated_at)}
+        <span className={cn("truncate text-sm leading-6", open && "font-medium")}>
+          {conversation.title}
         </span>
       </button>
       <DropdownMenu>
@@ -103,9 +101,11 @@ function ConversationRow({
 }
 
 /**
- * The asker's conversations: "Yeni sohbet" on top, then the latest first
- * under "Bugün / Son 7 gün / Daha eski", each with its menu (rename,
- * delete after asking), and "Daha fazla göster" while the server has more.
+ * The asker's conversations as a plain list (ChatGPT's and Claude's
+ * history): "Yeni sohbet" as its first row (a row like the others, not a
+ * button's box), a small search field, then the latest first under
+ * "Bugün / Son 7 gün / Daha eski", each with its menu (rename, delete
+ * after asking), and "Daha fazla göster" while the server has more.
  */
 export function ConversationList({ openId, onOpen, onNew, onDeleting }: ConversationListProps) {
   const { t } = useTranslation()
@@ -126,22 +126,35 @@ export function ConversationList({ openId, onOpen, onNew, onDeleting }: Conversa
 
   return (
     <nav aria-label={t("ai.chat.list")} className="flex h-full min-h-0 flex-col">
-      <div className="flex shrink-0 flex-col gap-2 p-2">
-        <Button type="button" variant="outline" className="w-full justify-start" onClick={onNew}>
-          <SquarePen aria-hidden="true" />
+      <div className="flex shrink-0 flex-col gap-1 px-2 pt-2 pb-1 md:pt-3">
+        <button
+          type="button"
+          onClick={onNew}
+          className={cn(
+            "flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-sm transition-colors hover:bg-muted",
+            FOCUS
+          )}
+        >
+          <SquarePen aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
           {t("ai.chat.newChat")}
-        </Button>
+        </button>
         {conversations.length > 0 ? (
-          <Input
-            type="search"
-            value={search}
-            aria-label={t("ai.chat.search")}
-            placeholder={t("ai.chat.search")}
-            className="h-8"
-            onChange={(event) => {
-              setSearch(event.target.value)
-            }}
-          />
+          <div className="relative">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              type="search"
+              value={search}
+              aria-label={t("ai.chat.search")}
+              placeholder={t("ai.chat.search")}
+              className="h-8 border-transparent bg-transparent pl-8 shadow-none hover:bg-muted dark:bg-transparent"
+              onChange={(event) => {
+                setSearch(event.target.value)
+              }}
+            />
+          </div>
         ) : null}
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 pb-3">

@@ -1,14 +1,5 @@
 import { useNavigate } from "@tanstack/react-router"
-import {
-  BadgePercent,
-  CornerDownRight,
-  FolderPlus,
-  LogOut,
-  PackageMinus,
-  PackagePlus,
-  Palette,
-  Truck,
-} from "lucide-react"
+import { CornerDownRight, FolderPlus, LogOut, PackageMinus, Palette, Truck } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -29,16 +20,17 @@ import type { PanelScreen } from "@/features/panel-map/map"
 import { ScreenResults } from "@/features/panel-map/screen-results"
 import { SearchResults } from "@/features/search/search-results"
 import { useRecordSearch } from "@/features/search/use-record-search"
-import { ALL_NAV_ITEMS } from "./navigation"
+import { NewCustomerDialog } from "@/features/wholesale/components/new-customer-dialog"
+import { CreateGroup } from "./command-create"
+import { ALL_NAV_ITEMS, MENU_ITEMS } from "./navigation"
 import { usePageCommandList } from "./page-commands"
 import { useNavAccess } from "./use-nav-access"
 
-// The jobs people start most, a keystroke away (docs/06 §5): screens of the panel's map
+// The jobs people start most, a keystroke away (docs/06 §5): screens of the panel's map;
+// a new product, payment link, customer or campaign is under "Oluştur" (command-create.tsx)
 const SHORTCUTS: { screen: PanelScreen; icon: LucideIcon }[] = [
-  { screen: panelScreen("products.new"), icon: PackagePlus },
   { screen: panelScreen("orders.toShip"), icon: Truck },
   { screen: panelScreen("inventory.low"), icon: PackageMinus },
-  { screen: panelScreen("promotions.new"), icon: BadgePercent },
   { screen: panelScreen("categories.new"), icon: FolderPlus },
 ]
 
@@ -63,6 +55,8 @@ export function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
   const navigate = useNavigate()
   const logout = useLogout(() => void navigate({ to: "/login" }))
   const [search, setSearch] = useState("")
+  // "Oluştur › Müşteri": the dialog the customer list opens, once the menu has closed
+  const [addingCustomer, setAddingCustomer] = useState(false)
   // What the menu beside it offers: the shell has asked already
   const allowed = useNavAccess({ fetch: false })
   const assistant = useAssistant()
@@ -109,141 +103,156 @@ export function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
   }
 
   return (
-    <CommandDialog
-      open={open}
-      onOpenChange={change}
-      // Held near the top: results arriving grow it downwards instead of moving it.
-      // On a phone it hangs from the top edge, clear of the keyboard coming up below.
-      className="top-0 bottom-auto rounded-t-none rounded-b-lg border-t-0 border-b sm:top-[12vh] sm:max-w-xl sm:translate-y-0"
-      title={t("command.title")}
-      description={t("command.description")}
-      onCloseAutoFocus={(event) => {
-        const action = after.current
-        if (action) {
-          after.current = null
-          event.preventDefault()
-          action()
-        }
-      }}
-    >
-      <CommandInput
-        placeholder={t("command.placeholder")}
-        value={search}
-        onValueChange={setSearch}
-      />
-      <CommandList>
-        <CommandEmpty>{t("command.empty")}</CommandEmpty>
-        {here ? (
-          <CommandGroup heading={here.heading}>
-            {here.items.map((item) => (
-              <CommandItem
-                key={item.key}
-                value={`${item.label} ${item.key}`}
-                keywords={[...(item.keywords ?? [])]}
-                onSelect={() => {
-                  after.current = item.run
-                  change(false)
-                }}
-              >
-                <CornerDownRight />
-                {item.label}
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        ) : null}
-        {/* Typed words find the screens, the menu's pages and settings tabs among them */}
-        <ScreenResults
-          search={search}
-          allowed={allowed}
-          icons={NAV_ICONS}
-          onPick={() => {
-            change(false)
-          }}
+    <>
+      <CommandDialog
+        open={open}
+        onOpenChange={change}
+        // Held near the top: results arriving grow it downwards instead of moving it.
+        // On a phone it hangs from the top edge, clear of the keyboard coming up below.
+        className="top-0 bottom-auto rounded-t-none rounded-b-lg border-t-0 border-b sm:top-[12vh] sm:max-w-xl sm:translate-y-0"
+        title={t("command.title")}
+        description={t("command.description")}
+        onCloseAutoFocus={(event) => {
+          const action = after.current
+          if (action) {
+            after.current = null
+            event.preventDefault()
+            action()
+          }
+        }}
+      >
+        <CommandInput
+          placeholder={t("command.placeholder")}
+          value={search}
+          onValueChange={setSearch}
         />
-        <SearchResults
-          search={search}
-          onPick={() => {
-            change(false)
-          }}
-        />
-        {typing ? null : (
-          <CommandGroup heading={t("command.pages")}>
-            {ALL_NAV_ITEMS.filter(allowed).map((item) => (
-              <CommandItem
-                key={item.key}
-                value={t(item.label)}
-                onSelect={() => {
-                  run(() => void navigate({ to: item.to }))
-                }}
-              >
-                <item.icon />
-                {t(item.label)}
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        )}
-        <CommandSeparator />
-        <CommandGroup heading={t("command.actions")}>
-          {/* Once typing, the shortcuts are found among the screens */}
-          {typing
-            ? null
-            : SHORTCUTS.filter(({ screen }) => allowed(screen)).map(({ screen, icon: Icon }) => (
+        <CommandList>
+          <CommandEmpty>{t("command.empty")}</CommandEmpty>
+          {here ? (
+            <CommandGroup heading={here.heading}>
+              {here.items.map((item) => (
                 <CommandItem
-                  key={screen.key}
-                  value={t(screen.label)}
+                  key={item.key}
+                  value={`${item.label} ${item.key}`}
+                  keywords={[...(item.keywords ?? [])]}
                   onSelect={() => {
-                    go(screen)
+                    after.current = item.run
+                    change(false)
                   }}
                 >
-                  <Icon />
-                  {t(screen.label)}
+                  <CornerDownRight />
+                  {item.label}
                 </CommandItem>
               ))}
-          {typing ? null : (
-            <CommandItem
-              value={t("command.appearance")}
-              onSelect={() => {
-                run(() => void navigate({ to: "/settings/appearance" }))
-              }}
-            >
-              <Palette />
-              {t("command.appearance")}
-            </CommandItem>
-          )}
-          <CommandItem
-            value={t("nav.logout")}
-            onSelect={() => {
+            </CommandGroup>
+          ) : null}
+          {/* Typed words find the screens, the menu's pages and settings tabs among them */}
+          <ScreenResults
+            search={search}
+            allowed={allowed}
+            icons={NAV_ICONS}
+            onPick={() => {
+              change(false)
+            }}
+          />
+          <SearchResults
+            search={search}
+            onPick={() => {
+              change(false)
+            }}
+          />
+          {/* What to start, before the pages: the top bar has no "+ Yeni" (the owner, 2026-12-12) */}
+          <CreateGroup
+            allowed={allowed}
+            typing={typing}
+            onScreen={go}
+            onCustomer={() => {
               run(() => {
-                logout.mutate()
+                setAddingCustomer(true)
               })
             }}
-          >
-            <LogOut />
-            {t("nav.logout")}
-          </CommandItem>
-        </CommandGroup>
-        {/*
-         * Last, whatever matched above: the words go into the assistant's box, unsent
-         * (adr/0079 §9; review O2). While records are still being looked up it is not
-         * the line Enter picks by itself: a customer's name is typed here.
-         */}
-        {typing && assistant.enabled ? (
-          <CommandGroup heading={t("ai.assistant.title")}>
+          />
+          {typing ? null : (
+            <CommandGroup heading={t("command.pages")}>
+              {MENU_ITEMS.filter(allowed).map((item) => (
+                <CommandItem
+                  key={item.key}
+                  value={t(item.label)}
+                  onSelect={() => {
+                    run(() => void navigate({ to: item.to }))
+                  }}
+                >
+                  <item.icon />
+                  {t(item.label)}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
+          <CommandSeparator />
+          <CommandGroup heading={t("command.actions")}>
+            {/* Once typing, the shortcuts are found among the screens */}
+            {typing
+              ? null
+              : SHORTCUTS.filter(({ screen }) => allowed(screen)).map(({ screen, icon: Icon }) => (
+                  <CommandItem
+                    key={screen.key}
+                    value={t(screen.label)}
+                    onSelect={() => {
+                      go(screen)
+                    }}
+                  >
+                    <Icon />
+                    {t(screen.label)}
+                  </CommandItem>
+                ))}
+            {typing ? null : (
+              <CommandItem
+                value={t("command.appearance")}
+                onSelect={() => {
+                  run(() => void navigate({ to: "/settings/appearance" }))
+                }}
+              >
+                <Palette />
+                {t("command.appearance")}
+              </CommandItem>
+            )}
             <CommandItem
-              value={`${typed} assistant`}
-              disabled={records.busy}
+              value={t("nav.logout")}
               onSelect={() => {
                 run(() => {
-                  assistant.ask(typed)
+                  logout.mutate()
                 })
               }}
             >
-              <AiSparkle />
-              <span className="truncate">{t("command.ask", { text: typed })}</span>
+              <LogOut />
+              {t("nav.logout")}
             </CommandItem>
           </CommandGroup>
-        ) : null}
-      </CommandList>
-    </CommandDialog>
+          {/*
+           * Last, whatever matched above: the words go into the assistant's box, unsent
+           * (adr/0079 §9; review O2). While records are still being looked up it is not
+           * the line Enter picks by itself: a customer's name is typed here.
+           */}
+          {typing && assistant.enabled ? (
+            <CommandGroup heading={t("ai.assistant.title")}>
+              <CommandItem
+                value={`${typed} assistant`}
+                disabled={records.busy}
+                onSelect={() => {
+                  run(() => {
+                    assistant.ask(typed)
+                  })
+                }}
+              >
+                <AiSparkle />
+                <span className="truncate">{t("command.ask", { text: typed })}</span>
+              </CommandItem>
+            </CommandGroup>
+          ) : null}
+        </CommandList>
+      </CommandDialog>
+      {/* Mounted only when asked: closed, it would read the customer groups on every page */}
+      {addingCustomer ? <NewCustomerDialog open onOpenChange={setAddingCustomer} /> : null}
+    </>
   )
 }

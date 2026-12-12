@@ -57,7 +57,7 @@ export function MediaGrid({
     return <div className="flex min-h-40 items-center justify-center py-8">{empty}</div>
   }
   return (
-    <ul className={cn("grid gap-3 transition-opacity", columns, stale && "opacity-60")}>
+    <ul aria-busy={stale || undefined} className={cn("grid gap-3", columns)}>
       {items.map((asset) => {
         const chosen = selected?.has(asset.id) ?? false
         return (

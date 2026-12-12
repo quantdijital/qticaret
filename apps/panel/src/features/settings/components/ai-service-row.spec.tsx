@@ -113,7 +113,6 @@ describe("AiServiceRow", () => {
       const t = i18next.getFixedT(lng)
       const test = t("ai.card.test")
       expect(test).toBe(t("settings.payments.account.test"))
-      expect(test).toBe(t("settings.integrations.test"))
       expect(t("ai.card.save")).toBe(t("settings.payments.account.save"))
       // The shared toast sends the reader back to this very button
       expect(t("settings.payments.account.checks.unreachable", { name: "X" })).toContain(test)

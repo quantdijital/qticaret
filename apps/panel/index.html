@@ -2,14 +2,20 @@
 <html lang="tr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
     <meta name="color-scheme" content="light dark" />
     <meta name="robots" content="noindex" />
     <!-- The installed panel (adr/0094 §2): the shop's own manifest, from its server -->
     <link rel="manifest" href="/admin/public-config/manifest" />
-    <meta name="theme-color" content="#2f6feb" />
+    <!-- A phone's status bar in the app bar's tone (the page's ground, tokens.css --background) -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f6f8" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a0b" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <title>Quant Ticaret</title>
   </head>

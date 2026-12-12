@@ -12,8 +12,12 @@ import {
   TableHeader,
   TableRow,
 } from "@qticaret/admin-ui/ui/table"
-import { formatCount, formatDateTime, formatMoney } from "@qticaret/admin-ui/lib/format"
+import { formatCount, formatMoney } from "@qticaret/admin-ui/lib/format"
+import { isMachineNote } from "@/features/customers/legacy-note-kind"
 import { L, addressLines, totalRows } from "@/features/customers/legacy-orders"
+import { NoteThread } from "@/features/orders/detail/notes/note-thread"
+import type { ShownNote } from "@/features/orders/detail/notes/note-thread"
+import { plainText } from "@/features/customers/legacy-text"
 
 /** The erased mark (KVKK): the order stays, its personal parts do not. */
 export function ErasedBadge() {
@@ -69,10 +73,13 @@ export function LinesTable({ order }: { order: AdminLegacyOrder }) {
         {order.lines.map((line, index) => (
           <TableRow key={`${line.title}-${String(index)}`}>
             <TableCell className="max-w-0 min-w-40 whitespace-normal">
-              <span className="block font-medium break-words">{line.title}</span>
+              <span className="block font-medium break-words">{plainText(line.title)}</span>
               {line.variant || line.sku ? (
                 <span className="block text-xs break-words text-muted-foreground">
-                  {[line.variant, line.sku ? t(`${L}.lines.sku`, { sku: line.sku }) : null]
+                  {[
+                    line.variant ? plainText(line.variant) : null,
+                    line.sku ? t(`${L}.lines.sku`, { sku: line.sku }) : null,
+                  ]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>
@@ -149,50 +156,39 @@ export function Addresses({ order }: { order: AdminLegacyOrder }) {
   )
 }
 
-function NoteList({ title, notes }: { title: string; notes: LegacyOrderNote[] }) {
+/** A note with a time first by its time; one without keeps its place after them. */
+const byTime = (a: LegacyOrderNote, b: LegacyOrderNote) =>
+  a.at === null || b.at === null
+    ? Number(a.at === null) - Number(b.at === null)
+    : Date.parse(a.at) - Date.parse(b.at)
+
+/**
+ * The old order's notes as the order page shows its own: one feed, oldest
+ * first. The shop's words under a store mark ("Mağaza": the old platform
+ * kept no author); the platform's own lines (payment notices, status
+ * changes) as quiet rows; the ones the customer was sent marked so in
+ * words. Read-only: an archive record.
+ */
+export function Notes({ notes }: { notes: LegacyOrderNote[] }) {
+  const { t } = useTranslation()
   if (notes.length === 0) {
     return null
   }
-  return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <span className="text-xs font-medium text-muted-foreground">{title}</span>
-      <ul className="flex flex-col gap-2">
-        {notes.map((note, index) => (
-          <li
-            key={`${note.at ?? ""}-${String(index)}`}
-            className="rounded-md border bg-muted/40 px-3 py-2 text-sm"
-          >
-            <p className="break-words whitespace-pre-line">{note.text}</p>
-            {note.at ? (
-              <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-                {formatDateTime(note.at)}
-              </p>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
-/** The notes the customer was sent, then the shop's own, apart. */
-export function Notes({
-  customer,
-  staff,
-}: {
-  customer: LegacyOrderNote[]
-  staff: LegacyOrderNote[]
-}) {
-  const { t } = useTranslation()
-  if (customer.length === 0 && staff.length === 0) {
-    return null
-  }
+  const shop = { id: "shop", name: t(`${L}.notes.shop`) }
+  const shown: ShownNote[] = [...notes].sort(byTime).map((note, index) => ({
+    id: `${note.at ?? "none"}-${String(index)}`,
+    // WooCommerce wrote its notes with HTML entities ("&#8378;2.835"): read as text
+    body: plainText(note.text),
+    created_at: note.at,
+    author: shop,
+    shop: true,
+    system: isMachineNote(note.text),
+    deletable: false,
+    sent_to_customer: note.customer ? "sent" : null,
+  }))
   return (
     <DialogSection title={t(`${L}.notes.title`)}>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <NoteList title={t(`${L}.notes.customer`)} notes={customer} />
-        <NoteList title={t(`${L}.notes.staff`)} notes={staff} />
-      </div>
+      <NoteThread notes={shown} />
     </DialogSection>
   )
 }

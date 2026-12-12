@@ -14,9 +14,9 @@ import {
   SelectValue,
 } from "@qticaret/admin-ui/ui/select"
 import { Textarea } from "@qticaret/admin-ui/ui/textarea"
+import { CountedField } from "@qticaret/admin-ui/patterns/field-counter"
 import { AUTHOR_LIMITS, AUTHOR_LINKS, AUTHOR_PREFIX } from "@/features/content/api/authors"
 import type { Author } from "@/features/content/api/authors"
-import { Counter } from "@/features/seo/components/seo-card"
 import { teamQuery } from "@/features/settings/api/team"
 import { toSlug } from "@/lib/slug"
 import type { AuthorValues } from "./author-values"
@@ -151,7 +151,7 @@ export function AuthorFields({
         />
       </Field>
       <Field label={t(`${A}.fields.bio`)} htmlFor={id("bio")} hint={t(`${A}.bioHint`)}>
-        <div className="flex flex-col gap-1">
+        <CountedField count={bio.length} max={AUTHOR_LIMITS.bio}>
           <Textarea
             placeholder={t("content.placeholders.bio")}
             id={id("bio")}
@@ -159,10 +159,7 @@ export function AuthorFields({
             className="max-h-60 min-h-24"
             {...form.register("bio")}
           />
-          <div className="flex justify-end">
-            <Counter length={bio.length} limit={AUTHOR_LIMITS.bio} />
-          </div>
-        </div>
+        </CountedField>
       </Field>
       <DialogSection title={t(`${A}.links`)} description={t(`${A}.linksHint`)}>
         <div className="grid gap-4 sm:grid-cols-2">

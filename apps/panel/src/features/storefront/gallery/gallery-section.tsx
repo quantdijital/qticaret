@@ -6,8 +6,9 @@ import { cn } from "@qticaret/admin-ui/lib/utils"
 import { TitleTip } from "@qticaret/admin-ui/patterns/info-tip"
 import { Skeleton } from "@qticaret/admin-ui/ui/skeleton"
 
-// Phone one, tablet two, wide three (docs/18 §3: looks are told apart by sight, PLAN §4.2)
-export const GRID = "grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-3"
+// Phone one, tablet two, wide three (docs/18 §3: looks are told apart by sight, PLAN §4.2);
+// large pictures with room around them, no card frame (owner, 2026-12-12)
+export const GRID = "grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 xl:grid-cols-3"
 
 /**
  * A titled run of looks on the page itself: the cards are the surfaces,
@@ -16,20 +17,24 @@ export const GRID = "grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 xl:grid
 export function GallerySection({
   title,
   hint,
+  action,
   children,
 }: {
   title: string
   hint: string
+  /** One action on the title's line, at its end. */
+  action?: ReactNode
   children: ReactNode
 }) {
   const id = useId()
   return (
-    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-2.5">
-      <div className="flex items-start gap-1.5">
-        <h2 id={id} className="text-[15px] leading-6 font-semibold">
+    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-4">
+      <div className="flex min-h-8 items-center gap-1.5">
+        <h2 id={id} className="text-base leading-6 font-semibold">
           {title}
         </h2>
         <TitleTip title={title} hint={hint} />
+        {action ? <div className="ml-auto">{action}</div> : null}
       </div>
       {children}
     </section>
@@ -59,7 +64,7 @@ export function FoldedSection({
   return (
     <section aria-labelledby={`${id}-title`} className="flex min-w-0 flex-col gap-2.5">
       <div className="flex flex-col gap-0.5">
-        <h2 className="text-[15px] leading-6 font-semibold">
+        <h2 className="text-base leading-6 font-semibold">
           <button
             id={`${id}-title`}
             type="button"
@@ -68,7 +73,7 @@ export function FoldedSection({
             onClick={() => {
               setOpen((was) => !was)
             }}
-            className="flex items-center gap-1.5 rounded-md text-left transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="flex items-center gap-1.5 rounded-md text-left transition-colors hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
           >
             <ChevronDown
               aria-hidden
@@ -79,7 +84,7 @@ export function FoldedSection({
         </h2>
         {open ? null : <p className="pl-5.5 text-xs text-muted-foreground">{summary}</p>}
       </div>
-      <div id={`${id}-body`} hidden={!open} className="flex flex-col gap-4">
+      <div id={`${id}-body`} hidden={!open} className="flex flex-col gap-6">
         {children}
       </div>
     </section>
@@ -105,10 +110,9 @@ export function CardsLoading({ count }: { count: number }) {
     <div aria-busy="true" className={GRID}>
       <span className="sr-only">{t("common.loading")}</span>
       {Array.from({ length: count }, (_, index) => (
-        <div key={index} className="flex flex-col gap-2.5 rounded-lg border p-2.5">
-          <Skeleton className="aspect-[16/10] w-full rounded-md" />
+        <div key={index} className="flex flex-col gap-3">
+          <Skeleton className="aspect-[16/10] w-full rounded-xl" />
           <Skeleton className="h-5 w-2/3" />
-          <Skeleton className="h-8 w-28" />
         </div>
       ))}
     </div>

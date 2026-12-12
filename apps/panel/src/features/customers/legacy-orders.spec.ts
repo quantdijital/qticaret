@@ -5,7 +5,6 @@ import {
   legacySourceLabel,
   legacyStatusLabel,
   legacyStatusTone,
-  splitNotes,
   totalRows,
 } from "./legacy-orders"
 
@@ -54,15 +53,6 @@ describe("legacy order labels", () => {
 })
 
 describe("legacy order parts", () => {
-  it("keeps the shop's own notes apart from the customer's", () => {
-    const { customer, staff } = splitNotes([
-      { at: null, text: "Kargoya verildi", customer: true },
-      { at: null, text: "Müşteri aradı", customer: false },
-    ])
-    expect(customer.map((note) => note.text)).toEqual(["Kargoya verildi"])
-    expect(staff.map((note) => note.text)).toEqual(["Müşteri aradı"])
-  })
-
   it("leaves out empty and zero amounts that say nothing, keeps free shipping", () => {
     expect(
       totalRows({

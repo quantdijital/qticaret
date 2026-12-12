@@ -36,7 +36,7 @@ export function PurchaseLimitCard({ productId }: { productId: string }) {
   }
   const form = useForm<Values>({ values: saved, resetOptions: { keepDirtyValues: true } })
   if (!catalog.data) {
-    return <Skeleton className="h-28 w-full rounded-lg" />
+    return <Skeleton className="h-28 w-full rounded-xl" />
   }
   const invalid = form.formState.errors.max_quantity !== undefined
   const submit = form.handleSubmit((values) => {

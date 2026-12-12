@@ -42,17 +42,17 @@ export const SETUP_STEPS: readonly SetupStep[] = [
   { key: "region", isDone: (facts) => facts.regionCount > 0 },
   {
     key: "location",
-    panelPath: "/settings/shipping?part=locations",
+    panelPath: "/shipping?part=locations",
     isDone: (facts) => facts.locationCount > 0,
   },
   {
     key: "shipping",
-    panelPath: "/settings/shipping",
+    panelPath: "/shipping",
     isDone: (facts) => facts.shippingOptionCount > 0,
   },
   {
     key: "payment",
-    panelPath: "/settings/payments",
+    panelPath: "/extensions?category=payments",
     isDone: (facts) => facts.paymentConnected,
   },
   {

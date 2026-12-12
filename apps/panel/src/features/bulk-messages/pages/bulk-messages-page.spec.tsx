@@ -164,7 +164,7 @@ describe("BulkMessagesPage", () => {
     renderPage(clientWith({ flag: false }))
 
     expect(screen.getByText(/Toplu e-posta ve SMS bu mağazada kapalı/)).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: "Özelliklerden aç" })).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Eklentilerden aç" })).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Yeni mesaj" })).toBeNull()
     expect(fetchMock).not.toHaveBeenCalled()
   })

@@ -7,6 +7,7 @@ import { OpenReturnDialog } from "./open-return-dialog"
 import { RefundDialog } from "./refund-dialog"
 import { ShipDialog } from "./ship-dialog"
 import type { OrderActionsModel } from "./use-order-actions"
+import { hapticSuccess } from "@/lib/app/haptics"
 
 /** The dialogs behind the order's actions, each behind a question (docs/06 §6). */
 export function OrderActionDialogs({ model }: { model: OrderActionsModel }) {
@@ -36,7 +37,13 @@ export function OrderActionDialogs({ model }: { model: OrderActionsModel }) {
         onConfirm={(notify, parcels, tracking) => {
           ship.mutate(
             { notify, packed: parcels.packed, items: parcels.items, tracking },
-            { onSuccess: done("orders.ship.done"), onError: failed }
+            {
+              onSuccess: () => {
+                hapticSuccess()
+                done("orders.ship.done")()
+              },
+              onError: failed,
+            }
           )
         }}
       />

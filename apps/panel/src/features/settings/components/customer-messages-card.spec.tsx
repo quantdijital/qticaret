@@ -15,9 +15,15 @@ vi.mock("@/lib/sdk", () => ({ sdk: { client: { fetch: fetchMock } } }))
 vi.mock("sonner", () => ({ toast }))
 // The router's Link needs a router; the dialog's link is checked by its address
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ children, to }: { children: React.ReactNode; to: string }) => (
-    <a href={to}>{children}</a>
-  ),
+  Link: ({
+    children,
+    to,
+    params,
+  }: {
+    children: React.ReactNode
+    to: string
+    params?: { id: string }
+  }) => <a href={params ? to.replace("$id", params.id) : to}>{children}</a>,
 }))
 
 const PREVIEW = {
@@ -199,7 +205,7 @@ describe("CustomerMessagesCard", () => {
     expect(within(dialog).queryByRole("switch")).not.toBeInTheDocument()
     expect(
       within(dialog).getByRole("link", { name: /Sepet hatırlatma ayarına git/ })
-    ).toHaveAttribute("href", "/settings/marketing")
+    ).toHaveAttribute("href", "/extensions/abandoned_cart")
   })
 
   it("shows read-only staff the words and the saved preview, nothing to change", async () => {

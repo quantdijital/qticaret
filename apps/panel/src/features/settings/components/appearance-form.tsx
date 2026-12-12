@@ -1,11 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import {
   SIDEBAR_MODES,
+  THEME_BUTTONS,
   THEME_DENSITIES,
   THEME_MODES,
   THEME_RADII,
   THEME_SIDEBARS,
   THEME_SURFACES,
+  buttonForSavedLook,
 } from "@qticaret/types"
 import type { AppearanceSettings } from "@qticaret/types"
 import { useEffect, useMemo } from "react"
@@ -44,6 +46,8 @@ export function AppearanceForm({ saved }: { saved: AppearanceSettings }) {
   const save = useSaveAppearance()
   // A server not yet answering the field: the look it has always drawn
   const savedSurface = (saved as Partial<AppearanceSettings>).surface ?? "brand"
+  const savedButton =
+    (saved as Partial<AppearanceSettings>).button ?? buttonForSavedLook(saved.brand_color)
   const form = useForm<FormValues>({
     resolver: zodResolver(appearanceSchema),
     defaultValues: {
@@ -54,6 +58,7 @@ export function AppearanceForm({ saved }: { saved: AppearanceSettings }) {
       sidebar: saved.sidebar,
       sidebar_mode: saved.sidebar_mode,
       surface: savedSurface,
+      button: savedButton,
     },
   })
   // `useWatch`, not `form.watch()`: the React Compiler can follow it. It
@@ -68,6 +73,7 @@ export function AppearanceForm({ saved }: { saved: AppearanceSettings }) {
       sidebar: watched.sidebar ?? saved.sidebar,
       sidebar_mode: watched.sidebar_mode ?? saved.sidebar_mode,
       surface: watched.surface ?? savedSurface,
+      button: watched.button ?? savedButton,
     }),
     [
       watched.brand_color,
@@ -77,8 +83,10 @@ export function AppearanceForm({ saved }: { saved: AppearanceSettings }) {
       watched.sidebar,
       watched.sidebar_mode,
       watched.surface,
+      watched.button,
       saved,
       savedSurface,
+      savedButton,
     ]
   )
   const { isDirty } = form.formState
@@ -155,6 +163,12 @@ export function AppearanceForm({ saved }: { saved: AppearanceSettings }) {
               color={values.brand_color}
               colorValid={colorValid}
               adjusted={brandAdjusted}
+            />
+            <ChoiceField
+              name="button"
+              control={form.control}
+              options={THEME_BUTTONS}
+              optionLabel={(option) => t(`settings.appearance.buttonOptions.${option}`)}
             />
             <ChoiceField
               name="surface"

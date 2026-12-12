@@ -1,0 +1,87 @@
+import { useQuery } from "@tanstack/react-query"
+import { useTranslation } from "react-i18next"
+import { ErrorState, LoadingRows } from "@qticaret/admin-ui/patterns/states"
+import { aiServicesQuery } from "@/features/ai/api/ai"
+import { useCan } from "@/features/auth/api/staff"
+import { hasOwnTextKey, ownKeysShown } from "@/features/settings/ai-own-key"
+import { providerAccountsQuery } from "@/features/settings/api/payments"
+import { AccountAlert } from "@/features/settings/components/account-form"
+import { AiReviewsCard } from "@/features/settings/components/ai-reviews-card"
+import { AiServicesTable } from "@/features/settings/components/ai-services-table"
+import { AiStorefrontSearchCard } from "@/features/settings/components/ai-storefront-search-card"
+import { errorText } from "@/lib/errors"
+import { AiAssistantSetup, AiCreditsSetup, AiWritingSetup } from "./ai-parts"
+
+export const AI_SETUPS = [
+  "ai_credits",
+  "ai_reviews",
+  "ai_assistant",
+  "ai_storefront_search",
+  "ai_own_keys",
+  "ai_writing",
+] as const
+export type AiSetupId = (typeof AI_SETUPS)[number]
+
+export const isAiSetup = (id: string): id is AiSetupId =>
+  (AI_SETUPS as readonly string[]).includes(id)
+
+/** The services and whether the shop runs AI on its own keys, as Ayarlar > Yapay zekâ read them. */
+function OwnKeys({ storefront }: { storefront: boolean }) {
+  const { t } = useTranslation()
+  const services = useQuery(aiServicesQuery())
+  // Whether the server can seal a key; one that may not read the accounts is not stopped by it
+  const mayReadAccounts = useCan("accounts")
+  const accounts = useQuery({ ...providerAccountsQuery(), enabled: mayReadAccounts })
+  const data = services.data
+  if (services.isError) {
+    return (
+      <ErrorState text={errorText(t, services.error)} onRetry={() => void services.refetch()} />
+    )
+  }
+  if (!data) {
+    return <LoadingRows rows={4} />
+  }
+  const ownKeys = data.flags.own_keys
+  const keyConfigured = accounts.data?.key_configured ?? true
+  if (storefront) {
+    // Only the shop's own key runs it (adr/0077 §7)
+    return <AiStorefrontSearchCard ownKey={hasOwnTextKey(data.services, ownKeys)} />
+  }
+  const table = ownKeysShown(data.services, ownKeys)
+  return (
+    <div className="flex flex-col gap-4">
+      {table === "stored" ? (
+        <p className="text-sm text-muted-foreground">{t("ai.notInPlan")}</p>
+      ) : null}
+      {ownKeys && !keyConfigured ? (
+        <AccountAlert provider="" state="not_configured" keyConfigured={false} />
+      ) : null}
+      {table === "hidden" ? null : (
+        <AiServicesTable services={data.services} ownKeys={ownKeys} keyConfigured={keyConfigured} />
+      )}
+    </div>
+  )
+}
+
+/**
+ * Kurulum for the AI entries: everything Ayarlar > Yapay zekâ held (the
+ * credits and the use, AI on reviews, the panel assistant and its notes,
+ * search in the shopper's own words, the own keys, the writing guidance
+ * and scenes), each on its entry's page since 2026-12-12.
+ */
+export function AiSetup({ id }: { id: AiSetupId }) {
+  switch (id) {
+    case "ai_credits":
+      return <AiCreditsSetup />
+    case "ai_reviews":
+      return <AiReviewsCard />
+    case "ai_assistant":
+      return <AiAssistantSetup />
+    case "ai_storefront_search":
+      return <OwnKeys storefront />
+    case "ai_own_keys":
+      return <OwnKeys storefront={false} />
+    case "ai_writing":
+      return <AiWritingSetup />
+  }
+}

@@ -11,7 +11,7 @@ import { cn } from "@qticaret/admin-ui/lib/utils"
 // The payment's state in the shop's words (docs/06 sözlük) and its tone. Taken
 // and refunded come in kuruş from the server once read: Medusa keeps digits
 // below a kuruş, so its own sums can leave a refunded order "partly" refunded.
-function paymentState(order: OrderDetail, totals: OrderMoney | undefined) {
+export function paymentState(order: OrderDetail, totals: OrderMoney | undefined) {
   const collections = order.payment_collections
   const amount = collections.reduce((sum, row) => sum + row.amount, 0)
   const captured = totals

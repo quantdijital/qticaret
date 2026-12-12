@@ -1,13 +1,9 @@
-import { createFileRoute, redirect } from "@tanstack/react-router"
-import { isConnectable } from "@/features/settings/payment-methods"
-import { PaymentProviderPage } from "@/features/settings/pages/payment-provider-page"
+import { createFileRoute } from "@tanstack/react-router"
+import { movedTo } from "@/features/extensions/moved"
 
+// A payment method's page is its extension's now (2026-12-12): old links open its Kurulum
 export const Route = createFileRoute("/_auth/settings/payments/$provider")({
-  // A method still being built, or a mistyped address, opens the list
   beforeLoad: ({ params }) => {
-    if (!isConnectable(params.provider)) {
-      throw redirect({ to: "/settings/payments" })
-    }
+    throw movedTo(params.provider, "payments")
   },
-  component: PaymentProviderPage,
 })

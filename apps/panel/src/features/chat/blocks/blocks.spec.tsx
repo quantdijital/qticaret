@@ -85,12 +85,66 @@ describe("a reply's table", () => {
     expect(within(table).getByRole("columnheader", { name: "Ürün" })).not.toHaveClass("text-right")
   })
 
+  it("wraps a name and keeps a number on one line, so a long name never runs past a phone's edge", () => {
+    render(<BlockView block={block} />)
+    const table = screen.getByRole("table", { name: "En çok satanlar" })
+    const [name, sales] = within(table).getAllByRole("cell")
+    expect(name).toHaveClass("whitespace-normal")
+    expect(sales).not.toHaveClass("whitespace-normal")
+  })
+
   it("saves its rows as a CSV in the browser, numbers kept as numbers", async () => {
     render(<BlockView block={block} />)
     await userEvent.click(screen.getByRole("button", { name: "CSV indir" }))
     expect(downloadCsv).toHaveBeenCalledWith("en-çok-satanlar.csv", [
       ["Ürün", "Satış", "Adet", "Pay", "Tarih"],
       ["Çakı", 1250.8, 12, 12.5, "2026-11-03"],
+    ])
+  })
+
+  it("draws a column repeating another once, and a variant named as its product once in its row", async () => {
+    const stock = {
+      type: "table" as const,
+      title: "Stoku azalanlar",
+      columns: [
+        { key: "product", label: "Ürün", format: "text" as const },
+        { key: "variant", label: "Varyant", format: "text" as const },
+        { key: "copy", label: "Ürün adı", format: "text" as const },
+        { key: "sku", label: "SKU", format: "text" as const },
+        { key: "left", label: "Stok", format: "number" as const },
+        { key: "min", label: "Eşik", format: "number" as const },
+      ],
+      rows: [
+        {
+          product: "Şef Bıçağı",
+          variant: "Şef Bıçağı",
+          copy: "Şef Bıçağı",
+          sku: "A1",
+          left: 0,
+          min: 5,
+        },
+        { product: "Santoku", variant: "18 cm", copy: "Santoku", sku: "A2", left: 1, min: 5 },
+      ],
+    }
+    render(<BlockView block={stock} />)
+    // Names with a number come as a ranked list; the grid is a tap away
+    await userEvent.click(screen.getByRole("button", { name: "Tablo olarak" }))
+    const table = screen.getByRole("table", { name: "Stoku azalanlar" })
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((head) => head.textContent)
+    ).toEqual(["Ürün", "Varyant", "SKU", "Stok", "Eşik"])
+    const cells = within(table)
+      .getAllByRole("cell")
+      .map((cell) => cell.textContent)
+    expect(cells).toEqual(["Şef Bıçağı", "", "A1", "0", "5", "Santoku", "18 cm", "A2", "1", "5"])
+    // The CSV keeps every column as the server sent it
+    await userEvent.click(screen.getByRole("button", { name: "CSV indir" }))
+    expect(downloadCsv).toHaveBeenLastCalledWith("stoku-azalanlar.csv", [
+      ["Ürün", "Varyant", "Ürün adı", "SKU", "Stok", "Eşik"],
+      ["Şef Bıçağı", "Şef Bıçağı", "Şef Bıçağı", "A1", 0, 5],
+      ["Santoku", "18 cm", "Santoku", "A2", 1, 5],
     ])
   })
 

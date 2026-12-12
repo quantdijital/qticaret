@@ -29,8 +29,8 @@ const SERIF = 'ui-serif, Georgia, "Times New Roman", serif'
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif'
 
 /**
- * The storefront's faces the panel has loaded too: Inter alone, the
- * panel's own face (`@fontsource-variable/inter`, `main.tsx`). The others
+ * The storefront's faces the panel has loaded too: Inter alone
+ * (`@fontsource-variable/inter`, `main.tsx`, kept for this sample). The others
  * are files of the storefront; the sample names them and draws their kind
  * (serif or sans) in a system face instead of passing one off as another.
  */

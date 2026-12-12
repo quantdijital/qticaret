@@ -3,34 +3,6 @@ import { ACCOUNTS_KEY } from "@/features/settings/api/payments"
 import type { AccountCheck } from "@/features/settings/api/payments"
 import { sdk } from "@/lib/sdk"
 
-/**
- * `GET /admin/integrations/health` (F2.6): each external dependency with a
- * status and a reason code, never an error text. The server keeps a report
- * for 30 seconds, so asking again sooner returns the same one.
- */
-export type HealthStatus = "ok" | "down" | "not_configured"
-
-export interface HealthCheck {
-  id: string
-  /** `payment`, `shipping`, `messaging`. */
-  kind: string
-  status: HealthStatus
-  reason?: string
-  latency_ms: number
-}
-
-export interface HealthReport {
-  status: "ok" | "degraded"
-  checked_at: string
-  checks: HealthCheck[]
-}
-
-export const integrationHealthQuery = () =>
-  queryOptions({
-    queryKey: ["settings", "integrations", "health"],
-    queryFn: () => sdk.client.fetch<HealthReport>("/admin/integrations/health"),
-  })
-
 export type IntegrationGroup = "payments" | "shipping" | "messaging" | "marketing"
 
 export type IntegrationState = "connected" | "attention" | "not_set_up" | "off"
@@ -67,7 +39,7 @@ export const integrationOverviewQuery = () =>
         .integrations,
   })
 
-/** "Test the connection" with the stored account; the page, the accounts and the health refresh. */
+/** "Test the connection" with the stored account; the page and the accounts refresh. */
 export function useTestIntegration() {
   const client = useQueryClient()
   return useMutation({
@@ -79,7 +51,6 @@ export function useTestIntegration() {
     onSettled: async () => {
       await Promise.all([
         client.invalidateQueries({ queryKey: OVERVIEW_KEY }),
-        client.invalidateQueries({ queryKey: ["settings", "integrations", "health"] }),
         client.invalidateQueries({ queryKey: ACCOUNTS_KEY }),
       ])
     },

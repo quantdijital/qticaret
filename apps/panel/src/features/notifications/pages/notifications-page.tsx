@@ -18,7 +18,6 @@ import {
   SelectValue,
 } from "@qticaret/admin-ui/ui/select"
 import { formatCount } from "@qticaret/admin-ui/lib/format"
-import { cn } from "@qticaret/admin-ui/lib/utils"
 import { AlertItem } from "@/features/notifications/alert-item"
 import {
   ALERTS_PAGE_SIZE,
@@ -29,6 +28,8 @@ import {
 import type { AdminNotification, AlertGroup, AlertState } from "@/features/notifications/api"
 import type { NotificationSearch } from "@/features/notifications/search"
 import { errorText } from "@/lib/errors"
+import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
+import { NotificationsMobile } from "./notifications-mobile"
 
 const route = getRouteApi("/_auth/notifications")
 const N = "notifications.page"
@@ -80,6 +81,8 @@ export function NotificationsPage() {
       mark.mutate({ ids: [notification.id] })
     }
   }
+  // A phone has its own full-screen list by day (spec §17)
+  const phone = useIsMobile()
   const toggle = (id: string, on: boolean) => {
     const next = new Set(selected)
     if (on) {
@@ -90,6 +93,26 @@ export function NotificationsPage() {
     setSelected(next)
   }
 
+  if (phone) {
+    return (
+      <NotificationsMobile
+        list={list}
+        state={state}
+        page={page}
+        marking={mark.isPending}
+        onState={(next) => {
+          setSearch({ state: next, page: 1 })
+        }}
+        onPage={(next) => {
+          setSearch({ page: next + 1 })
+        }}
+        onOpen={opened}
+        onReadAll={() => {
+          markRead({ all: true })
+        }}
+      />
+    )
+  }
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -108,7 +131,7 @@ export function NotificationsPage() {
           </Button>
         }
       />
-      <section className="overflow-hidden rounded-lg border bg-card shadow-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-card">
         <FilterTabs
           label={t(`${N}.views`)}
           value={state}
@@ -187,7 +210,8 @@ export function NotificationsPage() {
           </div>
         ) : (
           <ul
-            className={cn("divide-y border-t", list.isPlaceholderData && "opacity-60")}
+            className="divide-y border-t"
+            aria-busy={list.isPlaceholderData || undefined}
             aria-label={t("notifications.title")}
           >
             {rows.map((notification) => (

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 import { Field } from "@qticaret/admin-ui/patterns/form-section"
 import { Input } from "@qticaret/admin-ui/ui/input"
 import { Textarea } from "@qticaret/admin-ui/ui/textarea"
-import { cn } from "@qticaret/admin-ui/lib/utils"
+import { CountedField } from "@qticaret/admin-ui/patterns/field-counter"
 import type { AiEntity } from "@/features/ai/api/suggestions"
 import { AiButton } from "@/features/ai/components/ai-button"
 import type { SeoEntityType } from "@/features/seo/api/seo-meta"
@@ -12,20 +12,6 @@ import { aiEntityOf } from "./ai-entity"
 import { DESCRIPTION_LIMIT, SEO_MAX, TITLE_LIMIT } from "./seo-limits"
 
 export type SeoTextField = "seo_title" | "seo_description"
-
-/** A length against what search results show; past it, in the warning colour. */
-export function Counter({ length, limit }: { length: number; limit: number }) {
-  return (
-    <span
-      className={cn(
-        "text-xs tabular-nums",
-        length > limit ? "text-warning-text" : "text-muted-foreground"
-      )}
-    >
-      {length}/{limit}
-    </span>
-  )
-}
 
 /** The field and, where the AI core writes for the record, its button level beside it. */
 function WithAi({
@@ -84,41 +70,35 @@ export function SeoTextFields({
         htmlFor={`seo-title-${id}`}
         hint={t("seo.card.seoTitleHint")}
       >
-        <div className="flex flex-col gap-1">
-          <WithAi
-            entity={entity}
-            task="seo_title"
-            label={t("seo.card.aiTitle")}
-            onUse={(text) => {
-              onUse("seo_title", text.slice(0, SEO_MAX.title))
-            }}
-          >
+        <WithAi
+          entity={entity}
+          task="seo_title"
+          label={t("seo.card.aiTitle")}
+          onUse={(text) => {
+            onUse("seo_title", text.slice(0, SEO_MAX.title))
+          }}
+        >
+          {/* Against what search results show: past it in amber, the field takes more */}
+          <CountedField count={shown.title.length} max={TITLE_LIMIT} limit="guide">
             <Input
               id={`seo-title-${id}`}
               maxLength={SEO_MAX.title}
               placeholder={titlePlaceholder}
               {...title}
             />
-          </WithAi>
-          <div className="flex justify-end">
-            <Counter length={shown.title.length} limit={TITLE_LIMIT} />
-          </div>
-        </div>
+          </CountedField>
+        </WithAi>
       </Field>
-      <Field
-        label={t("seo.card.seoDescription")}
-        htmlFor={`seo-description-${id}`}
-        hint={t("seo.card.seoDescriptionHint")}
-      >
-        <div className="flex flex-col gap-1">
-          <WithAi
-            entity={entity}
-            task="seo_description"
-            label={t("seo.card.aiDescription")}
-            onUse={(text) => {
-              onUse("seo_description", text.slice(0, SEO_MAX.description))
-            }}
-          >
+      <Field label={t("seo.card.seoDescription")} htmlFor={`seo-description-${id}`}>
+        <WithAi
+          entity={entity}
+          task="seo_description"
+          label={t("seo.card.aiDescription")}
+          onUse={(text) => {
+            onUse("seo_description", text.slice(0, SEO_MAX.description))
+          }}
+        >
+          <CountedField count={shown.description.length} max={DESCRIPTION_LIMIT} limit="guide">
             <Textarea
               placeholder={t("seo.placeholders.description")}
               id={`seo-description-${id}`}
@@ -127,11 +107,8 @@ export function SeoTextFields({
               maxLength={SEO_MAX.description}
               {...description}
             />
-          </WithAi>
-          <div className="flex justify-end">
-            <Counter length={shown.description.length} limit={DESCRIPTION_LIMIT} />
-          </div>
-        </div>
+          </CountedField>
+        </WithAi>
       </Field>
     </>
   )

@@ -32,10 +32,11 @@ export function DeltaBadge({ current, previous, upIsGood = true, className }: De
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-medium tabular",
-        good === null && "bg-muted text-muted-foreground",
-        good === true && "bg-success-soft text-success-text",
-        good === false && "bg-destructive-soft text-destructive-text",
+        // A small outlined pill (2026-12): the words' colour says the direction
+        "inline-flex items-center gap-0.5 rounded-full px-1.5 py-px text-[11px] font-medium tabular-nums ring-1 ring-border",
+        good === null && "text-muted-foreground",
+        good === true && "text-success-text",
+        good === false && "text-destructive-text",
         className
       )}
     >

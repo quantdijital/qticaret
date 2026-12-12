@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
+import { Link, linkOptions } from "@tanstack/react-router"
 import { ArrowRight, CircleDashed } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
@@ -11,37 +11,36 @@ import type { SeoSetupEntry, SeoSetupItem } from "@/features/seo/api/setup"
 
 const C = "seo.setup"
 
-// Where each item is done
-const WHERE: Record<
-  SeoSetupItem,
-  | "/settings/store"
-  | "/settings/legal"
-  | "/settings/seo"
-  | "/settings/marketing"
-  | "/settings/features"
-> = {
-  legal_identity: "/settings/store",
-  legal_texts: "/settings/legal",
-  canonical_host: "/settings/seo",
-  robots: "/settings/seo",
-  share_image: "/settings/seo",
-  search_console: "/settings/marketing",
-  merchant: "/settings/marketing",
-  indexnow: "/settings/features",
-}
-
-// The tab it is done on: the store profile's legal identity, Settings > SEO's own parts
-const PART: Partial<Record<SeoSetupItem, string>> = {
-  legal_identity: "legal",
-  canonical_host: "addresses",
-  robots: "search",
-  share_image: "pages",
+/**
+ * Where each item is done: the store profile's legal identity, Settings >
+ * SEO's own parts, Google's and IndexNow's extension pages.
+ */
+function linkOf(key: SeoSetupItem) {
+  switch (key) {
+    case "legal_identity":
+      return linkOptions({ to: "/settings/store", search: { part: "legal" } })
+    case "legal_texts":
+      return linkOptions({ to: "/settings/legal" })
+    case "canonical_host":
+      return linkOptions({ to: "/settings/seo", search: { part: "addresses" } })
+    case "robots":
+      return linkOptions({ to: "/settings/seo", search: { part: "search" } })
+    case "share_image":
+      return linkOptions({ to: "/settings/seo", search: { part: "pages" } })
+    case "search_console":
+    case "merchant":
+      return linkOptions({
+        to: "/extensions/$id",
+        params: { id: "google" },
+        search: { part: "setup" },
+      })
+    case "indexnow":
+      return linkOptions({ to: "/extensions/$id", params: { id: "indexnow" } })
+  }
 }
 
 function Item({ entry, mayAct }: { entry: SeoSetupEntry; mayAct: boolean }) {
   const { t } = useTranslation()
-  const where = WHERE[entry.key]
-  const part = PART[entry.key]
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-5 py-3">
       <CircleDashed className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -54,7 +53,7 @@ function Item({ entry, mayAct }: { entry: SeoSetupEntry; mayAct: boolean }) {
       {/* Google's items open where its account is connected, even while that is the step */}
       {mayAct ? (
         <Button asChild variant="outline" size="sm" className="ml-8 shrink-0 sm:ml-0">
-          <Link to={where} {...(part ? { search: { part } } : {})}>
+          <Link {...linkOf(entry.key)}>
             {t(`${C}.go`)}
             <ArrowRight />
           </Link>

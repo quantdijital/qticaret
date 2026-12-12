@@ -2,9 +2,9 @@ import { Check, Copy, RotateCw } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { formatDateTime } from "@qticaret/admin-ui/lib/format"
-import { Button } from "@qticaret/admin-ui/ui/button"
 import type { ChatMessage } from "../api/types"
 import { plainText } from "../blocks/plain-text"
+import { MessageAction, MessageToolbar } from "../elements/message"
 
 const clock = new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit" })
 
@@ -20,10 +20,17 @@ interface MessageActionsProps {
   onRegenerate?: (() => void) | undefined
   /** A turn is on its way: nothing more is asked until it lands. */
   waiting: boolean
+  /** An earlier reply's: shown on pointing at it (the last reply's always shows). */
+  autohide?: boolean
 }
 
 /** Under a reply: "Kopyala" (its words and tables as plain text) and, on the last one, "Yeniden üret". */
-export function MessageActions({ message, onRegenerate, waiting }: MessageActionsProps) {
+export function MessageActions({
+  message,
+  onRegenerate,
+  waiting,
+  autohide = false,
+}: MessageActionsProps) {
   const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
   const time = clockTime(message.created_at)
@@ -41,12 +48,9 @@ export function MessageActions({ message, onRegenerate, waiting }: MessageAction
   }, [copied])
 
   return (
-    <div className="flex items-center gap-1">
-      <Button
-        type="button"
-        variant="ghost"
-        size="xs"
-        className="text-muted-foreground"
+    <MessageToolbar autohide={autohide}>
+      <MessageAction
+        label={t(copied ? "ai.chat.copied" : "ai.chat.copy")}
         onClick={() => {
           void navigator.clipboard
             .writeText(plainText(message.blocks))
@@ -57,31 +61,25 @@ export function MessageActions({ message, onRegenerate, waiting }: MessageAction
         }}
       >
         {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-        <span aria-live="polite">{t(copied ? "ai.chat.copied" : "ai.chat.copy")}</span>
-      </Button>
+      </MessageAction>
+      <span aria-live="polite" className="sr-only">
+        {copied ? t("ai.chat.copied") : ""}
+      </span>
       {onRegenerate ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          className="text-muted-foreground"
-          disabled={waiting}
-          onClick={onRegenerate}
-        >
+        <MessageAction label={t("ai.chat.regenerate")} disabled={waiting} onClick={onRegenerate}>
           <RotateCw aria-hidden="true" />
-          {t("ai.chat.regenerate")}
-        </Button>
+        </MessageAction>
       ) : null}
       {/* When it was said, as a chat shows it: on hover or focus, quietly */}
       {time ? (
         <time
           dateTime={message.created_at}
           title={formatDateTime(message.created_at)}
-          className="ml-1 text-xs text-muted-foreground opacity-0 transition-opacity group-focus-within/message:opacity-100 group-hover/message:opacity-100"
+          className="ml-1.5 text-xs text-muted-foreground opacity-0 transition-opacity group-focus-within/message:opacity-100 group-hover/message:opacity-100"
         >
           {time}
         </time>
       ) : null}
-    </div>
+    </MessageToolbar>
   )
 }

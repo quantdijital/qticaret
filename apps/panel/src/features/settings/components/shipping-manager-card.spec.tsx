@@ -15,7 +15,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock("@/features/auth/api/staff", () => ({ useStaff: () => staff }))
 // The link to E-Fatura's settings, without the router around it
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ children }: { children: ReactNode }) => <a href="/settings/einvoice">{children}</a>,
+  Link: ({ children }: { children: ReactNode }) => <a href="/taxes">{children}</a>,
 }))
 
 const renderCard = (saved: ShippingManager, connected: boolean) => {

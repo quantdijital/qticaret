@@ -40,7 +40,7 @@ export function LinkedProductsCard({ productId }: { productId: string }) {
     name: ["upsells", "cross_sells"],
   })
   if (!catalog.data) {
-    return <Skeleton className="h-40 w-full rounded-lg" />
+    return <Skeleton className="h-40 w-full rounded-xl" />
   }
   const submit = form.handleSubmit((values) => {
     const settle = beginSave(form)

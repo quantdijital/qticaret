@@ -142,9 +142,9 @@ describe("PaymentLinksPage (adr/0051 §13)", () => {
     renderPage(clientWith({ flag: false }))
 
     expect(screen.getByText(/Ödeme bağlantıları bu mağazada kapalı/)).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: "Özelliklerden aç" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Eklentilerden aç" })).toHaveAttribute(
       "href",
-      "/settings/features"
+      "/extensions/$id"
     )
     expect(screen.queryByRole("link", { name: "Yeni sipariş" })).toBeNull()
     expect(fetchMock).not.toHaveBeenCalled()
@@ -154,7 +154,7 @@ describe("PaymentLinksPage (adr/0051 §13)", () => {
     renderPage(clientWith({ role: "readonly" }))
 
     expect(screen.getByText(/yalnız mağaza sahibi, yöneticiler ve operasyon/)).toBeInTheDocument()
-    expect(screen.queryByRole("link", { name: "Özelliklerden aç" })).toBeNull()
+    expect(screen.queryByRole("link", { name: "Eklentilerden aç" })).toBeNull()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
