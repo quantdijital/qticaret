@@ -92,6 +92,25 @@ describe("the shared admin UI's house rules (docs/18 §9)", () => {
     expect(breaches(/placement="center"/g, (file) => centred.has(file))).toEqual([])
   })
 
+  it("moves quietly: no transition-all, no fade on content, nothing slow (docs/18 §2)", () => {
+    // The owner, 2026-12-12: "sekmeden yeniye geçerken opaklık düşerek geçiyor gibi saçma bir
+    // efekt var … gereksiz animasyon kullanılmamalı". Properties are named; content never fades
+    // in, out or dims while it loads; a menu or panel takes 200 ms at most. Only a window's
+    // backdrop (`bg-(--overlay)`) fades.
+    expect(breaches(/\btransition-all\b/g)).toEqual([])
+    expect(breaches(/\b(?:isPlaceholderData|stale)\b[^\n]{0,40}\bopacity-\d+/g)).toEqual([])
+    expect(
+      breaches(/\bduration-(?:[3-9]\d{2}|\d{4,}|\[(?:2[1-9]\d|[3-9]\d{2}|\d{4,})ms\])/g)
+    ).toEqual([])
+    const fades = sources().flatMap((path) =>
+      readFileSync(path, "utf8")
+        .split("\n")
+        .filter((line) => /\bfade-(?:in|out)\b/.test(line) && !line.includes("bg-(--overlay)"))
+        .map((line) => `${relative(SRC, path)} ${line.trim().slice(0, 80)}`)
+    )
+    expect(fades).toEqual([])
+  })
+
   it("puts a notice's buttons in AlertAction and its icon level with the first line", () => {
     // The owner, 2026-11-09: "ikon ile metin yatayda hizalanmamış"
     expect(breaches(/<AlertDescription\b[^>]*className="[^"]*items-center/g)).toEqual([])

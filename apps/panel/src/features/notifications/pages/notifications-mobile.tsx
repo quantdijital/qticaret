@@ -147,7 +147,7 @@ export function NotificationsMobile({
           {state === "all" ? t("notifications.empty") : t(`${N}.noMatch`)}
         </p>
       ) : (
-        <div className={cn("flex flex-col gap-[22px]", list.isPlaceholderData && "opacity-60")}>
+        <div className="flex flex-col gap-[22px]" aria-busy={list.isPlaceholderData || undefined}>
           {groupByDay(rows).map((group) => (
             <InsetSection key={group.key} title={dayName(group.label)}>
               {group.items.map((notification) => (

@@ -12,7 +12,6 @@ import { contentIn, contentKey, valuesOf } from "@/features/bulk-messages/form"
 import type { CampaignLocale } from "@/features/bulk-messages/form"
 import type { EditorValues } from "@/features/bulk-messages/form"
 import { errorText } from "@/lib/errors"
-import { cn } from "@qticaret/admin-ui/lib/utils"
 import { EmailFrame } from "./email-frame"
 import type { PreviewDevice } from "./frame-document"
 import type { RenderedPreviewState } from "./use-rendered-preview"
@@ -150,10 +149,7 @@ export function PreviewCard({
         {query.isError ? (
           <ErrorState text={errorText(t, query.error)} onRetry={() => void query.refetch()} />
         ) : email || sms ? (
-          <div
-            aria-busy={stale ? true : undefined}
-            className={cn("transition-opacity", stale || unsaved ? "opacity-60" : "")}
-          >
+          <div aria-busy={stale || unsaved ? true : undefined}>
             {email ? (
               <EmailPreview email={email} sender={sender} device={device} />
             ) : sms ? (
