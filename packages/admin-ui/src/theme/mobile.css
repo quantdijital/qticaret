@@ -51,6 +51,60 @@
     border-bottom: 0;
   }
 
+  /*
+   * The bars' height is what a sticky part of the page stands under (a form's section
+   * picker, a table's head): the phone's top bar, not the desktop's 56 px. Over the shell's
+   * own inline value.
+   */
+  [data-slot="sidebar-wrapper"] {
+    --layout-topbar-height: calc(var(--mobile-bar-height) + var(--sat, 0px) + 1px) !important;
+  }
+
+  /*
+   * What opens from a control (a popover, a list to pick from, a menu) is a sheet from the
+   * bottom on a phone (spec §8): the screen's width, over the keyboard when it is up, the page
+   * dimmed around it; never laid beside a control near the edge, off the screen or over the
+   * top bar. The component marks it (`data-phone-sheet`); Radix's placement is overruled here.
+   * Unlayered: it wins over the components' utilities.
+   */
+  [data-radix-popper-content-wrapper]:has(> [data-phone-sheet]) {
+    position: fixed !important;
+    inset: auto 0 var(--kb, 0px) 0 !important;
+    transform: none !important;
+    min-width: 0 !important;
+    z-index: var(--z-popover) !important;
+  }
+  [data-phone-sheet] {
+    width: 100% !important;
+    max-width: none !important;
+    max-height: calc(
+      100dvh - var(--mobile-bar-height) - var(--sat, 0px) - var(--kb, 0px) - 1rem
+    ) !important;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: calc(var(--radius) * 1.4) calc(var(--radius) * 1.4) 0 0;
+    padding-bottom: max(0.75rem, var(--sab, 0px));
+    box-shadow: 0 0 0 100vmax var(--overlay);
+    transform: none !important;
+  }
+  [data-phone-sheet][data-state="open"] {
+    animation: phone-sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  [data-phone-sheet][data-state="closed"] {
+    animation: none;
+  }
+  /* A list to pick from grows with its rows, not the field's height */
+  [data-phone-sheet] [data-radix-select-viewport] {
+    height: auto !important;
+    min-width: 0 !important;
+  }
+  /* Rows a finger can hit (44 px), at the phone's reading size */
+  [data-phone-sheet]
+    :is([data-slot="select-item"], [data-slot^="dropdown-menu-"][role^="menuitem"]) {
+    min-height: 2.75rem;
+    font-size: 0.9375rem;
+  }
+
   /* The shell never rubber-bands, nor reloads on the browser's own pull: a tab's
      screen has its own (PullToRefresh), the page scrolls inside the bars */
   html,
@@ -64,6 +118,18 @@
   }
   :where(button, a, [role="button"], [role="tab"], label) {
     touch-action: manipulation;
+  }
+}
+
+@keyframes phone-sheet-in {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@media (max-width: 767.98px) and (prefers-reduced-motion: reduce) {
+  [data-phone-sheet][data-state="open"] {
+    animation: none;
   }
 }
 

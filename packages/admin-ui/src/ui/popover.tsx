@@ -1,11 +1,17 @@
 "use client"
 
 import * as React from "react"
+import { useIsMobile } from "../hooks/use-mobile"
 import { cn } from "../lib/utils"
 import { Popover as PopoverPrimitive } from "radix-ui"
 
-function Popover({ ...props }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
-  return <PopoverPrimitive.Root data-slot="popover" {...props} />
+/**
+ * On a phone a popover is a sheet from the bottom (`theme/mobile.css`), so it is modal there:
+ * a tap on the scrim closes it and reaches nothing under it.
+ */
+function Popover({ modal, ...props }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
+  const phone = useIsMobile()
+  return <PopoverPrimitive.Root data-slot="popover" modal={modal ?? phone} {...props} />
 }
 
 function PopoverTrigger({ ...props }: React.ComponentProps<typeof PopoverPrimitive.Trigger>) {
@@ -16,16 +22,22 @@ function PopoverContent({
   className,
   align = "center",
   sideOffset = 4,
+  sheetOnPhone = true,
   ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Content>) {
+}: React.ComponentProps<typeof PopoverPrimitive.Content> & {
+  /** A sheet from the bottom on a phone (the default); off for one that must stay by its control. */
+  sheetOnPhone?: boolean
+}) {
+  const phone = useIsMobile()
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
         data-slot="popover-content"
+        data-phone-sheet={phone && sheetOnPhone ? "" : undefined}
         align={align}
         sideOffset={sideOffset}
         className={cn(
-          "z-50 w-72 origin-(--radix-popover-content-transform-origin) rounded-md bg-popover ring-1 ring-foreground/10 p-4 text-popover-foreground shadow-md outline-hidden data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+          "z-(--z-popover) w-72 origin-(--radix-popover-content-transform-origin) rounded-md bg-popover ring-1 ring-foreground/10 p-4 text-popover-foreground shadow-md outline-hidden data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
           className
         )}
         {...props}
