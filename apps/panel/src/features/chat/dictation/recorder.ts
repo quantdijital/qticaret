@@ -20,15 +20,6 @@ export interface Recording {
   cancel: () => void
 }
 
-/** Whether this browser can record for the model (every current desktop browser). */
-export const canRecord = (): boolean =>
-  typeof navigator !== "undefined" &&
-  typeof navigator.mediaDevices?.getUserMedia === "function" &&
-  typeof window.MediaRecorder === "function" &&
-  typeof window.OfflineAudioContext === "function" &&
-  typeof window.Worker === "function" &&
-  typeof WebAssembly === "object"
-
 /** The recorded file as 16 kHz mono samples (the browser resamples on decoding). */
 async function samplesOf(blob: Blob): Promise<Float32Array> {
   if (blob.size === 0) {
@@ -102,7 +93,12 @@ export async function startRecording(onEnd: () => void): Promise<Recording> {
   return {
     stop: () =>
       new Promise<Float32Array>((resolve, reject) => {
-        if (ended) {
+        // Nothing above a voice's level: no samples, as Whisper invents words for a quiet room
+        if (ended || !spoke) {
+          if (!ended) {
+            recorder.stop()
+            end()
+          }
           resolve(new Float32Array(0))
           return
         }

@@ -16778,8 +16778,13 @@
           "no-speech": "No speech was heard. Try again.",
           "audio-capture": "No microphone was found.",
           "network": "Speech recognition could not connect.",
-          "other": "Speech recognition could not start."
-        }
+          "other": "Speech recognition could not start.",
+          "model": "The speech model could not be downloaded. Check your connection and try again."
+        },
+        "transcribing": "Writing it down…",
+        "downloading": "Downloading the speech model {{percent}}%",
+        "cancel": "Cancel",
+        "retry": "Try again"
       },
       "shop": {
         "toShipAsk": "Which of my orders are waiting to be shipped, and how long has the oldest waited?",

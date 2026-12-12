@@ -16778,8 +16778,13 @@
           "no-speech": "Ses duyulmadı. Yeniden deneyin.",
           "audio-capture": "Mikrofon bulunamadı.",
           "network": "Ses tanıma için bağlantı kurulamadı.",
-          "other": "Ses tanıma başlatılamadı."
-        }
+          "other": "Ses tanıma başlatılamadı.",
+          "model": "Ses modeli indirilemedi. Bağlantınızı kontrol edip yeniden deneyin."
+        },
+        "transcribing": "Yazıya çevriliyor…",
+        "downloading": "Ses modeli indiriliyor %{{percent}}",
+        "cancel": "Vazgeç",
+        "retry": "Yeniden dene"
       },
       "shop": {
         "toShipAsk": "Kargolanmayı bekleyen siparişlerim hangileri, en eskisi ne zamandan beri bekliyor?",

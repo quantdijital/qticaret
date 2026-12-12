@@ -8,9 +8,10 @@ import type { FromWorker, ToWorker } from "./whisper-protocol"
  * graphics card where the browser offers WebGPU, on WebAssembly
  * otherwise. The library is loaded on the first message, so it is never
  * part of the page's own code. The model's files come from Hugging Face
- * once and stay in the browser's cache (Cache API); the ONNX runtime's
- * WebAssembly comes from its pinned jsDelivr path, imported directly
- * (no blob: scripts; the panel's CSP allows exactly that path).
+ * once and stay in the browser's cache (Cache API). The ONNX runtime is
+ * our own: its code is in the library's chunk and its WebAssembly is one
+ * of our assets, not transformers.js's default jsDelivr copy (no
+ * third-party script in the panel's CSP).
  */
 
 declare const self: DedicatedWorkerGlobalScope
@@ -41,8 +42,12 @@ async function halfFloatGpu(): Promise<boolean> {
 async function load(): Promise<AutomaticSpeechRecognitionPipeline> {
   const { env, pipeline } = await import("@huggingface/transformers")
   env.allowLocalModels = false
-  // The runtime's script is imported from its URL, not turned into a blob: script
+  // The runtime from our own files: no jsDelivr path, no blob: script made of it
   env.useWasmCache = false
+  const onnx = env.backends.onnx as { wasm?: { wasmPaths?: unknown } }
+  if (onnx.wasm !== undefined) {
+    onnx.wasm.wasmPaths = undefined
+  }
   const webgpu = await halfFloatGpu()
   let shown = -1
   const progress = (info: ProgressInfo) => {
@@ -57,13 +62,13 @@ async function load(): Promise<AutomaticSpeechRecognitionPipeline> {
   }
   // The encoder suffers most from quantising: half floats on the graphics card, 8-bit
   // on WebAssembly (which has no fast half floats); the decoder small either way
-  return (await pipeline("automatic-speech-recognition", WHISPER_MODEL, {
+  return pipeline("automatic-speech-recognition", WHISPER_MODEL, {
     device: webgpu ? "webgpu" : "wasm",
     dtype: webgpu
       ? { encoder_model: "fp16", decoder_model_merged: "q4" }
       : { encoder_model: "q8", decoder_model_merged: "q8" },
     progress_callback: progress,
-  })) as AutomaticSpeechRecognitionPipeline
+  })
 }
 
 async function handle(message: ToWorker): Promise<void> {
@@ -86,9 +91,8 @@ async function handle(message: ToWorker): Promise<void> {
       task: "transcribe",
       chunk_length_s: 30,
     })
-    const text = (Array.isArray(output) ? output.map((each) => each.text).join(" ") : output.text)
-      .replace(/\s+/g, " ")
-      .trim()
+    // One recording in, one text out
+    const text = output.text.replace(/\s+/g, " ").trim()
     post({ type: "text", id: message.id, text })
   } catch {
     post({ type: "error", stage: "transcribe", id: message.id })

@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { KeyboardEvent, ReactNode } from "react"
-import { useTranslation } from "react-i18next"
-import { isNativeApp } from "@/features/native/platform"
-import { DictationButton, LevelMeter } from "./dictation-button"
+import { chooseEngine, rememberWhisper } from "./engine"
+import type { DictationEngine } from "./engine"
+import { DictationButton } from "./dictation-button"
+import { DictationStatus } from "./dictation-status"
 import { nativeDictationAvailable } from "./native-recognition"
-import { useDictation, webDictationSupported } from "./use-dictation"
+import { useDictation } from "./use-dictation"
+import { useWhisperDictation } from "./use-whisper-dictation"
 
 interface ComposerDictation {
   listening: boolean
@@ -20,68 +22,101 @@ interface ComposerDictation {
 
 /**
  * A composer's speech, shared by the chat page and the side assistant:
- * the words heard go into the box (`setDraft`) after what was typed.
+ * the words heard go into the box (`setDraft`) after what was typed. The
+ * browser's recogniser listens where it can; where it cannot (Firefox,
+ * or a service that fails, as Brave's does), Whisper in this browser
+ * takes over at once and from then on (`engine.ts`).
  */
 export function useComposerDictation(
   draft: string,
   setDraft: (text: string) => void,
   disabled = false
 ): ComposerDictation {
-  const { t } = useTranslation()
-  const [native] = useState(isNativeApp)
-  // Read once: the browser does not gain or lose a recogniser while the page is open;
-  // the store app asks the phone (an Android without a speech service has none)
-  const [supported, setSupported] = useState(webDictationSupported)
+  const [engine, setEngine] = useState<DictationEngine>(chooseEngine)
+  // The store app asks the phone (an Android without a speech service has none)
+  const [nativeOk, setNativeOk] = useState(false)
   useEffect(() => {
-    if (!native) {
+    if (engine !== "native") {
       return undefined
     }
     let live = true
     void nativeDictationAvailable().then((available) => {
       if (live) {
-        setSupported(available)
+        setNativeOk(available)
       }
     })
     return () => {
       live = false
     }
-  }, [native])
-  const dictation = useDictation({ base: () => draft, onText: setDraft })
-  const listening = dictation.state === "listening"
+  }, [engine])
+
+  const base = () => draft
+  const whisper = useWhisperDictation({ base, onText: setDraft })
+  const startWhisper = useRef(whisper.start)
+  useEffect(() => {
+    startWhisper.current = whisper.start
+  }, [whisper.start])
+  const speech = useDictation({
+    base,
+    onText: setDraft,
+    onUnavailable: () => {
+      rememberWhisper()
+      setEngine("whisper")
+      // The person asked to speak: the other engine listens now, not on a second tap
+      window.setTimeout(() => {
+        startWhisper.current()
+      }, 0)
+    },
+  })
+
+  const onWhisper = engine === "whisper"
+  const listening = onWhisper ? whisper.state === "listening" : speech.state === "listening"
+  const busy = onWhisper && whisper.state === "transcribing"
+  const supported = engine === "native" ? nativeOk : engine !== "none"
+  const error = onWhisper ? whisper.error : speech.error
+  const cancel = (restore?: boolean) => {
+    if (onWhisper) {
+      whisper.cancel(restore)
+    } else {
+      speech.cancel(restore)
+    }
+  }
   return {
     listening,
     button: supported ? (
       <DictationButton
         listening={listening}
-        disabled={disabled && !listening}
-        onStart={dictation.start}
-        onStop={dictation.stop}
+        disabled={busy || (disabled && !listening)}
+        onStart={onWhisper ? whisper.start : speech.start}
+        onStop={onWhisper ? whisper.stop : speech.stop}
       />
     ) : null,
-    status: listening ? (
-      <span role="status" className="flex min-w-0 items-center gap-2 px-1.5 text-foreground">
-        {/* The phone's recogniser holds the microphone: no level is read beside it */}
-        {native ? null : <LevelMeter on />}
-        <span className="truncate max-md:hidden">{t("ai.chat.dictation.listening")}</span>
-        <span className="truncate md:hidden">{t("ai.chat.dictation.listeningShort")}</span>
-      </span>
-    ) : dictation.error ? (
-      // Wraps: what to do about it is the sentence's end, cut off on a phone (2026-12-12)
-      <span role="alert" className="min-w-0 px-1.5 text-xs/4 text-destructive-text">
-        {t(`ai.chat.dictation.errors.${dictation.error}`)}
-      </span>
-    ) : null,
+    status: (
+      <DictationStatus
+        listening={listening}
+        // The phone's recogniser holds the microphone: no level is read beside it
+        meter={engine !== "native"}
+        transcribing={busy}
+        download={onWhisper ? whisper.download : null}
+        error={error}
+        onCancel={() => {
+          cancel()
+        }}
+        onRetry={whisper.start}
+      />
+    ),
     onKeyDown: (event) => {
-      if (listening && event.key === "Escape") {
+      if ((listening || busy) && event.key === "Escape") {
         event.preventDefault()
         event.stopPropagation()
-        dictation.cancel()
+        cancel()
       }
     },
     beforeSend: () => {
-      dictation.clearError()
-      if (listening) {
-        dictation.cancel(false)
+      speech.clearError()
+      whisper.clearError()
+      if (listening || busy) {
+        cancel(false)
       }
     },
   }

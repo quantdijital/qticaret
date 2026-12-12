@@ -72,11 +72,19 @@ const joined = (...parts: string[]) =>
     .join(" ")
 
 const errorOf = (code: string): DictationError =>
-  code === "not-allowed" || code === "service-not-allowed"
+  code === "not-allowed"
     ? "not-allowed"
     : code === "no-speech" || code === "audio-capture" || code === "network"
       ? code
       : "other"
+
+/**
+ * The browser has a recogniser but cannot use it here: its speech
+ * service is unreachable or switched off (Brave and other Chromium
+ * builds without Google's service say "network"), or it has no Turkish.
+ * The microphone itself is fine: another engine can listen instead.
+ */
+export const UNAVAILABLE = new Set(["network", "service-not-allowed", "language-not-supported"])
 
 interface Options {
   /** The box's words when listening starts: what is heard is added after them. */
@@ -84,9 +92,11 @@ interface Options {
   /** The box's words now: the base, then what was heard (the last part still changing). */
   onText: (text: string) => void
   lang?: string
+  /** The browser's service cannot listen here (`UNAVAILABLE`); none: said as an error. */
+  onUnavailable?: (() => void) | undefined
 }
 
-export function useDictation({ base, onText, lang = "tr-TR" }: Options) {
+export function useDictation({ base, onText, lang = "tr-TR", onUnavailable }: Options) {
   const [state, setState] = useState<DictationState>("idle")
   const [error, setError] = useState<DictationError | null>(null)
   const session = useRef<{
@@ -96,9 +106,11 @@ export function useDictation({ base, onText, lang = "tr-TR" }: Options) {
     silence: number | null
   } | null>(null)
   const latest = useRef(onText)
+  const unavailable = useRef(onUnavailable)
   useEffect(() => {
     latest.current = onText
-  }, [onText])
+    unavailable.current = onUnavailable
+  }, [onText, onUnavailable])
 
   const clearSilence = () => {
     const now = session.current
@@ -167,10 +179,21 @@ export function useDictation({ base, onText, lang = "tr-TR" }: Options) {
       }, SILENCE_MS)
     }
     recognition.onerror = (event) => {
-      // "aborted" is Esc's own doing; anything else is said once
-      if (event.error !== "aborted") {
-        setError(errorOf(event.error))
+      // "aborted" is Esc's own doing; a service that cannot listen hands over; anything
+      // else is said once
+      if (event.error === "aborted") {
+        return
       }
+      const handOver = unavailable.current
+      if (UNAVAILABLE.has(event.error) && handOver !== undefined) {
+        session.current = null
+        clearSilence()
+        latest.current(now.start)
+        setState("idle")
+        handOver()
+        return
+      }
+      setError(errorOf(event.error))
     }
     recognition.onend = () => {
       if (session.current !== now) {

@@ -60,8 +60,18 @@ export default defineConfig(({ mode }) => ({
       "firebase/messaging": fileURLToPath(
         new URL("./src/lib/firebase-messaging-stub.ts", import.meta.url)
       ),
+      // The app listens with the phone's recogniser: no Whisper (27 MB of WebAssembly)
+      ...(mode === APP_MODE
+        ? {
+            "@huggingface/transformers": fileURLToPath(
+              new URL("./src/lib/transformers-app-stub.ts", import.meta.url)
+            ),
+          }
+        : {}),
     },
   },
+  // The dictation's Whisper worker loads transformers.js on its first use (a split chunk)
+  worker: { format: "es" },
   ...(mode === APP_MODE
     ? {
         define: { "import.meta.env.VITE_TARGET": JSON.stringify(APP_MODE) },
