@@ -63,14 +63,18 @@ export function ChatEmpty({
       className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-5 px-4 pt-8 pb-[10vh] md:px-6"
       style={{ "--ai-step": "60ms" } as CSSProperties}
     >
-      <div className="flex flex-col items-center gap-2">
+      {/* The light stands behind the box; with none here (a phone), behind the greeting */}
+      <div
+        className="flex flex-col items-center gap-2"
+        data-ai-light-anchor={composer ? undefined : ""}
+      >
         <h2 className="flex items-center gap-2.5 text-center text-2xl leading-9 font-medium tracking-tight text-balance md:text-[28px]">
           <AiSparkle aria-hidden="true" className="size-5 shrink-0 max-sm:hidden" />
           {at === null ? t("ai.chat.greeting") : t("ai.chat.greetingShop", { at, shop: shopName })}
         </h2>
         <TodayLine />
       </div>
-      {composer}
+      {composer ? <div data-ai-light-anchor="">{composer}</div> : null}
       {chips.length > 0 ? (
         <Suggestions
           role="group"

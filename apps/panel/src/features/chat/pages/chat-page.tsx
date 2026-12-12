@@ -28,6 +28,7 @@ import { useChatTurn } from "../use-chat-turn"
 import { useHandedQuestion } from "../use-handed-question"
 import { useHistoryOpen } from "../use-history-open"
 import { useThreadScroll } from "../use-thread-scroll"
+import { useWelcomeLight } from "../use-welcome-light"
 
 /** A question a link asks once (`?q=`, a key of the closed list), and how it leaves the address. */
 interface Ask {
@@ -149,6 +150,7 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
   })
   // A new chat on a wide screen holds the box in its middle; a phone keeps it at the foot
   const centred = fresh && !mobile
+  const light = useWelcomeLight(fresh)
   const composer = (
     <ChatComposer
       key={handed?.key ?? 0}
@@ -223,6 +225,7 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
         {/* A new chat's soft light behind the greeting and the box (docs/18 §4.4: the one
             glow allowed); it fades as the first message goes, never under a conversation */}
         <div
+          ref={light}
           aria-hidden="true"
           data-ai-welcome-light=""
           className="ai-welcome-light"

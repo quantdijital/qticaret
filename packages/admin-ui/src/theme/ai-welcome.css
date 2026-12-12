@@ -1,52 +1,65 @@
 /*
  * The chat welcome's light (the owner, 2026-12-12, after Gemini): the one
  * glow the panel allows (docs/18 §4.4). Only behind a new chat's greeting
- * and box; the shop's own hue, its colour taken down toward grey, as two
- * wide blurred ellipses a little under the box. Static: no motion, no
- * pulse. A barely seen tint in light mode, plainer in dark; text and the
- * box keep their own contrast (the box has its own surface). It fades out
- * as the first message goes (`data-off`), at once under reduced motion.
+ * and box: centred on the box (on a phone, the greeting), about 1.6 times
+ * its width, gone before the lists under it, so their quiet text sits on
+ * the plain page. The shop's own hue, two soft ellipses for depth. Static:
+ * no motion, no pulse. In light mode the hue is mixed with white (a colour,
+ * not a grey shade); in dark it shows a little more. The box keeps a solid
+ * face over it. `--ai-light-x/y/w` come from the box's place
+ * (useWelcomeLight); it fades as the first message goes (`data-off`), at
+ * once under reduced motion.
  */
 .ai-welcome-light {
-  /* The brand's hue at about half its colour: never a loud wash of red or blue */
-  --ai-light: color-mix(in oklch, var(--brand) 50%, var(--muted-foreground));
-  --ai-light-a: 6%;
-  --ai-light-b: 3%;
+  --ai-light-x: 50%;
+  --ai-light-y: 40%;
+  --ai-light-w: 720px;
+  --ai-light-room: 9999px;
+  /* About 1.6 times the box, but faded out before the room's nearer side */
+  --ai-light-rx: min(var(--ai-light-w) * 0.8, var(--ai-light-room));
+  --ai-light-shift: min(var(--ai-light-w) * 0.22, var(--ai-light-room) * 0.3);
+  --ai-light-core: color-mix(in oklch, var(--brand) 22%, white);
+  --ai-light-edge: color-mix(in oklch, var(--brand) 12%, white);
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
   background:
     radial-gradient(
-      ellipse 70% 48% at 50% 60%,
-      color-mix(in oklch, var(--ai-light) var(--ai-light-a), transparent) 0%,
-      transparent 72%
+      ellipse var(--ai-light-rx) calc(var(--ai-light-w) * 0.24) at var(--ai-light-x)
+        calc(var(--ai-light-y) - 1.5rem),
+      var(--ai-light-core) 0%,
+      color-mix(in oklch, var(--ai-light-core) 55%, transparent) 45%,
+      transparent 100%
     ),
     radial-gradient(
-      ellipse 42% 30% at 36% 68%,
-      color-mix(in oklch, var(--ai-light) var(--ai-light-b), transparent) 0%,
-      transparent 70%
+      ellipse min(var(--ai-light-w) * 0.5, var(--ai-light-room) - var(--ai-light-shift))
+        calc(var(--ai-light-w) * 0.18) at calc(var(--ai-light-x) + var(--ai-light-shift))
+        calc(var(--ai-light-y) + 0.5rem),
+      var(--ai-light-edge) 0%,
+      transparent 100%
     );
   transition: opacity 260ms ease-out;
 }
 
 .dark .ai-welcome-light {
-  --ai-light: color-mix(in oklch, var(--brand) 60%, var(--muted-foreground));
-  --ai-light-a: 25%;
-  --ai-light-b: 13%;
+  --ai-light-core: color-mix(in oklch, var(--brand) 38%, var(--background));
+  --ai-light-edge: color-mix(in oklch, var(--brand) 22%, var(--background));
 }
 
 .ai-welcome-light[data-off] {
   opacity: 0;
 }
 
-/* A phone: smaller, round the greeting and the box at the foot */
+/* A phone: round the greeting, a little taller for its narrower width */
 @media (max-width: 767px) {
   .ai-welcome-light {
     background: radial-gradient(
-      ellipse 95% 36% at 50% 62%,
-      color-mix(in oklch, var(--ai-light) var(--ai-light-a), transparent) 0%,
-      transparent 72%
+      ellipse calc(var(--ai-light-w) * 0.75) calc(var(--ai-light-w) * 0.32) at var(--ai-light-x)
+        var(--ai-light-y),
+      var(--ai-light-core) 0%,
+      color-mix(in oklch, var(--ai-light-core) 50%, transparent) 45%,
+      transparent 100%
     );
   }
 }

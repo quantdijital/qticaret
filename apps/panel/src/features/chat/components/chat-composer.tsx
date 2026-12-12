@@ -94,6 +94,10 @@ export function ChatComposer({
   return (
     <PromptInput
       onSubmit={submit}
+      // Over the welcome's light the box keeps a solid face (docs/18 §4.4)
+      frameClassName={
+        centred ? "dark:bg-[color-mix(in_oklch,var(--input)_30%,var(--background))]" : ""
+      }
       // A phone: clear of the home indicator, right on the keyboard while it is up (spec §9)
       className={
         centred
