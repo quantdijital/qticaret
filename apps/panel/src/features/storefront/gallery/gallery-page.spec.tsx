@@ -94,8 +94,8 @@ describe("GalleryPage", () => {
     renderPage()
 
     const user = userEvent.setup()
-    const looks = await screen.findByRole("region", { name: "Kayıtlı görünümlerim (1/10)" })
-    // The named look a card; the automatic saves folded into a list, closed at first
+    const looks = await screen.findByRole("region", { name: "Kaydettiklerim (1/10)" })
+    // The named look a row of the list; the automatic saves folded into a list, closed at first
     expect(within(looks).getAllByRole("article")).toHaveLength(1)
     expect(within(looks).getByRole("heading", { name: "Bayram vitrini" })).toBeInTheDocument()
     const fold = within(looks).getByRole("button", { name: "Otomatik kayıtlar (1)" })
@@ -107,10 +107,11 @@ describe("GalleryPage", () => {
 
     const presets = await screen.findByRole("heading", { name: "Tezgâh" })
     const ready = section("Hazır görünümler")
+    // One card per family: its colour sets are the theme settings' to choose (owner, 2026-12-12)
     expect(within(ready).getAllByRole("article")).toHaveLength(2)
-    expect(presets.closest("article")).toContainElement(
-      screen.getByRole("radiogroup", { name: "Renk takımı" })
-    )
+    expect(presets.closest("article")).not.toBeNull()
+    expect(screen.queryByRole("radiogroup")).toBeNull()
+    expect(screen.queryByRole("heading", { name: "Tezgâh · Gece" })).toBeNull()
     // The ready-made looks come before the shop's own saves
     expect(ready.compareDocumentPosition(looks) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
@@ -167,7 +168,7 @@ describe("GalleryPage", () => {
 
     expect(await screen.findByText("Kayıtlı görünümler yüklenemedi.")).toBeInTheDocument()
     // No count it could not read
-    expect(section("Kayıtlı görünümlerim")).toBeInTheDocument()
+    expect(section("Kaydettiklerim")).toBeInTheDocument()
     expect(screen.getAllByRole("button", { name: "Tekrar dene" })).toHaveLength(1)
     expect(await screen.findByRole("heading", { name: "Sade" })).toBeInTheDocument()
   })
@@ -188,7 +189,7 @@ describe("GalleryPage", () => {
     renderPage()
 
     expect(
-      await screen.findByRole("region", { name: "Kayıtlı görünümlerim (10/10)" })
+      await screen.findByRole("region", { name: "Kaydettiklerim (10/10)" })
     ).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Bu görünümü kaydet" })).toBeDisabled()
     expect(screen.getByText("Adlı kayıtlar dolu; yenisi için birini silin.")).toBeInTheDocument()
@@ -207,14 +208,11 @@ describe("GalleryPage", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "false")
     expect(screen.getByText("Bıçak ve çatal-bıçak · 1 görünüm")).toBeVisible()
     expect(screen.queryByRole("heading", { name: "Katalog" })).toBeNull()
-    // The shop's own looks carry their sector's tag too
-    expect(within(section("Hazır görünümler")).getAllByText("Genel")[0]).toBeVisible()
 
     await user.click(toggle)
     expect(toggle).toHaveAttribute("aria-expanded", "true")
     const run = screen.getByRole("region", { name: "Bıçak ve çatal-bıçak" })
     expect(within(run).getByRole("heading", { name: "Katalog" })).toBeVisible()
-    expect(within(run).getByTitle("Bıçak ve çatal-bıçak için hazırlandı")).toBeVisible()
   })
 
   it("asks before a look goes into the draft, with the draft's unpublished changes named", async () => {

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 import "@/lib/i18n"
@@ -26,71 +26,48 @@ const TEZGAH = [
   }),
 ]
 
-function card(members: Preset[], busy = false) {
+function card(members: Preset[]) {
   const [family] = presetFamilies(members)
   if (!family) {
     throw new Error("no family")
   }
-  const onApply = vi.fn()
   const onPreview = vi.fn()
-  render(<PresetCard family={family} busy={busy} onApply={onApply} onPreview={onPreview} />)
-  return { onApply, onPreview, article: screen.getByRole("article", { name: "Tezgâh" }) }
+  render(<PresetCard family={family} onPreview={onPreview} />)
+  return { onPreview, article: screen.getByRole("article", { name: "Tezgâh" }) }
 }
 
 describe("PresetCard", () => {
-  it("opens on the colour set in the draft and says it has a newer version", () => {
+  it("shows a family once, as its own look: no colour sets to pick (owner, 2026-12-12)", () => {
     const { article } = card(TEZGAH)
 
-    expect(within(article).getByRole("radio", { name: "Gece" })).toBeChecked()
-    expect(within(article).getByText("Koyu zemin")).toBeVisible()
-    expect(within(article).getByText("Taslakta")).toBeVisible()
-    expect(within(article).getByText("Yeni sürüm var")).toBeVisible()
-    expect(within(article).queryByText("Yayında")).toBeNull()
-  })
-
-  it("changes the card to the colour set picked, by click or arrow key, and applies that one", async () => {
-    const user = userEvent.setup()
-    const { article, onApply, onPreview } = card(TEZGAH)
-
-    await user.click(within(article).getByRole("radio", { name: "Lacivert ve çelik" }))
+    expect(within(article).queryByRole("radiogroup")).toBeNull()
     expect(within(article).getByText("Lacivert zemin")).toBeVisible()
-    // One state: its tone shows in its picture, not in a badge
-    expect(within(article).queryByText("Açık")).toBeNull()
+    expect(within(article).queryByText("Koyu zemin")).toBeNull()
+    // One state for the family: live wins; a colour set behind a newer version says so
     expect(within(article).getByText("Yayında")).toBeVisible()
-    expect(within(article).queryByText("Yeni sürüm var")).toBeNull()
-
-    await user.click(
-      within(article).getByRole("button", {
-        name: "‘Tezgâh · Lacivert ve çelik’ görünümünü taslağa uygula",
-      })
-    )
-    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ code: "tezgah" }))
-
-    await user.click(within(article).getByRole("radio", { name: "Lacivert ve çelik" }))
-    // Radix moves focus a tick later and checks the radio it lands on while the key is down
-    await user.keyboard("{ArrowRight>}")
-    await waitFor(() => {
-      expect(within(article).getByRole("radio", { name: "Gece" })).toBeChecked()
-    })
-    await user.keyboard("{/ArrowRight}")
-    await user.click(
-      within(article).getByRole("button", { name: "‘Tezgâh · Gece’ görünümünü önizle" })
-    )
-    expect(onPreview).toHaveBeenCalledWith(expect.objectContaining({ code: "tezgah-gece" }))
+    expect(within(article).queryByText("Taslakta")).toBeNull()
+    expect(within(article).getByText("Yeni sürüm var")).toBeVisible()
   })
 
-  it("draws a look of its own without a colour choice, and holds apply while another runs", () => {
+  it("opens its own look up close from the picture: apply is there", async () => {
+    const user = userEvent.setup()
+    const { article, onPreview } = card(TEZGAH)
+
+    await user.click(within(article).getByRole("button", { name: "‘Tezgâh’ görünümünü önizle" }))
+    expect(onPreview).toHaveBeenCalledWith(expect.objectContaining({ code: "tezgah" }))
+    expect(within(article).getAllByRole("button")).toHaveLength(1)
+  })
+
+  it("draws a look with no state quietly", () => {
     render(
       <PresetCard
         family={{ key: "general/sade", name: "Sade", members: [preset("sade")] }}
-        busy
-        onApply={vi.fn()}
         onPreview={vi.fn()}
       />
     )
 
-    expect(screen.queryByRole("radiogroup")).toBeNull()
-    expect(screen.getByRole("button", { name: "‘Sade’ görünümünü taslağa uygula" })).toBeDisabled()
-    expect(screen.getByRole("button", { name: "‘Sade’ görünümünü önizle" })).toBeEnabled()
+    const article = screen.getByRole("article", { name: "Sade" })
+    expect(within(article).queryByText("Yayında")).toBeNull()
+    expect(within(article).queryByText("Taslakta")).toBeNull()
   })
 })

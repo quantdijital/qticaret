@@ -72,7 +72,7 @@ describe("ApplyDialog", () => {
     ).toBeVisible()
     expect(lines()).toEqual([
       "Vitrin hemen değişmez. Görünüm taslağa uygulanır; siz Yayınla'ya basana kadar ziyaretçiler bugünkü görünümü görür.",
-      "Şimdiki görünümünüzde değişiklik yaptıysanız 'Kayıtlı görünümlerim'e otomatik kaydedilir.",
+      "Şimdiki görünümünüzde değişiklik yaptıysanız 'Kaydettiklerim'e otomatik kaydedilir.",
       "Üst ve alt bilgi bu görünümünküyle değişir.",
       "Güven rozetleri, renk örnekleri ve 'Az kaldı' ayarınız korunur.",
     ])
@@ -84,7 +84,7 @@ describe("ApplyDialog", () => {
     expect(screen.queryByText(/Bu görünüm menü de içerir/)).toBeNull()
     expect(lines()).toEqual([
       expect.stringMatching(/^Vitrin hemen değişmez/),
-      "Taslaktaki yayınlanmamış değişiklikler bu görünümle değiştirilecek. Kaybolmazlar: şimdiki taslak 'Kayıtlı görünümlerim'e otomatik kaydedilir.",
+      "Taslaktaki yayınlanmamış değişiklikler bu görünümle değiştirilecek. Kaybolmazlar: şimdiki taslak 'Kaydettiklerim'e otomatik kaydedilir.",
       "Üst bilgi bu görünümünküyle değişir.",
       "Alt bilginiz korunur.",
       "Menülerinize dokunulmaz.",
