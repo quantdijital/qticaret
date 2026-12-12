@@ -416,6 +416,8 @@ services:
       CP_DOCKER_STATE_DIR: /var/lib/qt-control-plane
       CP_DOCKER_BACKUP_SCRIPT: /app/infra/backup/backup.sh
       CP_EDGE_MAPS_DIR: /var/lib/qt-edge-maps
+      # nginx's own names for the platform: never mapped to a shop, whatever control-plane.env says
+      CP_EDGE_PLATFORM_DOMAINS: ${QT_DOMAIN:?set in compose.env},${QT_STOREFRONT_DOMAIN:-}
       NODE_OPTIONS: --conditions=qt-compiled --max-old-space-size=${CONTROL_PLANE_HEAP_MB:-512}
     volumes:
       - control-plane-state:/var/lib/qt-control-plane

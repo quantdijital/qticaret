@@ -139,9 +139,13 @@ export async function syncEdgeMaps(container: Container): Promise<EdgeMapsSync> 
   if (!dir) {
     return { state: "off" }
   }
-  const platform = [env.PLATFORM_DOMAIN, env.STOREFRONT_DOMAIN].filter((each): each is string =>
-    Boolean(each)
-  )
+  // The platform's names as the control plane knows them and as nginx does (compose's
+  // QT_DOMAIN, QT_STOREFRONT_DOMAIN): both kept out, should the two drift (review 2026-12-12)
+  const platform = [
+    env.PLATFORM_DOMAIN,
+    env.STOREFRONT_DOMAIN,
+    ...(env.CP_EDGE_PLATFORM_DOMAINS ?? "").split(","),
+  ].filter((each): each is string => Boolean(each))
   const { maps, skipped } = renderEdgeMaps(await customRows(container), platform)
   if (skipped.length > 0) {
     const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
@@ -157,11 +161,29 @@ export async function syncEdgeMaps(container: Container): Promise<EdgeMapsSync> 
   return { state: "written", reloaded, skipped: skipped.length }
 }
 
-/** `syncEdgeMaps` under its lock; a run already going makes this one skip (the job follows). */
+/**
+ * A pass asked for while another held the lock: that one runs again before
+ * letting go, so a change made after it read the records is not left to
+ * the next minute (a removed domain, a closed shop; review 2026-12-12).
+ */
+let passWanted = false
+
+/** `syncEdgeMaps` under its lock; when the lock is held, the holder makes the pass. */
 export async function syncEdgeMapsLocked(container: MedusaContainer): Promise<EdgeMapsSync> {
-  return container
-    .resolve(Modules.LOCKING)
-    .execute(EDGE_MAPS_LOCK, () => syncEdgeMaps(container), { timeout: 1 })
+  passWanted = true
+  return container.resolve(Modules.LOCKING).execute(
+    EDGE_MAPS_LOCK,
+    async () => {
+      let result: EdgeMapsSync = { state: "unchanged" }
+      while (passWanted) {
+        passWanted = false
+        const pass = await syncEdgeMaps(container)
+        result = pass.state === "unchanged" && result.state !== "unchanged" ? result : pass
+      }
+      return result
+    },
+    { timeout: 1 }
+  )
 }
 
 /**

@@ -81,6 +81,13 @@ export const DOCKER_PROVISIONER_ENV = {
   // The own-domain maps the platform nginx reads (lib/domains/edge-maps-sync.ts;
   // compose's `edge-maps` volume). Unset: not written, nginx keeps what it has
   CP_EDGE_MAPS_DIR: absolute("the edge maps directory").optional(),
+  // The platform's own names as nginx has them (compose: QT_DOMAIN,QT_STOREFRONT_DOMAIN):
+  // never written into the maps, with PLATFORM_DOMAIN and STOREFRONT_DOMAIN
+  CP_EDGE_PLATFORM_DOMAINS: z
+    .string()
+    .max(600)
+    .regex(/^[a-z0-9.-]*(?:,[a-z0-9.-]*)*$/, "must list host names, comma-separated")
+    .optional(),
   CP_DOCKER_BACKUP_SCRIPT: absolute("infra/backup/backup.sh").optional(),
   // Each role's container limits over the defaults (docker/limits.ts, docs/08)
   ...DOCKER_LIMITS_ENV,

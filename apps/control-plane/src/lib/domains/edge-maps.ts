@@ -8,8 +8,10 @@ import { isApex } from "./verification"
  * adı"), made from the control plane's records instead of by hand:
  *
  * - `domains.map`: host → Mağaza No. A verified own domain (TXT proved,
- *   `verified` or `active`), and its `www.` twin (or, for `www.<apex>`,
- *   the apex) when no shop has recorded that name itself.
+ *   `verified` or `active`), and, for a verified apex, its `www.` twin when
+ *   no shop has proved that name itself. Only apex → www: the apex's proof
+ *   covers its zone, a `www.` name's proof says nothing of the apex
+ *   (security review 2026-12-12).
  * - `redirects.map`: such a twin → the shop's primary own domain (or the
  *   domain it pairs with when the primary is the platform subdomain): one
  *   address per page (docs/13), the owner adds no second record.
@@ -58,12 +60,8 @@ const HEADER = "# Written by the control plane (lib/domains/edge-maps.ts); edits
 
 const hostValid = (host: string) => host.length <= MAX_HOST && HOST.test(host)
 
-/** `www.<apex>` for an apex, the apex for `www.<apex>`; null for any other name. */
+/** `www.<apex>` for an apex; null for any other name (a `www.` name's proof is not the apex's). */
 export function twinOf(hostname: string): string | null {
-  if (hostname.startsWith("www.")) {
-    const apex = hostname.slice(4)
-    return isApex(apex) ? apex : null
-  }
   return isApex(hostname) ? `www.${hostname}` : null
 }
 
@@ -78,14 +76,18 @@ const lines = (entries: Map<string, string>) =>
  * The three maps from every custom domain row (any state) and the names
  * the platform keeps for itself (its domain and the storefront domain, and
  * everything under them): a twin is never one of those, nor a name some
- * shop has recorded, whatever its state.
+ * shop has proved. A pending or failed row does not hold a twin back (one
+ * shop recording another's `www.` name would block it; review 2026-12-12):
+ * once that row is proved, the twin gives way.
  */
 export function renderEdgeMaps(
   rows: readonly EdgeDomainRow[],
   platformDomains: readonly string[]
 ): EdgeMapsResult {
   const skipped: string[] = []
-  const recorded = new Set(rows.map((row) => row.hostname))
+  const recorded = new Set(
+    rows.filter((row) => isVerifiedDomain(row.verification)).map((row) => row.hostname)
+  )
   const platform = (host: string) =>
     platformDomains.some((domain) => host === domain || host.endsWith(`.${domain}`))
 
