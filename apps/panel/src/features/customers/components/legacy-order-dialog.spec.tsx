@@ -126,15 +126,6 @@ const SHORT: AdminLegacyOrder = {
   notes: [],
 }
 
-/** A notes group: its heading's parent. */
-function groupOf(heading: string): HTMLElement {
-  const group = screen.getByText(heading).parentElement
-  if (!group) {
-    throw new Error(`no group for ${heading}`)
-  }
-  return group
-}
-
 function renderDialog(order: AdminLegacyOrder) {
   fetchMock.mockResolvedValue({ legacy_order: order })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -155,7 +146,7 @@ describe("LegacyOrderDialog", () => {
     fetchMock.mockReset()
   })
 
-  it("shows a full order read-only, with the shop's own notes apart", async () => {
+  it("shows a full order read-only, its notes in one thread", async () => {
     renderDialog(FULL)
 
     expect(await screen.findByText("Şef bıçağı")).toBeInTheDocument()
@@ -166,11 +157,15 @@ describe("LegacyOrderDialog", () => {
     expect(screen.getByText("BAHAR10")).toBeInTheDocument()
     expect(screen.getByText("Hediye paketi olsun.")).toBeInTheDocument()
 
-    const customerNotes = groupOf("Müşteriye görünen")
-    const staffNotes = groupOf("Mağaza içi")
-    expect(within(customerNotes).getByText("Siparişiniz kargoya verildi.")).toBeInTheDocument()
-    expect(within(customerNotes).queryByText(/telefonla/)).not.toBeInTheDocument()
-    expect(within(staffNotes).getByText("Müşteri telefonla adres teyit etti.")).toBeInTheDocument()
+    // One thread, the shop's: the note the customer was sent says so, the shop's own does not
+    expect(screen.getByText("Siparişiniz kargoya verildi.")).toBeInTheDocument()
+    expect(screen.getByText("Müşteri telefonla adres teyit etti.")).toBeInTheDocument()
+    expect(screen.getAllByText("Müşteriye gönderildi")).toHaveLength(1)
+    expect(screen.getAllByText("Mağaza").length).toBeGreaterThan(0)
+    // Oldest first, whatever order the old platform gave them in
+    const older = screen.getByText("Müşteri telefonla adres teyit etti.")
+    const newer = screen.getByText("Siparişiniz kargoya verildi.")
+    expect(older.compareDocumentPosition(newer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
     // No action on an archive record
     const dialog = screen.getByRole("dialog")

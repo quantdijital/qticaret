@@ -2,7 +2,6 @@ import type { TFunction } from "i18next"
 import type {
   AdminLegacyOrderSummary,
   LegacyOrderAddress,
-  LegacyOrderNote,
   LegacyOrderStatusCode,
   LegacyOrderTotals,
 } from "@qticaret/types"
@@ -43,17 +42,6 @@ export function legacyStatusTone(order: StatusOf): StatusTone {
 export function legacySourceLabel(t: TFunction, source: string): string {
   const [kind = source] = source.split(":")
   return t(`${L}.source.${kind}`, { defaultValue: kind })
-}
-
-/** The notes the customer was sent, and the shop's own (never shown to the customer). */
-export function splitNotes(notes: LegacyOrderNote[]): {
-  customer: LegacyOrderNote[]
-  staff: LegacyOrderNote[]
-} {
-  return {
-    customer: notes.filter((note) => note.customer),
-    staff: notes.filter((note) => !note.customer),
-  }
 }
 
 export type TotalKey =

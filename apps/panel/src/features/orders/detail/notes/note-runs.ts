@@ -12,7 +12,8 @@ export const RUN_GAP_MS = 5 * 60_000
 export interface ThreadNote {
   id: string
   body: string
-  created_at: string
+  /** Null for an imported note that came without a time: it joins the day before it. */
+  created_at: string | null
   author: { id: string; name: string } | null
 }
 
@@ -31,7 +32,8 @@ export interface Day<T extends ThreadNote> {
 export function threadOf<T extends ThreadNote>(notes: T[], now: Date = new Date()): Day<T>[] {
   const days: { label: string; runs: Run<T>[] }[] = []
   for (const note of notes) {
-    const label = formatDay(note.created_at, now)
+    const label =
+      note.created_at === null ? (days.at(-1)?.label ?? "") : formatDay(note.created_at, now)
     let day = days.at(-1)
     if (day?.label !== label) {
       day = { label, runs: [] }
@@ -44,14 +46,19 @@ export function threadOf<T extends ThreadNote>(notes: T[], now: Date = new Date(
       run !== undefined &&
       last !== undefined &&
       run.authorId === authorId &&
-      Date.parse(note.created_at) - Date.parse(last.created_at) <= RUN_GAP_MS
+      (note.created_at === null ||
+        last.created_at === null ||
+        Date.parse(note.created_at) - Date.parse(last.created_at) <= RUN_GAP_MS)
     ) {
       run.notes.push(note)
     } else {
       day.runs.push({ authorId, notes: [note] })
     }
   }
-  return days.map((day) => ({ label: days.length > 1 ? day.label : null, runs: day.runs }))
+  return days.map((day) => ({
+    label: days.length > 1 && day.label !== "" ? day.label : null,
+    runs: day.runs,
+  }))
 }
 
 /** "Elif Kaya" → "EK"; one word → its first two letters. */

@@ -8,7 +8,9 @@ import { initialsOf, threadOf } from "./note-runs"
 const N = "orders.notes"
 
 /** A note on screen: the server's, or one just written and still on its way. */
-export type ShownNote = OrderNote & {
+export type ShownNote = Omit<OrderNote, "created_at"> & {
+  /** Null for an imported note that came without a time. */
+  created_at: string | null
   /** `sending` until the server has it; `failed` when it did not take it. */
   local?: "sending" | "failed"
 }
@@ -44,7 +46,7 @@ function Bubble({
     <li className={cn("group/note flex flex-col gap-1", mine ? "items-end" : "items-start")}>
       <div className={cn("flex max-w-[85%] items-center gap-1", mine && "flex-row-reverse")}>
         <p
-          title={formatDateTime(note.created_at)}
+          title={note.created_at === null ? undefined : formatDateTime(note.created_at)}
           className={cn(
             "min-w-0 rounded-2xl px-3.5 py-2 text-sm leading-relaxed break-words whitespace-pre-wrap",
             mine ? "rounded-br-md bg-muted" : "rounded-bl-md border bg-background",
@@ -99,11 +101,14 @@ export function NoteThread({
   meId,
   onRemove,
   onRetry,
+  ownName = false,
 }: {
   notes: ShownNote[]
   meId: string | undefined
   onRemove: (id: string) => void
   onRetry: (note: ShownNote) => void
+  /** Names the member's own runs too (an archive's notes are all the shop's: "Mağaza"). */
+  ownName?: boolean
 }) {
   const { t } = useTranslation()
   return (
@@ -138,7 +143,7 @@ export function NoteThread({
                   </span>
                 )}
                 <div className={cn("flex min-w-0 flex-1 flex-col gap-1", mine && "items-end")}>
-                  {mine ? null : (
+                  {mine && !ownName ? null : (
                     <span className="px-1 text-xs font-medium text-foreground">{name}</span>
                   )}
                   <ul className={cn("flex w-full flex-col gap-1", mine && "items-end")}>
@@ -152,12 +157,14 @@ export function NoteThread({
                       />
                     ))}
                   </ul>
-                  <time
-                    dateTime={last.created_at}
-                    className="px-1 text-[11px] text-muted-foreground tabular-nums"
-                  >
-                    {last.local === "sending" ? t(`${N}.sending`) : formatTime(last.created_at)}
-                  </time>
+                  {last.created_at === null ? null : (
+                    <time
+                      dateTime={last.created_at}
+                      className="px-1 text-[11px] text-muted-foreground tabular-nums"
+                    >
+                      {last.local === "sending" ? t(`${N}.sending`) : formatTime(last.created_at)}
+                    </time>
+                  )}
                 </div>
               </div>
             )

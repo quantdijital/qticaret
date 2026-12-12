@@ -7641,8 +7641,7 @@
       "customerNote": "Müşterinin notu",
       "notes": {
         "title": "Sipariş notları",
-        "customer": "Müşteriye görünen",
-        "staff": "Mağaza içi"
+        "shop": "Mağaza"
       }
     },
     "mobile": {

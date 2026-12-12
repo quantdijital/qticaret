@@ -26,14 +26,12 @@ import {
   legacySourceLabel,
   legacyStatusLabel,
   legacyStatusTone,
-  splitNotes,
 } from "@/features/customers/legacy-orders"
 import { errorText } from "@/lib/errors"
 
 function Body({ order }: { order: AdminLegacyOrder }) {
   const { t } = useTranslation()
   const money = (amount: string) => formatMoney(amount, order.currency_code)
-  const notes = splitNotes(order.notes)
   const charges = [...order.shipping_lines, ...order.fee_lines]
   const hasPayment =
     Boolean(order.payment_method ?? order.shipping_method ?? order.paid_at ?? order.completed_at) ||
@@ -156,7 +154,7 @@ function Body({ order }: { order: AdminLegacyOrder }) {
           <p className="text-sm break-words whitespace-pre-line">{order.customer_note}</p>
         </DialogSection>
       ) : null}
-      <Notes customer={notes.customer} staff={notes.staff} />
+      <Notes notes={order.notes} />
     </DialogBody>
   )
 }

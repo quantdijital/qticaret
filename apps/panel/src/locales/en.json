@@ -7641,8 +7641,7 @@
       "customerNote": "Customer's note",
       "notes": {
         "title": "Order notes",
-        "customer": "Visible to customer",
-        "staff": "Internal"
+        "shop": "Shop"
       }
     },
     "mobile": {

@@ -44,6 +44,19 @@ describe("a notes thread", () => {
     expect(days.map((day) => day.label)).toEqual(["Dün", "Bugün"])
   })
 
+  it("puts a note without a time with the one before it, in its day", () => {
+    const days = threadOf(
+      [
+        note("a", "2026-10-30T08:00:00Z", elif),
+        { ...note("b", "", elif), created_at: null },
+        note("c", "2026-10-31T08:00:00Z", elif),
+      ],
+      NOW
+    )
+    expect(days.map((day) => day.label)).toEqual(["Dün", "Bugün"])
+    expect(days[0]?.runs.map((run) => run.notes.map((each) => each.id))).toEqual([["a", "b"]])
+  })
+
   it("makes initials", () => {
     expect(initialsOf("Elif Kaya")).toBe("EK")
     expect(initialsOf("ilker")).toBe("İL")
