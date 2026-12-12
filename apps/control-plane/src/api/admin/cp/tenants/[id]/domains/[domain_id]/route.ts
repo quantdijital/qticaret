@@ -1,4 +1,5 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { requestEdgeMapsSync } from "../../../../../../../lib/domains/edge-maps-sync"
 import { reissuePlanDocuments } from "../../../../../../../lib/fleet/reissue"
 import { EDGE_UNAVAILABLE } from "../../../../../../../workflows/tenants/domain-edge"
 import { removeDomainWorkflow } from "../../../../../../../workflows/tenants/tenant-domains"
@@ -33,5 +34,6 @@ export async function DELETE(req: AuthenticatedMedusaRequest, res: MedusaRespons
   }
   noteAuditChanges(req, { domain: { from: result.hostname, to: null } })
   await reissuePlanDocuments(req.scope, [tenant.id])
+  requestEdgeMapsSync(req.scope)
   res.json({ id: result.id, deleted: true })
 }

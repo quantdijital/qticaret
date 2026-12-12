@@ -1,4 +1,5 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { requestEdgeMapsSync } from "../../../../../../../../lib/domains/edge-maps-sync"
 import { reissuePlanDocuments } from "../../../../../../../../lib/fleet/reissue"
 import { primaryDomainWorkflow } from "../../../../../../../../workflows/tenants/tenant-domains"
 import { noteAuditChanges } from "../../../../../../../http/audit"
@@ -17,5 +18,6 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
   })
   noteAuditChanges(req, { primary_domain: result })
   await reissuePlanDocuments(req.scope, [tenant.id])
+  requestEdgeMapsSync(req.scope)
   res.json({ primary: result.to })
 }

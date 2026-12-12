@@ -108,7 +108,8 @@ COPY --from=build /repo/packages/sector-packs/dist/ packages/sector-packs/dist/
 COPY --from=build /repo/packages/sector-packs/packs/ packages/sector-packs/packs/
 COPY infra/backup/backup.sh infra/backup/backup.sh
 RUN ln -s ../../node_modules apps/control-plane/.medusa/server/node_modules \
- && mkdir -p /var/lib/qt-control-plane && chown node:node /var/lib/qt-control-plane
+ && mkdir -p /var/lib/qt-control-plane /var/lib/qt-edge-maps \
+ && chown node:node /var/lib/qt-control-plane /var/lib/qt-edge-maps
 
 ARG QT_VERSION=0.0.0
 ARG QT_COMMIT=

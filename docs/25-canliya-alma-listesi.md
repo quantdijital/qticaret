@@ -142,7 +142,7 @@ Gerçek sağlayıcı denemeleri herkese açık HTTPS ister (PayTR bildirimi, Bir
 1. T-1 gün: DNS TTL 300 sn. Son yedek ve geri yükleme denemesi. Eski adreslerde "Kesime hazır" rozeti.
 2. T-0, 1. saat: eski sitede sipariş ve üyelik dondurulur (bakım duyurusu).
 3. Taşıma bir kez daha uygulanır (yalnız yeni kayıtlar gelir); eski adresler yeniden uygulanır.
-4. `www.mylarte.com` canlı mağazaya bağlanır: üst panelde alan adı eklenir, müşteri TXT ve `CNAME edge.<platform>` kaydını ekler, alan adı "etkin" olunca `domains.map` ve `primary.map` satırı ve `nginx -s reload`; `mylarte.com` sağlayıcının yönlendirmesiyle `www`'ye çevrilir (adr/0061 Ek 2026-12-11).
+4. `www.mylarte.com` canlı mağazaya bağlanır: üst panelde alan adı eklenir, müşteri TXT ve `CNAME edge.<platform>` kaydını ekler, alan adı doğrulanınca üst panel `domains.map`/`primary.map` satırını kendisi yazar ve nginx'i yeniden yükler (infra/nginx README "Özel alan adı haritaları"); `mylarte.com` sağlayıcının yönlendirmesiyle `www`'ye çevrilir (adr/0061 Ek 2026-12-11).
 5. PayTR panelinde bildirim adresi mağaza panelinin gösterdiği adrese (`https://<kod>.<platform>/hooks/paytr/...`) çevrilir, test modu kapatılır.
 6. BirFatura'da sipariş çekme adresi ve token canlı mağazaya göre ayarlanır.
 7. DNS yeni sunucuya yöneltilir, sertifika kontrol edilir.

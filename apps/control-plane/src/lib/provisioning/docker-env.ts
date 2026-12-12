@@ -78,6 +78,9 @@ export const DOCKER_PROVISIONER_ENV = {
   CP_DOCKER_SPLIT_SHOPS: z.string().regex(SHOP_NO_LIST, "must list shop numbers").optional(),
   // Unset: `docker` found on PATH at start
   CP_DOCKER_BIN: absolute("the docker CLI").optional(),
+  // The own-domain maps the platform nginx reads (lib/domains/edge-maps-sync.ts;
+  // compose's `edge-maps` volume). Unset: not written, nginx keeps what it has
+  CP_EDGE_MAPS_DIR: absolute("the edge maps directory").optional(),
   CP_DOCKER_BACKUP_SCRIPT: absolute("infra/backup/backup.sh").optional(),
   // Each role's container limits over the defaults (docker/limits.ts, docs/08)
   ...DOCKER_LIMITS_ENV,

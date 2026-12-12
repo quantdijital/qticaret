@@ -13,7 +13,7 @@ Komutlarda: `C="docker compose -f /opt/qticaret/infra/docker/compose.prod.yml --
 | Üst panelin durumu: mağazaların sır depoları (`shops/<no>/.env`, 0600), yedekler, alıcı listesi | `qt-control-plane-state` | birim arşivi. **Sır içerir:** yalnız şifreli kanalla, arşiv taşımadan sonra silinir |
 | Mağazaların olay Redis'leri (kuyruktaki olaylar, uzun workflow'lar) | `qt-s<no>-redis-data` | birim arşivi (mağazalar durduktan sonra) |
 | Ortak Redis (oturumlar, kilitler, ACL kullanıcıları) | `qt-redis-data` | birim arşivi; taşınmazsa yalnız oturumlar düşer (yeniden giriş) |
-| Şifre dosyaları, `compose.env`, `control-plane.env`, nginx dosyaları (sertifikalar, `domains.map`, `primary.map`, `cp-allow.conf`), `backup.env` | `/etc/qticaret/` | `rsync -a` (root, 0700 klasör) |
+| Şifre dosyaları, `compose.env`, `control-plane.env`, nginx dosyaları (sertifikalar, `cp-allow.conf`; özel alan adı haritaları üst panelin `edge-maps` biriminde, kendisi yeniden yazar), `backup.env` | `/etc/qticaret/` | `rsync -a` (root, 0700 klasör) |
 | Statik derlemeler | `/opt/qticaret/web` | yeniden derlenir ya da `rsync` |
 | İmajlar | Docker | özetiyle aynı imaj: kayıt defterinden `docker pull`, yoksa `docker save … \| ssh yeni docker load` |
 | Yedek şifre anahtarları (age gizli anahtarları) | çevrimdışı | **taşınmaz**; sunucularda yalnız açık anahtar (`recipients.txt`) |

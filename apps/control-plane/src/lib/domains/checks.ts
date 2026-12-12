@@ -5,6 +5,7 @@ import { checkDomainWorkflow } from "../../workflows/tenants/domain-check"
 import { tenantsIn } from "../../workflows/modules"
 import { eachBounded } from "../fleet/bounded"
 import { reissuePlanDocuments } from "../fleet/reissue"
+import { requestEdgeMapsSync } from "./edge-maps-sync"
 import type { DomainRecord } from "../../modules/tenants/types"
 
 /** One run at a time: a run still asking DNS makes the next one skip. */
@@ -67,6 +68,7 @@ export async function checkDueDomains(
   })
   if (changed.size > 0) {
     await reissuePlanDocuments(container, [...changed])
+    requestEdgeMapsSync(container)
   }
   return run
 }

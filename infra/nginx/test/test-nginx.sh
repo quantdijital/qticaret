@@ -24,27 +24,30 @@ NGINX_IMAGE="${NGINX_IMAGE:-nginx:1.28.0-alpine@sha256:30f1c0d78e0ad60901648be66
 TOOLS_IMAGE="${TOOLS_IMAGE:-docker:29.1.3-dind@sha256:173f284a4299164772a90f52b373e73e087583c0963f1334c9995f190ef6f3f5}"
 D=platform.test
 SD=vitrin.test
-NGX="$BASE.20" NGX_SD="$BASE.21" CF="$BASE.50" WRITER="$BASE.51" VISITOR="$BASE.52" OTHER="$BASE.53"
+NGX="$BASE.20" NGX_SD="$BASE.21" NGX_EMPTY="$BASE.22" CF="$BASE.50" WRITER="$BASE.51" VISITOR="$BASE.52" OTHER="$BASE.53"
 
 work=$(mktemp -d)
 cleanup() {
-  docker rm -f "$P-nginx" "$P-nginx-sd" "$P-backend" "$P-backend2" "$P-web" "$P-cp" "$P-s3" "$P-cf" "$P-writer" "$P-visitor" "$P-other" > /dev/null 2>&1 || true
+  docker rm -f "$P-nginx" "$P-nginx-sd" "$P-nginx-empty" "$P-backend" "$P-backend2" "$P-web" "$P-cp" "$P-s3" "$P-cf" "$P-writer" "$P-visitor" "$P-other" > /dev/null 2>&1 || true
   docker network rm "$NET" > /dev/null 2>&1 || true
   rm -rf "$work"
 }
 trap cleanup EXIT
 
 # --- the host's side: certificates, maps, allow list, static builds ---
-mkdir -p "$work/cfg/tls" "$work/web/panel/assets" "$work/web/cp-panel/assets" "$work/acme" "$work/up"
+mkdir -p "$work/cfg/tls" "$work/edge" "$work/edge-empty" "$work/web/panel/assets" "$work/web/cp-panel/assets" "$work/acme" "$work/up"
 docker run --rm -v "$work/cfg/tls:/t" --entrypoint sh "$TOOLS_IMAGE" -c "
   openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=$D -keyout /t/platform.key -out /t/platform.crt \
     -addext 'subjectAltName=DNS:$D,DNS:*.$D' 2> /dev/null
   openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=$SD -keyout /t/storefront.key -out /t/storefront.crt \
     -addext 'subjectAltName=DNS:$SD,DNS:*.$SD' 2> /dev/null
   chmod 0644 /t/*.key"
-printf 'own-shop.test 100001;\nwww.own-shop.test 100001;\n' > "$work/cfg/domains.map"
+# The own-domain maps as the control plane writes them (lib/domains/edge-maps.ts):
+# www.own-alias.test stands for a twin the shop did not record (→ its primary)
+printf 'own-shop.test 100001;\nwww.own-shop.test 100001;\nwww.own-alias.test 100001;\n' > "$work/edge/domains.map"
+printf 'www.own-alias.test own-shop.test;\n' > "$work/edge/redirects.map"
 # primary.map is keyed by the shop's code (the host carries it), domains.map by its number
-printf 'shop-four own-four.test;\n' > "$work/cfg/primary.map"
+printf 'shop-four own-four.test;\n' > "$work/edge/primary.map"
 printf 'allow %s;\n' "$VISITOR" > "$work/cfg/cp-allow.conf"
 echo PANEL-INDEX > "$work/web/panel/index.html"
 echo 'console.log(1)' > "$work/web/panel/assets/a.js"
@@ -89,7 +92,7 @@ up web s100001-web.tenants.internal shop-a.v.tenants.internal shop-four.v.tenant
 up cp control-plane
 up s3 seaweedfs
 
-# edge <name> <address> <storefront domain>: the platform's nginx as compose runs it
+# edge <name> <address> <storefront domain> [maps dir]: the platform's nginx as compose runs it
 edge() {
   docker run -d --name "$P-$1" --network "$NET" --ip "$2" \
     -e QT_DOMAIN=$D -e QT_CP_HOST=cp.$D -e QT_TENANT_ZONE=tenants.internal -e "QT_STOREFRONT_DOMAIN=$3" \
@@ -101,6 +104,7 @@ edge() {
     -v "$work/writers.conf:/etc/nginx/qt/files-writers.conf:ro" \
     -v "$work/admins.conf:/etc/nginx/qt/files-admins.conf:ro" \
     -v "$here/errors:/etc/nginx/qt-errors:ro" -v "$work/cfg:/etc/qticaret/nginx:ro" \
+    -v "${4:-$work/edge}:/etc/qticaret/edge:ro" \
     -v "$work/web:/srv/web:ro" -v "$work/acme:/var/www/acme:ro" \
     --read-only --tmpfs /etc/nginx/conf.d --tmpfs /var/cache/nginx --tmpfs /var/run --tmpfs /tmp \
     --cap-drop ALL --cap-add CHOWN --cap-add DAC_OVERRIDE --cap-add SETUID --cap-add SETGID --cap-add NET_BIND_SERVICE \
@@ -108,13 +112,15 @@ edge() {
 }
 edge nginx "$NGX" ""
 edge nginx-sd "$NGX_SD" "$SD"
+# Before the control plane has written any map (a fresh server): nginx still starts
+edge nginx-empty "$NGX_EMPTY" "" "$work/edge-empty"
 for name in cf writer visitor other; do
   ip=$CF
   case $name in writer) ip=$WRITER ;; visitor) ip=$VISITOR ;; other) ip=$OTHER ;; esac
   docker run -d --name "$P-$name" --network "$NET" --ip "$ip" --entrypoint sleep "$NGINX_IMAGE" 600 > /dev/null
 done
 sleep 2
-for name in nginx nginx-sd; do
+for name in nginx nginx-sd nginx-empty; do
   if [ "$(docker inspect -f '{{.State.Running}}' "$P-$name")" != true ]; then
     docker logs "$P-$name" 2>&1 | tail -20
     echo "$name did not start" >&2
@@ -264,6 +270,8 @@ check "unknown shop: not found page" "$(req visitor nosuch-vitrin.$D /) $(body v
 check "no storefront domain: its names are nobody's" "$(req visitor shop-a.$SD /)" "000 35"
 check "own domain" "$(req visitor own-shop.test /) $(body visitor)" "200 0 UPSTREAM web *"
 check "another bound domain: served too" "$(req visitor www.own-shop.test /) $(body visitor)" "200 0 UPSTREAM web *"
+check "an unrecorded www twin: 301 to the primary" "$(req visitor www.own-alias.test /a?b=1) $(hdr visitor location)" "301 0 https://own-shop.test/a?b=1"
+check "an unrecorded www twin over http: 301 to https" "$(req visitor www.own-alias.test /x http)" "301 0"
 # Cloudflare for SaaS connects with the domain as SNI: it gets the platform's certificate (README)
 cert_cn=$(docker exec "$P-visitor" sh -c "curl -skv -o /dev/null --resolve own-shop.test:443:$NGX https://own-shop.test/ 2>&1 | grep -o 'subject: CN=[a-z.-]*' | head -1")
 check "own domain: the platform's certificate" "$cert_cn" "subject: CN=$D"
@@ -291,6 +299,11 @@ check "a shop with its own domain: frame-src has both" "$(req visitor shop-four.
 req visitor shop-a.$SD /onizleme/SD-PREVIEW-TOKEN > /dev/null
 sdlogs=$(docker logs "$P-nginx-sd" 2>&1)
 check "storefront domain: preview token masked in the log" "$(grep -c 'SD-PREVIEW-TOKEN' <<< "$sdlogs" || true)" "0"
+unset EDGE
+export EDGE=$NGX_EMPTY
+echo "--- no own-domain maps written yet"
+check "no maps: the panel still served" "$(req visitor shop-a.$D /admin/x) $(body visitor)" "200 0 UPSTREAM backend *"
+check "no maps: an own domain gets no handshake" "$(req visitor own-shop.test /)" "000 35"
 unset EDGE
 # A storefront domain that is not a host name, or is the platform's own: nginx does not start
 for bad in 'x.test;' "$D" "shop.$D"; do
