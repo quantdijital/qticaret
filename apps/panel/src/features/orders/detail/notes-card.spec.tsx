@@ -159,7 +159,7 @@ describe("NotesCard", () => {
     expect(screen.queryByRole("textbox", { name: "Yeni not" })).toBeNull()
   })
 
-  it("shows the member's own notes as their own, without a name, and the others' under theirs", async () => {
+  it("names every note's author, one's own too, a feed and not two sides", async () => {
     serve({ orders: true }, [
       { ...NOTES[0] } as OrderNote,
       {
@@ -174,8 +174,7 @@ describe("NotesCard", () => {
 
     expect(await screen.findByText("Kargoya verdim.")).toBeInTheDocument()
     expect(screen.getByText("Elif Kaya")).toBeInTheDocument()
-    // One's own name is not written over one's own notes
-    expect(screen.queryByText("Deniz Can")).toBeNull()
+    expect(screen.getByText("Deniz Can")).toBeInTheDocument()
   })
 
   it("shows a note at once, and offers to try again when it was not added", async () => {

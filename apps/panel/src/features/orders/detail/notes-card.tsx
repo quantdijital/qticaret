@@ -7,6 +7,7 @@ import { AsyncBody } from "@/components/patterns/async-body"
 import { ConfirmDialog } from "@qticaret/admin-ui/patterns/confirm-dialog"
 import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
 import { Skeleton } from "@qticaret/admin-ui/ui/skeleton"
+import { useCurrentUser } from "@/features/auth/api/me"
 import { useCan, useStaff } from "@/features/auth/api/staff"
 import { orderNotesQuery, useAddOrderNote, useRemoveOrderNote } from "@/features/orders/api/notes"
 import type { NewOrderNote, NoteSendOutcome } from "@/features/orders/api/notes"
@@ -41,7 +42,7 @@ interface Pending {
 }
 
 /**
- * The team's notes on the order (F12.8) as a small chat: oldest at the
+ * The team's notes on the order (F12.8) as a comment feed: oldest at the
  * top, newest at the foot by the box, the thread scrolling inside the
  * card. The shopper never sees them unless "Müşteriye gönder" e-mails
  * one. Staff who act on orders write; a note's author or the owner
@@ -52,6 +53,8 @@ export function NotesCard({ orderId }: { orderId: string }) {
   const query = useQuery(orderNotesQuery(orderId))
   const mayWrite = useCan("orders")
   const me = useStaff()
+  const user = useCurrentUser()
+  const myName = [user?.first_name, user?.last_name].filter(Boolean).join(" ")
   const add = useAddOrderNote(orderId)
   const remove = useRemoveOrderNote(orderId)
   const [removing, setRemoving] = useState<string | null>(null)
@@ -75,7 +78,7 @@ export function NotesCard({ orderId }: { orderId: string }) {
       id: localId,
       body: draft.body,
       created_at: new Date().toISOString(),
-      author: me ? { id: me.user_id, name: "" } : null,
+      author: me ? { id: me.user_id, name: myName } : null,
       deletable: false,
       local: "sending",
     }
@@ -110,7 +113,6 @@ export function NotesCard({ orderId }: { orderId: string }) {
             <div ref={scroller} className="max-h-[420px] overflow-y-auto px-5 pt-1 pb-4">
               <NoteThread
                 notes={shown}
-                meId={me?.user_id}
                 onRemove={setRemoving}
                 onRetry={(note) => {
                   const again = pending.find((each) => each.note.id === note.id)

@@ -1,7 +1,7 @@
 import { formatDay } from "@qticaret/admin-ui/lib/format"
 
 /*
- * The order's notes as a chat reads them: a day's heading where the day
+ * The notes as a feed reads them: a day's heading where the day
  * changes (only when the thread spans more than one), and a person's
  * notes a few minutes apart in one run (one name, one avatar, one time).
  */
@@ -15,6 +15,8 @@ export interface ThreadNote {
   /** Null for an imported note that came without a time: it joins the day before it. */
   created_at: string | null
   author: { id: string; name: string } | null
+  /** A machine's line (a payment notice, a status change): a row of its own, never in a run. */
+  system?: boolean
 }
 
 export interface Run<T extends ThreadNote> {
@@ -46,6 +48,8 @@ export function threadOf<T extends ThreadNote>(notes: T[], now: Date = new Date(
       run !== undefined &&
       last !== undefined &&
       run.authorId === authorId &&
+      note.system !== true &&
+      last.system !== true &&
       (note.created_at === null ||
         last.created_at === null ||
         Date.parse(note.created_at) - Date.parse(last.created_at) <= RUN_GAP_MS)
