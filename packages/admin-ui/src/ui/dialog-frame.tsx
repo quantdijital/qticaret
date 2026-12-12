@@ -12,7 +12,7 @@ import { cn } from "../lib/utils"
  */
 export const DIALOG_PANEL_CLASS = cn(
   // A phone: a sheet along the bottom edge, as tall as it holds, its actions in reach
-  "group/pane fixed inset-x-0 bottom-0 z-50 flex max-h-[calc(100dvh-0.5rem)] w-full flex-col overflow-hidden rounded-t-xl border-t bg-background shadow-lg outline-none",
+  "group/pane fixed inset-x-0 bottom-0 z-(--z-overlay) flex max-h-[calc(100dvh-0.5rem)] w-full flex-col overflow-hidden rounded-t-xl border-t bg-background shadow-lg outline-none",
   "max-md:data-[detent=full]:h-[calc(100dvh-0.5rem)]",
   "duration-200 ease-out data-[state=closed]:duration-150 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom",
   // From `md`: the side panel
@@ -44,7 +44,7 @@ export type DialogSize = keyof typeof DIALOG_SIZE_CLASS
  * command palette, a picture viewer, a full-screen editor.
  */
 export const DIALOG_CENTER_CLASS =
-  "fixed inset-x-0 bottom-0 z-50 grid max-h-dvh w-full grid-cols-[minmax(0,1fr)] gap-6 overflow-y-auto overscroll-contain rounded-t-xl border-t bg-background p-6 shadow-lg duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 sm:inset-x-auto sm:top-[50%] sm:bottom-auto sm:left-[50%] sm:max-h-(--dialog-max-height) sm:w-[calc(100%-2rem)] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-xl sm:border sm:p-8"
+  "fixed inset-x-0 bottom-0 z-(--z-overlay) grid max-h-dvh w-full grid-cols-[minmax(0,1fr)] gap-6 overflow-y-auto overscroll-contain rounded-t-xl border-t bg-background p-6 shadow-lg duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 sm:inset-x-auto sm:top-[50%] sm:bottom-auto sm:left-[50%] sm:max-h-(--dialog-max-height) sm:w-[calc(100%-2rem)] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-xl sm:border sm:p-8"
 
 /** A centred box's width from `sm` up. */
 export const DIALOG_CENTER_SIZE_CLASS = {

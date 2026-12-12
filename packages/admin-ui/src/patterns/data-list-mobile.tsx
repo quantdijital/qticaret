@@ -53,9 +53,17 @@ function useDelayed(on: boolean, delay: number): boolean {
   return on && shown
 }
 
+// A column the table hides below a breakpoint (`hidden sm:table-cell`): on a phone it is not
+// there, its fact is drawn elsewhere in the row (one state shown twice, the owner 2026-12-12)
+const HIDDEN_ON_PHONE = /(^|\s)hidden(\s|$)/
+
 /** The columns' parts by role: a column's own `mobile`, else the name column, the next, the amount. */
 function partsOf<T>(columns: Column<T>[]) {
-  const shown = columns.filter((column) => column.mobile !== false)
+  const shown = columns.filter(
+    (column) =>
+      column.mobile !== false &&
+      (column.mobile !== undefined || !HIDDEN_ON_PHONE.test(column.className ?? ""))
+  )
   const role = (name: "title" | "subtitle" | "trailing" | "status") =>
     shown.find((column) => column.mobile === name)
   const title = role("title") ?? shown.find((column) => column.fill) ?? shown[0]

@@ -41,14 +41,14 @@ function NativeAppLock() {
     return null
   }
   if (!locked) {
-    return <div aria-hidden="true" className="fixed inset-0 z-[100] bg-background" />
+    return <div aria-hidden="true" className="fixed inset-0 z-(--z-lock) bg-background" />
   }
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="app-lock-title"
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-background px-6 text-center"
+      className="fixed inset-0 z-(--z-lock) flex flex-col items-center justify-center gap-4 bg-background px-6 text-center"
     >
       <Lock className="size-10 text-muted-foreground" aria-hidden="true" />
       <div className="flex flex-col gap-1">

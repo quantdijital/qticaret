@@ -43,7 +43,9 @@ function BarActions({ action }: { action: ReactNode }) {
   const rest = shown.length > TRAILING_MAX ? shown.slice(1) : []
   const more = t("headerMenu.more")
   return (
-    <div className="flex items-center gap-1 [&_[data-slot=button]]:h-9 [&_[data-slot=button]]:rounded-full [&_[data-slot=button][data-size^=icon]]:w-9">
+    // Before the primary (the last button but "…"), a labelled action shows its icon alone: its
+    // name stays its accessible name; two labels left the title one letter (Medya, 2026-12-12)
+    <div className="flex items-center gap-1 [&_[data-slot=button]]:h-9 [&_[data-slot=button]]:rounded-full [&_[data-slot=button][data-size^=icon]]:w-9 [&_[data-slot=button]:has(~[data-slot=button]:not([data-bar-more])):has(svg)]:w-9 [&_[data-slot=button]:has(~[data-slot=button]:not([data-bar-more])):has(svg)]:gap-0 [&_[data-slot=button]:has(~[data-slot=button]:not([data-bar-more])):has(svg)]:px-0 [&_[data-slot=button]:has(~[data-slot=button]:not([data-bar-more])):has(svg)]:text-[0px]">
       {saves}
       {inline}
       {rest.length > 0 ? (
@@ -52,6 +54,7 @@ function BarActions({ action }: { action: ReactNode }) {
             type="button"
             variant="ghost"
             size="icon"
+            data-bar-more=""
             aria-label={more}
             title={more}
             onClick={() => {
