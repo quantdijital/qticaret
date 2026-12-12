@@ -56,15 +56,13 @@ export function TranslationFieldInput({
   let input: ReactNode
   if (field.input === "doc" || field.input === "shortDoc") {
     input = (
-      <div className="rounded-md border">
-        <RichEditor
-          value={(value as JSONContent | null) ?? EMPTY_DOC}
-          onChange={onChange}
-          label={label}
-          media={field.media ?? false}
-          short={field.input === "shortDoc"}
-        />
-      </div>
+      <RichEditor
+        value={(value as JSONContent | null) ?? EMPTY_DOC}
+        onChange={onChange}
+        label={label}
+        media={field.media ?? false}
+        short={field.input === "shortDoc"}
+      />
     )
   } else if (field.input === "text") {
     input = (

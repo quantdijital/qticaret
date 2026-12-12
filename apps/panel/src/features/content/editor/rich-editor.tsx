@@ -91,7 +91,7 @@ export function RichEditor({
     content: value,
     editorProps: {
       attributes: {
-        class: cn("qt-prose px-5 py-4 focus:outline-none", short ? "min-h-32" : "min-h-80"),
+        class: cn("qt-prose px-3 py-2.5 focus:outline-none", short ? "min-h-32" : "min-h-80"),
         "aria-label": label,
       },
       transformPastedHTML: withoutImages,
@@ -119,7 +119,13 @@ export function RichEditor({
   }, [editor, value])
 
   return (
-    <div className="rounded-md border">
+    // One field, drawn as our inputs are (ui/input.tsx): the toolbar at its top behind a hairline,
+    // the text and its count on the field's own ground. It stood as a box (toolbar band, bordered
+    // select) in a box in its card (the owner, 2026-12-12: "box içinde box gibi")
+    <div
+      data-slot="rich-editor"
+      className="min-w-0 rounded-md border border-input bg-transparent shadow-xs dark:bg-input/30"
+    >
       <Toolbar
         editor={editor}
         onLink={() => {
@@ -144,7 +150,7 @@ export function RichEditor({
         className="max-h-[min(70vh,48rem)] overflow-y-auto"
       />
       {/* The count in the editor's own frame, bottom right, no rule above it (field-counter.tsx) */}
-      <div className="flex justify-end px-3 pt-1 pb-2">
+      <div className="flex justify-end px-3 pb-2">
         {maxChars === undefined ? (
           <span className="text-xs leading-4 text-muted-foreground tabular-nums">
             {t("content.editor.words", { count: words, words: formatCount(words) })}
