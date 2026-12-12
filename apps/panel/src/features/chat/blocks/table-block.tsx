@@ -14,7 +14,7 @@ import {
 import { downloadCsv } from "@/lib/csv"
 import type { Column, Row } from "../api/types"
 import { BlockCard } from "./block-card"
-import { csvName, csvRows, formatCell, isNumeric } from "./format"
+import { csvName, csvRows, distinctColumns, formatCell, isNumeric, repeatsInRow } from "./format"
 import { StatTiles } from "./rich/kpi-tiles"
 import { RankedList } from "./rich/ranked-list"
 import { rankedOf, tilesOf } from "./rich/shape"
@@ -26,15 +26,20 @@ interface DataTableProps {
   currency?: string | undefined
 }
 
-/** The rows alone: numbers to the right in tabular figures, the table scrolling sideways in its box. */
+/**
+ * The rows alone: numbers to the right in tabular figures, the table
+ * scrolling sideways in its box. A column repeating another is left out,
+ * and a word repeating its row's earlier one is shown once.
+ */
 export function BlockRows({
   title,
-  columns,
+  columns: given,
   rows,
   currency,
   bare = false,
 }: DataTableProps & { bare?: boolean }) {
   const { t } = useTranslation()
+  const columns = distinctColumns(given, rows)
   return (
     <div className={cn(!bare && "rounded-md border")}>
       <Table aria-label={title}>
@@ -64,7 +69,7 @@ export function BlockRows({
           ) : null}
           {rows.map((row, index) => (
             <TableRow key={index}>
-              {columns.map((column) => (
+              {columns.map((column, at) => (
                 <TableCell
                   key={column.key}
                   // A name wraps, the number beside it stays in view: one long product name
@@ -76,7 +81,9 @@ export function BlockRows({
                       : "min-w-32 whitespace-normal break-words"
                   )}
                 >
-                  {formatCell(row[column.key] ?? null, column.format, currency)}
+                  {repeatsInRow(columns, row, at)
+                    ? null
+                    : formatCell(row[column.key] ?? null, column.format, currency)}
                 </TableCell>
               ))}
             </TableRow>
@@ -115,7 +122,8 @@ export function CsvButton({ title, columns, rows }: Omit<DataTableProps, "curren
 export function TableBlockView({ title, columns, rows, currency }: DataTableProps) {
   const { t } = useTranslation()
   const [grid, setGrid] = useState(false)
-  const block = { type: "table" as const, title, columns, rows }
+  // Drawn without a column that repeats another; the CSV keeps every column
+  const block = { type: "table" as const, title, columns: distinctColumns(columns, rows), rows }
   const tiles = tilesOf(block)
   const ranked = rankedOf(block)
   const csv = <CsvButton title={title} columns={columns} rows={rows} />

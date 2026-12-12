@@ -214,7 +214,6 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
       <section aria-label={t("ai.chat.title")} className="flex min-w-0 flex-1 flex-col">
         {mobile ? null : (
           <ChatHeader
-            title={named}
             history={history}
             showNew={!fresh}
             onDrawer={() => {

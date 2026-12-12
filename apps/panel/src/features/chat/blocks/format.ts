@@ -112,3 +112,40 @@ export function csvName(title: string): string {
     .slice(0, 60)
   return `${slug || "tablo"}.csv`
 }
+
+const shownText = (value: Cell | undefined): string =>
+  value === null || value === undefined ? "" : String(value).trim()
+
+/**
+ * The columns worth drawing: one whose value equals an earlier column's on
+ * every row (a variant titled as its product, on real data) is left out.
+ * The CSV keeps them all.
+ */
+export function distinctColumns(columns: readonly Column[], rows: readonly Row[]): Column[] {
+  if (rows.length === 0) {
+    return [...columns]
+  }
+  const same = (one: Column, other: Column) =>
+    rows.every((row) => shownText(row[one.key]) === shownText(row[other.key]))
+  return columns.filter(
+    (column, index) => !columns.slice(0, index).some((earlier) => same(earlier, column))
+  )
+}
+
+/**
+ * Whether a word cell only repeats, in its own row, an earlier word
+ * column's value (a variant named as its product): it is shown once.
+ */
+export function repeatsInRow(columns: readonly Column[], row: Row, index: number): boolean {
+  const column = columns[index]
+  if (column === undefined || isNumeric(column.format)) {
+    return false
+  }
+  const text = shownText(row[column.key])
+  return (
+    text !== "" &&
+    columns
+      .slice(0, index)
+      .some((earlier) => !isNumeric(earlier.format) && shownText(row[earlier.key]) === text)
+  )
+}

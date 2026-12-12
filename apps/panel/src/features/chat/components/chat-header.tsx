@@ -6,19 +6,16 @@ import { PlannedButton } from "./planned-dialog"
 
 /**
  * The chat's one quiet row from a tablet up, as ChatGPT and Claude keep
- * it: the history's toggle, the open conversation's title small and
- * muted, then the planned actions and a new chat as icons. No bar, no
- * line under it. A phone's top bar holds these (ChatPhoneBar).
+ * it: the history's toggle, then the planned actions and a new chat as
+ * icons. No bar, no line under it, no title (the top bar's trail names
+ * the conversation). A phone's top bar holds these (ChatPhoneBar).
  */
 export function ChatHeader({
-  title,
   history,
   showNew,
   onDrawer,
   onNew,
 }: {
-  /** The open conversation's title; empty on a new chat. */
-  title: string
   history: ReturnType<typeof useHistoryOpen>
   /** The new-chat button: not on a new chat. */
   showNew: boolean
@@ -50,9 +47,7 @@ export function ChatHeader({
       >
         <PanelLeft aria-hidden="true" />
       </Button>
-      <h2 className="min-w-0 flex-1 truncate px-1 text-sm font-normal text-muted-foreground">
-        {title}
-      </h2>
+      <span aria-hidden="true" className="flex-1" />
       <PlannedButton compact />
       {showNew ? (
         <Button
