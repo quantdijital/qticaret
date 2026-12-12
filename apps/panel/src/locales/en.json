@@ -16983,6 +16983,47 @@
           "segment": "Segment",
           "customer_group": "Customer group"
         }
+      },
+      "dictation": {
+        "start": "Dictate",
+        "stop": "Stop listening",
+        "listening": "Listening… Tap to finish, Esc to cancel.",
+        "listeningShort": "Listening…",
+        "level": "Sound level",
+        "errors": {
+          "not-allowed": "Microphone permission was not given. You can allow it from the browser's address bar.",
+          "no-speech": "No speech was heard. Try again.",
+          "audio-capture": "No microphone was found.",
+          "network": "Speech recognition could not connect.",
+          "other": "Speech recognition could not start."
+        }
+      },
+      "shop": {
+        "label": "In your shop now",
+        "toShip": "{{count}} orders to ship",
+        "toShipAsk": "Which of my orders are waiting to be shipped, and how long has the oldest waited?",
+        "lowStock": "{{count}} products running low",
+        "lowStockAsk": "Which products are running low, and which sell out fastest?",
+        "awaiting": "{{count}} orders awaiting payment",
+        "awaitingAsk": "Which of my orders are awaiting payment?",
+        "drafts": "{{count}} products in draft",
+        "draftsAsk": "What is missing from my draft products?",
+        "insight": "This week's question"
+      },
+      "recent": {
+        "title": "Recent chats",
+        "all": "All"
+      },
+      "edit": "Edit and ask again",
+      "mark": "Assistant",
+      "rich": {
+        "total": "Total",
+        "average": "Average",
+        "vsPrevious": "vs previous period",
+        "rank": "Rank",
+        "asTable": "As a table",
+        "asList": "As a list",
+        "change": "Change"
       }
     },
     "assistant": {

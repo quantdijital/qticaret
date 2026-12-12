@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { formatCount } from "@qticaret/admin-ui/lib/format"
 import { MESSAGE_MAX } from "../api/types"
+import { useComposerDictation } from "../dictation/use-composer-dictation"
 import {
   PromptInput,
   PromptInputFooter,
@@ -29,6 +30,8 @@ interface ChatComposerProps {
   initialDraft?: string | undefined
   /** Quiet things at the toolbar's start (the credits left). */
   tools?: ReactNode
+  /** A new chat: the box stands in the welcome's middle, not at the foot. */
+  centred?: boolean
 }
 
 /**
@@ -43,6 +46,7 @@ export function ChatComposer({
   prefill = null,
   initialDraft,
   tools,
+  centred = false,
 }: ChatComposerProps) {
   const { t } = useTranslation()
   const [draft, setDraft] = useState(initialDraft ?? "")
@@ -74,11 +78,14 @@ export function ChatComposer({
     }
   }, [focusKey, waiting])
 
+  const voice = useComposerDictation(draft, setDraft, waiting)
+
   const submit = () => {
     const text = draft.trim()
     if (text === "" || waiting) {
       return
     }
+    voice.beforeSend()
     setDraft("")
     onSend(text)
   }
@@ -87,7 +94,11 @@ export function ChatComposer({
     <PromptInput
       onSubmit={submit}
       // A phone: clear of the home indicator, right on the keyboard while it is up (spec §9)
-      className="mx-auto max-w-[760px] px-4 pt-2 pb-3 max-md:pb-[max(0.75rem,var(--sab,0px))] md:px-6 md:pb-4 [[data-keyboard]_&]:pb-2"
+      className={
+        centred
+          ? "w-full"
+          : "mx-auto max-w-[760px] px-4 pt-2 pb-3 max-md:pb-[max(0.75rem,var(--sab,0px))] md:px-6 md:pb-4 [[data-keyboard]_&]:pb-2"
+      }
     >
       <PromptInputTextarea
         ref={box}
@@ -98,17 +109,22 @@ export function ChatComposer({
         aria-describedby={hintId}
         placeholder={t("ai.chat.placeholder")}
         onSend={submit}
+        onKeyDown={voice.onKeyDown}
         onChange={(event) => {
           setDraft(event.target.value)
         }}
       />
       <PromptInputFooter>
         <PromptInputTools>
-          {tools}
-          {/* No Shift on a phone's keyboard: the hint is for a keyboard only */}
-          <p id={hintId} className="truncate px-1.5 max-md:sr-only">
-            {t("ai.chat.hint")}
-          </p>
+          {voice.status ?? (
+            <>
+              {tools}
+              {/* No Shift on a phone's keyboard: the hint is for a keyboard only */}
+              <p id={hintId} className="truncate px-1.5 max-md:sr-only">
+                {t("ai.chat.hint")}
+              </p>
+            </>
+          )}
         </PromptInputTools>
         {/* The limit only once it is near */}
         {draft.length > COUNTER_FROM ? (
@@ -116,6 +132,7 @@ export function ChatComposer({
             {formatCount(draft.length)} / {formatCount(MESSAGE_MAX)}
           </p>
         ) : null}
+        {voice.button}
         <PromptInputSubmit
           waiting={waiting}
           label={t("ai.chat.send")}

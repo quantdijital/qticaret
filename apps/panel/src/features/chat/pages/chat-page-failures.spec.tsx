@@ -48,25 +48,32 @@ describe("the chat page: failed and repeated turns", () => {
           [
             "done",
             {
-              conversation: conversation("c9", "İade oranım nedir?"),
-              user_message: text("m8", "user", "İade oranım nedir?"),
+              conversation: conversation("c9", "Stoku azalan ürünler neler?"),
+              user_message: text("m8", "user", "Stoku azalan ürünler neler?"),
               message: text("m9", "assistant", "Yüzde iki."),
             },
           ],
         ])
       )
     renderPage()
-    await userEvent.click(await screen.findByRole("button", { name: "İade oranım nedir?" }))
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Stoku azalan ürünler neler?" })
+    )
     const alert = await screen.findByRole("alert")
     expect(alert).toHaveTextContent("şu an yoğun")
     expect(screen.queryByRole("status")).toBeNull()
-    expect(within(screen.getByRole("log")).getByText("İade oranım nedir?")).toBeInTheDocument()
+    expect(
+      within(screen.getByRole("log")).getByText("Stoku azalan ürünler neler?")
+    ).toBeInTheDocument()
 
     await userEvent.click(within(alert).getByRole("button", { name: "DeepSeek ile dene" }))
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledTimes(2)
     })
-    expect(turnBody(1)).toMatchObject({ message: "İade oranım nedir?", service: "deepseek" })
+    expect(turnBody(1)).toMatchObject({
+      message: "Stoku azalan ürünler neler?",
+      service: "deepseek",
+    })
 
     // The second failure names no other service: only "Yeniden dene" is left
     const again = await screen.findByRole("button", { name: "Yeniden dene" })
@@ -75,7 +82,7 @@ describe("the chat page: failed and repeated turns", () => {
     expect(await screen.findByText("Yüzde iki.")).toBeInTheDocument()
     // The same words sent again are the same turn: one id for every try
     expect(turnBody(2)).toEqual({
-      message: "İade oranım nedir?",
+      message: "Stoku azalan ürünler neler?",
       locale: "tr",
       turn_id: turnBody(0)["turn_id"],
     })
@@ -129,7 +136,9 @@ describe("the chat page: failed and repeated turns", () => {
       ])
     )
     renderPage()
-    await userEvent.click(await screen.findByRole("button", { name: "İade oranım nedir?" }))
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Stoku azalan ürünler neler?" })
+    )
     const alert = await screen.findByRole("alert")
     expect(alert).toHaveTextContent("şu an yoğun")
     expect(alert).toHaveTextContent("30 saniye sonra deneyebilirsiniz.")
@@ -141,9 +150,9 @@ describe("the chat page: failed and repeated turns", () => {
     sdkFetch.mockImplementation((path: string, options?: unknown) =>
       path === `/admin/ai/chat/conversations/${id}`
         ? Promise.resolve({
-            conversation: conversation(id, "İade oranım nedir?"),
+            conversation: conversation(id, "Stoku azalan ürünler neler?"),
             messages: [
-              text("m8", "user", "İade oranım nedir?"),
+              text("m8", "user", "Stoku azalan ürünler neler?"),
               text("m9", "assistant", "Yüzde iki."),
             ],
           })
@@ -158,7 +167,9 @@ describe("the chat page: failed and repeated turns", () => {
       })
     )
     renderPage()
-    await userEvent.click(await screen.findByRole("button", { name: "İade oranım nedir?" }))
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Stoku azalan ürünler neler?" })
+    )
     expect(await screen.findByText("Yüzde iki.")).toBeInTheDocument()
     expect(route.id).toBe(id)
     expect(screen.queryByRole("alert")).toBeNull()
@@ -208,7 +219,7 @@ describe("the chat page: failed and repeated turns", () => {
 
   it("opens a new chat's own conversation, not another made meanwhile in a second tab", async () => {
     // Another tab's new chat shows first in the list; the turn's state names ours
-    const ours = conversation("c_ours", "İade oranım nedir?")
+    const ours = conversation("c_ours", "Stoku azalan ürünler neler?")
     serve([conversation("c_other", "Başka sekme"), ...SAVED])
     const base = sdkFetch.getMockImplementation()
     sdkFetch.mockImplementation((path: string, options?: unknown) => {
@@ -219,7 +230,7 @@ describe("the chat page: failed and repeated turns", () => {
         return Promise.resolve({
           conversation: ours,
           messages: [
-            text("m8", "user", "İade oranım nedir?"),
+            text("m8", "user", "Stoku azalan ürünler neler?"),
             text("m9", "assistant", "Yüzde iki."),
           ],
         })
@@ -230,7 +241,9 @@ describe("the chat page: failed and repeated turns", () => {
       answer(409, { code: "ai.chat_turn_in_progress", message: "Bu mesaj zaten gönderildi." })
     )
     renderPage()
-    await userEvent.click(await screen.findByRole("button", { name: "İade oranım nedir?" }))
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Stoku azalan ürünler neler?" })
+    )
     expect(await screen.findByText("Yüzde iki.", {}, { timeout: 5_000 })).toBeInTheDocument()
     expect(route.id).toBe("c_ours")
     expect(screen.queryByRole("alert")).toBeNull()
@@ -242,7 +255,9 @@ describe("the chat page: failed and repeated turns", () => {
       answer(409, { code: "ai.chat_turn_in_progress", message: "Bu mesaj zaten gönderildi." })
     )
     renderPage()
-    await userEvent.click(await screen.findByRole("button", { name: "İade oranım nedir?" }))
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Stoku azalan ürünler neler?" })
+    )
     const alert = await screen.findByRole("alert", {}, { timeout: 5_000 })
     expect(within(alert).getByRole("button", { name: "Yeniden dene" })).toBeInTheDocument()
     expect(route.id).toBeNull()

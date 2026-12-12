@@ -145,6 +145,22 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
     failed: turn.failed !== null,
     steps: turn.pending?.steps.length ?? 0,
   })
+  // A new chat on a wide screen holds the box in its middle; a phone keeps it at the foot
+  const centred = fresh && !mobile
+  const composer = (
+    <ChatComposer
+      key={handed?.key ?? 0}
+      initialDraft={handed?.text}
+      waiting={turn.waiting}
+      focusKey={openId ?? "new"}
+      prefill={prefill}
+      centred={centred}
+      tools={<AiCreditsLeft />}
+      onSend={(text) => {
+        turn.send(text)
+      }}
+    />
+  )
   // The tab names the open conversation: "Kasım satışları · Sohbet · Mağaza"
   useDocumentTitle(named === "" ? t("ai.chat.title") : `${named} · ${t("ai.chat.title")}`)
 
@@ -205,7 +221,13 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
         <div className="relative flex min-h-0 flex-1 flex-col">
           <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
             {fresh ? (
-              <ChatEmpty onAsk={turn.send} onDraft={actions.prefill} shopName={shopName} />
+              <ChatEmpty
+                onAsk={turn.send}
+                onDraft={actions.prefill}
+                onOpen={drawn ? undefined : open}
+                shopName={shopName}
+                composer={centred ? composer : null}
+              />
             ) : openId !== null && detail.isPending ? (
               <ThreadSkeleton />
             ) : openId !== null && detail.isError ? (
@@ -262,19 +284,7 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
             </Button>
           ) : null}
         </div>
-        {openId !== null && detail.isError ? null : (
-          <ChatComposer
-            key={handed?.key ?? 0}
-            initialDraft={handed?.text}
-            waiting={turn.waiting}
-            focusKey={openId ?? "new"}
-            prefill={prefill}
-            tools={<AiCreditsLeft />}
-            onSend={(text) => {
-              turn.send(text)
-            }}
-          />
-        )}
+        {(openId !== null && detail.isError) || centred ? null : composer}
       </section>
     </div>
   )

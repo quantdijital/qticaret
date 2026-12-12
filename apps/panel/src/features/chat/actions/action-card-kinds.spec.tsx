@@ -351,7 +351,10 @@ describe("content.update_draft", () => {
       })
     )
     const frame = within(card("Taslak sayfayı düzenle"))
-    expect(frame.getByText("Biz kimiz")).toHaveClass("whitespace-normal", "font-semibold")
+    expect(frame.getByText("Biz kimiz").closest("td")).toHaveClass(
+      "whitespace-normal",
+      "font-semibold"
+    )
     expect(frame.getByText("Hakkımızda", { selector: "td" })).toHaveClass("line-through")
     expect(frame.getByRole("link", { name: "Taslağı aç" })).toHaveAttribute(
       "href",

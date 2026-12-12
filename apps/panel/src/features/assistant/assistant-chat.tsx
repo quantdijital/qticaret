@@ -16,6 +16,7 @@ import {
   PromptInputTools,
 } from "@/features/chat/elements/prompt-input"
 import { Suggestion, Suggestions } from "@/features/chat/elements/suggestion"
+import { useComposerDictation } from "@/features/chat/dictation/use-composer-dictation"
 import { handOffQuestion } from "@/features/chat/prefill"
 import { AssistantMessageView } from "./assistant-message"
 import { useAssistant } from "./assistant-state"
@@ -63,7 +64,10 @@ export function AssistantChat({ titleId, title }: AssistantChatProps) {
     box.current?.focus()
   }, [])
 
+  const voice = useComposerDictation(draft, setDraft, pending)
+
   const submit = () => {
+    voice.beforeSend()
     send(draft)
   }
 
@@ -178,16 +182,20 @@ export function AssistantChat({ titleId, title }: AssistantChatProps) {
           placeholder={t("ai.assistant.placeholder")}
           className="max-h-40 min-h-10 pt-2.5 text-sm md:text-sm"
           onSend={submit}
+          onKeyDown={voice.onKeyDown}
           onChange={(event) => {
             setDraft(event.target.value)
           }}
         />
         <PromptInputFooter>
           <PromptInputTools>
-            <p id={hintId} className="px-1.5 leading-4 text-pretty">
-              {t("ai.assistant.hint")}
-            </p>
+            {voice.status ?? (
+              <p id={hintId} className="px-1.5 leading-4 text-pretty">
+                {t("ai.assistant.hint")}
+              </p>
+            )}
           </PromptInputTools>
+          {voice.button}
           <PromptInputSubmit
             waiting={pending}
             label={t("ai.assistant.send")}

@@ -14,7 +14,7 @@ import type { FailedTurn, PendingTurn } from "../use-chat-turn"
 import { placeStyle, replyPlan, stepStyle } from "../blocks/reveal"
 import { CREDITS_EXHAUSTED, ChatCreditsOut } from "./chat-credits-out"
 import { ChainOfThought } from "../elements/chain-of-thought"
-import { Message, MessageContent } from "../elements/message"
+import { AssistantMark, Message, MessageContent } from "../elements/message"
 import { ChatMessageView, UserBubble } from "./chat-message"
 import { FollowupChips } from "./followup-chips"
 import { MessageActions } from "./message-actions"
@@ -171,6 +171,7 @@ export function ChatThread({
               revealing && index === last ? stepStyle(replyPlan(message.blocks).step) : undefined
             }
           >
+            <AssistantMark />
             <MessageContent>
               <ChainOfThought steps={stepsOf[message.id] ?? []} />
               <ChatMessageView
@@ -182,6 +183,7 @@ export function ChatThread({
                 <MessageActions
                   message={message}
                   waiting={waiting}
+                  autohide={index !== last}
                   onRegenerate={
                     index === last && question !== "" && !failed
                       ? () => {
@@ -204,6 +206,7 @@ export function ChatThread({
         <>
           <UserBubble text={pending.text} />
           <Message from="assistant">
+            <AssistantMark />
             <MessageContent>
               <TurnProgress steps={pending.steps} />
             </MessageContent>
@@ -214,6 +217,7 @@ export function ChatThread({
         <>
           <UserBubble text={failed.text} />
           <Message from="assistant">
+            <AssistantMark />
             <MessageContent>
               <TurnFailure failed={failed} onRetry={onRetry} onNew={onNew} />
             </MessageContent>

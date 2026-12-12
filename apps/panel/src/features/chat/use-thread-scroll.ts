@@ -74,7 +74,12 @@ export function useThreadScroll({
       return
     }
     if (last?.key !== threadKey || (last.count === 0 && count > 0)) {
-      toBottom(element)
+      // A new chat is a welcome read from its top; a conversation opens at its foot
+      if (threadKey === null && count === 0) {
+        element.scrollTop = 0
+      } else {
+        toBottom(element)
+      }
     }
   }, [threadKey, count, pending, failed, steps])
 

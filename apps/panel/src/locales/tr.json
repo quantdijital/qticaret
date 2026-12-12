@@ -16983,6 +16983,47 @@
           "segment": "Segment",
           "customer_group": "Müşteri grubu"
         }
+      },
+      "dictation": {
+        "start": "Sesle yaz",
+        "stop": "Dinlemeyi bitir",
+        "listening": "Dinliyor… Bitirmek için dokunun, vazgeçmek için Esc.",
+        "listeningShort": "Dinliyor…",
+        "level": "Ses düzeyi",
+        "errors": {
+          "not-allowed": "Mikrofon izni verilmedi. Tarayıcının adres çubuğundan izin verebilirsiniz.",
+          "no-speech": "Ses duyulmadı. Yeniden deneyin.",
+          "audio-capture": "Mikrofon bulunamadı.",
+          "network": "Ses tanıma için bağlantı kurulamadı.",
+          "other": "Ses tanıma başlatılamadı."
+        }
+      },
+      "shop": {
+        "label": "Mağazanızda şimdi",
+        "toShip": "Kargolanacak {{count}} sipariş",
+        "toShipAsk": "Kargolanmayı bekleyen siparişlerim hangileri, en eskisi ne zamandan beri bekliyor?",
+        "lowStock": "Stoku azalan {{count}} ürün",
+        "lowStockAsk": "Stoku azalan ürünler neler, hangileri en hızlı tükeniyor?",
+        "awaiting": "Ödeme bekleyen {{count}} sipariş",
+        "awaitingAsk": "Ödemesi beklenen siparişlerim hangileri?",
+        "drafts": "Taslakta {{count}} ürün",
+        "draftsAsk": "Taslakta bekleyen ürünlerimde neler eksik?",
+        "insight": "Bu haftanın sorusu"
+      },
+      "recent": {
+        "title": "Son sohbetler",
+        "all": "Tümü"
+      },
+      "edit": "Düzenleyip yeniden sor",
+      "mark": "Asistan",
+      "rich": {
+        "total": "Toplam",
+        "average": "Ortalama",
+        "vsPrevious": "önceki döneme göre",
+        "rank": "Sıra",
+        "asTable": "Tablo olarak",
+        "asList": "Liste olarak",
+        "change": "Değişim"
       }
     },
     "assistant": {

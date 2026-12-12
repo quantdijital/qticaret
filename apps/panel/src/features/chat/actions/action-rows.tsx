@@ -1,4 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import { ArrowRight } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { cn } from "@qticaret/admin-ui/lib/utils"
@@ -16,7 +17,7 @@ import {
 import { DialogBody } from "@qticaret/admin-ui/ui/dialog"
 import { ROWS_PAGE, getActionResultRows, getActionRows } from "../api/actions"
 import type { Column, Row } from "../api/types"
-import { formatCell, isNumeric } from "../blocks/format"
+import { cellNumber, formatCell, isNumeric } from "../blocks/format"
 import { LINE_WRAP, isExternalTarget } from "./action-kinds"
 
 /**
@@ -43,6 +44,43 @@ function cellClass(column: Column, row: Row, wrap: ReadonlySet<string> | undefin
     own,
     column.key === "before" && "text-muted-foreground line-through decoration-muted-foreground/60",
     column.key === "after" && "font-semibold text-foreground"
+  )
+}
+
+const signed = new Intl.NumberFormat("tr-TR", {
+  style: "percent",
+  maximumFractionDigits: 1,
+  signDisplay: "exceptZero",
+})
+
+/**
+ * A changing row's new value: an arrow from the old one, and for a
+ * number its change in percent ("+%10"), so the size of a change reads
+ * without working it out.
+ */
+function AfterCell({
+  column,
+  row,
+  currency,
+}: {
+  column: Column
+  row: Row
+  currency?: string | undefined
+}) {
+  const before = cellNumber(row["before"] ?? null)
+  const after = cellNumber(row["after"] ?? null)
+  const change =
+    isNumeric(column.format) && before !== null && after !== null && before !== 0
+      ? signed.format((after - before) / Math.abs(before))
+      : null
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <ArrowRight aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+      {formatCell(row[column.key] ?? null, column.format, currency)}
+      {change === null ? null : (
+        <span className="text-xs font-medium text-muted-foreground">({change})</span>
+      )}
+    </span>
   )
 }
 
@@ -91,7 +129,11 @@ export function ActionRowsTable({ label, columns, rows, currency, wrap }: Action
           >
             {columns.map((column) => (
               <TableCell key={column.key} className={cn("px-3", cellClass(column, row, wrap))}>
-                {formatCell(row[column.key] ?? null, column.format, currency)}
+                {column.key === "after" && changes(row) ? (
+                  <AfterCell column={column} row={row} currency={currency} />
+                ) : (
+                  formatCell(row[column.key] ?? null, column.format, currency)
+                )}
               </TableCell>
             ))}
           </TableRow>
