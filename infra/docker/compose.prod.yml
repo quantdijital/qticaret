@@ -311,6 +311,8 @@ services:
       - ../nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ../nginx/templates:/etc/nginx/templates:ro
       - ../nginx/snippets:/etc/nginx/qt:ro
+      # Warns when the platform key is not readable by the workers (own domains' handshake)
+      - ../nginx/entrypoint/30-qt-custom-cert-key.sh:/docker-entrypoint.d/30-qt-custom-cert-key.sh:ro
       # Drops the storefront domain's server while QT_STOREFRONT_DOMAIN is empty
       - ../nginx/entrypoint/40-qt-storefront-domain.sh:/docker-entrypoint.d/40-qt-storefront-domain.sh:ro
       - ../nginx/errors:/etc/nginx/qt-errors:ro
