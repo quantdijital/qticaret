@@ -6,8 +6,8 @@ const SIZES = {
   row: { file: "h-7 w-[4.5rem] px-1", mono: "size-8 text-[11px]" },
   /** On a connected service's card. */
   card: { file: "h-9 w-32 justify-items-start", mono: "size-9 text-xs" },
-  /** The detail's head. */
-  head: { file: "h-12 w-36 px-3", mono: "size-12 text-sm" },
+  /** The page's head: a square tile, a wide logo contained inside it. */
+  head: { file: "size-12 p-1.5", mono: "size-12 text-sm" },
 } as const
 
 /**
@@ -35,7 +35,14 @@ export function ExtensionMark({
           className
         )}
       >
-        <img src={`/marks/${mark.file}`} alt="" className="max-h-[70%] max-w-full object-contain" />
+        <img
+          src={`/marks/${mark.file}`}
+          alt=""
+          className={cn(
+            "max-w-full object-contain",
+            size === "head" ? "max-h-full" : "max-h-[70%]"
+          )}
+        />
       </span>
     )
   }

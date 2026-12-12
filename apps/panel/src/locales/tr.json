@@ -19355,7 +19355,6 @@
     },
     "page": {
       "tabs": {
-        "general": "Genel",
         "setup": "Kurulum",
         "settings": "Ayarlar",
         "activity": "Etkinlik"
@@ -19369,7 +19368,6 @@
       "turnOn": "Aç",
       "turnOff": "Kapat",
       "builtIn": "Quant Ticaret",
-      "facts": "Bilgiler",
       "related": "İlgili eklentiler",
       "steps": {
         "label": "Bağlantı adımları",
@@ -19380,7 +19378,7 @@
       },
       "activity": {
         "history": "Son değişiklikler",
-        "auditLink": "Denetim kaydında aç",
+        "auditLink": "Tümü",
         "noHistory": "Henüz kayıtlı değişiklik yok.",
         "errors": "Son hatalı çağrılar",
         "noErrors": "Kayıtlı hata yok."
