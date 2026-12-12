@@ -77,3 +77,5 @@ b4f8ca204992208734756f6188dba2fe82e0f4b8:apps/storefront/src/app/actions/__tests
 7fc09e73133499bbe8f3de2d3697881f14db5a41:.gitleaksignore:generic-api-key:74
 # panel-app Podfile.lock (PR #742): CocoaPods' SPEC CHECKSUMS (each pod spec's SHA-1), public, not a secret; the full-history scan sees that branch from every PR
 apps/panel-app/ios/App/Podfile.lock:generic-api-key:103
+# panel extensions fixture: a feature flag's key ("marketplaces.trendyol"), not a secret
+c1f32f16daa651a6df87d0a562e3b9043d3cc12e:apps/panel/src/features/extensions/extensions.fixtures.ts:generic-api-key:26
