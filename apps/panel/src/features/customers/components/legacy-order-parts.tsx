@@ -13,6 +13,7 @@ import {
   TableRow,
 } from "@qticaret/admin-ui/ui/table"
 import { formatCount, formatMoney } from "@qticaret/admin-ui/lib/format"
+import { isMachineNote } from "@/features/customers/legacy-note-kind"
 import { L, addressLines, totalRows } from "@/features/customers/legacy-orders"
 import { NoteThread } from "@/features/orders/detail/notes/note-thread"
 import type { ShownNote } from "@/features/orders/detail/notes/note-thread"
@@ -162,10 +163,11 @@ const byTime = (a: LegacyOrderNote, b: LegacyOrderNote) =>
     : Date.parse(a.at) - Date.parse(b.at)
 
 /**
- * The old order's notes as the order page shows its own: one thread, oldest
- * first, every note the shop's ("Mağaza", the old platform kept no
- * author), the ones the customer was sent marked so in words. Read-only:
- * an archive record.
+ * The old order's notes as the order page shows its own: one feed, oldest
+ * first. The shop's words under a store mark ("Mağaza": the old platform
+ * kept no author); the platform's own lines (payment notices, status
+ * changes) as quiet rows; the ones the customer was sent marked so in
+ * words. Read-only: an archive record.
  */
 export function Notes({ notes }: { notes: LegacyOrderNote[] }) {
   const { t } = useTranslation()
@@ -179,18 +181,14 @@ export function Notes({ notes }: { notes: LegacyOrderNote[] }) {
     body: plainText(note.text),
     created_at: note.at,
     author: shop,
+    shop: true,
+    system: isMachineNote(note.text),
     deletable: false,
     sent_to_customer: note.customer ? "sent" : null,
   }))
   return (
     <DialogSection title={t(`${L}.notes.title`)}>
-      <NoteThread
-        notes={shown}
-        meId={shop.id}
-        ownName
-        onRemove={() => undefined}
-        onRetry={() => undefined}
-      />
+      <NoteThread notes={shown} />
     </DialogSection>
   )
 }

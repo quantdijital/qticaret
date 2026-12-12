@@ -5,6 +5,13 @@ const NAMED: Record<string, string> = {
   quot: '"',
   apos: "'",
   nbsp: " ",
+  // WooCommerce's stock notes: "Kahverengi (1&rarr;0)"
+  rarr: "→",
+  larr: "←",
+  times: "×",
+  ndash: "–",
+  mdash: "—",
+  hellip: "…",
 }
 
 /**
