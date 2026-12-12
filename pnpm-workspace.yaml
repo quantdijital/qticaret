@@ -93,5 +93,8 @@ allowBuilds:
   esbuild: false
   # Native addon; prebuilt binaries are optional deps, msgpackr falls back to JS.
   msgpackr-extract: false
+  # Downloads native binaries for Node; the panel runs transformers.js in the
+  # browser (onnxruntime-web), so the Node runtime is never used.
+  onnxruntime-node: false
   # Prints a protobufjs-cli version warning only.
   protobufjs: false
