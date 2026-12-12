@@ -24,7 +24,9 @@ export function AiCreditsLeft() {
   const out = wallet.plan.remaining + wallet.purchased.remaining === 0
   return (
     <Link
-      to="/settings/ai"
+      to="/extensions/$id"
+      params={{ id: "ai_credits" }}
+      search={{ part: "setup" }}
       data-slot="ai-credits-left"
       aria-label={t("ai.credits.leftLabel", { credits: left })}
       title={t("ai.credits.leftLabel", { credits: left })}

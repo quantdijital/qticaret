@@ -429,7 +429,7 @@
       "team": "Team",
       "security": "Security",
       "legal": "Legal texts",
-      "einvoice": "Invoices and accounting",
+      "einvoice": "VAT rates",
       "migration": "Migration",
       "subscription": "Subscription",
       "support": "Support",
@@ -3678,7 +3678,10 @@
         "accounting": "Accounting"
       },
       "carriersMoved": "The carrier details invoices carry are entered on each carrier's own page.",
-      "carriersLink": "Carriers"
+      "carriersLink": "Carriers",
+      "vatSubtitle": "The VAT rates applied to your products, and the default one.",
+      "programMoved": "The invoicing program and the accountant's package are in Extensions.",
+      "programLink": "Open invoicing extensions"
     },
     "vatRates": {
       "title": "VAT rates",
@@ -19300,18 +19303,6 @@
       }
     },
     "sheet": {
-      "tabs": {
-        "general": "General",
-        "connection": "Connection",
-        "errors": "Errors"
-      },
-      "related": "Related settings",
-      "history": "Recent activity",
-      "auditLink": "Audit log",
-      "noErrors": "No recorded errors",
-      "openSettings": "Open in settings",
-      "accountSettings": "Open account settings",
-      "test": "Test",
       "historyActions": {
         "saved": "Account saved",
         "removed": "Connection removed",
@@ -19522,6 +19513,355 @@
       "migration_files": {
         "name": "Product and customer file",
         "text": "An XML feed or a CSV"
+      }
+    },
+    "page": {
+      "tabs": {
+        "general": "Overview",
+        "setup": "Set up",
+        "settings": "Settings",
+        "activity": "Activity"
+      },
+      "does": "What it does",
+      "needs": "Needed first",
+      "needsPackage": "Not in your package; it opens once you upgrade",
+      "notOffered": "This extension is not offered here: your package or role does not include it.",
+      "suspended": "This carrier is not offered at the moment.",
+      "openTool": "Open screen",
+      "turnOn": "Turn on",
+      "turnOff": "Turn off",
+      "builtIn": "Quant Ticaret",
+      "facts": "Details",
+      "related": "Related extensions",
+      "steps": {
+        "label": "Connection steps",
+        "enter": "Enter details",
+        "test": "Test",
+        "done": "Connected",
+        "doneLabel": "(done)"
+      },
+      "activity": {
+        "history": "Recent changes",
+        "auditLink": "Open in audit log",
+        "noHistory": "No changes recorded yet.",
+        "errors": "Recent failed calls",
+        "noErrors": "No errors recorded."
+      }
+    },
+    "about": {
+      "paytr": {
+        "text": "Take card payments with your PayTR virtual POS; every payment is verified with 3D Secure. PayTR's notification writes the outcome on the order. Try it in test mode before going live.",
+        "does": [
+          "Card payments verified with 3D Secure",
+          "Installments (with the Installments extension)",
+          "The outcome is written on the order by itself",
+          "Test mode before going live"
+        ],
+        "by": "PayTR"
+      },
+      "iyzico": {
+        "text": "Take card payments with your iyzico account, on its own or as a second provider beside PayTR. With both connected, you choose which one takes the payment.",
+        "does": [
+          "Card payments verified with 3D Secure",
+          "A second provider beside PayTR",
+          "Choice of the preferred provider"
+        ],
+        "by": "iyzico"
+      },
+      "installments": {
+        "text": "Customers paying by card are offered installments. You choose which counts are open and the interest on them.",
+        "does": [
+          "Choose the installment counts",
+          "Interest rate",
+          "Works with your connected card provider's installments"
+        ]
+      },
+      "bank_transfer": {
+        "text": "The customer pays by bank transfer; once the money is in your account you confirm the order. Your bank account and IBAN are shown at checkout and in the order e-mail.",
+        "does": [
+          "Bank account and IBAN",
+          "Account details at checkout and in the e-mail",
+          "Confirm the order once the payment arrives"
+        ]
+      },
+      "cash_on_delivery": {
+        "text": "The customer pays the courier on delivery. You can charge a fee for it and choose the carriers it is offered with.",
+        "does": [
+          "Cash on delivery fee",
+          "Offered per carrier",
+          "Shown as the order's payment method"
+        ]
+      },
+      "payment_links": {
+        "text": "You prepare the order in the panel and the customer pays by card from the link you send. Suited to orders that come by phone or message.",
+        "does": [
+          "Prepare the order in the panel",
+          "Card payment through a link",
+          "Discount limit and cash on delivery setting"
+        ]
+      },
+      "international": {
+        "text": "Your storefront opens in English and prices show in a foreign currency. Here you choose the exchange rate and the provider that takes payments from abroad.",
+        "does": [
+          "English storefront (/en)",
+          "Prices in USD or EUR",
+          "Choice of rate and payment provider"
+        ]
+      },
+      "aras": {
+        "text": "Create shipments and print labels with your Aras Kargo contract's details. The tracking number is written on the order, and the customer follows the parcel from the order page.",
+        "does": [
+          "Create shipments from the panel",
+          "Print shipping labels",
+          "Tracking number written on the order",
+          "Return code and the invoice's carrier details"
+        ],
+        "by": "Aras Kargo"
+      },
+      "yurtici": {
+        "text": "Create shipments and print labels with your Yurtiçi Kargo contract's details. The tracking number is written on the order, and the customer follows the parcel from the order page.",
+        "does": [
+          "Create shipments from the panel",
+          "Print shipping labels",
+          "Tracking number written on the order",
+          "Return code and the invoice's carrier details"
+        ],
+        "by": "Yurtiçi Kargo"
+      },
+      "surat": {
+        "text": "Create shipments and print labels with your Sürat Kargo contract's details. The tracking number is written on the order, and the customer follows the parcel from the order page.",
+        "does": [
+          "Create shipments from the panel",
+          "Print shipping labels",
+          "Tracking number written on the order",
+          "Return code and the invoice's carrier details"
+        ],
+        "by": "Sürat Kargo"
+      },
+      "dhlecommerce": {
+        "text": "Create shipments and print labels with your DHL eCommerce contract's details. The tracking number is written on the order, and the customer follows the parcel from the order page.",
+        "does": [
+          "Create shipments from the panel",
+          "Print shipping labels",
+          "Tracking number written on the order",
+          "Return code and the invoice's carrier details"
+        ],
+        "by": "DHL eCommerce"
+      },
+      "ptt": {
+        "text": "Create shipments with the barcode range PTT gave you; the tracking number is written on the order. The barcodes left are counted and you are warned when they run low.",
+        "does": [
+          "Shipments from your barcode range",
+          "Tracking number written on the order",
+          "Warning when barcodes run low",
+          "Return code and the invoice's carrier details"
+        ],
+        "by": "PTT"
+      },
+      "birfatura": {
+        "text": "Your orders go to BirFatura, where the e-Arşiv and e-Fatura invoices are issued. Here you choose when and in which series they are issued.",
+        "does": ["BirFatura pulls the orders", "e-Arşiv and e-Fatura", "Invoice timing and series"],
+        "by": "BirFatura"
+      },
+      "parasut": {
+        "text": "Your invoices are issued in your Paraşüt account; the order's details are sent to Paraşüt. Here you choose when and in which series they are issued.",
+        "does": [
+          "Invoices issued in Paraşüt",
+          "Order details sent to Paraşüt",
+          "Invoice timing and series"
+        ],
+        "by": "Paraşüt"
+      },
+      "accounting_package": {
+        "text": "Each month's sales and refunds go to your accountant by e-mail. Entering the accountant's address is all it takes.",
+        "does": ["Monthly sales and refunds", "Sent to the accountant by e-mail"]
+      },
+      "trendyol": {
+        "text": "Your products go on sale on Trendyol; stock and prices are kept in step, and Trendyol's orders arrive in the panel. The account and category mapping are on the Trendyol screen.",
+        "does": [
+          "Send products and map categories",
+          "Stock and price kept in step",
+          "Orders brought into the panel"
+        ],
+        "by": "Trendyol"
+      },
+      "n11": {
+        "text": "Your products go on sale on n11; stock and prices are kept in step, and n11's orders arrive in the panel. The account and category mapping are on the n11 screen.",
+        "does": [
+          "Send products and map categories",
+          "Stock and price kept in step",
+          "Orders brought into the panel"
+        ],
+        "by": "n11"
+      },
+      "google": {
+        "text": "Connect your Google account through Google's own consent screen. Your products go to Merchant Center every two hours, and Search Console's data shows on the SEO screen.",
+        "does": [
+          "Products sent to Merchant Center",
+          "Search Console connection",
+          "No password, through Google's consent"
+        ],
+        "by": "Google"
+      },
+      "meta": {
+        "text": "Purchases are reported to your Meta ad account from the server, so a sale counts even behind an ad blocker. It connects with your Pixel ID and access token.",
+        "does": [
+          "Purchase events from the server",
+          "Unaffected by ad blockers",
+          "Connects with your Pixel ID"
+        ],
+        "by": "Meta"
+      },
+      "ga4": {
+        "text": "Visits and purchases go to your Google Analytics 4 property; the purchase event is sent from the server. It connects with your Measurement ID and API secret.",
+        "does": [
+          "Visit and purchase events",
+          "Purchases sent from the server",
+          "Connects with your Measurement ID"
+        ],
+        "by": "Google"
+      },
+      "product_feeds": {
+        "text": "Your products are published in the lists Google, Meta, Cimri and Akakçe read. Rules decide which products stay out.",
+        "does": [
+          "Google, Meta, Cimri and Akakçe feeds",
+          "Rules to leave products out",
+          "Turning it off stops the feed addresses"
+        ]
+      },
+      "abandoned_cart": {
+        "text": "A customer who leaves a cart gets a reminder e-mail after the time you set. A discount code can go with it.",
+        "does": ["Waiting time", "Discount code", "Only to customers who agreed"]
+      },
+      "automations": {
+        "text": "Welcome, review request, win-back and price drop e-mails go out by themselves. You turn each on separately and see the last 30 days' results.",
+        "does": ["Four ready-made automations", "A switch for each", "Opens and clicks measured"]
+      },
+      "bulk_messages": {
+        "text": "Send bulk e-mail and SMS campaigns to customers who agreed to receive them. The daily limit and sending hours are set here.",
+        "does": [
+          "Only to customers who agreed",
+          "Daily sending limit",
+          "Sending hours",
+          "Unsubscribe link"
+        ]
+      },
+      "popups": {
+        "text": "Show pop-ups on the storefront for an announcement, a campaign code or newsletter sign-up. You choose when and on which pages on the pop-ups screen.",
+        "does": ["Announcement and campaign code", "Newsletter sign-up", "Page and timing rules"]
+      },
+      "gift_cards": {
+        "text": "Sell gift cards and give customers store credit. Cards and credit are used at checkout.",
+        "does": ["Gift card sales", "Store credit", "Used at checkout"]
+      },
+      "indexnow": {
+        "text": "When a product or page changes, its address is reported to Bing and Yandex, so they crawl the new content sooner.",
+        "does": ["Changed addresses reported", "Bing and Yandex", "Runs by itself, nothing to set"],
+        "by": "IndexNow"
+      },
+      "netgsm": {
+        "text": "Order and shipping texts go from your Netgsm account. Your sender name must be approved at Netgsm.",
+        "does": ["Order and shipping texts", "Approved sender name", "Connection test"],
+        "by": "Netgsm"
+      },
+      "smtp": {
+        "text": "E-mails go from your own domain's server. Enter the server address, user and password, then test the connection.",
+        "does": ["Your own SMTP server", "Connection test", "Sender address"]
+      },
+      "mailboxes": {
+        "text": "Open mailboxes such as info@ on your domain; you see and manage them here.",
+        "does": ["Mailboxes on your domain", "Manage them in one place"]
+      },
+      "ai_credits": {
+        "text": "Your package's AI credits write product copy, edit images and suggest SEO fixes. Here you see the credits left and the level that warns you.",
+        "does": [
+          "Product copy and SEO suggestions",
+          "Image editing",
+          "Warning when credits run low"
+        ]
+      },
+      "ai_reviews": {
+        "text": "Reviews and questions are summarised and a reply is drafted. Nothing is published until you send it.",
+        "does": ["Review summary", "Reply drafts", "Nothing published without you"]
+      },
+      "ai_assistant": {
+        "text": "Write what you want to do in the panel; the assistant opens the screen or does the job once you approve.",
+        "does": ["Find a screen by writing", "Actions only with your approval"]
+      },
+      "ai_storefront_search": {
+        "text": "Shoppers describe what they want in their own words; search turns it into product filters. It runs on your own AI key.",
+        "does": ["Search in a sentence", "Runs on your own key"]
+      },
+      "ai_own_keys": {
+        "text": "Connect services such as DeepSeek, Gemini and Qwen with your own key; you pay the service directly for what you use.",
+        "does": ["A key per service", "Connection test", "A note on where the data is processed"]
+      },
+      "restricted": {
+        "text": "Products you mark count as age-restricted and stay out of the product feeds.",
+        "does": ["A mark per product", "Left out of the feeds", "Works with age verification"]
+      },
+      "age_verification": {
+        "text": "On an order with an age-restricted product, the customer declares their age before paying.",
+        "does": ["Age declared before payment", "Asked only for age-restricted products"]
+      },
+      "addons": {
+        "text": "Define paid extras such as name printing or gift wrap; the shopper picks them on the product page and the price goes into the cart.",
+        "does": ["Paid extras", "Text the shopper writes", "Price added to the cart"]
+      },
+      "collections": {
+        "text": "Build curated selections of products, each with a page of its own, its own address and SEO details.",
+        "does": ["Selection by hand or by rule", "Its own address and SEO details"]
+      },
+      "product_videos": {
+        "text": "Add a video file or a YouTube link to a product; it plays beside the images on the product page.",
+        "does": ["Video file", "YouTube link", "Plays beside the images"]
+      },
+      "publish_gate": {
+        "text": "A product with a critical SEO gap is not published; once the gap is filled it can go live.",
+        "does": ["Holds back products with critical gaps", "Shows what is missing"]
+      },
+      "preorder": {
+        "text": "A variant out of stock keeps selling as a pre-order; the product page says so.",
+        "does": ["Pre-orders for sold-out variants", "Pre-order note on the product page"]
+      },
+      "non_physical": {
+        "text": "Sell products with nothing to ship, such as e-books, codes and courses; checkout skips the shipping step for them.",
+        "does": ["Digital and service products", "No shipping step"]
+      },
+      "booking": {
+        "text": "Dated products such as workshops, courses and tours sell against a capacity; a full date comes off sale.",
+        "does": ["Dates and capacity", "Full dates come off sale"]
+      },
+      "wholesale": {
+        "text": "Offer wholesale buyers prices without VAT and an order flow of their own; their accounts open once you approve them.",
+        "does": [
+          "Wholesale prices without VAT",
+          "Approved wholesale accounts",
+          "An order flow of their own"
+        ]
+      },
+      "marketing_sections": {
+        "text": "Add promotional sections such as pricing tables, comparison tables and a logo wall to storefront pages.",
+        "does": ["Pricing and comparison tables", "Logo wall"]
+      },
+      "woocommerce": {
+        "text": "Products, customers and past orders move over from your WooCommerce store. The moving screen takes you step by step.",
+        "does": ["Products and images", "Customers", "Past orders"],
+        "by": "WooCommerce"
+      },
+      "shopify": {
+        "text": "Products, customers and orders move over from your Shopify store. The moving screen takes you step by step.",
+        "does": ["Products and images", "Customers", "Orders"],
+        "by": "Shopify"
+      },
+      "wordpress": {
+        "text": "Your WordPress blog posts and their images move over with the export file.",
+        "does": ["Blog posts", "Their images"],
+        "by": "WordPress"
+      },
+      "migration_files": {
+        "text": "Import products and customers from an XML feed or a CSV file.",
+        "does": ["Products from an XML feed", "Products and customers from CSV"]
       }
     }
   }

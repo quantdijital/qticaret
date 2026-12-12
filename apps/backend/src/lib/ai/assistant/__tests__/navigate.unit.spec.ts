@@ -27,7 +27,7 @@ describe("find_screen", () => {
   it("reads folded Turkish and English alike", () => {
     expect(searchScreens("Kargo ÜCRETİ!", PANEL_SCREENS)[0]?.key).toBe("settings.shipping.options")
     expect(searchScreens("shipping rate", PANEL_SCREENS)[0]?.key).toBe("settings.shipping.options")
-    expect(searchScreens("havale hesabı", PANEL_SCREENS)[0]?.key).toBe("settings.payments.other")
+    expect(searchScreens("havale hesabı", PANEL_SCREENS)[0]?.key).toBe("extensions.bank_transfer")
     expect(searchScreens("   ", PANEL_SCREENS)).toEqual([])
   })
 

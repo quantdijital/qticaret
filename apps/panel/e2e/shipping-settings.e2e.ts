@@ -50,7 +50,7 @@ test.describe("shipping settings", () => {
     await page.goto("/settings/einvoice?part=carriers")
     await expect(page).toHaveURL(/\/settings\/shipping\?part=carriers$/)
     await expect(page.getByText("Kargo hizmetleri")).toBeVisible()
-    await page.goto("/settings/shipping/aras")
+    await page.goto("/extensions/aras?part=setup")
     await expect(page.getByText("Faturadaki firma bilgisi")).toBeVisible()
     await expect(page.getByLabel("VKN")).toBeVisible()
     await guard.assertHealthy()

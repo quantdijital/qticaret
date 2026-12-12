@@ -67,6 +67,7 @@ export const FIXTURE_ANSWERS: Record<string, unknown> = {
       account("ptt", { customer_id: "903114", test_mode: false }),
     ],
   },
+  "/admin/shipping-setup/carriers": { carriers: ["aras", "yurtici", "surat", "ptt"] },
   "/admin/shipping-setup/ptt-barcodes": { ranges: [], remaining: 40, total: 1000, low: true },
   "/admin/platform-settings/payments": {
     section: "payments",

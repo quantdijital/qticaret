@@ -105,7 +105,9 @@ export function AssistantEnableCard({ onClose, className }: AssistantEnableCardP
           </Button>
         )}
         <Button asChild size="sm" variant="ghost">
-          <Link to="/settings/ai">{t(`${O}.settings`)}</Link>
+          <Link to="/extensions/$id" params={{ id: "ai_assistant" }}>
+            {t(`${O}.settings`)}
+          </Link>
         </Button>
       </div>
       <AssistantEnableConfirm open={asking} onOpenChange={setAsking} onConfirm={enable} />

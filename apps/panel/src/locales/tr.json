@@ -429,7 +429,7 @@
       "team": "Ekip",
       "security": "Güvenlik",
       "legal": "Yasal metinler",
-      "einvoice": "Fatura ve muhasebe",
+      "einvoice": "KDV oranları",
       "migration": "Taşıma",
       "subscription": "Abonelik",
       "support": "Destek",
@@ -3678,7 +3678,10 @@
         "accounting": "Muhasebe"
       },
       "carriersMoved": "Faturada yazan kargo firması bilgileri her firmanın kendi sayfasında girilir.",
-      "carriersLink": "Kargo firmaları"
+      "carriersLink": "Kargo firmaları",
+      "vatSubtitle": "Ürünlerinize uygulanan KDV oranları ve varsayılan oran.",
+      "programMoved": "Faturayı kesen program ve mali müşavir paketi Eklentiler'de.",
+      "programLink": "Fatura eklentilerini aç"
     },
     "vatRates": {
       "title": "KDV oranları",
@@ -19300,18 +19303,6 @@
       }
     },
     "sheet": {
-      "tabs": {
-        "general": "Genel",
-        "connection": "Bağlantı",
-        "errors": "Hatalar"
-      },
-      "related": "İlgili ayarlar",
-      "history": "Son işlemler",
-      "auditLink": "Denetim kaydı",
-      "noErrors": "Kayıtlı hata yok",
-      "openSettings": "Ayarlarda aç",
-      "accountSettings": "Hesap ayarlarını aç",
-      "test": "Test et",
       "historyActions": {
         "saved": "Hesap kaydedildi",
         "removed": "Bağlantı kaldırıldı",
@@ -19522,6 +19513,343 @@
       "migration_files": {
         "name": "Ürün ve müşteri dosyası",
         "text": "XML feed ya da CSV"
+      }
+    },
+    "page": {
+      "tabs": {
+        "general": "Genel",
+        "setup": "Kurulum",
+        "settings": "Ayarlar",
+        "activity": "Etkinlik"
+      },
+      "does": "Neler yapar",
+      "needs": "Önce gerekenler",
+      "needsPackage": "Paketinizde yok; paketi yükseltince açılır",
+      "notOffered": "Bu eklenti burada sunulmuyor: paketiniz ya da rolünüz kapsamıyor.",
+      "suspended": "Bu kargo firması şu an sunulmuyor.",
+      "openTool": "Ekranı aç",
+      "turnOn": "Aç",
+      "turnOff": "Kapat",
+      "builtIn": "Quant Ticaret",
+      "facts": "Bilgiler",
+      "related": "İlgili eklentiler",
+      "steps": {
+        "label": "Bağlantı adımları",
+        "enter": "Bilgileri girin",
+        "test": "Test edin",
+        "done": "Bağlandı",
+        "doneLabel": "(tamamlandı)"
+      },
+      "activity": {
+        "history": "Son değişiklikler",
+        "auditLink": "Denetim kaydında aç",
+        "noHistory": "Henüz kayıtlı değişiklik yok.",
+        "errors": "Son hatalı çağrılar",
+        "noErrors": "Kayıtlı hata yok."
+      }
+    },
+    "about": {
+      "paytr": {
+        "text": "PayTR sanal POS'unuzla kartla ödeme alırsınız; her ödeme 3D Secure ile doğrulanır. Ödemenin sonucu PayTR'nin bildirimiyle siparişe işlenir. Canlıya geçmeden test modunda deneyebilirsiniz.",
+        "does": [
+          "Kartla ödeme, 3D Secure doğrulamasıyla",
+          "Taksitli ödeme (Taksit eklentisiyle)",
+          "Ödeme sonucu siparişe kendiliğinden işlenir",
+          "Canlıya geçmeden test modu"
+        ],
+        "by": "PayTR"
+      },
+      "iyzico": {
+        "text": "iyzico hesabınızla kartla ödeme alırsınız; PayTR'nin yanında ikinci sağlayıcı olarak da kullanılabilir. İki sağlayıcı bağlıysa ödemenin hangisinden alınacağını siz seçersiniz.",
+        "does": [
+          "Kartla ödeme, 3D Secure doğrulamasıyla",
+          "PayTR'nin yanında ikinci sağlayıcı",
+          "Öncelikli sağlayıcı seçimi"
+        ],
+        "by": "iyzico"
+      },
+      "installments": {
+        "text": "Kartla ödemede müşteriye taksit seçenekleri sunulur. Hangi taksit sayılarının açık olacağını ve vade farkını siz belirlersiniz.",
+        "does": [
+          "Taksit sayılarını seçme",
+          "Vade farkı oranı",
+          "Bağlı kart sağlayıcısının taksitleriyle çalışır"
+        ]
+      },
+      "bank_transfer": {
+        "text": "Müşteri siparişi havale ya da EFT ile öder; para hesabınıza geçince siparişi onaylarsınız. Banka hesabınız ve IBAN'ınız ödeme sayfasında ve sipariş e-postasında gösterilir.",
+        "does": [
+          "Banka hesabı ve IBAN bilgisi",
+          "Hesap bilgisi ödeme sayfasında ve e-postada",
+          "Ödeme gelince siparişi onaylama"
+        ]
+      },
+      "cash_on_delivery": {
+        "text": "Müşteri ödemeyi teslimatta kuryeye yapar. Kapıda ödeme için ek ücret alabilir, hangi kargo firmalarıyla sunulacağını seçebilirsiniz.",
+        "does": [
+          "Kapıda ödeme ücreti",
+          "Kargo firmasına göre sunma",
+          "Siparişte ödeme yöntemi olarak görünür"
+        ]
+      },
+      "payment_links": {
+        "text": "Siparişi panelde siz hazırlarsınız, müşteri gönderdiğiniz bağlantıdan kartla öder. Telefonla ya da mesajla gelen siparişler için uygundur.",
+        "does": [
+          "Panelden sipariş hazırlama",
+          "Bağlantıyla kartla ödeme",
+          "İndirim sınırı ve kapıda ödeme ayarı"
+        ]
+      },
+      "international": {
+        "text": "Vitrininiz İngilizce açılır, fiyatlar dövizle gösterilir. Döviz kurunu ve yurt dışı ödemelerini alacak sağlayıcıyı burada seçersiniz.",
+        "does": ["İngilizce vitrin (/en)", "USD ya da EUR fiyat", "Kur ve ödeme sağlayıcısı seçimi"]
+      },
+      "aras": {
+        "text": "Aras Kargo sözleşmenizin bilgileriyle gönderi oluşturur, etiket basarsınız. Takip numarası siparişe yazılır, müşteri kargosunu sipariş sayfasından izler.",
+        "does": [
+          "Panelden gönderi oluşturma",
+          "Kargo etiketi basma",
+          "Takip numarası siparişe yazılır",
+          "İade kodu ve faturadaki firma bilgisi"
+        ],
+        "by": "Aras Kargo"
+      },
+      "yurtici": {
+        "text": "Yurtiçi Kargo sözleşmenizin bilgileriyle gönderi oluşturur, etiket basarsınız. Takip numarası siparişe yazılır, müşteri kargosunu sipariş sayfasından izler.",
+        "does": [
+          "Panelden gönderi oluşturma",
+          "Kargo etiketi basma",
+          "Takip numarası siparişe yazılır",
+          "İade kodu ve faturadaki firma bilgisi"
+        ],
+        "by": "Yurtiçi Kargo"
+      },
+      "surat": {
+        "text": "Sürat Kargo sözleşmenizin bilgileriyle gönderi oluşturur, etiket basarsınız. Takip numarası siparişe yazılır, müşteri kargosunu sipariş sayfasından izler.",
+        "does": [
+          "Panelden gönderi oluşturma",
+          "Kargo etiketi basma",
+          "Takip numarası siparişe yazılır",
+          "İade kodu ve faturadaki firma bilgisi"
+        ],
+        "by": "Sürat Kargo"
+      },
+      "dhlecommerce": {
+        "text": "DHL eCommerce sözleşmenizin bilgileriyle gönderi oluşturur, etiket basarsınız. Takip numarası siparişe yazılır, müşteri kargosunu sipariş sayfasından izler.",
+        "does": [
+          "Panelden gönderi oluşturma",
+          "Kargo etiketi basma",
+          "Takip numarası siparişe yazılır",
+          "İade kodu ve faturadaki firma bilgisi"
+        ],
+        "by": "DHL eCommerce"
+      },
+      "ptt": {
+        "text": "PTT'nin size verdiği barkod aralığıyla gönderi oluşturursunuz; takip numarası siparişe yazılır. Kalan barkod sayısı izlenir, azalınca uyarılırsınız.",
+        "does": [
+          "Barkod aralığıyla gönderi",
+          "Takip numarası siparişe yazılır",
+          "Kalan barkod uyarısı",
+          "İade kodu ve faturadaki firma bilgisi"
+        ],
+        "by": "PTT"
+      },
+      "birfatura": {
+        "text": "Siparişleriniz BirFatura'ya aktarılır, e-Arşiv ve e-Fatura BirFatura'da kesilir. Faturanın ne zaman ve hangi seriyle kesileceğini burada seçersiniz.",
+        "does": ["Siparişleri BirFatura çeker", "e-Arşiv ve e-Fatura", "Fatura zamanı ve serisi"],
+        "by": "BirFatura"
+      },
+      "parasut": {
+        "text": "Faturalarınız Paraşüt hesabınızda kesilir; siparişin bilgileri Paraşüt'e gönderilir. Faturanın ne zaman ve hangi seriyle kesileceğini burada seçersiniz.",
+        "does": [
+          "Faturalar Paraşüt'te kesilir",
+          "Sipariş bilgileri Paraşüt'e gider",
+          "Fatura zamanı ve serisi"
+        ],
+        "by": "Paraşüt"
+      },
+      "accounting_package": {
+        "text": "Her ayın satış ve iade dökümü mali müşavirinize e-postayla gider. Müşavirin adresini girmeniz yeterli.",
+        "does": ["Aylık satış ve iade dökümü", "Müşavire e-postayla"]
+      },
+      "trendyol": {
+        "text": "Ürünleriniz Trendyol'da satışa çıkar; stok ve fiyat iki tarafta eşit tutulur, Trendyol siparişleri panele düşer. Hesabı ve kategori eşlemesini Trendyol ekranında yaparsınız.",
+        "does": [
+          "Ürün gönderme ve kategori eşleme",
+          "Stok ve fiyat eşitleme",
+          "Siparişleri panele alma"
+        ],
+        "by": "Trendyol"
+      },
+      "n11": {
+        "text": "Ürünleriniz n11'de satışa çıkar; stok ve fiyat iki tarafta eşit tutulur, n11 siparişleri panele düşer. Hesabı ve kategori eşlemesini n11 ekranında yaparsınız.",
+        "does": [
+          "Ürün gönderme ve kategori eşleme",
+          "Stok ve fiyat eşitleme",
+          "Siparişleri panele alma"
+        ],
+        "by": "n11"
+      },
+      "google": {
+        "text": "Google hesabınızı Google'ın onay ekranıyla bağlarsınız. Ürünleriniz iki saatte bir Merchant Center'a gider, Search Console verisi SEO ekranında görünür.",
+        "does": [
+          "Merchant Center'a ürün gönderimi",
+          "Search Console bağlantısı",
+          "Şifre girmeden, Google'ın onayıyla"
+        ],
+        "by": "Google"
+      },
+      "meta": {
+        "text": "Satın almalar sunucudan Meta reklam hesabınıza bildirilir; tarayıcıda reklam engelleyici olsa da satış sayılır. Piksel No'nuz ve erişim anahtarınızla bağlanır.",
+        "does": [
+          "Sunucudan satın alma olayı",
+          "Reklam engelleyiciden etkilenmez",
+          "Piksel No ile bağlanma"
+        ],
+        "by": "Meta"
+      },
+      "ga4": {
+        "text": "Ziyaretler ve satın almalar Google Analytics 4 mülkünüze gider; satın alma olayı sunucudan gönderilir. Ölçüm No'nuz ve API şifrenizle bağlanır.",
+        "does": [
+          "Ziyaret ve satın alma olayları",
+          "Satın alma sunucudan gider",
+          "Ölçüm No ile bağlanma"
+        ],
+        "by": "Google"
+      },
+      "product_feeds": {
+        "text": "Ürünleriniz Google, Meta, Cimri ve Akakçe'nin okuduğu listelerde yayımlanır. Hangi ürünlerin dışarıda kalacağını kurallarla seçersiniz.",
+        "does": [
+          "Google, Meta, Cimri ve Akakçe feed'leri",
+          "Feed dışı bırakma kuralları",
+          "Kapatınca feed adresleri durur"
+        ]
+      },
+      "abandoned_cart": {
+        "text": "Sepetini bırakan müşteriye belirlediğiniz süre sonra hatırlatma e-postası gider. İsterseniz e-postaya indirim kodu eklenir.",
+        "does": ["Bekleme süresi", "İndirim kodu", "Yalnız izinli müşterilere"]
+      },
+      "automations": {
+        "text": "Hoş geldin, yorum isteği, geri kazanma ve fiyat düşüşü e-postaları kendiliğinden gider. Her birini ayrı açarsınız, son 30 günün sonuçlarını görürsünüz.",
+        "does": ["Dört hazır otomasyon", "Her biri için ayrı anahtar", "Açılma ve tıklama ölçümü"]
+      },
+      "bulk_messages": {
+        "text": "İleti izni olan müşterilere toplu e-posta ve SMS kampanyası gönderirsiniz. Günlük sınır ve gönderim saatleri burada belirlenir.",
+        "does": [
+          "Yalnız izinli müşterilere",
+          "Günlük gönderim sınırı",
+          "Gönderim saatleri",
+          "Abonelikten çıkış bağlantısı"
+        ]
+      },
+      "popups": {
+        "text": "Vitrinde duyuru, kampanya kodu ya da bülten kaydı için pop-up gösterirsiniz. Ne zaman ve hangi sayfalarda çıkacağını pop-up ekranında seçersiniz.",
+        "does": ["Duyuru ve kampanya kodu", "Bülten kaydı", "Sayfa ve zaman kuralları"]
+      },
+      "gift_cards": {
+        "text": "Hediye kartı satar, müşterilere mağaza kredisi tanımlarsınız. Kart ve kredi ödeme adımında kullanılır.",
+        "does": ["Hediye kartı satışı", "Mağaza kredisi", "Ödemede kullanım"]
+      },
+      "indexnow": {
+        "text": "Bir ürün ya da sayfa değişince adresi Bing ve Yandex'e bildirilir; yeni içerik bu arama motorlarında daha çabuk taranır.",
+        "does": ["Değişen adresleri bildirme", "Bing ve Yandex", "Ayarsız, kendiliğinden çalışır"],
+        "by": "IndexNow"
+      },
+      "netgsm": {
+        "text": "Sipariş ve kargo SMS'leri Netgsm hesabınızdan gider. Gönderici adınızın Netgsm'de onaylı olması gerekir.",
+        "does": ["Sipariş ve kargo SMS'leri", "Onaylı gönderici adı", "Bağlantı testi"],
+        "by": "Netgsm"
+      },
+      "smtp": {
+        "text": "E-postalar kendi alan adınızın sunucusundan gider. Sunucu adresi, kullanıcı ve şifreyi girip bağlantıyı test edersiniz.",
+        "does": ["Kendi SMTP sunucunuz", "Bağlantı testi", "Gönderen adresi"]
+      },
+      "mailboxes": {
+        "text": "Alan adınızda bilgi@ gibi e-posta kutuları açarsınız; kutuları burada görür ve yönetirsiniz.",
+        "does": ["Alan adınızda e-posta kutusu", "Kutuları tek yerde yönetme"]
+      },
+      "ai_credits": {
+        "text": "Paketinizdeki yapay zekâ kredisiyle ürün metni, görsel ve SEO önerisi üretirsiniz. Kalan krediyi ve azalınca uyarılacağınız eşiği burada görürsünüz.",
+        "does": ["Ürün metni ve SEO önerisi", "Görsel düzenleme", "Kredi azalınca uyarı"]
+      },
+      "ai_reviews": {
+        "text": "Yorum ve sorular yapay zekâyla özetlenir, yanıt için taslak hazırlanır. Taslak siz göndermeden yayımlanmaz.",
+        "does": ["Yorum özeti", "Yanıt taslağı", "Sizin onayınız olmadan yayımlanmaz"]
+      },
+      "ai_assistant": {
+        "text": "Panelde ne yapmak istediğinizi yazarsınız; yardımcı ilgili ekranı açar ya da işi sizin onayınızla yapar.",
+        "does": ["Ekranı yazarak bulma", "İşlemler sizin onayınızla"]
+      },
+      "ai_storefront_search": {
+        "text": "Müşteri vitrinde aradığını kendi cümlesiyle yazar; arama bunu ürün filtrelerine çevirir. Kendi yapay zekâ anahtarınızla çalışır.",
+        "does": ["Cümleyle ürün arama", "Kendi anahtarınızla çalışır"]
+      },
+      "ai_own_keys": {
+        "text": "DeepSeek, Gemini, Qwen gibi servislere kendi anahtarınızla bağlanırsınız; kullanım ücretini doğrudan servise ödersiniz.",
+        "does": ["Servis başına anahtar", "Bağlantı testi", "Verinin nerede işlendiği notu"]
+      },
+      "restricted": {
+        "text": "İşaretlediğiniz ürünler yaş sınırlı sayılır ve ürün feed'lerine girmez.",
+        "does": ["Ürün başına işaret", "Feed'lerden çıkarma", "Yaş doğrulamayla birlikte çalışır"]
+      },
+      "age_verification": {
+        "text": "Yaş sınırlı ürün içeren siparişte müşteri ödemeden önce yaşını beyan eder.",
+        "does": ["Ödemeden önce yaş beyanı", "Yalnız yaş sınırlı ürünlerde sorulur"]
+      },
+      "addons": {
+        "text": "Ürüne isim yazdırma, hediye paketi gibi ücretli ekler tanımlarsınız; müşteri ürün sayfasında seçer, fiyat sepete eklenir.",
+        "does": ["Ücretli ek seçenekler", "Müşterinin yazdığı metin", "Fiyat sepete eklenir"]
+      },
+      "collections": {
+        "text": "Ürünlerden kendi sayfası olan seçkiler oluşturursunuz; her koleksiyonun adresi ve SEO bilgisi olur.",
+        "does": ["Elle ya da kuralla seçki", "Kendi adresi ve SEO bilgisi"]
+      },
+      "product_videos": {
+        "text": "Ürüne video dosyası ya da YouTube bağlantısı eklersiniz; video ürün sayfasında görsellerin yanında oynar.",
+        "does": ["Video dosyası", "YouTube bağlantısı", "Görsellerin yanında oynar"]
+      },
+      "publish_gate": {
+        "text": "Kritik SEO eksiği olan ürün yayına çıkmaz; eksik tamamlanınca yayımlanabilir.",
+        "does": ["Kritik eksikte yayını durdurur", "Neyin eksik olduğunu gösterir"]
+      },
+      "preorder": {
+        "text": "Stoğu biten varyant ön siparişle satılmaya devam eder; ürün sayfasında ön sipariş olduğu yazar.",
+        "does": ["Biten varyantı ön siparişe açma", "Ürün sayfasında ön sipariş notu"]
+      },
+      "non_physical": {
+        "text": "E-kitap, kod, kurs gibi kargosuz ürünler satarsınız; bu ürünlerde kargo adımı atlanır.",
+        "does": ["Dijital ve hizmet ürünleri", "Kargo adımı atlanır"]
+      },
+      "booking": {
+        "text": "Atölye, kurs, tur gibi tarihli ürünler kontenjanla satılır; dolan tarih satıştan çıkar.",
+        "does": ["Tarih ve kontenjan", "Dolan tarih satıştan çıkar"]
+      },
+      "wholesale": {
+        "text": "Toptancı müşterilere KDV hariç fiyat ve ayrı sipariş akışı sunarsınız; toptancı hesapları sizin onayınızla açılır.",
+        "does": ["KDV hariç toptan fiyat", "Onaylı toptancı hesapları", "Ayrı sipariş akışı"]
+      },
+      "marketing_sections": {
+        "text": "Vitrin sayfalarına paket tablosu, karşılaştırma tablosu ve logo duvarı gibi tanıtım bölümleri eklersiniz.",
+        "does": ["Paket ve karşılaştırma tablosu", "Logo duvarı"]
+      },
+      "woocommerce": {
+        "text": "WooCommerce mağazanızdaki ürünler, müşteriler ve eski siparişler taşınır. Taşıma ekranında adım adım ilerlersiniz.",
+        "does": ["Ürün ve görseller", "Müşteriler", "Eski siparişler"],
+        "by": "WooCommerce"
+      },
+      "shopify": {
+        "text": "Shopify mağazanızdaki ürünler, müşteriler ve siparişler taşınır. Taşıma ekranında adım adım ilerlersiniz.",
+        "does": ["Ürün ve görseller", "Müşteriler", "Siparişler"],
+        "by": "Shopify"
+      },
+      "wordpress": {
+        "text": "WordPress blog yazılarınız ve görselleri dışa aktarma dosyasıyla taşınır.",
+        "does": ["Blog yazıları", "Yazıların görselleri"],
+        "by": "WordPress"
+      },
+      "migration_files": {
+        "text": "Ürün ve müşterileri XML feed ya da CSV dosyasından içe aktarırsınız.",
+        "does": ["XML feed'den ürün", "CSV'den ürün ve müşteri"]
       }
     }
   }

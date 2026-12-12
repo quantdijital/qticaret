@@ -48,7 +48,7 @@ describe("credits where AI is used (2026-12-03)", () => {
   it("the chat's header: the month's and the topped-up credits together, linked to the settings", () => {
     renderWith(<AiCreditsLeft />, wallet(120, 30))
     const link = screen.getByRole("link", { name: "Kalan yapay zekâ kredisi: 150" })
-    expect(link).toHaveAttribute("href", "/settings/ai")
+    expect(link).toHaveAttribute("href", "/extensions/$id")
     expect(link).toHaveTextContent("150 kredi")
   })
 

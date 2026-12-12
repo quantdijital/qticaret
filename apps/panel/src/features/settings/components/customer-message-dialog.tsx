@@ -82,8 +82,9 @@ function SendSwitch({
                 : t(enabled ? `${C}.automationOn` : `${C}.automationOff`)}
             </p>
             <Link
-              to="/settings/marketing"
-              search={{ part: cart ? "carts" : "automations" }}
+              to="/extensions/$id"
+              params={{ id: cart ? "abandoned_cart" : "automations" }}
+              search={{ part: "setup" }}
               className="font-medium text-primary-text underline underline-offset-4"
             >
               {t(cart ? `${C}.marketingLink` : `${C}.automationLink`)}

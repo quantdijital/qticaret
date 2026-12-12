@@ -1,6 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router"
-import { IntegrationsPage } from "@/features/settings/pages/integrations-page"
+import { createFileRoute, redirect } from "@tanstack/react-router"
 
+// Every connected service is on Eklentiler now (2026-12-12)
 export const Route = createFileRoute("/_auth/settings/integrations")({
-  component: IntegrationsPage,
+  beforeLoad: () => {
+    throw redirect({ to: "/extensions" })
+  },
 })

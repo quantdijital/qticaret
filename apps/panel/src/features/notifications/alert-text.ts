@@ -26,7 +26,7 @@ import { lowStockAlert } from "@/features/notifications/low-stock-alert"
 import { orderAlert } from "@/features/notifications/order-alert"
 import { orderChangeAlert } from "@/features/notifications/order-change-alert"
 import { paymentLinkAlert } from "@/features/payment-links/components/link-alert"
-import { isConnectable } from "@/features/settings/payment-methods"
+import { EXTENSIONS } from "@/features/extensions/registry"
 import { supportReplyAlert } from "@/features/support-desk/support-alert"
 import { aiCreditsAlert } from "@/features/ai/credits-alert"
 import { formatDate } from "@qticaret/admin-ui/lib/format"
@@ -81,14 +81,22 @@ export function useAlertText(data: Record<string, unknown>) {
         .join(" · "),
       Icon: ShieldAlert,
       tone: "bg-info-soft text-info-text",
-      // Straight to the provider's page; one the panel does not know opens the list
+      // Straight to the provider's Kurulum; one the panel does not know opens the list
       link: ai
-        ? { to: "/settings/ai" as const, search: {}, params: {} }
+        ? {
+            to: "/extensions/$id" as const,
+            search: { part: "setup" },
+            params: { id: "ai_own_keys" },
+          }
         : market
           ? { to: CHANNEL_PATHS[market], search: {}, params: {} }
-          : isConnectable(provider)
-            ? { to: "/settings/payments/$provider" as const, search: {}, params: { provider } }
-            : { to: "/settings/payments" as const, search: {}, params: {} },
+          : EXTENSIONS.some((entry) => entry.id === provider)
+            ? {
+                to: "/extensions/$id" as const,
+                search: { part: "setup" },
+                params: { id: provider },
+              }
+            : { to: "/extensions" as const, search: {}, params: {} },
     }
   }
   if (data["kind"] === "webhook_disabled") {
@@ -201,9 +209,9 @@ export function useAlertText(data: Record<string, unknown>) {
       Icon: Calculator,
       tone: "bg-destructive-soft text-destructive-text",
       link: {
-        to: "/settings/einvoice" as const,
-        search: { part: "accounting" },
-        params: {},
+        to: "/extensions/$id" as const,
+        search: { part: "setup" },
+        params: { id: "accounting_package" },
       },
     }
   }

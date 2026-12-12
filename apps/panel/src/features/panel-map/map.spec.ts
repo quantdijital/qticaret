@@ -6,6 +6,7 @@ import type { Capability } from "@/features/auth/api/staff"
 import { AI_ASSISTANT_FLAG } from "@/features/assistant/assistant-state"
 import { BULK_MESSAGES_FLAG } from "@/features/bulk-messages/api/types"
 import { COLLECTIONS_FLAG } from "@/features/collections/paths"
+import { EXTENSIONS } from "@/features/extensions/registry"
 import { GIFT_CARDS_FLAG } from "@/features/gift-cards/api/gift-cards"
 import { PAYMENT_LINKS_FLAG } from "@/features/payment-links/api/types"
 import { POPUPS_FLAG } from "@/features/popups/api/types"
@@ -115,7 +116,11 @@ describe("the panel's map (adr/0079 §4)", () => {
   })
 
   it("leads every path to a real screen of the router", () => {
-    const paths = new Set(screenPaths())
+    // An extension's page is named by its registry id, as the list links to it
+    const paths = new Set([
+      ...screenPaths(),
+      ...EXTENSIONS.map((entry) => `/extensions/${entry.id}`),
+    ])
     expect(paths.has("/settings/shipping")).toBe(true)
     expect(paths.has("/settings/sms")).toBe(false)
     expect(PANEL_MAP.filter((screen) => !paths.has(screen.path)).map((s) => s.key)).toEqual([])

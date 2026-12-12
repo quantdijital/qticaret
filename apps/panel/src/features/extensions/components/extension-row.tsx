@@ -7,11 +7,12 @@ import type { Toggler } from "../use-toggle"
 import { ExtensionControl } from "./extension-control"
 import { ExtensionMark } from "./extension-mark"
 import { ExtensionStatusLine } from "./extension-status"
+import type { ExtensionTab } from "../links"
 
 /**
  * One entry of a category's list: its mark, name and line on the left,
  * where it stands in the middle, its control on the right. The row opens
- * the detail; its name is the button a keyboard reaches.
+ * the entry's page; its name is the button a keyboard reaches.
  */
 export function ExtensionRow({
   view,
@@ -20,7 +21,7 @@ export function ExtensionRow({
 }: {
   view: ExtensionView
   toggler: Toggler
-  onOpen: () => void
+  onOpen: (tab?: ExtensionTab) => void
 }) {
   const { t } = useTranslation()
   const requiresText = useRequiresText()
@@ -32,7 +33,9 @@ export function ExtensionRow({
   return (
     <li
       className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 transition-colors duration-150 hover:bg-muted/40 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_6.5rem] md:px-5"
-      onClick={onOpen}
+      onClick={() => {
+        onOpen()
+      }}
     >
       <div className="flex min-w-0 items-center gap-3">
         {entry.mark && "file" in entry.mark ? (
@@ -77,7 +80,9 @@ export function ExtensionRow({
           view={view}
           name={name}
           toggler={toggler}
-          onOpen={onOpen}
+          onOpen={() => {
+            onOpen("setup")
+          }}
           describedBy={hintId}
         />
       </div>

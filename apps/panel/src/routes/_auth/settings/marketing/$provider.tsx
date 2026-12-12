@@ -1,13 +1,9 @@
-import { createFileRoute, redirect } from "@tanstack/react-router"
-import { isConversionProvider } from "@/features/settings/conversion-providers"
-import { ConversionProviderPage } from "@/features/settings/pages/conversion-provider-page"
+import { createFileRoute } from "@tanstack/react-router"
+import { movedTo } from "@/features/extensions/moved"
 
+// Meta and GA4 are extensions now (2026-12-12): old links open their Kurulum
 export const Route = createFileRoute("/_auth/settings/marketing/$provider")({
-  // A service still being built, or a mistyped address, opens the marketing page
   beforeLoad: ({ params }) => {
-    if (!isConversionProvider(params.provider)) {
-      throw redirect({ to: "/settings/marketing" })
-    }
+    throw movedTo(params.provider, "marketing")
   },
-  component: ConversionProviderPage,
 })

@@ -27,6 +27,10 @@ export function aiCreditsAlert(t: TFunction, data: Record<string, unknown>) {
         }),
     Icon: BatteryLow,
     tone: empty ? "bg-destructive-soft text-destructive-text" : "bg-warning-soft text-warning-text",
-    link: { to: "/settings/ai" as const, search: {}, params: {} },
+    link: {
+      to: "/extensions/$id" as const,
+      search: { part: "setup" },
+      params: { id: "ai_credits" },
+    },
   }
 }

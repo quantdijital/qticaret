@@ -57,8 +57,9 @@ export function SmsPanel() {
                     <AccountBadges account={account} name={name} />
                     <Button asChild variant="outline" size="sm">
                       <Link
-                        to="/settings/sms/$provider"
-                        params={{ provider: provider.id }}
+                        to="/extensions/$id"
+                        params={{ id: provider.id }}
+                        search={{ part: "setup" }}
                         aria-describedby={nameId}
                       >
                         {t(stored ? `${S}.manage` : `${S}.connect`)}
