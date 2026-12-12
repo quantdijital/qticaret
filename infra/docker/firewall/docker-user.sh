@@ -101,6 +101,15 @@ case "${1:-}" in
     ;;
 esac
 
+# The resolvers: one address each, never a range (0.0.0.0/0 would open 53
+# to everywhere); checked before any chain is touched
+for resolver in $CONTROL_PLANE_RESOLVERS; do
+  if ! [[ $resolver =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+    echo "QT_CONTROL_PLANE_RESOLVERS: '$resolver' is not one IPv4 address" >&2
+    exit 2
+  fi
+done
+
 # Before Docker runs there is no DOCKER-USER yet: made here, and Docker
 # keeps an existing one with its rules (it only adds its jump from FORWARD)
 $IPT -N DOCKER-USER 2> /dev/null || true
