@@ -227,7 +227,7 @@ describe("ThemeEditor", () => {
     const confirm = await screen.findByRole("alertdialog", {
       name: "1. yayın taslağa yüklensin mi?",
     })
-    expect(confirm).toHaveTextContent("şimdiki taslak 'Kayıtlı görünümlerim'e otomatik kaydedilir")
+    expect(confirm).toHaveTextContent("şimdiki taslak 'Kaydettiklerim'e otomatik kaydedilir")
     await user.click(within(confirm).getByRole("button", { name: "Taslağa yükle" }))
 
     await waitFor(() => {
@@ -238,7 +238,7 @@ describe("ThemeEditor", () => {
     // The draft it replaced was kept: the toast says so
     await waitFor(() => {
       expect(vi.mocked(toast.success)).toHaveBeenCalledWith("1. yayın taslağa yüklendi.", {
-        description: "Önceki taslak 'Kayıtlı görünümlerim'e otomatik kaydedildi.",
+        description: "Önceki taslak 'Kaydettiklerim'e otomatik kaydedildi.",
       })
     })
   })

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest"
-import { hasNewVersion, isLook, presetFamilies, sectorRuns, shownMember } from "./families"
+import {
+  familyLook,
+  familyState,
+  hasNewVersion,
+  isLook,
+  presetFamilies,
+  sectorRuns,
+} from "./families"
 import { preset } from "./gallery.fixtures"
 
 const GECE = preset("tezgah-gece", { family: "tezgah", swatch: "Gece", name: "Tezgâh · Gece" })
@@ -36,16 +43,29 @@ describe("presetFamilies", () => {
   })
 })
 
-describe("shownMember", () => {
-  it("shows the colour set in the draft, else the live one, else the family's own", () => {
-    const shown = (members = TEZGAH) => {
+describe("familyLook and familyState", () => {
+  it("shows and applies a family as its own look, its state from any colour set (owner, 2026-12-12)", () => {
+    const of = (members = TEZGAH) => {
       const [family] = presetFamilies(members)
-      return family ? shownMember(family)?.code : undefined
+      if (!family) {
+        throw new Error("no family")
+      }
+      return { look: familyLook(family)?.code, state: familyState(family) }
     }
 
-    expect(shown()).toBe("tezgah")
-    expect(shown([GECE, { ...OWN, live: 1 }, { ...KUM, in_draft: 1 }])).toBe("tezgah-kum")
-    expect(shown([{ ...GECE, live: 1 }, OWN, KUM])).toBe("tezgah-gece")
+    expect(of()).toEqual({
+      look: "tezgah",
+      state: { live: false, inDraft: false, newer: false },
+    })
+    expect(of([GECE, OWN, { ...KUM, in_draft: 1, version: 2 }])).toEqual({
+      look: "tezgah",
+      state: { live: false, inDraft: true, newer: true },
+    })
+    expect(of([{ ...GECE, live: 1 }, OWN, KUM]).state).toEqual({
+      live: true,
+      inDraft: false,
+      newer: false,
+    })
   })
 })
 

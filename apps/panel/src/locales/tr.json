@@ -11014,7 +11014,7 @@
       "revisions": {
         "open": "Yayın geçmişi",
         "title": "Yayın geçmişi",
-        "description": "Son 20 yayın kendiliğinden tutulur. Kalıcı saklamak istediğinizi 'Kayıtlı görünümlerim'e ekleyin.",
+        "description": "Son 20 yayın kendiliğinden tutulur. Kalıcı saklamak istediğinizi 'Kaydettiklerim'e ekleyin.",
         "descriptionKept": "Son 20 yayın kendiliğinden tutulur; istediğinizi taslağa geri yükleyebilirsiniz.",
         "empty": "Henüz yayın yok; ilk yayından sonra burada görünür.",
         "item": "{{revision}}. yayın",
@@ -11022,7 +11022,7 @@
         "restore": "Taslağa geri yükle",
         "restoreOf": "{{revision}}. yayını taslağa geri yükle",
         "confirmTitle": "{{revision}}. yayın taslağa yüklensin mi?",
-        "confirmText": "Taslaktaki değişiklikler bu yayınla değiştirilir; şimdiki taslak 'Kayıtlı görünümlerim'e otomatik kaydedilir. Sayfa metinleri de bu yayındaki hâline döner. Vitrin, siz yayınlayana kadar değişmez.",
+        "confirmText": "Taslaktaki değişiklikler bu yayınla değiştirilir; şimdiki taslak 'Kaydettiklerim'e otomatik kaydedilir. Sayfa metinleri de bu yayındaki hâline döner. Vitrin, siz yayınlayana kadar değişmez.",
         "confirm": "Taslağa yükle",
         "restored": "{{revision}}. yayın taslağa yüklendi.",
         "menusBadge": "Menülerle",
@@ -11036,7 +11036,7 @@
       "discard": {
         "open": "Değişiklikleri at",
         "title": "Taslaktaki değişiklikler atılsın mı?",
-        "text": "Taslak, vitrinde yayında olan tasarıma döner (hiç yayın yoksa varsayılan tasarıma). Şimdiki taslak 'Kayıtlı görünümlerim'e otomatik kaydedilir.",
+        "text": "Taslak, vitrinde yayında olan tasarıma döner (hiç yayın yoksa varsayılan tasarıma). Şimdiki taslak 'Kaydettiklerim'e otomatik kaydedilir.",
         "confirm": "Değişiklikleri at",
         "done": "Taslak, yayındaki tasarıma döndü."
       },
@@ -13543,7 +13543,7 @@
         "save": "Bu görünümü kaydet",
         "all": "Tüm görünümler"
       },
-      "keptDraft": "Önceki taslak 'Kayıtlı görünümlerim'e otomatik kaydedildi.",
+      "keptDraft": "Önceki taslak 'Kaydettiklerim'e otomatik kaydedildi.",
       "footerRows": {
         "tree": {
           "rows": "Alt bilgi satırları",
@@ -14656,8 +14656,8 @@
         "saveShort": "Kaydet"
       },
       "saved": {
-        "title": "Kayıtlı görünümlerim ({{count}}/{{max}})",
-        "heading": "Kayıtlı görünümlerim",
+        "title": "Kaydettiklerim ({{count}}/{{max}})",
+        "heading": "Kaydettiklerim",
         "autoNote": "Otomatik kayıtların son {{max}} tanesi tutulur; adlı kayıt sınırına sayılmaz.",
         "empty": "Henüz kayıtlı görünümünüz yok. Şu anki görünümü kaydederek istediğiniz zaman geri dönebilirsiniz.",
         "emptyAction": "Şu anki görünümü kaydet",
@@ -14714,8 +14714,8 @@
       "apply": {
         "title": "‘{{name}}’ taslağa uygulansın mı?",
         "vitrin": "Vitrin hemen değişmez. Görünüm taslağa uygulanır; siz Yayınla'ya basana kadar ziyaretçiler bugünkü görünümü görür.",
-        "draftChanged": "Taslaktaki yayınlanmamış değişiklikler bu görünümle değiştirilecek. Kaybolmazlar: şimdiki taslak 'Kayıtlı görünümlerim'e otomatik kaydedilir.",
-        "autoSave": "Şimdiki görünümünüzde değişiklik yaptıysanız 'Kayıtlı görünümlerim'e otomatik kaydedilir.",
+        "draftChanged": "Taslaktaki yayınlanmamış değişiklikler bu görünümle değiştirilecek. Kaybolmazlar: şimdiki taslak 'Kaydettiklerim'e otomatik kaydedilir.",
+        "autoSave": "Şimdiki görünümünüzde değişiklik yaptıysanız 'Kaydettiklerim'e otomatik kaydedilir.",
         "frameReplaced": "Üst ve alt bilgi bu görünümünküyle değişir.",
         "headerReplaced": "Üst bilgi bu görünümünküyle değişir.",
         "footerReplaced": "Alt bilgi bu görünümünküyle değişir.",
@@ -14750,8 +14750,8 @@
       },
       "save": {
         "title": "Görünümü kaydet",
-        "text": "Taslaktaki görünüm bu adla 'Kayıtlı görünümlerim'e eklenir. Menüler kayda alınmaz.",
-        "textRevision": "{{revision}}. yayın bu adla 'Kayıtlı görünümlerim'e eklenir. Menüler kayda alınmaz.",
+        "text": "Taslaktaki görünüm bu adla 'Kaydettiklerim'e eklenir. Menüler kayda alınmaz.",
+        "textRevision": "{{revision}}. yayın bu adla 'Kaydettiklerim'e eklenir. Menüler kayda alınmaz.",
         "name": "Ad",
         "nameHint": "En çok 60 karakter.",
         "confirm": "Kaydet",
@@ -14761,7 +14761,7 @@
       "report": {
         "applied": "‘{{name}}’ taslağa uygulandı.",
         "saved": "Önceki görünümünüz ‘{{saved}}’ adıyla kaydedildi.",
-        "savedAuto": "Önceki görünümünüz 'Kayıtlı görünümlerim'e otomatik kaydedildi.",
+        "savedAuto": "Önceki görünümünüz 'Kaydettiklerim'e otomatik kaydedildi.",
         "skipped_one": "{{count}} bölüm eklenmedi: mağazada {{refs}} yok.",
         "skipped_other": "{{count}} bölüm eklenmedi: mağazada {{refs}} yok.",
         "kept": "Üst/alt bilginiz korundu.",

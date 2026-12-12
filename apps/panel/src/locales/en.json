@@ -11014,7 +11014,7 @@
       "revisions": {
         "open": "Publication history",
         "title": "Publication history",
-        "description": "The last 20 publications are kept by themselves. Add one you want to keep for good to 'My saved looks'.",
+        "description": "The last 20 publications are kept by themselves. Add one you want to keep for good to 'Saved looks'.",
         "descriptionKept": "The last 20 publications are kept by themselves; any of them can go back into the draft.",
         "empty": "Nothing published yet; publications show here after the first one.",
         "item": "Publication {{revision}}",
@@ -11022,7 +11022,7 @@
         "restore": "Load into draft",
         "restoreOf": "Load publication {{revision}} into the draft",
         "confirmTitle": "Load publication {{revision}} into the draft?",
-        "confirmText": "The draft's changes are replaced by this publication; the current draft is saved to 'My saved looks' automatically. Page texts return to how they were in it too. The storefront does not change until you publish.",
+        "confirmText": "The draft's changes are replaced by this publication; the current draft is saved to 'Saved looks' automatically. Page texts return to how they were in it too. The storefront does not change until you publish.",
         "confirm": "Load into draft",
         "restored": "Publication {{revision}} is in the draft.",
         "menusBadge": "With menus",
@@ -11036,7 +11036,7 @@
       "discard": {
         "open": "Discard changes",
         "title": "Discard the draft's changes?",
-        "text": "The draft goes back to the design that is live (the default one if nothing was published). The current draft is saved to 'My saved looks' automatically.",
+        "text": "The draft goes back to the design that is live (the default one if nothing was published). The current draft is saved to 'Saved looks' automatically.",
         "confirm": "Discard changes",
         "done": "The draft is back to the live design."
       },
@@ -13543,7 +13543,7 @@
         "save": "Save this look",
         "all": "All looks"
       },
-      "keptDraft": "The previous draft was saved to 'My saved looks' automatically.",
+      "keptDraft": "The previous draft was saved to 'Saved looks' automatically.",
       "footerRows": {
         "tree": {
           "rows": "Footer rows",
@@ -14656,8 +14656,8 @@
         "saveShort": "Save"
       },
       "saved": {
-        "title": "My saved looks ({{count}}/{{max}})",
-        "heading": "My saved looks",
+        "title": "Saved looks ({{count}}/{{max}})",
+        "heading": "Saved looks",
         "autoNote": "The last {{max}} automatic saves are kept; they don't count toward the saved-look limit.",
         "empty": "You have no saved looks yet. Save the current look to come back to it any time.",
         "emptyAction": "Save the current look",
@@ -14714,8 +14714,8 @@
       "apply": {
         "title": "Apply ‘{{name}}’ to the draft?",
         "vitrin": "The storefront doesn't change yet. The look is applied to the draft; visitors see today's look until you press Publish.",
-        "draftChanged": "The draft's unpublished changes will be replaced by this look. They aren't lost: the current draft is saved to 'My saved looks' automatically.",
-        "autoSave": "If you changed your current look, it is saved to 'My saved looks' automatically.",
+        "draftChanged": "The draft's unpublished changes will be replaced by this look. They aren't lost: the current draft is saved to 'Saved looks' automatically.",
+        "autoSave": "If you changed your current look, it is saved to 'Saved looks' automatically.",
         "frameReplaced": "The header and footer change to this look's.",
         "headerReplaced": "The header changes to this look's.",
         "footerReplaced": "The footer changes to this look's.",
@@ -14750,8 +14750,8 @@
       },
       "save": {
         "title": "Save look",
-        "text": "The draft's look is added to 'My saved looks' under this name. Menus aren't saved with it.",
-        "textRevision": "Publication {{revision}} is added to 'My saved looks' under this name. Menus aren't saved with it.",
+        "text": "The draft's look is added to 'Saved looks' under this name. Menus aren't saved with it.",
+        "textRevision": "Publication {{revision}} is added to 'Saved looks' under this name. Menus aren't saved with it.",
         "name": "Name",
         "nameHint": "Up to 60 characters.",
         "confirm": "Save",
@@ -14761,7 +14761,7 @@
       "report": {
         "applied": "‘{{name}}’ is in the draft.",
         "saved": "Your previous look was saved as ‘{{saved}}’.",
-        "savedAuto": "Your previous look was saved to 'My saved looks' automatically.",
+        "savedAuto": "Your previous look was saved to 'Saved looks' automatically.",
         "skipped_one": "{{count}} section was left out: the shop has no {{refs}}.",
         "skipped_other": "{{count}} sections were left out: the shop has no {{refs}}.",
         "kept": "Your header/footer was kept.",

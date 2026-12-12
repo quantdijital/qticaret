@@ -1,16 +1,11 @@
-import { Eye } from "lucide-react"
-import { useId, useState } from "react"
+import { useId } from "react"
 import { useTranslation } from "react-i18next"
-import { Button } from "@qticaret/admin-ui/ui/button"
-import { RadioGroup, RadioGroupItem } from "@qticaret/admin-ui/ui/radio-group"
 import { cn } from "@qticaret/admin-ui/lib/utils"
 import type { PresetCard as Preset } from "./api"
 import { DesignThumb } from "./design-thumb"
-import { hasNewVersion, shownMember } from "./families"
+import { familyLook, familyState, hasNewVersion } from "./families"
 import type { PresetFamily } from "./families"
-import { LookFacts } from "./look-facts"
 import { LookState } from "./look-state"
-import { thumbColors } from "./thumb-colors"
 
 const G = "storefront.gallery"
 
@@ -48,109 +43,55 @@ export function PresetPicture({
 
 interface PresetCardProps {
   family: PresetFamily
+  /** The look up close, with "Uygula" there: the card's one action. */
   onPreview: (preset: Preset) => void
-  onApply: (preset: Preset) => void
-  busy: boolean
 }
 
 /**
- * A ready-made look (adr/0063 §7): its sketch, name, description and
- * state; a family of colour sets is one card with the set picked here
- * (Shopify's theme styles), the card showing the one picked.
+ * A ready-made look (adr/0063 §7) as a large picture with its name and one
+ * line under it; the whole picture opens it up close, where it is applied.
+ * A family is one card, its own look (owner, 2026-12-12): its colour sets
+ * differ in colours alone, which the theme settings choose.
  */
-export function PresetCard({ family, onPreview, onApply, busy }: PresetCardProps) {
+export function PresetCard({ family, onPreview }: PresetCardProps) {
   const { t } = useTranslation()
-  const ids = useId()
-  const [picked, setPicked] = useState(() => shownMember(family)?.code ?? "")
-  const preset = family.members.find((each) => each.code === picked) ?? family.members[0]
-  if (!preset) {
+  const titleId = useId()
+  const look = familyLook(family)
+  if (!look) {
     return null
   }
-  const shown =
-    family.members.length > 1 && preset.swatch ? `${family.name} · ${preset.swatch}` : family.name
+  const state = familyState(family)
   return (
-    <article
-      aria-labelledby={`${ids}-title`}
-      className="flex min-w-0 flex-col gap-2.5 rounded-xl border bg-card p-2.5 shadow-card"
-    >
-      <PresetPicture preset={preset} />
-      <div className="flex flex-1 flex-col gap-1.5 px-0.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            <h3 id={`${ids}-title`} className="text-sm leading-6 font-semibold">
-              {family.name}
-            </h3>
-            <span
-              title={t(`${G}.presets.sectorOf`, { sector: preset.sector.name })}
-              className="rounded-sm border px-1.5 text-[11px] leading-4 text-muted-foreground"
-            >
-              {preset.sector.name}
-            </span>
-          </div>
-          <PresetBadges preset={preset} />
-        </div>
-        <p className="line-clamp-2 text-xs leading-5 text-muted-foreground">{preset.description}</p>
-        <LookFacts summary={preset.summary} />
-        {family.members.length > 1 ? (
-          <RadioGroup
-            aria-label={t(`${G}.presets.colors`)}
-            value={preset.code}
-            onValueChange={setPicked}
-            className="flex flex-wrap gap-2"
-          >
-            {family.members.map((member) => {
-              const colors = thumbColors(member.summary.colors)
-              const label = member.swatch ?? member.name
-              return (
-                <label
-                  key={member.code}
-                  htmlFor={`${ids}-${member.code}`}
-                  title={label}
-                  className="flex cursor-pointer items-center gap-2 rounded-md border px-2 py-1.5 text-xs has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent"
-                >
-                  <RadioGroupItem id={`${ids}-${member.code}`} value={member.code} />
-                  <span aria-hidden className="flex">
-                    <span
-                      className="block size-3.5 rounded-full border border-background"
-                      style={{ backgroundColor: colors.primary }}
-                    />
-                    <span
-                      className="-ml-1 block size-3.5 rounded-full border border-background"
-                      style={{ backgroundColor: colors.accent }}
-                    />
-                  </span>
-                  {label}
-                </label>
-              )
-            })}
-          </RadioGroup>
-        ) : null}
-      </div>
-      <div className="mt-auto flex flex-wrap justify-end gap-2 px-0.5">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-label={t(`${G}.presets.previewOf`, { name: shown })}
-          onClick={() => {
-            onPreview(preset)
-          }}
+    <article aria-labelledby={titleId} className="group flex min-w-0 flex-col gap-3">
+      <button
+        type="button"
+        aria-label={t(`${G}.presets.previewOf`, { name: family.name })}
+        onClick={() => {
+          onPreview(look)
+        }}
+        className="relative block w-full overflow-hidden rounded-xl ring-1 ring-border transition-[box-shadow] hover:ring-foreground/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        <PresetPicture preset={look} className="rounded-none border-0" />
+        <span
+          aria-hidden
+          className="pointer-events-none absolute right-3 bottom-3 rounded-md bg-background px-2.5 py-1 text-[13px] font-medium text-foreground opacity-0 shadow-sm transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100"
         >
-          <Eye />
           {t(`${G}.presets.preview`)}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={busy}
-          aria-label={t(`${G}.presets.applyOf`, { name: shown })}
-          onClick={() => {
-            onApply(preset)
-          }}
+        </span>
+      </button>
+      <div className="flex min-w-0 flex-col gap-0.5 px-0.5">
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <h3 id={titleId} className="truncate text-[15px] leading-6 font-semibold">
+            {family.name}
+          </h3>
+          <LookState live={state.live} inDraft={state.inDraft} newer={state.newer} />
+        </div>
+        <p
+          className="line-clamp-1 text-[13px] leading-5 text-muted-foreground"
+          title={look.description}
         >
-          {t(`${G}.presets.apply`)}
-        </Button>
+          {look.description}
+        </p>
       </div>
     </article>
   )

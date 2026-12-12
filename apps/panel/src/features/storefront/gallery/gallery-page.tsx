@@ -38,9 +38,10 @@ function EditorLink() {
 }
 
 /**
- * Vitrin › Görünümler (adr/0064, Ek 2026-11-17): where the design stands
- * in one bar, the ready-made looks to pick from, then the shop's own
- * saved looks (named ones as cards, automatic ones folded into a list).
+ * Vitrin › Görünümler (adr/0064, Ek 2026-11-17; calmer, owner 2026-12-12):
+ * where the design stands in one row, the ready-made looks as large
+ * pictures (one per family: colours are the theme settings'), then the
+ * shop's own saved looks as a list (automatic ones folded under it).
  * A look goes into the draft, never live: the editor opens on it and
  * "Yayınla" stays its own step.
  */
@@ -69,14 +70,14 @@ export function GalleryPage() {
 
   return (
     <FieldHints style="tip">
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-10">
         <PageHeader title={t(`${G}.title`)} description={t(`${G}.description`)} />
         {designs.isError ? (
           <SectionCard title={t(`${G}.current.title`)} action={<EditorLink />}>
             <ErrorState text={errorText(t, designs.error)} onRetry={() => void designs.refetch()} />
           </SectionCard>
         ) : gallery ? (
-          <CurrentLookCard gallery={gallery} presets={presets.data ?? []} savedFull={savedFull} />
+          <CurrentLookCard gallery={gallery} presets={presets.data ?? []} />
         ) : (
           <SectionCard title={t(`${G}.current.title`)} action={<EditorLink />}>
             <Skeleton className="h-24 w-full" />
@@ -90,13 +91,7 @@ export function GalleryPage() {
           ) : (
             <div className={GRID}>
               {runs.own.map((family) => (
-                <PresetCard
-                  key={family.key}
-                  family={family}
-                  busy={busy}
-                  onPreview={setPreviewing}
-                  onApply={applyPreset}
-                />
+                <PresetCard key={family.key} family={family} onPreview={setPreviewing} />
               ))}
             </div>
           )}
@@ -114,18 +109,14 @@ export function GalleryPage() {
               count: runs.others.reduce((sum, run) => sum + run.families.length, 0),
             })}
           >
-            <p className="text-[13px] text-muted-foreground">{t(`${G}.others.description`)}</p>
+            <p className="max-w-2xl text-[13px] text-muted-foreground">
+              {t(`${G}.others.description`)}
+            </p>
             {runs.others.map((run) => (
               <SectorRun key={run.code} name={run.name}>
                 <div className={GRID}>
                   {run.families.map((family) => (
-                    <PresetCard
-                      key={family.key}
-                      family={family}
-                      busy={busy}
-                      onPreview={setPreviewing}
-                      onApply={applyPreset}
-                    />
+                    <PresetCard key={family.key} family={family} onPreview={setPreviewing} />
                   ))}
                 </div>
               </SectorRun>
@@ -168,6 +159,7 @@ export function GalleryPage() {
             setPreviewing(null)
           }}
           onApply={applyPreset}
+          busy={busy}
         />
         <SaveDesignDialog
           open={saving}

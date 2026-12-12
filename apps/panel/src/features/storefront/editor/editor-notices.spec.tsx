@@ -51,9 +51,7 @@ describe("EditorNotices", () => {
 
     const note = screen.getByRole("status")
     expect(note).toHaveTextContent("‘Katalog’ taslağa uygulandı.")
-    expect(note).toHaveTextContent(
-      "Önceki görünümünüz 'Kayıtlı görünümlerim'e otomatik kaydedildi."
-    )
+    expect(note).toHaveTextContent("Önceki görünümünüz 'Kaydettiklerim'e otomatik kaydedildi.")
     expect(note).toHaveTextContent("2 bölüm eklenmedi: mağazada kategoriler, urunler yok.")
     expect(note).toHaveTextContent("Üst/alt bilginiz korundu.")
 

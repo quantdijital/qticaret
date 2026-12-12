@@ -12,13 +12,20 @@ interface PresetPreviewDialogProps {
   preset: PresetCard | null
   onClose: () => void
   onApply: (preset: PresetCard) => void
+  /** Another look is being applied: this one waits. */
+  busy?: boolean
 }
 
 /**
  * A ready-made look up close (adr/0064 K6 a): its picture (or sketch)
  * large, the whole description and what it brings; "Uygula" from here too.
  */
-export function PresetPreviewDialog({ preset, onClose, onApply }: PresetPreviewDialogProps) {
+export function PresetPreviewDialog({
+  preset,
+  onClose,
+  onApply,
+  busy = false,
+}: PresetPreviewDialogProps) {
   const { t } = useTranslation()
   return (
     <Dialog
@@ -57,6 +64,8 @@ export function PresetPreviewDialog({ preset, onClose, onApply }: PresetPreviewD
             </Button>
             <Button
               type="button"
+              disabled={busy}
+              aria-label={t(`${G}.presets.applyOf`, { name: preset.name })}
               onClick={() => {
                 onApply(preset)
               }}
