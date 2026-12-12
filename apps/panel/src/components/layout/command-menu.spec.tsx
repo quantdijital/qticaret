@@ -177,7 +177,8 @@ describe("CommandMenu screens by everyday words (adr/0079 Y1-0)", () => {
     renderMenu()
 
     expect(screen.getByText("Siparişler")).toBeInTheDocument()
-    expect(screen.getByText("Ürün ekle")).toBeInTheDocument()
+    expect(screen.getByText("Oluştur")).toBeInTheDocument()
+    expect(screen.getByRole("option", { name: "Ürün" })).toBeInTheDocument()
     expect(screen.getByText("Görünüm ayarları")).toBeInTheDocument()
     expect(screen.queryByText("Ekranlar")).toBeNull()
   })

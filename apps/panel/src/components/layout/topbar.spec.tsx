@@ -27,7 +27,6 @@ vi.mock("@/features/settings/api/seo", () => ({
 vi.mock("@qticaret/admin-ui/ui/sidebar", () => ({ SidebarTrigger: () => null }))
 vi.mock("@/features/notifications/notification-bell", () => ({ NotificationBell: () => null }))
 vi.mock("./command-menu", () => ({ CommandMenu: () => null }))
-vi.mock("./quick-create", () => ({ QuickCreate: () => null }))
 vi.mock("./topbar-trail", () => ({ TopbarTrail: () => null }))
 
 function renderTopbar() {

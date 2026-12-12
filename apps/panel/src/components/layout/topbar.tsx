@@ -12,13 +12,13 @@ import { seoSettingsQuery } from "@/features/settings/api/seo"
 import { storefrontHome } from "@/features/storefront/layout/preview-url"
 import { CommandMenu } from "./command-menu"
 import { onOpenCommandMenu } from "./command-open"
-import { QuickCreate } from "./quick-create"
 import { TopbarTrail } from "./topbar-trail"
 
 /**
  * Above every page (the owner, 2026-12-11: "header'ı zenginleştirebiliriz"):
- * where the page is, search, "+ Yeni", the shop's storefront, the assistant
- * (adr/0079 §9) and the bell; the account is at the menu's foot
+ * where the page is, search, the shop's storefront, the assistant
+ * (adr/0079 §9) and the bell; creating starts from ⌘K's "Oluştur" or a
+ * list's own button (the owner, 2026-12-12: "+ Yeni" did not belong here); the account is at the menu's foot
  * (nav-user.tsx). It answers its own width, not the window's (the menu
  * open or folded): narrow, the trail goes and the rest are icons.
  */
@@ -56,12 +56,12 @@ export function Topbar() {
       <div className="flex min-w-0 flex-1 items-center">
         <TopbarTrail />
       </div>
-      {/* The field when there is room; a magnifier otherwise, ⌘K either way */}
+      {/* The field when there is room (a tablet with the menu open too); a magnifier otherwise, ⌘K either way */}
       <button
         type="button"
         onClick={openSearch}
         aria-keyshortcuts="Meta+K Control+K"
-        className="hidden h-8 w-64 min-w-0 shrink items-center gap-2 rounded-md border bg-background px-2.5 text-sm text-muted-foreground shadow-xs transition-colors outline-none hover:border-input hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring @4xl/topbar:flex @5xl/topbar:w-80"
+        className="hidden h-8 w-64 min-w-0 shrink items-center gap-2 rounded-md border bg-background px-2.5 text-sm text-muted-foreground shadow-xs transition-colors outline-none hover:border-input hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring @2xl/topbar:flex @5xl/topbar:w-80"
       >
         <Search className="size-4 shrink-0" aria-hidden="true" />
         <span className="flex-1 truncate text-left">{t("command.trigger")}</span>
@@ -77,12 +77,11 @@ export function Topbar() {
         onClick={openSearch}
         aria-label={t("topbar.search")}
         aria-keyshortcuts="Meta+K Control+K"
-        className="size-8 shrink-0 text-muted-foreground @4xl/topbar:hidden"
+        className="size-8 shrink-0 text-muted-foreground @2xl/topbar:hidden"
       >
         <Search />
       </Button>
       <div className="flex shrink-0 items-center gap-1.5">
-        <QuickCreate />
         {store ? (
           <Button
             asChild
