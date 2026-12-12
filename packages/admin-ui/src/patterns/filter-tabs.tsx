@@ -1,6 +1,13 @@
+import { ChevronDown } from "lucide-react"
+import { useState } from "react"
 import type { ReactNode } from "react"
+import { useTranslation } from "react-i18next"
 import { useIsMobile } from "../hooks/use-mobile"
+import { ADMIN_UI_NS } from "../i18n"
+import { Button } from "../ui/button"
 import { cn } from "../lib/utils"
+import { ActionSheet } from "./action-sheet"
+import { inlineCount } from "./filter-tabs-fit"
 
 export interface FilterTab<K extends string> {
   key: K
@@ -20,33 +27,51 @@ interface FilterTabsProps<K extends string> {
    */
   end?: ReactNode
   /**
-   * A phone's views (spec §5): at most four, one full-width segmented
-   * control; the rest of the tabs are the list's filter sheet's to offer.
-   * Without it a phone shows the tabs as one control when four or fewer.
+   * A phone's views (spec §5): one full-width segmented control; the rest
+   * of the tabs are the list's filter sheet's to offer. Without it a phone
+   * shows all the tabs in the control, past four the rest behind "Diğer".
    */
-  segments?: { key: K; label: string }[] | undefined
+  segments?: FilterTab<K>[] | undefined
 }
 
-/** The phone's views: one full-width control, its segments shared out evenly. */
+const SEGMENT =
+  "flex h-8 min-w-0 flex-auto items-center justify-center gap-1 rounded-md px-2 text-[13px] font-medium whitespace-nowrap transition-colors duration-150"
+const SEGMENT_ON = "bg-card text-foreground shadow-xs ring-1 ring-foreground/6"
+
+/**
+ * The phone's views: one full-width control on one row (spec §5). Each
+ * segment as wide as its name needs, the room left shared out, so a long
+ * name is not cut while a short one has room to spare. With more views (or
+ * longer names) than fit, the last place is "Diğer" (or the chosen one's
+ * name) and opens the rest in a sheet; the control never wraps nor scrolls
+ * sideways.
+ */
 function Segments<K extends string>({
   segments,
   value,
   onChange,
   label,
 }: {
-  segments: { key: K; label: string }[]
+  segments: FilterTab<K>[]
   value: K
   onChange: (value: K) => void
   label: string
 }) {
+  const { t } = useTranslation(ADMIN_UI_NS)
+  const [open, setOpen] = useState(false)
+  const more = t("list.moreViews")
+  const count = inlineCount(
+    segments.map((segment) => segment.label),
+    more
+  )
+  const folded = count < segments.length
+  const inline = segments.slice(0, count)
+  const rest = segments.slice(count)
+  const chosenInRest = rest.find((segment) => segment.key === value)
   return (
     <div className="border-b px-4 py-2.5" data-filter-segments="">
-      <div
-        role="tablist"
-        aria-label={label}
-        className="grid auto-cols-fr grid-flow-col gap-0.5 rounded-lg bg-muted p-[3px]"
-      >
-        {segments.map((segment) => {
+      <div role="tablist" aria-label={label} className="flex gap-0.5 rounded-lg bg-muted p-[3px]">
+        {inline.map((segment) => {
           const selected = segment.key === value
           return (
             <button
@@ -57,18 +82,49 @@ function Segments<K extends string>({
               onClick={() => {
                 onChange(segment.key)
               }}
-              className={cn(
-                "h-8 min-w-0 truncate rounded-md px-2 text-[13px] font-medium transition-colors duration-150",
-                selected
-                  ? "bg-card text-foreground shadow-xs ring-1 ring-foreground/6"
-                  : "text-muted-foreground"
-              )}
+              className={cn(SEGMENT, selected ? SEGMENT_ON : "text-muted-foreground")}
             >
-              {segment.label}
+              <span className="truncate">{segment.label}</span>
             </button>
           )
         })}
+        {folded ? (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={chosenInRest !== undefined}
+            aria-haspopup="dialog"
+            onClick={() => {
+              setOpen(true)
+            }}
+            className={cn(SEGMENT, chosenInRest ? SEGMENT_ON : "text-muted-foreground")}
+          >
+            <span className="truncate">{chosenInRest?.label ?? more}</span>
+            <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
+          </button>
+        ) : null}
       </div>
+      {folded ? (
+        <ActionSheet open={open} onOpenChange={setOpen} title={label}>
+          {rest.map((segment) => (
+            <Button
+              key={segment.key}
+              type="button"
+              variant={segment.key === value ? "secondary" : "ghost"}
+              aria-pressed={segment.key === value}
+              onClick={() => {
+                setOpen(false)
+                onChange(segment.key)
+              }}
+            >
+              <span className="flex-1 text-left">{segment.label}</span>
+              {segment.count !== undefined ? (
+                <span className="text-sm text-muted-foreground tabular-nums">{segment.count}</span>
+              ) : null}
+            </Button>
+          ))}
+        </ActionSheet>
+      ) : null}
     </div>
   )
 }
@@ -88,9 +144,8 @@ export function FilterTabs<K extends string>({
   segments,
 }: FilterTabsProps<K>) {
   const phone = useIsMobile()
-  const phoneSegments = segments ?? (tabs.length <= 4 ? tabs : undefined)
-  if (phone && phoneSegments && !end) {
-    return <Segments segments={phoneSegments} value={value} onChange={onChange} label={label} />
+  if (phone && !end) {
+    return <Segments segments={segments ?? tabs} value={value} onChange={onChange} label={label} />
   }
   const list = (
     <div
