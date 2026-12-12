@@ -66,7 +66,8 @@ export function useComposerDictation(
         <span className="truncate md:hidden">{t("ai.chat.dictation.listeningShort")}</span>
       </span>
     ) : dictation.error ? (
-      <span role="alert" className="truncate px-1.5 text-destructive-text">
+      // Wraps: what to do about it is the sentence's end, cut off on a phone (2026-12-12)
+      <span role="alert" className="min-w-0 px-1.5 text-xs/4 text-destructive-text">
         {t(`ai.chat.dictation.errors.${dictation.error}`)}
       </span>
     ) : null,

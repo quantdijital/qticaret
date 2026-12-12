@@ -189,17 +189,23 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
             side={mobile ? "bottom" : "left"}
             className={
               mobile
-                ? "h-[85dvh] gap-0 rounded-t-xl p-0 pt-10 pb-(--sab)"
+                ? "h-[85dvh] gap-0 rounded-t-xl p-0 pt-2 pb-(--sab)"
                 : "w-[85%] gap-0 p-0 pt-12 sm:max-w-80"
             }
           >
-            <SheetTitle className="sr-only">{t("ai.chat.list")}</SheetTitle>
-            <SheetDescription className="sr-only">{t("ai.chat.greetingText")}</SheetDescription>
+            {/* On a phone the sheet's head is one row: its name, the planned actions, the close
+                button's room (it stood alone over the list, under the close button; 2026-12-12) */}
             {mobile ? (
-              <div className="flex shrink-0 justify-end px-3 pb-2 empty:hidden">
+              <div className="flex h-12 shrink-0 items-center gap-2 pr-12 pl-4">
+                <SheetTitle className="min-w-0 flex-1 truncate text-base font-semibold">
+                  {t("ai.chat.list")}
+                </SheetTitle>
                 <PlannedButton compact={false} />
               </div>
-            ) : null}
+            ) : (
+              <SheetTitle className="sr-only">{t("ai.chat.list")}</SheetTitle>
+            )}
+            <SheetDescription className="sr-only">{t("ai.chat.greetingText")}</SheetDescription>
             {list}
           </SheetContent>
         </Sheet>

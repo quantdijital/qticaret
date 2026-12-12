@@ -85,6 +85,14 @@ describe("a reply's table", () => {
     expect(within(table).getByRole("columnheader", { name: "Ürün" })).not.toHaveClass("text-right")
   })
 
+  it("wraps a name and keeps a number on one line, so a long name never runs past a phone's edge", () => {
+    render(<BlockView block={block} />)
+    const table = screen.getByRole("table", { name: "En çok satanlar" })
+    const [name, sales] = within(table).getAllByRole("cell")
+    expect(name).toHaveClass("whitespace-normal")
+    expect(sales).not.toHaveClass("whitespace-normal")
+  })
+
   it("saves its rows as a CSV in the browser, numbers kept as numbers", async () => {
     render(<BlockView block={block} />)
     await userEvent.click(screen.getByRole("button", { name: "CSV indir" }))

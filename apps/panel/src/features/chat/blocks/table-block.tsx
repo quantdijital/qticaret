@@ -67,7 +67,14 @@ export function BlockRows({
               {columns.map((column) => (
                 <TableCell
                   key={column.key}
-                  className={cn("px-3", isNumeric(column.format) && "tabular text-right")}
+                  // A name wraps, the number beside it stays in view: one long product name
+                  // ran past a phone's edge, cut with nothing to say it scrolls (2026-12-12)
+                  className={cn(
+                    "px-3",
+                    isNumeric(column.format)
+                      ? "tabular text-right"
+                      : "min-w-32 whitespace-normal break-words"
+                  )}
                 >
                   {formatCell(row[column.key] ?? null, column.format, currency)}
                 </TableCell>
