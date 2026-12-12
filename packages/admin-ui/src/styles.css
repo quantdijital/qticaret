@@ -134,6 +134,21 @@
     margin: 0;
   }
 
+  /*
+   * An image that did not load (`lib/broken-images.ts`, a transparent pixel now): a grey tile
+   * of the size its classes give it, square when they give only a width
+   */
+  img {
+    overflow: hidden;
+  }
+  img[data-broken] {
+    display: block;
+    background-color: var(--muted);
+  }
+  img[data-broken]:not([class*="size-"], [class*="h-"], [class*="aspect-"]) {
+    aspect-ratio: 1;
+  }
+
   /* Amounts, counts and codes line up */
   .tabular {
     font-variant-numeric: tabular-nums;

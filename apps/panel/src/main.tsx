@@ -5,6 +5,7 @@ import "./styles/globals.css"
 import "./styles/phone-motion.css"
 import "./lib/i18n"
 import { SectionOwner } from "@qticaret/admin-ui/hooks/use-section-open"
+import { trackBrokenImages } from "@qticaret/admin-ui/lib/broken-images"
 import { trackInputMode } from "@qticaret/admin-ui/lib/input-mode"
 import { bootTheme } from "@qticaret/admin-ui/theme"
 import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query"
@@ -32,6 +33,7 @@ playIntro()
 // Before the first paint: the remembered colours, or the defaults
 bootTheme()
 trackInputMode()
+trackBrokenImages()
 // The browser's install offer comes early; the dashboard's card shows it (adr/0094 §2)
 captureInstallPrompt()
 // In the store app: the status bar's icons follow the surface beneath them
