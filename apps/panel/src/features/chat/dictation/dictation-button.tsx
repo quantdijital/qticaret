@@ -68,7 +68,7 @@ export function DictationButton({
             data-slot="dictation-button"
             disabled={disabled}
             className={cn(
-              "shrink-0 rounded-full max-md:size-11",
+              "size-8 shrink-0 rounded-full max-md:size-11",
               !listening && "text-muted-foreground hover:text-foreground"
             )}
             onClick={listening ? onStop : onStart}

@@ -1,20 +1,14 @@
 import type { CSSProperties, ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
-import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import { useCurrentUser } from "@/features/auth/api/me"
-import { useCan } from "@/features/auth/api/staff"
 import { insightsQuery } from "@/features/dashboard/api/insights"
 import { hiddenThisWeek } from "@/features/dashboard/insights/dismissed"
 import { Suggestion, Suggestions } from "../elements/suggestion"
 import { isAskable } from "../questions"
-import { useStartCards } from "./start-cards"
-import { RecentChats, StartCards } from "./welcome-parts"
+import { inShop, useStartChips } from "./start-cards"
 
 const EXAMPLES = ["sales", "top", "stock", "payments", "returns", "customers"] as const
-// "schedule": a change planned for a later time and put back by itself (adr/0093 Ek "Planlı eylemler")
-// "seo", "menu": the kinds of adr/0093 Ek 2026-12-06
-const ACTION_EXAMPLES = ["draft", "raise", "seo", "menu", "schedule"] as const
 
 // The shop's own questions this week (dashboard "Öne çıkanlar") take places after its counts
 const FROM_INSIGHTS = 2
@@ -31,111 +25,61 @@ function useInsightQuestions(): string[] {
   return [...new Set(keys)].slice(0, FROM_INSIGHTS)
 }
 
-const rise = (index: number) => ({ "--ai-i": index + 2 }) as CSSProperties
+const rise = (index: number) => ({ "--ai-i": index + 1 }) as CSSProperties
 
 /**
- * What the chat can change, for a role that may change the catalogue:
- * a click puts the words in the box to finish ("Bir kategorideki" → the
- * category's name) and nothing is sent; the change itself waits on a
- * card's Onayla.
- */
-function ActionExamples({ onDraft, from }: { onDraft: (text: string) => void; from: number }) {
-  const { t } = useTranslation()
-  const can = useCan("catalog")
-  if (!can) {
-    return null
-  }
-  return (
-    <section className="flex flex-col gap-2">
-      <h3 className="px-1 text-xs font-medium text-muted-foreground">
-        {t("ai.chat.empty.prepare")}
-      </h3>
-      {/* A phone shows the first few, so the page opens without much scrolling */}
-      <Suggestions
-        role="group"
-        aria-label={t("ai.chat.action.examplesLabel")}
-        className="max-sm:[&>*:nth-child(n+4)]:hidden"
-      >
-        {ACTION_EXAMPLES.map((which, index) => (
-          <Suggestion
-            key={which}
-            title={t("ai.chat.action.examplesHint")}
-            className="ai-reveal-block"
-            style={rise(from + index)}
-            onClick={() => {
-              onDraft(t(`ai.chat.action.examples.${which}`))
-            }}
-          >
-            {t(`ai.chat.action.examples.${which}`)}
-          </Suggestion>
-        ))}
-      </Suggestions>
-    </section>
-  )
-}
-
-/**
- * A new chat (as assistant-ui's welcome): the assistant's mark and a
- * greeting naming the person and the shop, the box right under it, then
- * four ways in made of the shop's own state ("Kargolanacak 12 sipariş"),
- * what the chat can prepare, and the last few chats.
+ * A new chat, as ChatGPT and Claude open one: a single greeting line in
+ * the middle naming the shop ("Atölye Bıçak'ta bugün ne yapalım?"), the
+ * box under it, and at most four small chips made of the shop's own state
+ * ("12 sipariş kargo bekliyor") that ask their question on a click.
  */
 export function ChatEmpty({
   onAsk,
-  onDraft,
-  onOpen,
   shopName,
   composer,
 }: {
   onAsk: (question: string) => void
-  /** Puts words in the box without sending them. */
-  onDraft?: (text: string) => void
-  /** Opens a recent conversation; none: no recent list. */
-  onOpen?: ((id: string) => void) | undefined
-  /** The shop's own name, when it has one: the heading names it. */
+  /** The shop's own name, when it has one: the greeting names it. */
   shopName?: string | undefined
-  /** The box, standing in the welcome's middle. */
+  /** The box, standing under the greeting (a wide screen); none: it stays at the foot. */
   composer?: ReactNode
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const asks = useInsightQuestions()
-  const cards = useStartCards(asks, EXAMPLES)
-  const firstName = useCurrentUser()?.first_name?.trim() ?? ""
-  // The cards rise in one after another, then all still
+  const chips = useStartChips(asks, EXAMPLES)
+  const at =
+    shopName === undefined ? null : i18n.language.startsWith("tr") ? inShop(shopName) : shopName
   return (
     <div
-      className="mx-auto flex w-full max-w-[680px] flex-1 flex-col justify-center gap-6 px-4 py-8 md:px-6 md:py-10"
+      className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 px-4 pt-8 pb-[12vh] md:px-6"
       style={{ "--ai-step": "60ms" } as CSSProperties}
     >
-      <div className="flex flex-col items-start gap-3">
-        <span
-          aria-hidden="true"
-          className="flex size-9 items-center justify-center rounded-full border bg-card"
-        >
-          <AiSparkle className="size-[18px]" />
-        </span>
-        <div className="flex flex-col gap-1">
-          {firstName === "" ? null : (
-            <p className="text-sm text-muted-foreground">
-              {t("ai.chat.empty.hello", { name: firstName })}
-            </p>
-          )}
-          <h2 className="text-2xl leading-8 font-semibold tracking-tight text-balance">
-            {shopName === undefined
-              ? t("ai.chat.greeting")
-              : t("ai.chat.greetingShop", { shop: shopName })}
-          </h2>
-        </div>
-      </div>
+      <h2 className="text-center text-2xl leading-9 font-medium tracking-tight text-balance md:text-[28px]">
+        {at === null ? t("ai.chat.greeting") : t("ai.chat.greetingShop", { at, shop: shopName })}
+      </h2>
       {composer}
-      <section className="flex flex-col gap-2">
-        <h3 className="px-1 text-xs font-medium text-muted-foreground">
-          {t("ai.chat.shop.label")}
-        </h3>
-        <StartCards cards={cards} label={t("ai.chat.examplesLabel")} onAsk={onAsk} />
-      </section>
-      {onDraft ? <ActionExamples onDraft={onDraft} from={cards.length} /> : null}
-      {onOpen ? <RecentChats onOpen={onOpen} /> : null}
+      {chips.length > 0 ? (
+        <Suggestions
+          role="group"
+          aria-label={t("ai.chat.examplesLabel")}
+          className="justify-center"
+        >
+          {chips.map(({ key, Icon, label, question }, index) => (
+            <Suggestion
+              key={key}
+              title={question}
+              icon={<Icon aria-hidden="true" className="size-3.5 shrink-0" />}
+              className="ai-reveal-block rounded-full text-muted-foreground hover:text-foreground"
+              style={rise(index)}
+              onClick={() => {
+                onAsk(question)
+              }}
+            >
+              {label}
+            </Suggestion>
+          ))}
+        </Suggestions>
+      ) : null}
     </div>
   )
 }

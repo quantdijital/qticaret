@@ -97,7 +97,15 @@ export function ChartBlockView({ block }: { block: ChartBlock }) {
       <div id={tableId} hidden={!table} className="flex flex-col gap-2">
         {table ? (
           <>
-            <BlockRows title={block.title} columns={columns} rows={rows} currency={currency} />
+            <div className="-mx-3 border-y sm:-mx-4">
+              <BlockRows
+                title={block.title}
+                columns={columns}
+                rows={rows}
+                currency={currency}
+                bare
+              />
+            </div>
             <div className="flex justify-end">
               <CsvButton title={block.title} columns={columns} rows={rows} />
             </div>

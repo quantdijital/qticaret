@@ -33,7 +33,7 @@ function Change({ value }: { value: number }) {
   )
 }
 
-const TILE = "flex min-w-0 flex-col gap-1 rounded-lg border bg-card px-3 py-2.5"
+const TILE = "flex min-w-0 flex-col gap-1"
 
 /**
  * A line over time leads with its totals (assistant-ui's tool results,
@@ -55,7 +55,7 @@ export function KpiStrip({
     <div
       data-slot="kpi-strip"
       className={cn(
-        "grid auto-rows-fr gap-2",
+        "grid auto-rows-fr gap-x-6 gap-y-4",
         kpis.length > 1 && "sm:grid-cols-2",
         kpis.length > 2 && "lg:grid-cols-3"
       )}
@@ -88,7 +88,10 @@ export function StatTiles({
   currency?: string | undefined
 }) {
   return (
-    <div data-slot="stat-tiles" className="grid auto-rows-fr grid-cols-2 gap-2 sm:grid-cols-3">
+    <div
+      data-slot="stat-tiles"
+      className="grid auto-rows-fr grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3"
+    >
       {columns.map((column) => (
         <div key={column.key} className={TILE}>
           <p className="truncate text-xs leading-4 text-muted-foreground">{column.label}</p>

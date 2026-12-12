@@ -56,9 +56,7 @@ describe("the chat page: failed and repeated turns", () => {
         ])
       )
     renderPage()
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Stoku azalan ürünler neler?" })
-    )
+    await userEvent.click(await screen.findByRole("button", { name: "Stoku azalanlar" }))
     const alert = await screen.findByRole("alert")
     expect(alert).toHaveTextContent("şu an yoğun")
     expect(screen.queryByRole("status")).toBeNull()
@@ -103,9 +101,7 @@ describe("the chat page: failed and repeated turns", () => {
     expect(within(alert).queryByRole("button", { name: "Yeniden dene" })).toBeNull()
     await userEvent.click(within(alert).getByRole("button", { name: "Yeni sohbet" }))
     expect(route.id).toBeNull()
-    expect(
-      await screen.findByRole("heading", { name: "Mağazanız hakkında sorun" })
-    ).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: "Bugün ne yapalım?" })).toBeInTheDocument()
   })
 
   it("gives up on a turn with no answer after 90 seconds", async () => {
@@ -136,9 +132,7 @@ describe("the chat page: failed and repeated turns", () => {
       ])
     )
     renderPage()
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Stoku azalan ürünler neler?" })
-    )
+    await userEvent.click(await screen.findByRole("button", { name: "Stoku azalanlar" }))
     const alert = await screen.findByRole("alert")
     expect(alert).toHaveTextContent("şu an yoğun")
     expect(alert).toHaveTextContent("30 saniye sonra deneyebilirsiniz.")
@@ -167,9 +161,7 @@ describe("the chat page: failed and repeated turns", () => {
       })
     )
     renderPage()
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Stoku azalan ürünler neler?" })
-    )
+    await userEvent.click(await screen.findByRole("button", { name: "Stoku azalanlar" }))
     expect(await screen.findByText("Yüzde iki.")).toBeInTheDocument()
     expect(route.id).toBe(id)
     expect(screen.queryByRole("alert")).toBeNull()
@@ -241,9 +233,7 @@ describe("the chat page: failed and repeated turns", () => {
       answer(409, { code: "ai.chat_turn_in_progress", message: "Bu mesaj zaten gönderildi." })
     )
     renderPage()
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Stoku azalan ürünler neler?" })
-    )
+    await userEvent.click(await screen.findByRole("button", { name: "Stoku azalanlar" }))
     expect(await screen.findByText("Yüzde iki.", {}, { timeout: 5_000 })).toBeInTheDocument()
     expect(route.id).toBe("c_ours")
     expect(screen.queryByRole("alert")).toBeNull()
@@ -255,9 +245,7 @@ describe("the chat page: failed and repeated turns", () => {
       answer(409, { code: "ai.chat_turn_in_progress", message: "Bu mesaj zaten gönderildi." })
     )
     renderPage()
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Stoku azalan ürünler neler?" })
-    )
+    await userEvent.click(await screen.findByRole("button", { name: "Stoku azalanlar" }))
     const alert = await screen.findByRole("alert", {}, { timeout: 5_000 })
     expect(within(alert).getByRole("button", { name: "Yeniden dene" })).toBeInTheDocument()
     expect(route.id).toBeNull()

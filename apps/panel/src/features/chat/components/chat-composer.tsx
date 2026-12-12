@@ -28,7 +28,7 @@ interface ChatComposerProps {
   prefill?: { text: string } | null
   /** A question handed from the side assistant: the box starts with it, unsent. */
   initialDraft?: string | undefined
-  /** Quiet things at the toolbar's start (the credits left). */
+  /** Small and quiet under the box (the credits left). */
   tools?: ReactNode
   /** A new chat: the box stands in the welcome's middle, not at the foot. */
   centred?: boolean
@@ -36,8 +36,9 @@ interface ChatComposerProps {
 
 /**
  * The box at the thread's foot, in AI Elements' PromptInput shape: the
- * words over a toolbar row. Enter sends, Shift+Enter breaks the line,
- * 4000 characters at most.
+ * words over a row with the microphone and send at its end. Enter sends,
+ * Shift+Enter breaks the line (said in the box's tooltip, not a line of
+ * its own), 4000 characters at most. The credits sit small under it.
  */
 export function ChatComposer({
   waiting,
@@ -97,7 +98,14 @@ export function ChatComposer({
       className={
         centred
           ? "w-full"
-          : "mx-auto max-w-[760px] px-4 pt-2 pb-3 max-md:pb-[max(0.75rem,var(--sab,0px))] md:px-6 md:pb-4 [[data-keyboard]_&]:pb-2"
+          : "mx-auto max-w-3xl px-4 pt-2 pb-3 max-md:pb-[max(0.75rem,var(--sab,0px))] md:px-6 md:pb-4 [[data-keyboard]_&]:pb-2"
+      }
+      below={
+        tools ? (
+          <div className="flex min-h-5 items-center justify-center text-xs text-muted-foreground">
+            {tools}
+          </div>
+        ) : null
       }
     >
       <PromptInputTextarea
@@ -107,6 +115,7 @@ export function ChatComposer({
         disabled={waiting}
         aria-label={t("ai.chat.placeholder")}
         aria-describedby={hintId}
+        title={t("ai.chat.hint")}
         placeholder={t("ai.chat.placeholder")}
         onSend={submit}
         onKeyDown={voice.onKeyDown}
@@ -116,15 +125,11 @@ export function ChatComposer({
       />
       <PromptInputFooter>
         <PromptInputTools>
-          {voice.status ?? (
-            <>
-              {tools}
-              {/* No Shift on a phone's keyboard: the hint is for a keyboard only */}
-              <p id={hintId} className="truncate px-1.5 max-md:sr-only">
-                {t("ai.chat.hint")}
-              </p>
-            </>
-          )}
+          {voice.status}
+          {/* Read out with the box; seen as its tooltip */}
+          <p id={hintId} className="sr-only">
+            {t("ai.chat.hint")}
+          </p>
         </PromptInputTools>
         {/* The limit only once it is near */}
         {draft.length > COUNTER_FROM ? (

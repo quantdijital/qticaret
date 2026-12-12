@@ -55,9 +55,9 @@ describe("the chat page", () => {
     expect(within(list).getByRole("heading", { name: "Bugün" })).toBeInTheDocument()
     expect(within(list).getByRole("heading", { name: "Daha eski" })).toBeInTheDocument()
     expect(within(list).queryByRole("heading", { name: "Son 7 gün" })).toBeNull()
-    expect(screen.getByRole("heading", { name: "Mağazanız hakkında sorun" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Bugün ne yapalım?" })).toBeInTheDocument()
     expect(
-      within(screen.getByRole("group", { name: "Örnek sorular" })).getAllByRole("button")
+      within(screen.getByRole("group", { name: "Önerilen sorular" })).getAllByRole("button")
     ).toHaveLength(4)
   })
 

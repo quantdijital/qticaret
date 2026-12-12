@@ -16539,14 +16539,9 @@
       "loadError": "Sohbet yüklenemedi.",
       "notFound": "Bu sohbet bulunamadı.",
       "off": "Sohbet bu mağazada kapalı.",
-      "greeting": "Mağazanız hakkında sorun",
+      "greeting": "Bugün ne yapalım?",
       "greetingText": "Satış, ürün, stok ve müşteri verinize bakıp cevaplar.",
-      "greetingShop": "{{shop}} hakkında ne öğrenmek istersiniz?",
-      "empty": {
-        "hello": "Merhaba {{name}}",
-        "ask": "Sorun",
-        "prepare": "Hazırlatın"
-      },
+      "greetingShop": "{{at}} bugün ne yapalım?",
       "steps": {
         "summary_one": "{{count}} adımda hazırlandı",
         "summary_other": "{{count}} adımda hazırlandı"
@@ -16555,7 +16550,7 @@
         "show": "Sohbet geçmişini göster",
         "hide": "Sohbet geçmişini gizle"
       },
-      "examplesLabel": "Örnek sorular",
+      "examplesLabel": "Önerilen sorular",
       "examples": {
         "sales": "Son 30 günde satışlarım nasıl gitti?",
         "top": "En çok satan 10 ürünüm hangileri?",
@@ -16716,15 +16711,6 @@
         "confirmTitle": "Bu değişiklik uygulansın mı?",
         "confirmQuestion": "{{summary}} Onaylıyor musunuz?",
         "confirmApply": "Evet, uygula",
-        "examplesLabel": "Yapabileceği işler",
-        "examples": {
-          "draft": "Stoku biten ürünleri taslağa al",
-          "raise": "Bir kategorideki ürünlere %10 zam yap",
-          "seo": "Ürünlerin boş SEO başlıklarını ve açıklamalarını doldur",
-          "menu": "Ana menüye Kampanyalar sayfasını ekle",
-          "schedule": "Cuma 09:00'da bir kategorideki ürünlerin fiyatını %10 indir, pazartesi 09:00'da eski haline getir"
-        },
-        "examplesHint": "Önce ne değişeceğini gösterir; siz onaylamadan hiçbir şey değişmez. Örneğe tıklayınca metin kutuya gelir, düzenleyip gönderin.",
         "errors": {
           "forbidden": "Rolünüz bu değişikliği yapmaya yetmiyor.",
           "notFound": "Bu işlem bulunamadı.",
@@ -16796,20 +16782,10 @@
         }
       },
       "shop": {
-        "label": "Mağazanızda şimdi",
-        "toShip": "Kargolanacak {{count}} sipariş",
         "toShipAsk": "Kargolanmayı bekleyen siparişlerim hangileri, en eskisi ne zamandan beri bekliyor?",
-        "lowStock": "Stoku azalan {{count}} ürün",
         "lowStockAsk": "Stoku azalan ürünler neler, hangileri en hızlı tükeniyor?",
-        "awaiting": "Ödeme bekleyen {{count}} sipariş",
         "awaitingAsk": "Ödemesi beklenen siparişlerim hangileri?",
-        "drafts": "Taslakta {{count}} ürün",
-        "draftsAsk": "Taslakta bekleyen ürünlerimde neler eksik?",
-        "insight": "Bu haftanın sorusu"
-      },
-      "recent": {
-        "title": "Son sohbetler",
-        "all": "Tümü"
+        "draftsAsk": "Taslakta bekleyen ürünlerimde neler eksik?"
       },
       "edit": "Düzenleyip yeniden sor",
       "mark": "Asistan",
@@ -16821,6 +16797,19 @@
         "asTable": "Tablo olarak",
         "asList": "Liste olarak",
         "change": "Değişim"
+      },
+      "chips": {
+        "toShip": "{{formatted}} sipariş kargo bekliyor",
+        "lowStock": "{{formatted}} ürünün stoku azaldı",
+        "awaiting": "{{formatted}} ödeme bekleniyor",
+        "drafts": "{{formatted}} taslak ürün",
+        "insight": "Bu haftanın sorusu",
+        "sales": "Son 30 günün satışları",
+        "top": "En çok satanlar",
+        "stock": "Stoku azalanlar",
+        "payments": "Ödeme yöntemleri",
+        "returns": "İade oranı",
+        "customers": "Yeni müşteriler"
       }
     },
     "assistant": {

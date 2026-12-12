@@ -38,11 +38,13 @@ interface Ask {
 const isNotFound = (error: unknown) => (error as { status?: unknown } | null)?.status === 404
 
 /**
- * The chat page: the asker's conversations on the left (a drawer on a
- * phone), the open one's thread beside it with the box fixed at its foot.
- * A new chat starts empty with example questions; its first answer moves
- * the address to the conversation the server made. Nothing is drawn while
- * the shop's assistant flag is off.
+ * The chat page, as ChatGPT and Claude lay it out: the page's sheet edge
+ * to edge with no frame of its own, the asker's conversations in a
+ * plain column on the left that folds away (a drawer on narrower screens
+ * and a sheet on a phone), one centred column of messages and the box at
+ * its foot. A new chat is a greeting with the box under it; its first
+ * answer moves the address to the conversation the server made. Nothing
+ * is drawn while the shop's assistant flag is off.
  */
 export function ChatPage({ ask, onAsked }: Ask = {}) {
   const { t } = useTranslation()
@@ -109,10 +111,6 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
     <ConversationList
       openId={openId}
       onOpen={open}
-      onNew={() => {
-        turn.forget()
-        open(null)
-      }}
       onDeleting={(id) => {
         if (id === openId) {
           open(null)
@@ -167,7 +165,8 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
   return (
     <div
       className={cn(
-        "flex h-[calc(100svh-var(--layout-topbar-height)-3rem-var(--sab))] min-h-[26rem] grow-0 overflow-hidden rounded-xl border bg-card text-card-foreground md:h-[calc(100svh-var(--layout-topbar-height)-4rem-var(--sab))] lg:h-[calc(100svh-var(--layout-topbar-height)-5rem-var(--sab))]",
+        // The sheet's whole room under the top bar: the page's padding taken back, no border
+        "flex h-[calc(100svh-var(--layout-topbar-height)-1rem-var(--sab))] min-h-[26rem] grow-0 overflow-hidden md:-mx-(--page-padding) md:-my-6 md:rounded-b-xl lg:-mx-(--page-padding-wide) lg:-my-8",
         // A phone: everything between the top bar and the keyboard (or the screen's foot), no
         // frame, the box at its foot (spec §9; `--kb` from the shell's keyboard hook)
         "max-md:fixed max-md:inset-x-0 max-md:top-[calc(var(--mobile-bar-height)+var(--sat,0px))] max-md:bottom-(--kb) max-md:z-10 max-md:h-auto max-md:min-h-0 max-md:rounded-none max-md:border-0 max-md:bg-background"
@@ -210,14 +209,14 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
           </SheetContent>
         </Sheet>
       ) : drawn ? (
-        <aside className="w-64 shrink-0 border-r bg-muted/30 xl:w-72">{list}</aside>
+        <aside className="w-64 shrink-0 bg-muted/40 xl:w-72">{list}</aside>
       ) : null}
       <section aria-label={t("ai.chat.title")} className="flex min-w-0 flex-1 flex-col">
         {mobile ? null : (
           <ChatHeader
-            title={title}
+            title={named}
             history={history}
-            showNew={!drawn && openId !== null}
+            showNew={!fresh}
             onDrawer={() => {
               setDrawer(true)
             }}
@@ -229,8 +228,6 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
             {fresh ? (
               <ChatEmpty
                 onAsk={turn.send}
-                onDraft={actions.prefill}
-                onOpen={drawn ? undefined : open}
                 shopName={shopName}
                 composer={centred ? composer : null}
               />

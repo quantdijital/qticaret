@@ -5,9 +5,10 @@ import type { useHistoryOpen } from "../use-history-open"
 import { PlannedButton } from "./planned-dialog"
 
 /**
- * The thread's own header from a tablet up: the history's toggle (docked
- * beside the thread, or a drawer), the conversation's title, the planned
- * actions and a new chat. A phone's top bar holds these (ChatPhoneBar).
+ * The chat's one quiet row from a tablet up, as ChatGPT and Claude keep
+ * it: the history's toggle, the open conversation's title small and
+ * muted, then the planned actions and a new chat as icons. No bar, no
+ * line under it. A phone's top bar holds these (ChatPhoneBar).
  */
 export function ChatHeader({
   title,
@@ -16,9 +17,10 @@ export function ChatHeader({
   onDrawer,
   onNew,
 }: {
+  /** The open conversation's title; empty on a new chat. */
   title: string
   history: ReturnType<typeof useHistoryOpen>
-  /** The new-chat button: not while the docked list shows its own, nor on a new chat. */
+  /** The new-chat button: not on a new chat. */
   showNew: boolean
   onDrawer: () => void
   onNew: () => void
@@ -26,7 +28,7 @@ export function ChatHeader({
   const { t } = useTranslation()
   return (
     // Hidden by CSS on a phone too, before its width is known
-    <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2 max-md:hidden md:px-3">
+    <header className="flex h-12 shrink-0 items-center gap-1 px-2 max-md:hidden md:px-3">
       <Button
         type="button"
         variant="ghost"
@@ -48,14 +50,18 @@ export function ChatHeader({
       >
         <PanelLeft aria-hidden="true" />
       </Button>
-      <h2 className="min-w-0 flex-1 truncate px-1 text-sm font-medium">{title}</h2>
-      <PlannedButton compact={false} />
+      <h2 className="min-w-0 flex-1 truncate px-1 text-sm font-normal text-muted-foreground">
+        {title}
+      </h2>
+      <PlannedButton compact />
       {showNew ? (
         <Button
           type="button"
           variant="ghost"
           size="icon-sm"
+          className="text-muted-foreground"
           aria-label={t("ai.chat.newChat")}
+          title={t("ai.chat.newChat")}
           onClick={onNew}
         >
           <SquarePen aria-hidden="true" />

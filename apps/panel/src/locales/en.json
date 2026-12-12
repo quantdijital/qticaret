@@ -16539,14 +16539,9 @@
       "loadError": "The chat could not be loaded.",
       "notFound": "This chat was not found.",
       "off": "Chat is off for this shop.",
-      "greeting": "Ask about your shop",
+      "greeting": "What shall we do today?",
       "greetingText": "It reads your sales, product, stock and customer data and answers.",
-      "greetingShop": "What would you like to know about {{shop}}?",
-      "empty": {
-        "hello": "Hello {{name}}",
-        "ask": "Ask",
-        "prepare": "Have it prepared"
-      },
+      "greetingShop": "What shall we do at {{shop}} today?",
       "steps": {
         "summary_one": "Prepared in {{count}} step",
         "summary_other": "Prepared in {{count}} steps"
@@ -16555,7 +16550,7 @@
         "show": "Show chat history",
         "hide": "Hide chat history"
       },
-      "examplesLabel": "Example questions",
+      "examplesLabel": "Suggested questions",
       "examples": {
         "sales": "How did my sales go in the last 30 days?",
         "top": "Which are my 10 best-selling products?",
@@ -16716,15 +16711,6 @@
         "confirmTitle": "Apply this change?",
         "confirmQuestion": "{{summary}} Do you approve?",
         "confirmApply": "Yes, apply",
-        "examplesLabel": "Things it can do",
-        "examples": {
-          "draft": "Move out-of-stock products to draft",
-          "raise": "Raise prices in a category by 10%",
-          "seo": "Fill in the empty SEO titles and descriptions of products",
-          "menu": "Add the Campaigns page to the main menu",
-          "schedule": "Cut prices in a category by 10% on Friday at 09:00 and put them back on Monday at 09:00"
-        },
-        "examplesHint": "It shows what will change first; nothing changes until you approve. Clicking an example puts it in the box to edit and send.",
         "errors": {
           "forbidden": "Your role cannot make this change.",
           "notFound": "This change was not found.",
@@ -16796,20 +16782,10 @@
         }
       },
       "shop": {
-        "label": "In your shop now",
-        "toShip": "{{count}} orders to ship",
         "toShipAsk": "Which of my orders are waiting to be shipped, and how long has the oldest waited?",
-        "lowStock": "{{count}} products running low",
         "lowStockAsk": "Which products are running low, and which sell out fastest?",
-        "awaiting": "{{count}} orders awaiting payment",
         "awaitingAsk": "Which of my orders are awaiting payment?",
-        "drafts": "{{count}} products in draft",
-        "draftsAsk": "What is missing from my draft products?",
-        "insight": "This week's question"
-      },
-      "recent": {
-        "title": "Recent chats",
-        "all": "All"
+        "draftsAsk": "What is missing from my draft products?"
       },
       "edit": "Edit and ask again",
       "mark": "Assistant",
@@ -16821,6 +16797,19 @@
         "asTable": "As a table",
         "asList": "As a list",
         "change": "Change"
+      },
+      "chips": {
+        "toShip": "{{formatted}} orders to ship",
+        "lowStock": "{{formatted}} products running low",
+        "awaiting": "{{formatted}} payments awaited",
+        "drafts": "{{formatted}} draft products",
+        "insight": "This week's question",
+        "sales": "Last 30 days' sales",
+        "top": "Best sellers",
+        "stock": "Running low",
+        "payments": "Payment methods",
+        "returns": "Return rate",
+        "customers": "New customers"
       }
     },
     "assistant": {

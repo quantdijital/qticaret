@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from "@tanstack/react-query"
-import { Loader2, MoreHorizontal, Pencil, Search, SquarePen, Trash2 } from "lucide-react"
+import { Loader2, MoreHorizontal, Pencil, Search, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -27,7 +27,6 @@ import {
 interface ConversationListProps {
   openId: string | null
   onOpen: (id: string) => void
-  onNew: () => void
   /**
    * A conversation is about to be deleted: the page leaves it first if it is the open one,
    * so its messages are not asked for again once it is gone.
@@ -55,7 +54,7 @@ function ConversationRow({
     <li
       className={cn(
         "group relative flex items-center rounded-md transition-colors hover:bg-muted",
-        open && "bg-background ring-1 ring-border hover:bg-background"
+        open && "bg-muted"
       )}
     >
       <button
@@ -100,11 +99,13 @@ function ConversationRow({
 }
 
 /**
- * The asker's conversations: "Yeni sohbet" on top, then the latest first
- * under "Bugün / Son 7 gün / Daha eski", each with its menu (rename,
- * delete after asking), and "Daha fazla göster" while the server has more.
+ * The asker's conversations as a plain list (ChatGPT's and Claude's
+ * history): a small search field, then the latest first under "Bugün /
+ * Son 7 gün / Daha eski", each with its menu (rename, delete after
+ * asking), and "Daha fazla göster" while the server has more. A new chat
+ * is the page's own button, not the list's.
  */
-export function ConversationList({ openId, onOpen, onNew, onDeleting }: ConversationListProps) {
+export function ConversationList({ openId, onOpen, onDeleting }: ConversationListProps) {
   const { t } = useTranslation()
   const list = useInfiniteQuery(conversationsQuery())
   const remove = useDeleteConversation()
@@ -123,16 +124,7 @@ export function ConversationList({ openId, onOpen, onNew, onDeleting }: Conversa
 
   return (
     <nav aria-label={t("ai.chat.list")} className="flex h-full min-h-0 flex-col">
-      <div className="flex shrink-0 flex-col gap-1 p-2">
-        <Button
-          type="button"
-          variant="ghost"
-          className="w-full justify-start px-2.5 font-medium"
-          onClick={onNew}
-        >
-          <SquarePen aria-hidden="true" />
-          {t("ai.chat.newChat")}
-        </Button>
+      <div className="flex shrink-0 flex-col gap-1 px-2 pt-2 pb-1 md:pt-3">
         {conversations.length > 0 ? (
           <div className="relative">
             <Search
@@ -144,7 +136,7 @@ export function ConversationList({ openId, onOpen, onNew, onDeleting }: Conversa
               value={search}
               aria-label={t("ai.chat.search")}
               placeholder={t("ai.chat.search")}
-              className="h-8 bg-background pl-8"
+              className="h-8 border-transparent bg-transparent pl-8 shadow-none hover:bg-muted dark:bg-transparent"
               onChange={(event) => {
                 setSearch(event.target.value)
               }}

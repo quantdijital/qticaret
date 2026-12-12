@@ -138,6 +138,7 @@ export function AssistantChat({ titleId, title }: AssistantChatProps) {
                 return (
                   <Suggestion
                     key={which}
+                    className="rounded-2xl text-muted-foreground hover:text-foreground"
                     onClick={() => {
                       send(question)
                     }}
@@ -179,6 +180,7 @@ export function AssistantChat({ titleId, title }: AssistantChatProps) {
           maxLength={2000}
           aria-label={t("ai.assistant.placeholder")}
           aria-describedby={hintId}
+          title={t("ai.assistant.hint")}
           placeholder={t("ai.assistant.placeholder")}
           className="max-h-40 min-h-10 pt-2.5 text-sm md:text-sm"
           onSend={submit}
@@ -189,11 +191,11 @@ export function AssistantChat({ titleId, title }: AssistantChatProps) {
         />
         <PromptInputFooter>
           <PromptInputTools>
-            {voice.status ?? (
-              <p id={hintId} className="px-1.5 leading-4 text-pretty">
-                {t("ai.assistant.hint")}
-              </p>
-            )}
+            {voice.status}
+            {/* Read out with the box; seen as its tooltip, as on the chat page */}
+            <p id={hintId} className="sr-only">
+              {t("ai.assistant.hint")}
+            </p>
           </PromptInputTools>
           {voice.button}
           <PromptInputSubmit

@@ -160,7 +160,7 @@ export function ChatThread({
       role="log"
       aria-live="polite"
       aria-label={t("ai.chat.log")}
-      className="mx-auto flex w-full max-w-[760px] flex-col gap-8 px-4 pt-6 pb-10 md:px-6"
+      className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 pt-6 pb-10 md:px-6"
     >
       {messages.map((message, index) =>
         message.role === "assistant" ? (

@@ -116,7 +116,7 @@ export function ActionCard({ block, request, fresh = false }: ActionCardProps) {
       aria-labelledby={titleId}
       data-action-card={view}
       aria-busy={running || undefined}
-      className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-3 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:p-4"
+      className="flex min-w-0 flex-col gap-3 rounded-xl border p-3 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:p-4"
     >
       <div className="flex items-start gap-2">
         <h3 id={titleId} className="min-w-0 flex-1 text-sm leading-6 font-semibold text-pretty">
@@ -175,7 +175,7 @@ export function ActionCard({ block, request, fresh = false }: ActionCardProps) {
             {...(namesBody(action.kind)
               ? { "aria-labelledby": bodyId }
               : { "aria-label": t(bodyLabelOf(action.kind)) })}
-            className="max-h-48 overflow-y-auto rounded-md border bg-muted/40 p-3 text-sm leading-6 break-words whitespace-pre-wrap"
+            className="max-h-48 overflow-y-auto rounded-md bg-muted/60 p-3 text-sm leading-6 break-words whitespace-pre-wrap"
           >
             {action.body}
           </div>
@@ -183,7 +183,7 @@ export function ActionCard({ block, request, fresh = false }: ActionCardProps) {
       )}
       {table ? (
         <div className="flex min-w-0 flex-col gap-2">
-          <div className="overflow-hidden rounded-md border">
+          <div className="-mx-3 overflow-hidden border-y sm:-mx-4">
             <ActionRowsTable
               label={action.title}
               columns={table.columns}

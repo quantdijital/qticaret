@@ -120,7 +120,7 @@ export function OutcomeLines({ action }: { action: ActionBlock }) {
         </span>
       </p>
       {lines.length > 0 ? (
-        <div className="overflow-hidden rounded-md border">
+        <div className="-mx-3 overflow-hidden border-y sm:-mx-4">
           <ActionRowsTable
             label={title}
             columns={LINE_COLUMNS(t)}

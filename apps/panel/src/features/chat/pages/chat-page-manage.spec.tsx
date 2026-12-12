@@ -54,9 +54,7 @@ describe("the chat page: managing conversations", () => {
     const dialog = await screen.findByRole("alertdialog")
     expect(dialog).toHaveTextContent('"Kasım satışları" ve mesajları kalıcı olarak silinir.')
     await userEvent.click(within(dialog).getByRole("button", { name: "Sohbeti sil" }))
-    expect(
-      await screen.findByRole("heading", { name: "Mağazanız hakkında sorun" })
-    ).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: "Bugün ne yapalım?" })).toBeInTheDocument()
     expect(route.id).toBeNull()
     expect(sdkFetch).toHaveBeenCalledWith("/admin/ai/chat/conversations/c1", { method: "DELETE" })
     expect(

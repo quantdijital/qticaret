@@ -14,9 +14,9 @@ import {
  * (github.com/vercel/ai-elements, packages/elements/src/message.tsx):
  * the same anatomy (a row by its sender, its content, a toolbar under
  * it), mapped onto our own messages rather than the AI SDK's, and drawn
- * with the panel's tokens. The person's words sit in a bubble on the
- * right; a reply runs the column's whole width beside the assistant's
- * small mark (from a tablet up; a phone gives the reply the whole width).
+ * with the panel's tokens. The person's words sit in a soft bubble on
+ * the right; a reply is plain prose across the column, no bubble, with a
+ * tiny mark beside it (from a tablet up), as ChatGPT and Claude draw it.
  */
 
 type From = "user" | "assistant"
@@ -36,18 +36,15 @@ export function Message({ from, className, ...props }: ComponentProps<"div"> & {
   )
 }
 
-/** Who speaks a reply: the AI mark in a small round frame, as an avatar stands. */
+/** Who speaks a reply: the AI mark alone, small, at the reply's first line; no frame. */
 export function AssistantMark({ className }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
       data-slot="assistant-mark"
-      className={cn(
-        "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border bg-card max-md:hidden",
-        className
-      )}
+      className={cn("mt-1 flex size-4 shrink-0 max-md:hidden", className)}
     >
-      <AiSparkle className="size-3.5" />
+      <AiSparkle className="size-4" />
     </span>
   )
 }
@@ -69,7 +66,7 @@ export function MessageBubble({ className, ...props }: ComponentProps<"p">) {
     <p
       data-slot="message-bubble"
       className={cn(
-        "max-w-[85%] rounded-2xl rounded-br-md bg-muted px-4 py-2.5 text-[15px] leading-6 break-words whitespace-pre-wrap",
+        "max-w-[80%] rounded-3xl bg-muted px-4 py-2.5 text-[15px] leading-6 break-words whitespace-pre-wrap",
         className
       )}
       {...props}
