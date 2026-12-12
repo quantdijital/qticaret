@@ -50,7 +50,7 @@ describe("PromotionSettingsCard", () => {
     )
     expect(screen.getByRole("link", { name: "Kargo ayarlarında değiştir" })).toHaveAttribute(
       "href",
-      "/settings/shipping?part=options#free-shipping"
+      "/shipping?part=options#free-shipping"
     )
     expect(screen.queryByLabelText("En az sepet tutarı")).not.toBeInTheDocument()
     expect(screen.getByRole("switch")).toHaveAccessibleName(/Bir sepette birden fazla kod/)

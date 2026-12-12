@@ -43,7 +43,7 @@ export function BulkAddonTemplateFields({ form, onChange, error }: FieldsProps) 
         ) : rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             {t(`${B}.none`)}{" "}
-            <Link to="/settings/attributes" className="font-medium underline underline-offset-4">
+            <Link to="/attributes" className="font-medium underline underline-offset-4">
               {t("products.addonTemplates.openSettings")}
             </Link>
           </p>

@@ -36,7 +36,7 @@ describe("the phone's slide between screens", () => {
     expect(go("/orders", "/orders/order_1")).toEqual(["push"])
     expect(go("/orders/order_1", "/orders")).toEqual(["pop"])
     expect(go("/more", "/reports")).toEqual(["push"])
-    expect(go("/settings/shipping", "/more")).toEqual(["pop"])
+    expect(go("/shipping", "/more")).toEqual(["pop"])
   })
 
   it("does not slide between tabs, nor for a filter in the address", () => {

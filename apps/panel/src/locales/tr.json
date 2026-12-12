@@ -67,8 +67,11 @@
     "label": "Ana menü",
     "dashboard": "Genel bakış",
     "products": "Ürünler",
+    "attributes": "Ürün özellikleri",
     "orders": "Siparişler",
     "customers": "Müşteriler",
+    "shipping": "Kargo ve teslimat",
+    "taxes": "KDV oranları",
     "wholesale": "Toptancılar",
     "extensions": "Eklentiler",
     "settings": "Ayarlar",
@@ -412,11 +415,9 @@
       "appearance": "Görünüm",
       "store": "Mağaza profili",
       "payments": "Ödeme",
-      "shipping": "Kargo ve teslimat",
       "seo": "SEO",
       "jobs": "İşler",
       "audit": "Denetim kaydı",
-      "attributes": "Ürün özellikleri",
       "locations": "Depolar",
       "integrations": "Entegrasyonlar",
       "notifications": "E-posta ve SMS",
@@ -427,7 +428,6 @@
       "team": "Ekip",
       "security": "Güvenlik",
       "legal": "Yasal metinler",
-      "einvoice": "KDV oranları",
       "migration": "Taşıma",
       "subscription": "Abonelik",
       "support": "Destek",
@@ -2523,7 +2523,6 @@
     },
     "groups": {
       "shop": "Mağaza",
-      "selling": "Satış ve teslimat",
       "messages": "İletişim ve pazarlama",
       "system": "Sistem"
     },
@@ -2537,9 +2536,7 @@
       "store": "Mağaza adı ve logosu, iletişim bilgileri ve çalışma saatleri, yasal kimlik, sosyal hesaplar",
       "appearance": "Panelin marka rengi, köşeleri ve yoğunluğu",
       "seo": "Öneriler, denetim, yönlendirmeler, site araması, adresler, başlıklar ve arama motorları",
-      "attributes": "Özellik grupları ve ek seçenek grupları",
       "payments": "Kartla ödeme, taksit, havale ve kapıda ödeme",
-      "shipping": "Kargo firmaları, seçenekler ve ücretler, iade, depolar ve stok",
       "marketplaces": "Trendyol hesabı, kategori listesi ve kategori eşleme",
       "locations": "Stoğun tutulduğu depolar ve adresleri",
       "notifications": "E-posta gönderici ve sınırı, SMS ve İYS, şablonlar, personel uyarıları",
@@ -2551,7 +2548,6 @@
       "api": "Kendi sistemleriniz için API anahtarları",
       "security": "Hesabınız ve iki adımlı doğrulama, ekip üyeleri ve davetler, sahtekârlık önleme",
       "legal": "Sözleşmeler, politikalar ve aydınlatma metni",
-      "einvoice": "Fatura programı, kesim anı ve seri, KDV, muhasebe",
       "migration": "Eski sitenizden ürün, yazı ve müşterileri getirin; eski adresleri yönlendirin",
       "subscription": "Paketiniz, limitler ve kullanım, ödeme durumu",
       "support": "Platform ekibine destek talepleri ve yanıtları",
@@ -19360,7 +19356,6 @@
     },
     "page": {
       "tabs": {
-        "general": "Genel",
         "setup": "Kurulum",
         "settings": "Ayarlar",
         "activity": "Etkinlik"
@@ -19374,7 +19369,6 @@
       "turnOn": "Aç",
       "turnOff": "Kapat",
       "builtIn": "Quant Ticaret",
-      "facts": "Bilgiler",
       "related": "İlgili eklentiler",
       "steps": {
         "label": "Bağlantı adımları",
@@ -19385,7 +19379,7 @@
       },
       "activity": {
         "history": "Son değişiklikler",
-        "auditLink": "Denetim kaydında aç",
+        "auditLink": "Tümü",
         "noHistory": "Henüz kayıtlı değişiklik yok.",
         "errors": "Son hatalı çağrılar",
         "noErrors": "Kayıtlı hata yok."

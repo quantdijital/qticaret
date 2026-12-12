@@ -37,7 +37,7 @@ export function AddonTemplateCreateDialog({ onClose }: { onClose: () => void }) 
         onSuccess: (created) => {
           onClose()
           void navigate({
-            to: "/settings/attributes/addon-templates/$id",
+            to: "/attributes/addon-templates/$id",
             params: { id: created.id },
           })
         },

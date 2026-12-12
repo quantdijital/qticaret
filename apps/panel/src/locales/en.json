@@ -67,8 +67,11 @@
     "label": "Main menu",
     "dashboard": "Overview",
     "products": "Products",
+    "attributes": "Product attributes",
     "orders": "Orders",
     "customers": "Customers",
+    "shipping": "Shipping and delivery",
+    "taxes": "VAT rates",
     "wholesale": "Wholesalers",
     "extensions": "Extensions",
     "settings": "Settings",
@@ -412,11 +415,9 @@
       "appearance": "Appearance",
       "store": "Store profile",
       "payments": "Payment",
-      "shipping": "Shipping and delivery",
       "seo": "SEO",
       "jobs": "Jobs",
       "audit": "Audit log",
-      "attributes": "Product attributes",
       "locations": "Locations",
       "integrations": "Integrations",
       "notifications": "E-mail and SMS",
@@ -427,7 +428,6 @@
       "team": "Team",
       "security": "Security",
       "legal": "Legal texts",
-      "einvoice": "VAT rates",
       "migration": "Migration",
       "subscription": "Subscription",
       "support": "Support",
@@ -2523,7 +2523,6 @@
     },
     "groups": {
       "shop": "Shop",
-      "selling": "Selling and delivery",
       "messages": "Messages and marketing",
       "system": "System"
     },
@@ -2537,9 +2536,7 @@
       "store": "Shop name and logo, contact details and opening hours, legal identity, social accounts",
       "appearance": "The panel's brand colour, corners and density",
       "seo": "Suggestions, audit, redirects, site search, addresses, titles and search engines",
-      "attributes": "Attribute groups and add-on groups",
       "payments": "Card payments, installments, bank transfer and cash on delivery",
-      "shipping": "Carriers, options and rates, returns, warehouses and stock",
       "marketplaces": "The Trendyol account, the category list and category mapping",
       "locations": "Warehouses that hold stock, and their addresses",
       "notifications": "E-mail sender and limit, SMS and İYS, templates, staff alerts",
@@ -2551,7 +2548,6 @@
       "api": "API keys for your own systems",
       "security": "Your account and two-step verification, team members and invitations, fraud prevention",
       "legal": "Contracts, policies and the privacy notice",
-      "einvoice": "Invoicing program, timing and series, VAT, accounting",
       "migration": "Bring products, posts and customers from your old site; redirect its old addresses",
       "subscription": "Your package, limits and usage, payment status",
       "support": "Support requests to the platform team and their replies",
@@ -19360,7 +19356,6 @@
     },
     "page": {
       "tabs": {
-        "general": "Overview",
         "setup": "Set up",
         "settings": "Settings",
         "activity": "Activity"
@@ -19374,7 +19369,6 @@
       "turnOn": "Turn on",
       "turnOff": "Turn off",
       "builtIn": "Quant Ticaret",
-      "facts": "Details",
       "related": "Related extensions",
       "steps": {
         "label": "Connection steps",
@@ -19385,7 +19379,7 @@
       },
       "activity": {
         "history": "Recent changes",
-        "auditLink": "Open in audit log",
+        "auditLink": "All",
         "noHistory": "No changes recorded yet.",
         "errors": "Recent failed calls",
         "noErrors": "No errors recorded."

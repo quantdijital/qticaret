@@ -20,7 +20,7 @@ describe("the phone's tab for a path", () => {
     expect(tabFor(path)).toBe(tab)
   })
 
-  it.each(["/more", "/orders/returns", "/reports", "/settings/shipping", "/chat", "/nowhere"])(
+  it.each(["/more", "/orders/returns", "/reports", "/shipping", "/chat", "/nowhere"])(
     "puts %s under Daha fazla",
     (path) => {
       expect(tabFor(path)).toBe("more")

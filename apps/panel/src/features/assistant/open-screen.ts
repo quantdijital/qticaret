@@ -67,6 +67,10 @@ export function exampleSetOf(screen: OpenScreen | null): ExampleSet {
     return "general"
   }
   const top = screen.key.split(".")[0]
+  // Shipping and VAT left Ayarlar for the menu (2026-12-12): their questions are still settings'
+  if (top === "shipping" || top === "taxes") {
+    return "settings"
+  }
   return top === "orders" || top === "products" || top === "settings" || top === "reports"
     ? top
     : "general"

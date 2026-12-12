@@ -44,7 +44,7 @@ test("sets what free shipping needs beside the total, said on the promotions pag
   const before = await promotions(page)
   const savedPrimary = await primaryId(page)
   const all = (await json<{ options: ShopOption[] }>(page, OPTIONS)).options
-  await page.goto("/settings/shipping?part=options")
+  await page.goto("/shipping?part=options")
   const card = page.locator("#free-shipping")
   await expect(card.getByText("Kargo ücreti").first()).toBeVisible()
   const named = (await card.getByTestId("shipping-fee-primary").textContent()) ?? ""

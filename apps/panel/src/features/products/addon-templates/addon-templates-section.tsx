@@ -86,7 +86,7 @@ export function AddonTemplatesSection() {
   // A row opens the template's own page: one window, never a dialog on a dialog
   const openTemplate = (template: AddonTemplate) => {
     void navigate({
-      to: "/settings/attributes/addon-templates/$id",
+      to: "/attributes/addon-templates/$id",
       params: { id: template.id },
     })
   }

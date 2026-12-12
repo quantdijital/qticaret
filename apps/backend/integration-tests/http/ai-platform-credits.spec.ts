@@ -177,7 +177,7 @@ medusaIntegrationTestRunner({
       await settings().setFeature(AI_ASSISTANT, true, null)
       gateway.state.answers = [
         toolCallAnswer("find_screen", { query: "kargo ücreti" }),
-        chatAnswer("Kargo ücretleri burada: [[settings.shipping.options]]", 0),
+        chatAnswer("Kargo ücretleri burada: [[shipping.options]]", 0),
       ]
       const turn = await settle(
         http.post<{ message?: string }>(

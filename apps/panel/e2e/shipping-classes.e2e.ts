@@ -68,7 +68,7 @@ test.describe("shipping classes", () => {
     const before = await shopClasses(page)
     const id = await makeProduct(page)
     try {
-      await page.goto("/settings/shipping?part=options")
+      await page.goto("/shipping?part=options")
       // Under "Gelişmiş", folded; the built-in free class is the product's switch, not a row
       const advanced = page.getByRole("region", { name: "Gelişmiş" })
       const fold = advanced.getByRole("button", { name: "Kargo sınıfları", exact: true })

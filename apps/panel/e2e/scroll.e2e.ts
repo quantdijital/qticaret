@@ -96,7 +96,7 @@ test("shows no stray scrollbar on any page at any width", async ({ page, guard }
 })
 
 // Lists with tables whose borders and row outlines land on fractions of a pixel once zoomed
-const ZOOMED = ["/orders", "/products", "/customers", "/settings/attributes", "/settings/audit"]
+const ZOOMED = ["/orders", "/products", "/customers", "/attributes", "/settings/audit"]
 // A browser's zoom is a device pixel ratio grown by it and a viewport shrunk by it (a 1440×900
 // window): 90%, 110%, 125%, 150% on a plain screen, and 100%, 110% on a Mac's retina (×2)
 const ZOOMS = [

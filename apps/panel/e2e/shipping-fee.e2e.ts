@@ -120,7 +120,7 @@ test.describe.serial("shipping fee", () => {
   }) => {
     const before = { options: await options(page), threshold: await threshold(page) }
     const savedPrimary = await primaryId(page)
-    await page.goto("/settings/shipping?part=options")
+    await page.goto("/shipping?part=options")
     await expect(feeCard(page).getByText("Kargo ücreti").first()).toBeVisible()
     const named = (await feeCard(page).getByTestId("shipping-fee-primary").textContent()) ?? ""
     const main = before.options.find((each) => named.includes(`"${each.name}"`))

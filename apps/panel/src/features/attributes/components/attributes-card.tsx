@@ -170,7 +170,7 @@ function AttributesForm({
           {templates.data?.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               {t("attributes.noTemplates")}{" "}
-              <Link to="/settings/attributes" className="underline">
+              <Link to="/attributes" className="underline">
                 {t("attributes.openSettings")}
               </Link>
             </p>

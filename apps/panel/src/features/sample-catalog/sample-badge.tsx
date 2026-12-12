@@ -5,7 +5,7 @@ import { StatusBadge } from "@qticaret/admin-ui/patterns/status-badge"
 import { useCan } from "@/features/auth/api/staff"
 
 /** Where the "Örnek içerik" card lives in Settings: beside the catalog's own settings. */
-export const SAMPLE_CARD_PATH = "/settings/attributes"
+export const SAMPLE_CARD_PATH = "/attributes"
 export const SAMPLE_CARD_ID = "sample-catalog"
 
 /**
