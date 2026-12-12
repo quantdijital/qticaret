@@ -30,6 +30,8 @@ interface Room {
   header: string[]
   /** The title's width, too narrow to read beside its actions. */
   title: number
+  /** The title cut short (on a phone it shares the top bar with the shop's mark and the actions). */
+  titleCut: boolean
   /** The search box beside the list's filters. */
   search: number | null
 }
@@ -54,6 +56,10 @@ function room(page: Page): Promise<Room> {
       title: Math.round(
         document.querySelector("main h1")?.parentElement?.getBoundingClientRect().width ?? 0
       ),
+      titleCut: (() => {
+        const h1 = document.querySelector("main h1")
+        return h1 ? h1.scrollWidth > h1.clientWidth : false
+      })(),
       search: search ? Math.round(search.getBoundingClientRect().width) : null,
     }
   }, HEADER_SELECTOR)
@@ -80,8 +86,12 @@ test("keeps the main lists' header and toolbar within the window", async ({ page
         const problems = [
           ...(measured.page > 0 ? [`page scrolls ${String(measured.page)}px`] : []),
           ...measured.header.map((part) => `header part past the edge: ${part}`),
-          // 18rem less the gaps: the title's own floor (PageHeader) or the whole row on a phone
-          ...(measured.title < 200 ? [`title squeezed to ${String(measured.title)}px`] : []),
+          // 18rem less the gaps: the title's own floor (PageHeader); on a phone the top bar
+          // gives it the room the shop's mark and the actions leave, and it must read whole
+          ...(size.width >= 768 && measured.title < 200
+            ? [`title squeezed to ${String(measured.title)}px`]
+            : []),
+          ...(measured.titleCut ? ["title cut short"] : []),
           ...(measured.search !== null && measured.search < 150
             ? [`search squeezed to ${String(measured.search)}px`]
             : []),

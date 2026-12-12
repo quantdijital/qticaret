@@ -52,7 +52,8 @@ test("holds the order's actions in a bar at the screen's bottom", async ({ page,
   test.skip(!(await openFirstOrder(page)), "no order in this database")
   const bar = page.getByTestId("order-action-bar")
   await expect(bar).toBeVisible()
-  // The header's buttons are left out: one menu button on the page, in the bar
+  // The header's buttons are left out: one "…" on the page, in the top bar (the slip's
+  // printing is the square beside the next step, not a header button)
   await expect(page.getByRole("button", { name: "Diğer işlemler" })).toHaveCount(1)
   await expect(pageActions(page).getByRole("button", { name: "Yazdır" })).toHaveCount(0)
   // Held to the bottom while the page scrolls under it
@@ -64,13 +65,15 @@ test("holds the order's actions in a bar at the screen's bottom", async ({ page,
   for (const button of await bar.getByRole("button").all()) {
     expect((await button.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(TOUCH)
   }
-  // The menu holds printing and opens upward, on the screen
-  await bar.getByRole("button", { name: "Diğer işlemler" }).click()
-  const print = page.getByRole("menuitem", { name: "Yazdır" })
-  await expect(print).toBeVisible()
-  const menu = await page.getByRole("menu").boundingBox()
-  expect((menu?.y ?? -1) >= 0).toBe(true)
+  // The rest is "…" in the top bar: an action sheet from the bottom, on the screen
+  await pageActions(page).getByRole("button", { name: "Diğer işlemler" }).click()
+  const sheet = page.getByRole("dialog", { name: "Diğer işlemler" })
+  await expect(sheet).toBeVisible()
+  const sheetBox = await sheet.boundingBox()
+  expect((sheetBox?.y ?? -1) >= 0).toBe(true)
+  expect(Math.round((sheetBox?.y ?? 0) + (sheetBox?.height ?? 0))).toBeLessThanOrEqual(PHONE.height)
   await page.keyboard.press("Escape")
+  await expect(sheet).toBeHidden()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     PHONE.width
   )
@@ -122,8 +125,15 @@ for (const action of ["Siparişi iptal et", "Para iadesi", "İade ya da değişi
       await page.goto(href)
       await expect(pageHeading(page)).toBeVisible()
       await page.waitForLoadState("networkidle")
-      await page.getByRole("button", { name: "Diğer işlemler" }).click()
-      const item = page.getByRole("menuitem", { name: action })
+      // "…" in the top bar, an action sheet; an order with nothing more to do has none
+      const more = pageActions(page).getByRole("button", { name: "Diğer işlemler" })
+      if ((await more.count()) === 0) {
+        continue
+      }
+      await more.click()
+      const item = page
+        .getByRole("dialog", { name: "Diğer işlemler" })
+        .getByRole("button", { name: action })
       if ((await item.count()) > 0) {
         await item.click()
         opened = true
