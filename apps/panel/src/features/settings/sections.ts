@@ -40,8 +40,8 @@ export interface SettingsGroup {
 }
 
 /**
- * Settings by what they are about (the shop, talking
- * to customers, the system), so the list reads as a few groups, not one
+ * Settings in two groups (the shop, with its e-mail and SMS since
+ * 2026-12-12; the system), so the list reads as a few groups, not one
  * long row. A subject's parts are tabs of one page (the owner, 2026-10-31):
  * SMS with e-mail. Shipping, VAT and attributes are menu items of their own (2026-12-12). Each key names its text: `settings.groups.*`, `settings.sections.*`.
  */
@@ -58,12 +58,8 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
       { key: "seo", to: "/settings/seo", icon: Search },
       // F13.1: the contracts and policies the shop's customers read
       { key: "legal", to: "/settings/legal", icon: Scale, needs: "settings" },
-    ],
-  },
-  {
-    key: "messages",
-    sections: [
-      // E-mail and SMS together, in tabs
+      // E-mail and SMS together, in tabs; with the shop's own settings, not a group of its own
+      // (the owner, 2026-12-12: "çok dağınık görünmesin")
       {
         key: "notifications",
         to: "/settings/notifications",

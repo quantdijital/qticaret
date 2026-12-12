@@ -45,7 +45,9 @@ describe("Settings menu", () => {
     render(<SettingsLayout />)
 
     const shop = screen.getByRole("button", { name: "Mağaza" })
-    for (const name of ["Mağaza", "İletişim ve pazarlama", "Sistem"]) {
+    // E-mail and SMS joined Mağaza (the owner, 2026-12-12): two groups
+    expect(screen.queryByRole("button", { name: "İletişim ve pazarlama" })).toBeNull()
+    for (const name of ["Mağaza", "Sistem"]) {
       expect(screen.getByRole("button", { name })).toHaveAttribute("aria-expanded", "true")
     }
     // An SMS provider's page belongs to E-mail and SMS, where SMS is a tab
