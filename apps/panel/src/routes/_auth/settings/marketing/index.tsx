@@ -3,9 +3,9 @@ import { movedPart } from "@/features/extensions/moved"
 
 /**
  * Pazarlama's parts are extensions now (2026-12-12): an old tab opens its
- * entry or the category. Google's consent screen still returns here with
- * `?google=` (the backend's GOOGLE_PANEL_PATH): that goes on to Google's
- * Kurulum, where the outcome is read.
+ * entry or the category. Google's consent screen returns to its Kurulum
+ * itself now; one begun before the move still comes back here with
+ * `?google=`, and goes on there, where the outcome is read.
  */
 export const Route = createFileRoute("/_auth/settings/marketing/")({
   validateSearch: (search: Record<string, unknown>): { part?: string; google?: string } => ({

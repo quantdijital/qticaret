@@ -1841,131 +1841,6 @@
         }
       }
     },
-    "integrations": {
-      "title": "Entegrasyonlar",
-      "subtitle": "Mağazanın kullandığı dış servisler: nerede durdukları, şu an yanıt verip vermedikleri ve son hataları. Hesap bilgileri burada gösterilmez.",
-      "health": {
-        "all_ok": "Bağlı servislerin hepsi yanıt veriyor.",
-        "degraded": "Yanıt vermeyen servis var; ayrıntısı satırında.",
-        "checked": "Son kontrol: {{when}}",
-        "refresh": "Yeniden kontrol et"
-      },
-      "groups": {
-        "payments": {
-          "title": "Ödeme",
-          "text": "Kartla ödeme sağlayıcıları ve sağlayıcısız yöntemler."
-        },
-        "shipping": {
-          "title": "Kargo",
-          "text": "Etiket ve takip için kargo hesapları."
-        },
-        "messaging": {
-          "title": "İletişim",
-          "text": "SMS, ticari ileti izinleri ve e-posta."
-        },
-        "marketing": {
-          "title": "Google ve pazarlama",
-          "text": "Arama görünürlüğü, reklam ölçümü ve ürün akışları."
-        }
-      },
-      "names": {
-        "paytr": "PayTR",
-        "iyzico": "iyzico",
-        "bank_transfer": "Havale / EFT",
-        "cash_on_delivery": "Kapıda ödeme",
-        "aras": "Aras Kargo",
-        "yurtici": "Yurtiçi Kargo",
-        "dhlecommerce": "DHL eCommerce",
-        "surat": "Sürat Kargo",
-        "netgsm": "Netgsm",
-        "meta": "Meta (Facebook, Instagram)",
-        "ga4": "Google Analytics 4",
-        "resend": "E-posta (Resend)",
-        "google": "Google (Search Console, Merchant Center)",
-        "feeds": "Ürün akışları",
-        "ptt": "PTT Kargo"
-      },
-      "purposes": {
-        "paytr": "Kartla ödeme",
-        "iyzico": "Kartla ödeme",
-        "bank_transfer": "Mağazanın banka hesabına havale; sağlayıcı yok",
-        "cash_on_delivery": "Kapıda nakit ya da kartla ödeme; sağlayıcı yok",
-        "aras": "Mağazanın kendi kargo sözleşmesi",
-        "yurtici": "Mağazanın kendi kargo sözleşmesi",
-        "dhlecommerce": "Mağazanın kendi kargo sözleşmesi",
-        "surat": "Mağazanın kendi kargo sözleşmesi",
-        "netgsm": "SMS ve İYS",
-        "meta": "Reklam dönüşümlerinin ölçümü",
-        "ga4": "Satışların ölçümü",
-        "resend": "Sipariş ve hesap e-postaları",
-        "google": "Arama sonuçları ve alışveriş ilanları",
-        "feeds": "Google, Meta, Akakçe ve Cimri için ürün listesi",
-        "ptt": "Mağazanın kendi kargo sözleşmesi"
-      },
-      "states": {
-        "connected": "Bağlı",
-        "attention": "İlgilenin",
-        "not_set_up": "Kurulmadı",
-        "off": "Kapalı",
-        "down": "Yanıt yok"
-      },
-      "notes": {
-        "test_mode": "Test modunda: gerçek para ya da gönderi yok.",
-        "unverified": "Kaydedildi ama sağlayıcıya sorulamadı; bağlantıyı test edin.",
-        "unconfirmed": "Hesap doğrulanamıyor: sağlayıcı yanlış bilgileri de reddetmeden yanıtlıyor. Bilgiler yanlışsa ilk gönderi reddedilir.",
-        "rejected": "Sağlayıcı kayıtlı bilgileri reddetti; hesabı yeniden kaydedin.",
-        "unreadable": "Kayıtlı bilgiler okunamıyor; hesabı yeniden girin.",
-        "search_console_not_granted": "Search Console izni verilmemiş; Google'ı yeniden bağlayın.",
-        "search_console_no_site": "Search Console'da site seçilmemiş.",
-        "merchant_not_chosen": "Merchant Center hesabı seçilmemiş.",
-        "merchant_sync_failed": "Son ürün gönderiminde hata var.",
-        "not_sending": "E-postalarınız şu an gönderilmiyor.",
-        "sending": "E-postalarınız {{sender}} adresinden gidiyor.",
-        "platform_sender": "E-postalarınız {{sender}} adresinden gidiyor; kendi alan adınızı ekleyebilirsiniz.",
-        "domain_unverified": "Alan adınız henüz doğrulanmadı; DNS kayıtlarını kontrol edin.",
-        "no_storefront": "Akışlar açık ama mağazanın adresi tanımlı değil."
-      },
-      "latency": "{{ms}} ms",
-      "reasons": {
-        "timeout": "Zamanında yanıt vermedi.",
-        "auth_failed": "Hesap bilgileri reddedildi; hesabı yeniden kaydedin.",
-        "error": "Kontrol sırasında hata oluştu."
-      },
-      "test": "Bağlantıyı test et",
-      "setUp": "Ayarla",
-      "tested": {
-        "valid": "{{name}} bağlantısı çalışıyor.",
-        "unreachable": "{{name}} şu an yanıt vermedi; biraz sonra tekrar deneyin.",
-        "unconfirmed": "{{name}} yanıt verdi ve bilgileri reddetmedi, ama doğruluklarını onaylamıyor; hesap doğrulanmadı olarak kalır.",
-        "merchant_invalid": "{{name}} kayıtlı hesap bilgilerini reddetti; hesabı yeniden kaydedin.",
-        "secret_invalid": "{{name}} kayıtlı hesap bilgilerini reddetti; hesabı yeniden kaydedin.",
-        "failed": "{{name}} beklenmedik bir yanıt verdi.",
-        "not_configured": "Kayıtlı bir {{name}} hesabı yok."
-      },
-      "failures": {
-        "last": "Son hata {{when}}: {{what}}",
-        "more_one": "son {{count}} hata",
-        "more_other": "son {{count}} hata",
-        "request": "istek",
-        "status": "HTTP {{status}} ({{code}})",
-        "codes": {
-          "timeout": "Zaman aşımı",
-          "network_error": "Bağlantı kurulamadı",
-          "outcome_unknown": "Yanıt alınamadı; işlemin sonucu bilinmiyor",
-          "circuit_open": "Art arda hata; çağrılar bir süre durduruldu",
-          "invalid_response": "Beklenmeyen yanıt",
-          "response_too_large": "Yanıt çok büyük",
-          "http_400": "İstek reddedildi (400)",
-          "http_401": "Kimlik reddedildi (401)",
-          "http_403": "Yetki yok (403)",
-          "http_429": "Çok fazla istek (429)",
-          "http_500": "Sağlayıcı hatası (500)",
-          "http_502": "Ağ geçidi hatası (502)",
-          "http_503": "Hizmet dışı (503)",
-          "http_504": "Ağ geçidi zaman aşımı (504)"
-        }
-      }
-    },
     "notifications": {
       "title": "E-posta ve SMS",
       "description": "Müşterilere ve ekibe giden e-posta ve SMS'ler: gönderici alan adı, günlük sınırlar, İYS, ileti şablonları ve personel uyarıları.",
@@ -2153,6 +2028,10 @@
           "failed": "Bu telefon bildirim için kaydedilemedi; internet bağlantınızı denetleyip yeniden deneyin.",
           "channelName": "Mağaza bildirimleri",
           "channelDescription": "Siparişler, stok ve mağazanızdaki diğer olaylar için uyarılar."
+        },
+        "unknownDevice": {
+          "system": "Cihaz",
+          "browser": "Tarayıcı"
         }
       },
       "templates": {
@@ -2553,8 +2432,6 @@
       "maintenance": "Vitrini geçici olarak kapatma, bakım sayfası ve atlatma bağlantısı"
     },
     "marketing": {
-      "title": "Pazarlama",
-      "description": "Müşteriyi alışverişe getiren izinli iletiler ve ürün listeleri.",
       "abandonedCart": {
         "title": "Terk edilmiş sepet hatırlatması",
         "description": "Sepetine ürün ekleyip ayrılan müşteriye bir kez e-posta gider. Yalnızca e-posta izni olan adreslere gönderilir; içindeki bağlantı sepeti bir kez açar ve 7 gün geçerlidir.",
@@ -2709,14 +2586,6 @@
           },
           "rejected": "GA4 kayıtlı anahtarı artık kabul etmiyor. Yeni bir anahtar girin."
         }
-      },
-      "tabs": {
-        "feeds": "Ürün akışları",
-        "conversions": "Dönüşüm ölçümü",
-        "automations": "Otomasyonlar",
-        "carts": "Terk edilen sepet",
-        "bulk": "Toplu mesaj",
-        "measure": "E-posta ölçümü"
       },
       "bulk": {
         "title": "Toplu mesaj kuralları",
@@ -5955,7 +5824,6 @@
       "capture": "Ödemeyi tahsil et",
       "cancel": "Siparişi iptal et",
       "more": "Diğer işlemler",
-      "moreShort": "Diğer",
       "refund": "Para iadesi",
       "chargeback": "Ters ibraz kaydı aç",
       "edit": "Siparişi düzenle"
@@ -7094,10 +6962,6 @@
       "grant": "İzni kaydet",
       "cancel": "Vazgeç"
     },
-    "sections": "Müşteri ekranları",
-    "sectionCustomers": "Müşteriler",
-    "sectionGroups": "Gruplar ve segmentler",
-    "sectionContact": "İletişim mesajları",
     "contactMessages": {
       "title": "İletişim mesajları",
       "description": "Vitrindeki iletişim formundan yazılanlar. Yanıtı kendi e-posta programınızdan verin, sonra mesajı yanıtlandı olarak işaretleyin.",
@@ -7344,7 +7208,6 @@
         "rejected": "Talep reddedildi."
       }
     },
-    "sectionAbandoned": "Terk edilen sepetler",
     "form": {
       "newTitle": "Yeni müşteri",
       "newText": "Misafir müşteri olarak eklenir: hesap açılmaz, davet gönderilmez.",
@@ -8075,7 +7938,6 @@
         "best": "En çok satan"
       }
     },
-    "sections": "Rapor türleri",
     "tabs": {
       "summary": "Özet",
       "products": "Ürünler",
@@ -10153,8 +10015,6 @@
     }
   },
   "priceLists": {
-    "sections": "Kampanya türleri",
-    "sectionPromotions": "Kuponlar ve kampanyalar",
     "sectionPriceLists": "Fiyat listeleri",
     "description": "İndirimli fiyatlar ürünün kendi fiyatı üstü çizili gösterilerek uygulanır; özel fiyatlar seçtiğiniz müşteri gruplarına verilir.",
     "add": "Yeni fiyat listesi",
@@ -10340,7 +10200,6 @@
     "added": "{{amount}} kredi eklendi."
   },
   "reviews": {
-    "title": "Yorumlar ve sorular",
     "description": "Ürünü teslim almış müşterilerin yorumları. Onayladığınız yorum vitrinde ve arama sonuçlarındaki yıldızlarda görünür.",
     "views": "Yorum durumu",
     "tabs": {
@@ -10392,7 +10251,6 @@
       "unreplied": "Yanıt bekleyen onaylı yorum yok.",
       "rejected": "Reddedilen yorum yok."
     },
-    "sections": "Müşteri yazıları",
     "sectionReviews": "Yorumlar",
     "sectionQuestions": "Sorular",
     "questions": {
@@ -16480,7 +16338,6 @@
       }
     },
     "nav": {
-      "label": "Toptancılar bölümleri",
       "accounts": "Toptancılar",
       "tiers": "Toptan seviyeleri",
       "orders": "Toptan siparişler"

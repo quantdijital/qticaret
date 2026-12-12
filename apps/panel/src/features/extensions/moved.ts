@@ -20,7 +20,7 @@ export const MOVED_PARTS: Readonly<Record<string, Readonly<Record<string, string
     bulk: "bulk_messages",
     measure: "automations",
   },
-  einvoice: { accounting: "accounting_package" },
+  einvoice: { program: "birfatura", accounting: "accounting_package" },
 }
 
 /** Ayarlar > Yapay zekâ's tabs (`?part=`) and the entry each became; the rest opens the assistant's. */

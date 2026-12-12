@@ -17,7 +17,7 @@ class FakeWorker implements WorkerLike {
     listener: ((event: MessageEvent<FromWorker>) => void) | (() => void)
   ) {
     if (type === "message") {
-      this.listener = listener as (event: MessageEvent<FromWorker>) => void
+      this.listener = listener
     } else {
       this.failures.push(listener as () => void)
     }

@@ -30,7 +30,9 @@ describe("a screen's way back on a phone", () => {
     })
     expect(phoneTabBack("/inventory")).toEqual({ to: "/more", label: "mobile.tabs.more" })
     expect(phoneTabBack("/notifications")).toEqual({ to: "/", label: "mobile.tabs.overview" })
-    expect(phoneTabBack("/settings/shipping")).toEqual({ to: "/settings", label: "settings.title" })
+    expect(phoneTabBack("/settings/security")).toEqual({ to: "/settings", label: "settings.title" })
+    // Kargo ve teslimat is under Satış now, a menu item, not a settings page
+    expect(phoneTabBack("/shipping")).toEqual({ to: "/more", label: "mobile.tabs.more" })
   })
 })
 

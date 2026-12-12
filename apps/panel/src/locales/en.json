@@ -1841,131 +1841,6 @@
         }
       }
     },
-    "integrations": {
-      "title": "Integrations",
-      "subtitle": "The outside services the shop uses: where they stand, whether they answer now, and their last errors. Account details are not shown here.",
-      "health": {
-        "all_ok": "Every connected service answers.",
-        "degraded": "A service does not answer; see its row.",
-        "checked": "Last checked: {{when}}",
-        "refresh": "Check again"
-      },
-      "groups": {
-        "payments": {
-          "title": "Payment",
-          "text": "Card payment providers and methods without one."
-        },
-        "shipping": {
-          "title": "Shipping",
-          "text": "Carrier accounts for labels and tracking."
-        },
-        "messaging": {
-          "title": "Communication",
-          "text": "SMS, marketing consent and e-mail."
-        },
-        "marketing": {
-          "title": "Google and marketing",
-          "text": "Search visibility, ad measurement and product feeds."
-        }
-      },
-      "names": {
-        "paytr": "PayTR",
-        "iyzico": "iyzico",
-        "bank_transfer": "Bank transfer",
-        "cash_on_delivery": "Cash on delivery",
-        "aras": "Aras Kargo",
-        "yurtici": "Yurtiçi Kargo",
-        "dhlecommerce": "DHL eCommerce",
-        "surat": "Sürat Kargo",
-        "netgsm": "Netgsm",
-        "meta": "Meta (Facebook, Instagram)",
-        "ga4": "Google Analytics 4",
-        "resend": "E-mail (Resend)",
-        "google": "Google (Search Console, Merchant Center)",
-        "feeds": "Product feeds",
-        "ptt": "PTT Kargo"
-      },
-      "purposes": {
-        "paytr": "Card payments",
-        "iyzico": "Card payments",
-        "bank_transfer": "Transfers to the shop's bank account; no provider",
-        "cash_on_delivery": "Cash or card at the door; no provider",
-        "aras": "The shop's own carrier contract",
-        "yurtici": "The shop's own carrier contract",
-        "dhlecommerce": "The shop's own carrier contract",
-        "surat": "The shop's own carrier contract",
-        "netgsm": "SMS and the consent registry (İYS)",
-        "meta": "Measuring ad conversions",
-        "ga4": "Measuring sales",
-        "resend": "Order and account e-mails",
-        "google": "Search results and shopping listings",
-        "feeds": "Product lists for Google, Meta, Akakçe and Cimri",
-        "ptt": "The shop's own carrier contract"
-      },
-      "states": {
-        "connected": "Connected",
-        "attention": "Needs attention",
-        "not_set_up": "Not set up",
-        "off": "Off",
-        "down": "Not answering"
-      },
-      "notes": {
-        "test_mode": "In test mode: no real money or parcels.",
-        "unverified": "Saved, but the provider could not be asked; test the connection.",
-        "unconfirmed": "The account cannot be verified: the provider answers wrong details too without refusing them. If they are wrong, the first parcel is refused.",
-        "rejected": "The provider refused the stored details; save the account again.",
-        "unreadable": "The stored details cannot be read; enter the account again.",
-        "search_console_not_granted": "Search Console access was not granted; connect Google again.",
-        "search_console_no_site": "No Search Console site is chosen.",
-        "merchant_not_chosen": "No Merchant Center account is chosen.",
-        "merchant_sync_failed": "The last product upload had errors.",
-        "not_sending": "Your e-mails are not being sent at the moment.",
-        "sending": "Your e-mails go from {{sender}}.",
-        "platform_sender": "Your e-mails go from {{sender}}; you can add your own domain.",
-        "domain_unverified": "Your domain is not verified yet; check its DNS records.",
-        "no_storefront": "Feeds are on, but the shop's address is not set."
-      },
-      "latency": "{{ms}} ms",
-      "reasons": {
-        "timeout": "Did not answer in time.",
-        "auth_failed": "The account details were refused; save the account again.",
-        "error": "The check itself failed."
-      },
-      "test": "Test the connection",
-      "setUp": "Set up",
-      "tested": {
-        "valid": "{{name}} connection works.",
-        "unreachable": "{{name}} did not answer just now; try again shortly.",
-        "unconfirmed": "{{name}} answered and refused nothing, but does not confirm the details; the account stays not verified.",
-        "merchant_invalid": "{{name}} refused the stored account details; save the account again.",
-        "secret_invalid": "{{name}} refused the stored account details; save the account again.",
-        "failed": "{{name}} gave an unexpected answer.",
-        "not_configured": "There is no stored {{name}} account."
-      },
-      "failures": {
-        "last": "Last error {{when}}: {{what}}",
-        "more_one": "last {{count}} error",
-        "more_other": "last {{count}} errors",
-        "request": "request",
-        "status": "HTTP {{status}} ({{code}})",
-        "codes": {
-          "timeout": "Timed out",
-          "network_error": "Could not connect",
-          "outcome_unknown": "No answer; the outcome is unknown",
-          "circuit_open": "Repeated errors; calls paused for a while",
-          "invalid_response": "Unexpected answer",
-          "response_too_large": "Answer too large",
-          "http_400": "Request refused (400)",
-          "http_401": "Credentials refused (401)",
-          "http_403": "Not allowed (403)",
-          "http_429": "Too many requests (429)",
-          "http_500": "Provider error (500)",
-          "http_502": "Gateway error (502)",
-          "http_503": "Service unavailable (503)",
-          "http_504": "Gateway timeout (504)"
-        }
-      }
-    },
     "notifications": {
       "title": "E-mail and SMS",
       "description": "The e-mails and SMS sent to customers and the team: the sender domain, daily limits, İYS, message templates and staff alerts.",
@@ -2153,6 +2028,10 @@
           "failed": "This phone could not be registered for notifications; check your internet connection and try again.",
           "channelName": "Shop notifications",
           "channelDescription": "Alerts for orders, stock and other events in your shop."
+        },
+        "unknownDevice": {
+          "system": "Device",
+          "browser": "Browser"
         }
       },
       "templates": {
@@ -2553,8 +2432,6 @@
       "maintenance": "Closing the storefront for a while, the maintenance page and the bypass link"
     },
     "marketing": {
-      "title": "Marketing",
-      "description": "Consented messages and product lists that bring shoppers in.",
       "abandonedCart": {
         "title": "Abandoned cart reminder",
         "description": "A shopper who leaves items in the cart gets one e-mail. Only addresses with e-mail consent get it; its link opens the cart once and lasts 7 days.",
@@ -2709,14 +2586,6 @@
           },
           "rejected": "GA4 no longer accepts the stored secret. Enter a new one."
         }
-      },
-      "tabs": {
-        "feeds": "Product feeds",
-        "conversions": "Conversion tracking",
-        "automations": "Automations",
-        "carts": "Abandoned carts",
-        "bulk": "Bulk messages",
-        "measure": "E-mail measurement"
       },
       "bulk": {
         "title": "Bulk message rules",
@@ -5955,7 +5824,6 @@
       "capture": "Capture payment",
       "cancel": "Cancel order",
       "more": "More actions",
-      "moreShort": "More",
       "refund": "Refund money",
       "chargeback": "Record a chargeback",
       "edit": "Edit order"
@@ -7094,10 +6962,6 @@
       "grant": "Record consent",
       "cancel": "Cancel"
     },
-    "sections": "Customer screens",
-    "sectionCustomers": "Customers",
-    "sectionGroups": "Groups and segments",
-    "sectionContact": "Contact messages",
     "contactMessages": {
       "title": "Contact messages",
       "description": "What shoppers wrote from the storefront's contact form. Reply from your own mail program, then mark the message as answered.",
@@ -7344,7 +7208,6 @@
         "rejected": "Request rejected."
       }
     },
-    "sectionAbandoned": "Abandoned carts",
     "form": {
       "newTitle": "New customer",
       "newText": "Added as a guest: no account is opened, no invitation is sent.",
@@ -8075,7 +7938,6 @@
         "best": "Best seller"
       }
     },
-    "sections": "Reports",
     "tabs": {
       "summary": "Summary",
       "products": "Products",
@@ -10153,8 +10015,6 @@
     }
   },
   "priceLists": {
-    "sections": "Kinds of offer",
-    "sectionPromotions": "Codes and offers",
     "sectionPriceLists": "Price lists",
     "description": "Sale prices show the product's own price struck through; special prices go to the customer groups you choose.",
     "add": "New price list",
@@ -10340,7 +10200,6 @@
     "added": "{{amount}} of credit added."
   },
   "reviews": {
-    "title": "Reviews and questions",
     "description": "Reviews from customers who received the product. A review you approve shows on the storefront and in the stars on search results.",
     "views": "Review state",
     "tabs": {
@@ -10392,7 +10251,6 @@
       "unreplied": "No approved review is waiting for a reply.",
       "rejected": "No rejected reviews."
     },
-    "sections": "Customers' words",
     "sectionReviews": "Reviews",
     "sectionQuestions": "Questions",
     "questions": {
@@ -16480,7 +16338,6 @@
       }
     },
     "nav": {
-      "label": "Wholesale sections",
       "accounts": "Wholesalers",
       "tiers": "Wholesale levels",
       "orders": "Wholesale orders"
