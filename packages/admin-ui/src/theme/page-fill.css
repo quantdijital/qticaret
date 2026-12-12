@@ -19,6 +19,16 @@
     flex-grow: 1;
   }
 
+  /*
+   * Filling only adds room, it never takes any: a page's boxes keep their own height. The
+   * page column is held to the window, so a taller page shrank its boxes; one that clips its
+   * overflow (a KPI row, `overflow-hidden` for its rounded corners) has no content minimum
+   * and was cut in half (Raporlar › Markalar, 2026-12-12).
+   */
+  [data-page-fill] :where(.flex-col:has(> [data-slot="page-header"])) > * {
+    flex-shrink: 0;
+  }
+
   /* The page's last card: a titled section, a card grid or a card */
   [data-page-fill]
     :where(.flex-col:has(> [data-slot="page-header"]))
