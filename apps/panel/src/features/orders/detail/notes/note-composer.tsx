@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { FieldCounter } from "@qticaret/admin-ui/patterns/field-counter"
 import { Checkbox } from "@qticaret/admin-ui/ui/checkbox"
 import {
   PromptInput,
@@ -59,9 +60,7 @@ export function NoteComposer({ onAdd }: { onAdd: (note: NewOrderNote) => void })
             <span className="text-foreground">{t(`${N}.notify`)}</span>
           </label>
           {body.length > COUNT_FROM ? (
-            <span className="ml-auto pr-1 tabular-nums">
-              {body.length}/{ORDER_NOTE_MAX}
-            </span>
+            <FieldCounter count={body.length} max={ORDER_NOTE_MAX} className="ml-auto pr-1" />
           ) : null}
         </PromptInputTools>
         <PromptInputSubmit

@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next"
+import { Button } from "@qticaret/admin-ui/ui/button"
 import { LevelMeter } from "./dictation-button"
 import type { DictationError } from "./use-dictation"
 import type { WhisperError } from "./use-whisper-dictation"
@@ -48,9 +49,9 @@ export function DictationStatus({
             ? t("ai.chat.dictation.transcribing")
             : t("ai.chat.dictation.downloading", { percent: download })}
         </span>
-        <button type="button" className={LINK} onClick={onCancel}>
+        <Button type="button" variant="cancel" size="xs" onClick={onCancel}>
           {t("ai.chat.dictation.cancel")}
-        </button>
+        </Button>
       </span>
     )
   }
